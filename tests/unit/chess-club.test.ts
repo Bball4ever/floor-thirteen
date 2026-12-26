@@ -6,7 +6,7 @@ import { chooseMove, legalMoves, same, type Move, type Piece, type Square } from
 import chessClub from "../../src/floors/chess-club.floor";
 import type { FloorInstance } from "../../src/floors/types";
 import { secondsAt } from "../../src/game/run";
-import { drive, sweepSpots, type Plan } from "./drive";
+import { drive, type Plan } from "./drive";
 import { makeGame } from "./harness";
 
 type Instance = FloorInstance & { board: { pieces: Piece[]; next: Move | null; shownFor: number; at: Square } };
@@ -14,8 +14,8 @@ const SECONDS = secondsAt(12, chessClub);
 const at = ({ col, row }: Square) => ({ x: -10 + (col + 0.5) * 2.5, z: 2 + (row + 0.5) * 2.5 });
 const squareOf = (x: number, z: number): Square => ({ col: Math.floor((x + 10) / 2.5), row: Math.floor((z - 2) / 2.5) });
 
-function start() {
-  const h = makeGame([chessClub]);
+function start(seed = "test") {
+  const h = makeGame([chessClub], { seed });
   h.open();
   return { h, board: (h.game.instance as Instance).board };
 }
@@ -109,6 +109,7 @@ describe("Chess Club", () => {
     const { h, board } = start();
     const rng = makeRng("wander");
     const { game, world, player } = h;
+    h.run(CONFIG.floor.safeStart + 1);
     for (let i = 0; i < 250; i++) {
       game.timer.reset(60);
       const here = board.at;
@@ -128,12 +129,43 @@ describe("Chess Club", () => {
     }
   });
 
-  it("is fair to someone who watches the squares and rough on someone who doesn't", () => {
-    const careful = sweepSpots(5, 10, play(0.85, false));
-    const careless = sweepSpots(5, 10, play(0, false));
-    const sprinter = sweepSpots(5, 10, play(0, true));
+  it("ignores someone pacing around off the board", () => {
+    const { h, board } = start();
+    const before = JSON.stringify(board.pieces);
+    for (let i = 0; i < 10; i++) {
+      h.player.place(i % 2 ? 0.4 : -0.4, 0, i < 5 ? -1.6 : 0.6, 0);
+      h.run(0.1);
+    }
+    expect(JSON.stringify(board.pieces)).toBe(before);
+  });
+
+  it("can't be sprinted across during the safe start", () => {
+    let unhurt = 0;
+    for (let i = 0; i < 40; i++) {
+      const { h } = start(`rush-${i}`);
+      for (let t = 0; h.game.phase === "floor" && h.player.pos.z < 22.2 && !h.pops.length && t < 20; t += 0.1) {
+        const { x, z } = h.player.pos;
+        h.run(0.1, { forward: 1, sprint: true, strafe: 0 });
+        // Slip around a piece in the way, still ignoring the glow.
+        if (z > 2 && h.player.pos.z - z < 0.1) h.run(0.4, { strafe: x > 0 ? -1 : 1, sprint: true });
+      }
+      unhurt += Number(!h.pops.length);
+    }
+    expect(unhurt / 40).toBeLessThanOrEqual(0.35);
+  });
+
+  it.each([0, 1, 2, 3, 4])("is fair to a watcher and rough on everyone else, keycard spot %i", (spot) => {
+    const tally = (watches: number, sprint: boolean) => {
+      const all = Array.from({ length: 16 }, (_, i) => play(watches, sprint)(`${spot}-${i}`, spot));
+      return {
+        cleared: all.filter((r) => r.cleared).length / all.length,
+        unhurt: all.filter((r) => r.cleared && !r.hits).length / all.length,
+      };
+    };
+    const careful = tally(0.85, false);
     expect(careful.cleared).toBeGreaterThanOrEqual(0.7);
-    expect(careless.unhurt).toBeLessThanOrEqual(0.2);
-    expect(sprinter.unhurt).toBeLessThanOrEqual(0.2);
+    expect(careful.unhurt).toBeGreaterThanOrEqual(0.35);
+    expect(tally(0, false).unhurt).toBeLessThanOrEqual(0.2);
+    expect(tally(0, true).unhurt).toBeLessThanOrEqual(0.2);
   }, 60_000);
 });

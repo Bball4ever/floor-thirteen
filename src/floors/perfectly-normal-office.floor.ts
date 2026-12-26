@@ -28,6 +28,7 @@ const office: FloorDef = {
   accent: "#d9a441",
   build(ctx) {
     const { scope, player, rng, sound } = ctx;
+    const { flicker, shadow } = CONFIG.office;
     const bounds = { minX: -9, maxX: 9, maxZ: 22 };
     buildShell(scope, bounds, 3, { floor: "#8f8a78", wall: "#cfc7ae", ceiling: "#e6e0cf" });
 
@@ -42,7 +43,9 @@ const office: FloorDef = {
       box("mug", 0.72, 0.82, 0.75, 0.87, 0.3, 0.4, "#d9a441", false);
 
       const seat: Box = { minX: x - 0.24, maxX: x + 0.24, minY: 0, maxY: 0.9, minZ: z - 0.74, maxZ: z - 0.26 };
-      scope.solid(seat);
+      // A mover, because a solid would hide the chair from its own check for being watched.
+      scope.world.movers.add(seat);
+      scope.onDispose(() => scope.world.movers.delete(seat));
       const mesh = scope.box("chair", { ...seat, minY: 0.4, maxY: 0.5 }, "#3f4a52", { solid: false, moves: true });
       for (const [name, w, minY, maxY, dz] of [["leg", 0.05, -0.45, -0.05, 0], ["back", 0.22, 0.05, 0.5, -0.21]] as const) {
         const part = scope.box(name, { minX: -w, maxX: w, minY, maxY, minZ: dz - 0.03, maxZ: dz + 0.03 }, "#3f4a52", { solid: false, moves: true });
@@ -72,12 +75,12 @@ const office: FloorDef = {
       () => sound.knock(),
       () => sound.creak(),
       () => sound.warning(),
-      () => void (act = { kind: "flicker", left: 1.2, pan: 0 }),
-      () => void (act = { kind: "shadow", left: 1.6, pan: rng() < 0.5 ? -1 : 1 }),
+      () => void (act = { kind: "flicker", left: CONFIG.office.flicker.seconds, pan: 0 }),
+      () => void (act = { kind: "shadow", left: CONFIG.office.shadow.seconds, pan: rng() < 0.5 ? -1 : 1 }),
       () => {
         // A chair turns to face the player, but only while nobody is looking at it.
         const hidden = chairs.filter(({ box, mesh }) => {
-          const far = Math.hypot(mesh.position.x - player.pos.x, mesh.position.z - player.pos.z) > 1.5;
+          const far = Math.hypot(mesh.position.x - player.pos.x, mesh.position.z - player.pos.z) > CONFIG.office.chairDistance;
           return far && !canSee(player, box, ctx.aspect(), scope.world);
         });
         if (!hidden.length) return sound.creak();
@@ -87,10 +90,11 @@ const office: FloorDef = {
       },
     ];
 
-    return {
+    const instance = {
       bounds,
       cardSpots,
-      update(dt) {
+      chairs,
+      update(dt: number) {
         time += dt;
         if (time >= next) {
           const [least, most] = CONFIG.office.noiseGap;
@@ -101,11 +105,12 @@ const office: FloorDef = {
         if (!act) return;
         act.left -= dt;
         // Two slow dips a second at most. Nothing on this floor ever does anything worse.
-        if (act.kind === "flicker") ctx.setLight(0.72 + 0.28 * Math.cos(act.left * Math.PI * 3.3));
-        else ctx.warn(Math.sin(Math.min(1, act.left / 1.6) * Math.PI) * 0.8, act.pan);
+        if (act.kind === "flicker") ctx.setLight(1 - flicker.depth * (1 - Math.cos(act.left * Math.PI * 2 * flicker.perSecond)));
+        else ctx.warn(Math.sin(Math.min(1, act.left / shadow.seconds) * Math.PI) * shadow.strength, act.pan);
         if (act.left <= 0) act = null;
       },
     };
+    return instance;
   },
 };
 
