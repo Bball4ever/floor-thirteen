@@ -180,6 +180,8 @@ export class Shell {
     }
     this.starting = false;
     if ((!locked && this.lockWorked) || document.hidden) {
+      // The next click has to do what this one was for, whichever button it was.
+      this.action = action;
       this.text.textContent = "The mouse got away. Click once more.";
       return;
     }
