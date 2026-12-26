@@ -8,7 +8,7 @@ export class DebugMenu {
   private readonly status: HTMLElement;
   private nextUpdate = 0;
 
-  constructor(private readonly game: Game, shell: Shell, floors: readonly FloorDef[], stacked: readonly StackedRule[]) {
+  constructor(private readonly game: Game, shell: Shell, floors: readonly FloorDef[], stacked: readonly StackedRule[], addFloors: () => void) {
     const panel = document.createElement("div");
     panel.id = "debug";
     const button = (label: string, run: () => void): HTMLElement => {
@@ -65,6 +65,7 @@ export class DebugMenu {
       freeze,
       button("Give keycard", () => game.takeCard()),
       button("Hit me", () => game.hit()),
+      button("Add 10 floors to save", addFloors),
     );
     document.body.append(panel);
   }

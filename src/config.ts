@@ -199,6 +199,19 @@ export const CONFIG = {
     /** With reduced motion the light changes no faster than this per second. */
     calmChange: 0.6,
   },
+  perks: {
+    /** Floors cleared, across every run, to unlock each perk. */
+    unlocks: [3, 8, 15, 25, 40, 60],
+    /** Good Shoes: this many times normal speed. */
+    shoes: 1.1,
+    /** Coffee: sprint refills this many times faster. */
+    coffee: 2,
+    /** Door Stop: seconds given back at zero. */
+    doorStop: 10,
+    /** Good Eyes: seconds the keycard shows through walls, and how much bigger it looks. */
+    eyesSeconds: 3,
+    eyesSize: 2,
+  },
   /** Floor 13. */
   finale: {
     /** The rule changes this often, with this much warning. */

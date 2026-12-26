@@ -9,6 +9,7 @@ export const ACTIONS = {
   sprint: { label: "Sprint", key: "ShiftLeft" },
   jump: { label: "Jump", key: "Space" },
   interact: { label: "Interact", key: "KeyE" },
+  skip: { label: "Skip floor (perk)", key: "KeyQ" },
   lookLeft: { label: "Look left", key: "ArrowLeft" },
   lookRight: { label: "Look right", key: "ArrowRight" },
   lookUp: { label: "Look up", key: "ArrowUp" },
@@ -32,6 +33,10 @@ export interface Settings {
 }
 
 const NAMES = Object.keys(ACTIONS) as Action[];
+/** Actions that older saves don't have. */
+const ADDED_LATER: readonly Action[] = ["skip"];
+/** Keys to try when an action's usual one is taken. */
+const SPARES = ["KeyR", "KeyF", "KeyG", "KeyT", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyY", "KeyH", "KeyN", "KeyM"];
 const STORAGE_KEY = "floor-thirteen/settings";
 
 export function defaults(): Settings {
@@ -105,6 +110,12 @@ export function parse(text: string | null): Settings {
   for (const name of NAMES) {
     const key = saved.keys?.[name];
     if (typeof key === "string" && canUseKey(key, name)) keys[name] = normalizeKey(key);
+  }
+  // Saved before this action existed. If its usual key is taken, it gets a free one, and their choices stay.
+  for (const name of ADDED_LATER) {
+    if (saved.keys?.[name] !== undefined) continue;
+    const used = NAMES.filter((other) => other !== name).map((other) => keys[other]);
+    if (used.includes(keys[name])) keys[name] = SPARES.find((key) => !used.includes(key)) ?? keys[name];
   }
   // Two actions on one key would leave one of them dead.
   if (new Set(Object.values(keys)).size === NAMES.length) settings.keys = keys;

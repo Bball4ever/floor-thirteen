@@ -1,5 +1,7 @@
 import type { Input } from "../core/input";
 import { keyLabel, type SettingsStore } from "../core/settings";
+import { PERKS, type ProgressStore } from "../game/perks";
+import { PerksMenu } from "./perks-menu";
 import { SettingsMenu } from "./settings-menu";
 
 /** One page of the overlay. */
@@ -13,6 +15,8 @@ export interface Screen {
   details?: [string, string][];
   /** Offers a way back to the title. "confirm" asks first. */
   toTitle?: "yes" | "confirm";
+  /** Between runs, when perks can be changed. */
+  perks?: boolean;
 }
 
 /**
@@ -35,20 +39,36 @@ export class Shell {
   private readonly main = byId("overlay-main");
   private confirmFirst = false;
   private readonly settings: SettingsMenu;
+  private readonly perks: PerksMenu;
+  private readonly perksButton = byId("perks-button");
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly input: Input,
     store: SettingsStore,
+    progress: ProgressStore,
     private readonly onChange: (running: boolean) => void,
     /** Sets up a fresh run behind the title screen. */
     private readonly onTitle: () => void,
   ) {
-    this.settings = new SettingsMenu(store, () => {
+    this.settings = new SettingsMenu(store, () => progress.reset(), () => {
       this.main.hidden = false;
       byId("settings-button").focus();
     });
-    this.overlay.append(this.settings.element);
+    this.perks = new PerksMenu(progress, () => {
+      this.main.hidden = false;
+      this.perksButton.focus();
+    });
+    this.overlay.append(this.settings.element, this.perks.element);
+    this.perksButton.addEventListener("click", () => {
+      if (this.starting) return;
+      this.main.hidden = true;
+      this.perks.open();
+    });
+    progress.watch(({ equipped }) => {
+      const worn = PERKS.filter((perk) => equipped.includes(perk.id)).map((perk) => perk.name);
+      this.perksButton.textContent = worn.length ? `Perks: ${worn.join(" + ")}` : "Perks";
+    });
     byId("settings-button").addEventListener("click", () => {
       if (this.starting) return;
       this.main.hidden = true;
@@ -105,7 +125,7 @@ export class Shell {
   }
 
   showTitle(): void {
-    this.show({ title: "Floor Thirteen", text: "Your stay has been extended.", button: "Play" });
+    this.show({ title: "Floor Thirteen", text: "Your stay has been extended.", button: "Play", perks: true });
   }
 
   show(screen: Screen): void {
@@ -116,6 +136,7 @@ export class Shell {
     this.title.textContent = screen.title;
     this.text.textContent = screen.text;
     this.button.textContent = screen.button;
+    this.perksButton.hidden = !screen.perks;
     this.second.hidden = !screen.toTitle;
     this.second.textContent = screen.toTitle === "confirm" ? "Quit to title" : "Title";
     this.confirmFirst = screen.toTitle === "confirm";
@@ -131,6 +152,7 @@ export class Shell {
     );
     this.overlay.hidden = false;
     this.settings.close();
+    this.perks.close();
     if (document.pointerLockElement) document.exitPointerLock();
     this.onChange(false);
   }

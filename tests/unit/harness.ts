@@ -11,10 +11,11 @@ import { IDLE, Player, type Intent } from "../../src/core/player";
 import type { FloorDef } from "../../src/floors/types";
 import type { StackedRule } from "../../src/rules/types";
 import { Game } from "../../src/game/game";
+import type { PerkId } from "../../src/game/perks";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef; perks?: readonly PerkId[] } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -23,12 +24,15 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const pops: string[] = [];
   const lost: string[] = [];
   let won = 0;
+  let counted = 0;
   let hudState!: HudState;
   const hud: HudPort = { update: (state) => (hudState = state), pop: (text) => pops.push(text), blink() {}, reset() {} };
   const game = new Game({
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
     ending: options.ending,
+    perks: () => options.perks ?? [],
+    onCleared: () => counted++,
     aspect: () => options.aspect ?? 16 / 9,
     onLost: (floor) => lost.push(floor.id),
     onWon: () => won++,
@@ -36,9 +40,9 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   game.startRun(options.seed ?? "test");
   if (options.rules?.length) game.jumpTo(floors[0]!.id, options.rules);
 
-  const run = (seconds: number, intent: Partial<Intent> = {}, interact = false, fps = 60): void => {
+  const run = (seconds: number, intent: Partial<Intent> = {}, interact = false, fps = 60, skip = false): void => {
     for (let i = 0; i < Math.round(seconds * fps); i++) {
-      game.tick(1 / fps, { intent: { ...IDLE, ...intent }, interact });
+      game.tick(1 / fps, { intent: { ...IDLE, ...intent }, interact, skip });
     }
   };
   /** Rides until the doors have just opened. */
@@ -61,7 +65,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     observers: Object.values(scene).reduce(
       (sum: number, value) => sum + (value instanceof Observable ? value.observers.length : 0), 0),
   });
-  return { game, player, world, scene, pops, lost, won: () => won, run, open, census, hud: () => hudState };
+  return { game, player, world, scene, pops, lost, won: () => won, counted: () => counted, run, open, census, hud: () => hudState };
 }
 
 export type Harness = ReturnType<typeof makeGame>;

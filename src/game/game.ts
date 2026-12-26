@@ -10,6 +10,8 @@ import type { Decoy, FloorContext, FloorDef, FloorInstance } from "../floors/typ
 import type { LiveRule, StackedRule } from "../rules/types";
 import type { HudPort } from "../ui/hud";
 import { Elevator } from "./elevator";
+import type { PerkId } from "./perks";
+import { SKIP_PROMPT, TAKE_PROMPT } from "./prompts";
 import { planRun, riddleFor, secondsAt, type Stop } from "./run";
 import { FloorTimer } from "./timer";
 
@@ -40,6 +42,10 @@ export interface GameParts {
   aspect: () => number;
   onLost?: (floor: FloorDef) => void;
   onWon?: () => void;
+  /** A floor was really cleared, not skipped or jumped to. */
+  onCleared?: () => void;
+  /** What the player is wearing. Only changes between runs. */
+  perks?: () => readonly PerkId[];
 }
 
 type Card = Game["cards"][number];
@@ -47,6 +53,8 @@ type Card = Game["cards"][number];
 export interface Controls {
   intent: Intent;
   interact: boolean;
+  /** The key for the perk that skips a floor. */
+  skip?: boolean;
 }
 
 export class Game {
@@ -69,6 +77,9 @@ export class Game {
   losses = 0;
   /** Debug: the current stop was added by a jump. */
   private jumped = false;
+  /** Once-a-run perks that are already spent. */
+  private readonly spent = new Set<PerkId>();
+  private skipping = false;
   private scope: Scope | null = null;
   private phaseTime = 0;
   private protection = 0;
@@ -110,13 +121,58 @@ export class Game {
     this.cleared = this.losses = 0;
     this.run = planRun(seed, this.parts.floors, this.parts.rules);
     this.jumped = false;
+    this.spent.clear();
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
   }
 
   /** Where the run picks up after losing: one floor back. The first floor, and a debug jump, start over as they are. */
   get retryAt(): number {
-    return this.jumped ? this.cleared : Math.max(0, this.cleared - CONFIG.run.floorsBack);
+    if (this.jumped) return this.cleared;
+    let at = this.cleared;
+    // A skipped floor stays skipped, so go back past it.
+    for (let back = CONFIG.run.floorsBack; back > 0; back--) {
+      let before = at - 1;
+      while (this.run[before]?.skipped) before--;
+      if (before >= 0) at = before;
+    }
+    return at;
+  }
+
+  /** Floors behind the player that they really cleared. */
+  get done(): number {
+    return this.run.slice(0, this.cleared).filter((stop) => !stop.skipped).length;
+  }
+
+  private wears(perk: PerkId): boolean {
+    return this.parts.perks?.().includes(perk) ?? false;
+  }
+
+  /** Uses up a once-a-run perk. False if they don't have it, or already used it. */
+  private spend(perk: PerkId): boolean {
+    if (!this.wears(perk) || this.spent.has(perk)) return false;
+    this.spent.add(perk);
+    return true;
+  }
+
+  /** Can the player leave this floor out? Only from inside the elevator, and never the last one. */
+  canSkip(): boolean {
+    return (
+      this.phase === "floor" && !this.floor.final && !this.floor.peaceful && !this.hasCard &&
+      this.parts.player.pos.z < CONFIG.elevator.insideZ && this.wears("wrong-floor") && !this.spent.has("wrong-floor")
+    );
+  }
+
+  private skip(): void {
+    if (!this.canSkip()) return;
+    this.spend("wrong-floor");
+    this.skipping = true;
+    this.leave("closing");
+  }
+
+  /** Shows a line at the bottom of the screen for a moment. */
+  announce(text: string): void {
+    this.line = { text, left: CONFIG.hud.lineSeconds };
   }
 
   /** Carries on with the same run after losing. */
@@ -144,11 +200,12 @@ export class Game {
   /** Moves the game forward. Long frames are split so slow computers play the same game. */
   tick(dt: number, controls: Controls): void {
     const steps = Math.max(1, Math.ceil(dt / CONFIG.loop.maxStep - 1e-6));
-    let { interact } = controls;
+    let { interact, skip = false } = controls;
     const intent = { ...controls.intent };
     for (let i = 0; i < steps; i++) {
+      if (skip) this.skip();
       this.step(dt / steps, intent, interact);
-      intent.jump = interact = false;
+      intent.jump = interact = skip = false;
     }
     this.show();
   }
@@ -157,7 +214,8 @@ export class Game {
   hit(): boolean {
     if (!this.canBeHit()) return false;
     const { player, hud, sound } = this.parts;
-    this.charge(CONFIG.floor.hitCost);
+    if (this.spend("thick-skin")) hud.pop("Thick Skin");
+    else this.charge(CONFIG.floor.hitCost);
     this.protection = CONFIG.floor.hitProtection;
     player.place(0, 0, -0.1, 0);
     player.restoreStamina(CONFIG.floor.hitStamina);
@@ -230,8 +288,8 @@ export class Game {
   }
 
   private prompt(): string {
-    if (!this.aimedAt()) return "";
-    return this.instance.outOfReach?.() || "Take keycard";
+    if (!this.aimedAt()) return this.canSkip() ? SKIP_PROMPT : "";
+    return this.instance.outOfReach?.() || TAKE_PROMPT;
   }
 
   private interact(): void {
@@ -265,6 +323,8 @@ export class Game {
       this.lightMatters = false;
       this.meter = null;
     }
+    player.recovery = this.wears("coffee") ? CONFIG.perks.coffee : 1;
+    player.haste = this.wears("good-shoes") ? CONFIG.perks.shoes : 1;
     if (this.phase !== "lost" && this.phase !== "won") player.step(dt, intent, world);
 
     switch (this.phase) {
@@ -296,12 +356,17 @@ export class Game {
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
         for (const card of this.cards) card.mesh.rotation.y += dt;
+        this.glow(this.wears("good-eyes") && this.phaseTime < CONFIG.perks.eyesSeconds);
         // Only a hole in a floor could cause this. Never let it end a run.
         if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);
         if (interact) this.interact();
         // Clearing the floor beats running out of time on the same step.
         if (this.hasCard && player.pos.z < insideZ) this.leave("closing");
-        else if (this.timer.left <= 0) {
+        else if (this.timer.left <= 0 && this.spend("door-stop")) {
+          this.timer.reset(CONFIG.perks.doorStop);
+          this.parts.hud.pop(`+${CONFIG.perks.doorStop}`);
+          sound.pickup();
+        } else if (this.timer.left <= 0) {
           sound.silence();
           this.leave("lost");
         }
@@ -310,14 +375,18 @@ export class Game {
       case "closing":
         this.elevator.setOpen(Math.max(0, 1 - this.phaseTime / doorSeconds));
         if (this.phaseTime >= doorSeconds) {
-          this.cleared++;
-          this.jumped = false;
+          const counts = !this.skipping && !this.jumped;
+          if (this.skipping) this.stop.skipped = true;
+          do this.cleared++;
+          while (this.run[this.cleared]?.skipped);
+          this.jumped = this.skipping = false;
           if (this.cleared < this.run.length || this.parts.ending) {
             this.board();
           } else {
             this.enter("won");
             this.parts.onWon?.();
           }
+          if (counts) this.parts.onCleared?.();
         }
         break;
 
@@ -365,6 +434,7 @@ export class Game {
     this.riddle = riddleFor(stop);
     this.cards = [];
     this.protection = this.grabWait = 0;
+    this.skipping = false;
     this.warning.level = this.warning.alert = 0;
     this.light = 1;
     this.meter = null;
@@ -403,6 +473,17 @@ export class Game {
     const { cardGroups, cardSpots } = this.instance;
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);
     this.show();
+  }
+
+  /** Good Eyes: cards are drawn over everything else, and larger. */
+  private glow(on: boolean): void {
+    for (const { mesh, taken } of this.cards) {
+      const group = on ? 1 : 0;
+      if (mesh.renderingGroupId === group) continue;
+      mesh.renderingGroupId = group;
+      mesh.scaling.setAll(on ? CONFIG.perks.eyesSize : 1);
+      mesh.setEnabled(!taken && (on || !this.instance.drawsCard));
+    }
   }
 
   private placeCard(spot: Vec3, scope: Scope): void {
