@@ -11,6 +11,7 @@ export class Input {
   private mouseX = 0;
   private mouseY = 0;
   private ignoreMouseUntil = 0;
+  private dropJumpsUntil = 0;
   /** Browsers that never lock the mouse still turn the view as it moves over the page. */
   private canLock = false;
 
@@ -26,12 +27,14 @@ export class Input {
     document.addEventListener("pointerlockchange", () => {
       if (document.pointerLockElement) this.canLock = true;
       this.ignoreMouseUntil = performance.now() + CONFIG.camera.lockSettleSeconds * 1000;
+      this.dropJumpsUntil = performance.now() + CONFIG.camera.lateJumpSeconds * 1000;
     });
     document.addEventListener("mousemove", (event) => {
       if (!this.enabled || (this.canLock && !document.pointerLockElement)) return;
       // timeStamp is when it happened, so a busy page delivering it late changes nothing.
       if (event.timeStamp < this.ignoreMouseUntil) return;
       const max = CONFIG.camera.maxMouseStep;
+      if (event.timeStamp < this.dropJumpsUntil && Math.max(Math.abs(event.movementX), Math.abs(event.movementY)) >= max) return;
       this.mouseX += Math.max(-max, Math.min(max, event.movementX));
       this.mouseY += Math.max(-max, Math.min(max, event.movementY));
     });
