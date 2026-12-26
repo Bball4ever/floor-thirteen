@@ -186,3 +186,36 @@ One pull request per step. Each step must be playable on the live site before th
 
 ## Not in this version
 Multiplayer, endless mode, level builder, phone controls, online leaderboards. Don't add these, even if they seem easy.
+
+## Kickoff decisions
+Agreed after the plan above was written. Where the two differ, this section wins.
+
+| Topic | Decision |
+|---|---|
+| Steps 1 to 3 | Built as three stacked pull requests without waiting for the live site. Zane merges them in order, then plays. |
+| Keycard spot | Each floor has several hand-picked, tested spots. The seed picks one. |
+| Looking at a mannequin | It freezes only if it is on screen and not hidden behind a wall or tall shelf. |
+| Elevator ride | About 5 seconds between floors, with the timer stopped. |
+
+### Defaults
+Used unless Zane says otherwise.
+
+- **Keycard pickup:** look at it up close and press E.
+- **Doors closing:** stepping fully inside with the keycard finishes the floor. Without it, the doors stay open and the timer keeps running.
+- **Elevator safety:** enemies never enter the elevator or block its doorway.
+- **Leftover time:** does not carry over to the next floor.
+- **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
+- **Safe start:** nothing can hit you for the first 4 seconds of a floor.
+- **Mannequin speed:** a little slower than sprinting, and tunable in the config file.
+- **Seed:** `?seed=` in the address replays a run.
+- **Step 2 test room:** a plain debug-only room, used to win, lose and get hit. It is not one of the 12 floors.
+- **Browsers:** current Chrome first, then Edge, Firefox and Safari.
+
+### How steps are run
+- Autopilot covers steps 1 to 3, then stops until Zane plays and says go.
+- Questions about steps 4 to 12 wait for that point, so the answers can use what playing teaches us.
+- Checks on every pull request: type check, unit tests, build, and browser tests.
+- Only Zane merges.
+
+## Done so far
+Nothing yet.
