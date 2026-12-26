@@ -9,7 +9,7 @@ Treat these as settled. Don't ask about them again.
 | Topic | Decision |
 |---|---|
 | Tone | Creepy and funny mix. The jokes let you relax right before a scary floor. |
-| Losing | Run ends, back to the start. Unlocked perks are kept. |
+| Losing | You go back one floor in the same run. Lose several in a row and you keep going back. Unlocked perks are kept. |
 | Winning | Clear 12 floors, then beat Floor 13. |
 | First full version | 12 different floors plus Floor 13. No repeats within a run. |
 | Scares | Tension and surprise. No blood or gore, no swearing. |
@@ -29,7 +29,7 @@ Treat these as settled. Don't ask about them again.
 ### The timer is your health
 - There is no health bar. Getting hit costs 10 seconds and sends you back to the elevator doorway. You keep the keycard if you had it.
 - After a hit, you can't be hit again for 2 seconds.
-- When the timer reaches zero, the doors close without you and the run is over.
+- When the timer reaches zero, the doors close without you and you go back one floor.
 - Smaller mistakes cost 5 seconds and don't move you.
 
 ### Time per floor
@@ -206,6 +206,7 @@ Used unless Zane says otherwise.
 - **Leftover time:** does not carry over to the next floor.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
+- **Losing costs one floor, not the run:** Zane asked for this. The order of floors stays the same, but the keycard and furniture move. "Title" is how to start a new run.
 - **Department Store comes last:** it is always floor 11 or 12, because Zane found it far harder than the rest. It gets 75 seconds there and never has a stacked rule on top.
 - **Sneaking:** mannequins circle around out of sight and come from behind, so walking backward is no longer safe.
 - **Sprinting:** you can't sprint backward.

@@ -61,6 +61,8 @@ export class Game {
   /** Floors cleared this run. */
   cleared = 0;
   run: Stop[] = [];
+  /** Floors lost so far this run. */
+  losses = 0;
   /** Debug: the current stop was added by a jump. */
   private jumped = false;
   private scope: Scope | null = null;
@@ -81,9 +83,23 @@ export class Game {
 
   startRun(seed: string): void {
     this.seed = seed;
-    this.cleared = 0;
+    this.cleared = this.losses = 0;
     this.run = planRun(seed, this.parts.floors, this.parts.rules);
     this.jumped = false;
+    this.board();
+    this.parts.player.place(0, 0, -1.6, 0);
+  }
+
+  /** Where the run picks up after losing: one floor back. The first floor, and a debug jump, start over as they are. */
+  get retryAt(): number {
+    return this.jumped ? this.cleared : Math.max(0, this.cleared - CONFIG.run.floorsBack);
+  }
+
+  /** Carries on with the same run after losing. */
+  retry(): void {
+    if (this.phase !== "lost") return;
+    this.cleared = this.retryAt;
+    this.losses++;
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
   }
@@ -322,7 +338,9 @@ export class Game {
 
     const scope = new Scope(scene, world);
     this.scope = scope;
-    const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}`);
+    // A floor that comes around again has its keycard and furniture moved.
+    const again = this.losses ? `/${this.losses}` : "";
+    const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}${again}`);
     const context: FloorContext = {
       scope, player, rng, sound,
       aspect: this.parts.aspect,
@@ -341,7 +359,7 @@ export class Game {
       hasCard: () => this.hasCard,
     };
     this.instance = floor.build(context);
-    this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}`) }, this.instance));
+    this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}${again}`) }, this.instance));
     this.placeCard(pick(rng, this.instance.cardSpots), scope);
     this.show();
   }

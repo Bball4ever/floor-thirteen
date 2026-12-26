@@ -56,8 +56,8 @@ const game = new Game({
       title: "The doors closed",
       text: `They waited as long as they could. Enjoy ${floor.name}.`,
       details: runDetails(),
-      button: "Try again",
-      action: startRun,
+      button: game.retryAt < game.cleared ? `Go back to floor ${game.retryAt + 1}` : "Try again",
+      action: () => game.retry(),
       toTitle: "yes",
     }),
   // Floor 13 takes over from here once it exists.

@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import store from "../../src/floors/department-store.floor";
 import { secondsAt } from "../../src/game/run";
 import { playFloor } from "./bots";
+
+// Each check plays dozens of full floors.
+vi.setConfig({ testTimeout: 60_000 });
 
 // Bounds were chosen before tuning. Each spot is checked, so no seed is secretly unfair.
 describe.each([0, 1, 2, 3, 4])("Department Store balance, keycard spot %i", (spot) => {
