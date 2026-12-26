@@ -80,6 +80,23 @@ describe("Copycat", () => {
     expect(copy.path.length).toBe(0);
   });
 
+  it("always shows itself for a second before it can hurt anyone", () => {
+    for (const z of [4.05, 4.3, 5, 5.6]) {
+      const { h, copy } = start();
+      h.player.place(-1, 0, z, 0);
+      let shown = 0;
+      let warned = 0;
+      for (let i = 0; i < 60 * 9 && !h.pops.length; i++) {
+        h.run(1 / 60);
+        shown += Number(copy.visible);
+        warned += Number(h.hud().shadowLeft + h.hud().shadowRight > 0);
+      }
+      expect(h.pops).toEqual(["-10"]);
+      expect(shown).toBeGreaterThan(60);
+      expect(warned).toBeGreaterThan(60);
+    }
+  });
+
   it("never lets two people pass in the narrow way", () => {
     // The gap is 1.1 m and two bodies need 0.6 + 0.56.
     expect(1.1).toBeLessThan(CONFIG.player.halfWidth * 2 + CONFIG.copycat.halfWidth * 2);

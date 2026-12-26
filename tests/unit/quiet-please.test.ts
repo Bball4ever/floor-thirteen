@@ -14,13 +14,15 @@ const C = CONFIG.library;
 
 /** Sprints until the meter reaches `limit`, and avoids piles unless `barges`. */
 const play = (limit: number, barges: boolean) => (seed: string, spot: number) =>
-  drive<Instance>(quietPlease, { seed, spot, seconds: SECONDS }, ({ floor }) => {
+  drive<Instance>(quietPlease, { seed, spot, seconds: SECONDS }, ({ floor, rng }) => {
+    // Everyone judges the meter a little differently.
+    const mine = limit * (0.8 + rng() * 0.4);
     let resting = false;
     return (): Plan => {
-      if (floor.noise > limit) resting = true;
-      if (floor.noise < limit / 2) resting = false;
+      if (floor.noise > mine) resting = true;
+      if (floor.noise < mine / 2) resting = false;
       return {
-        sprint: !resting || floor.chasing,
+        sprint: limit > 0 && (!resting || floor.chasing),
         avoid: (x, z) =>
           !barges && floor.piles.some(({ box, down }) => !down && Math.abs(x - (box.minX + box.maxX) / 2) < 0.8 && Math.abs(z - (box.minZ + box.maxZ) / 2) < 0.8),
       };
@@ -97,9 +99,11 @@ describe("Quiet Please", () => {
   });
 
   it.each([0, 1, 2, 3, 4])("is fair to the quiet and rough on the loud, keycard spot %i", (spot) => {
-    const careful = tally(3, spot, play(0.6, false));
-    const loud = tally(3, spot, play(2, true));
+    const careful = tally(8, spot, play(0.6, false));
+    const loud = tally(8, spot, play(2, true));
     expect(careful.cleared).toBeGreaterThanOrEqual(0.7);
     expect(loud.unhurt).toBeLessThanOrEqual(0.3);
+    // Tiptoeing through every pile of books isn't quiet either.
+    expect(tally(4, spot, play(0, true)).unhurt).toBeLessThanOrEqual(0.3);
   }, 60_000);
 });

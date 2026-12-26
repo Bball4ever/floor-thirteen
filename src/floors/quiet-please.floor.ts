@@ -116,7 +116,7 @@ const quietPlease: FloorDef = {
         const before = state.noise;
         if (made > 0) state.noise = Math.min(1, state.noise + made);
         else if (quietFor > c.drainDelay) state.noise = Math.max(0, state.noise - dt / c.drains);
-        if (before <= 0.7 && state.noise > 0.7) sound.hush();
+        if (before <= c.loud && state.noise > c.loud) sound.hush();
         ctx.meter("Noise", state.noise);
 
         if (!state.chasing && state.noise >= 1) {
@@ -136,6 +136,7 @@ const quietPlease: FloorDef = {
         }
         if (!ctx.canBeHit()) return;
         librarian.chase(dt);
+        librarian.warn();
         if (librarian.touching()) ctx.hit();
       },
       onHit() {

@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
 import { byId } from "./shell";
 
@@ -98,7 +99,7 @@ export class Hud implements HudPort {
     this.meter.hidden = !state.meter;
     if (state.meter) {
       setText(this.meter.firstElementChild as HTMLElement, state.meter.label);
-      this.meter.classList.toggle("high", state.meter.value > 0.7);
+      this.meter.classList.toggle("high", state.meter.value > CONFIG.library.loud);
       this.meter.querySelector("b")!.style.transform = `scaleX(${state.meter.value.toFixed(2)})`;
     }
     this.alert.style.opacity = state.alert.toFixed(2);
