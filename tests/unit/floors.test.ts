@@ -20,7 +20,7 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
     for (let i = 0; i < 3; i++) {
       h.game.jumpTo(floor.id);
       h.open();
-      h.game.takeCard();
+      while (!h.game.hasCard) h.game.takeCard();
       h.run(CONFIG.elevator.doorSeconds + 0.1);
       expect(h.game.cleared).toBe(i + 1);
       h.game.jumpTo(floor.id);
@@ -39,10 +39,11 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
   it("can be completed from every keycard spot, with time to spare", () => {
     const h = makeGame([floor]);
     // Rule-free walk: proves the layout, not the danger.
-    const spots = h.game.instance.cardSpots.length;
+    const groups = h.game.instance.cardGroups ?? [h.game.instance.cardSpots];
+    const spots = Math.max(...groups.map((group) => group.length));
     for (let i = 0; i < spots; i++) {
       h.game.jumpTo(floor.id);
-      h.game.cardSpot = h.game.instance.cardSpots[i]!;
+      h.game.cards.forEach((card, n) => (card.spot = groups[n]![i % groups[n]!.length]!));
       h.game.instance.update = () => {};
       for (const gate of h.game.instance.gates ?? []) h.world.solids.delete(gate);
       h.open();

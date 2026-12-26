@@ -13,6 +13,7 @@ import { Player } from "./core/player";
 import { SettingsStore, wantsReducedMotion } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
+import { LOBBY } from "./floors/lobby";
 import { RULES } from "./rules";
 import { Game } from "./game/game";
 import { DebugMenu } from "./ui/debug";
@@ -60,11 +61,11 @@ const game = new Game({
       action: () => game.retry(),
       toTitle: "yes",
     }),
-  // Floor 13 takes over from here once it exists.
+  ending: LOBBY,
   onWon: () =>
     shell.show({
-      title: "That's every floor",
-      text: "For now. The building is still thinking of more.",
+      title: "You checked out",
+      text: "Behind you, the elevator dings. It would like you back.",
       details: runDetails(),
       button: "Go again",
       action: startRun,
@@ -74,7 +75,7 @@ const game = new Game({
 
 function runDetails(): [string, string][] {
   return [
-    ["Floors cleared", `${game.cleared} of ${game.run.length}`],
+    ["Floors cleared", `${Math.min(game.cleared, game.run.length)} of ${game.run.length}`],
     ["Run seed", game.seed],
   ];
 }
@@ -97,7 +98,7 @@ engine.runRenderLoop(() => {
   const dt = Math.min(CONFIG.loop.maxFrame, (now - last) / 1000);
   last = now;
   if (shell.running && dt > 0) {
-    const look = input.takeLook(dt);
+    const look = input.takeLook();
     player.look(look.yaw, look.pitch);
     game.tick(dt, { intent: input.intent(), interact: input.take("interact") });
   }

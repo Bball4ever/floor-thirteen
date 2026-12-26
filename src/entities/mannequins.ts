@@ -50,6 +50,8 @@ export class Mannequins {
   private readonly chase: Field;
   private readonly cost: Uint8Array;
   private untilReplan = 0;
+  /** False while they are off the floor. */
+  here = true;
 
   /** `homes` are where they start, or how many to spread around at random. */
   constructor(
@@ -108,14 +110,15 @@ export class Mannequins {
     return ground;
   }
 
-  /** Spread out, away from the doorway and the keycards. */
-  private pickHomes(count: number): Spot[] {
+  /** Spread out, away from the doorway, the keycards and, mid-floor, the player. */
+  private pickHomes(count: number, awayFrom?: Spot): Spot[] {
     const c = CONFIG.stacked;
     const { rng } = this.ctx;
     const cells: Spot[] = [];
     for (let cell = 0; cell < this.nav.size; cell++) {
       const at = this.nav.center(cell);
-      if (this.nav.free[cell] && Math.hypot(at.x, at.z) >= c.fromDoor) cells.push(at);
+      const near = awayFrom && Math.hypot(at.x - awayFrom.x, at.z - awayFrom.z) < c.fromPlayer;
+      if (this.nav.free[cell] && !near && Math.hypot(at.x, at.z) >= c.fromDoor) cells.push(at);
     }
     const homes: Spot[] = [];
     for (const ease of c.easing) {
@@ -128,6 +131,30 @@ export class Mannequins {
       }
     }
     return homes;
+  }
+
+  /** Off the floor completely. */
+  vanish(): void {
+    this.here = false;
+    for (const one of this.all) {
+      this.ctx.scope.world.movers.delete(one.box);
+      one.mesh.setEnabled(false);
+    }
+  }
+
+  /** Back on the floor, in new places away from the player. */
+  appear(): void {
+    this.here = true;
+    if (this.direction !== this.ctx.pull.direction) this.flip();
+    const homes = this.pickHomes(this.all.length, this.ctx.player.pos);
+    this.all.forEach((one, i) => {
+      one.home = homes[i] ?? one.home;
+      one.unseen = 0;
+      this.nav.fieldTo(one.home.x, one.home.z, one.homeField);
+      this.place(one, one.home.x, one.home.z, this.ctx.rng() * Math.PI * 2);
+      this.ctx.scope.world.movers.add(one.box);
+      one.mesh.setEnabled(true);
+    });
   }
 
   /** Everyone changes between the floor and the ceiling. */

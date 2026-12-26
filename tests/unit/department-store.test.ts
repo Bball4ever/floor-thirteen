@@ -72,7 +72,7 @@ describe("mannequins", () => {
   it("cost one hit, then go home", () => {
     const h = hall([{ x: 0, z: 14 }]);
     h.start(0, 10, Math.PI);
-    h.run(1.5);
+    h.run(CONFIG.mannequins.wakeDelay + 0.9);
     expect(h.pops).toEqual(["-10"]);
     expect(h.player.pos.z).toBeCloseTo(-0.1, 2);
     expect(h.crowd().all[0]).toMatchObject({ x: 0, z: 14 });
@@ -287,7 +287,7 @@ describe("Department Store layout", () => {
 
   it("starts every mannequin on open floor, away from the doorway and the cards", () => {
     const h = makeGame([store]);
-    expect(h.world.movers.size).toBe(9);
+    expect(h.world.movers.size).toBe(11);
     for (const mover of h.world.movers) {
       const x = (mover.minX + mover.maxX) / 2;
       const z = (mover.minZ + mover.maxZ) / 2;

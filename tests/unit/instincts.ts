@@ -5,10 +5,14 @@ import type { Mannequins } from "../../src/entities/mannequins";
 import type { Plan } from "./drive";
 import type { Harness } from "./harness";
 
+/** The added rules, or everything on Floor 13, which brings its own. */
+function extras({ game }: Harness): readonly unknown[] {
+  return game.floor.final ? [game.instance] : game.live;
+}
+
 /** What a sensible player does about stacked rules, on top of however they play the floor itself. */
 export function withInstincts(h: Harness, plan: Plan): Plan {
-  const { game } = h;
-  const copy = game.live.map((rule) => (rule as { copy?: Copycat }).copy).find(Boolean);
+  const copy = extras(h).map((rule) => (rule as { copy?: Copycat }).copy).find(Boolean);
   return copy ? makeWay(h, copy, plan) : plan;
 }
 
@@ -42,8 +46,8 @@ function makeWay(h: Harness, copy: Copycat, plan: Plan): Plan {
 
 /** Which way to look to hold back mannequins, or null when none is close enough to worry about. */
 export function watchFor(h: Harness, heading: number): number | null {
-  const crowd = h.game.live.map((rule) => (rule as { crowd?: Mannequins }).crowd).find(Boolean);
-  if (!crowd) return null;
+  const crowd = extras(h).map((rule) => (rule as { crowd?: Mannequins }).crowd).find(Boolean);
+  if (!crowd?.here) return null;
   const { x, z } = h.player.pos;
   if (Math.hypot(x, z) < CONFIG.mannequins.doorRadius) return null;
   const close = crowd.all

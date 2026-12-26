@@ -6,7 +6,7 @@ describe("changing keys", () => {
   it("starts with a different, allowed key for every action", () => {
     const keys = Object.values(defaults().keys);
     expect(new Set(keys).size).toBe(Object.keys(ACTIONS).length);
-    for (const key of keys) expect(canUseKey(key), key).toBe(true);
+    for (const key of keys) expect(canUseKey(key, key === "Escape" ? "pause" : undefined), key).toBe(true);
   });
 
   it("swaps when the key is taken, so nothing is left without one", () => {
@@ -31,6 +31,28 @@ describe("changing keys", () => {
       expect(canUseKey(code), code).toBe(false);
     }
     for (const code of ["KeyF", "Tab", "Digit1", "Enter", "Numpad4", "ArrowUp"]) expect(canUseKey(code), code).toBe(true);
+  });
+
+  it("starts with Esc for pause and no keys for looking around", () => {
+    expect(defaults().keys.pause).toBe("Escape");
+    expect(Object.keys(ACTIONS).filter((name) => name.startsWith("look"))).toEqual([]);
+  });
+
+  it("moves old saves from P to Esc, unless pause had a key they chose", () => {
+    const old = { ...defaults().keys, jump: "KeyJ", lookLeft: "ArrowLeft", lookRight: "ArrowRight", lookUp: "ArrowUp", lookDown: "ArrowDown" };
+    expect(parse(JSON.stringify({ keys: { ...old, pause: "KeyP" } })).keys).toEqual({ ...defaults().keys, jump: "KeyJ" });
+    expect(parse(JSON.stringify({ keys: { ...old, pause: "KeyO" } })).keys.pause).toBe("KeyO");
+    expect(parse(JSON.stringify({ keys: { ...defaults().keys, pause: "KeyP" } })).keys.pause).toBe("KeyP");
+  });
+
+  it("never leaves an action without a working key when pause takes its key", () => {
+    for (const name of Object.keys(ACTIONS) as (keyof typeof ACTIONS)[]) {
+      if (name === "pause") continue;
+      const { keys } = rebind(defaults().keys, "pause", ACTIONS[name].key);
+      for (const [action, key] of Object.entries(keys)) expect(canUseKey(key, action as keyof typeof ACTIONS), `${action} on ${key}`).toBe(true);
+      expect(new Set(Object.values(keys)).size).toBe(Object.keys(keys).length);
+      expect(parse(JSON.stringify({ keys })).keys).toEqual(keys);
+    }
   });
 
   it("lets pause have Esc, and nothing else", () => {
@@ -61,7 +83,7 @@ describe("saved settings", () => {
   });
 
   it("fall back safely when missing, broken or out of range", () => {
-    for (const text of [null, "", "{oops", "5", "null", "[]", '{"keys":null}', '{"keys":{"jump":7}}']) {
+    for (const text of [null, "", "{oops", "5", "null", "[]", '{"keys":null}', '{"keys":"x"}', '{"keys":5}', '{"keys":{"jump":7}}']) {
       expect(parse(text), String(text)).toEqual(defaults());
     }
     expect(parse('{"volume":99,"sensitivity":-1,"riddleSize":"big"}')).toEqual(defaults());

@@ -25,7 +25,7 @@ const ALLOWED: Record<string, RuleId[]> = {
   "lost-and-found": ["mannequins", "copycat"],
   "small-talk": ["copycat", "bad-lights"],
 };
-const REAL = FLOORS.filter((floor) => !floor.debugOnly);
+const REAL = FLOORS.filter((floor) => !floor.debugOnly && !floor.final);
 const floorOf = (id: string) => FLOORS.find((floor) => floor.id === id)!;
 const rule = (id: RuleId): StackedRule => RULES.find((one) => one.id === id)!;
 

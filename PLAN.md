@@ -27,7 +27,7 @@ Treat these as settled. Don't ask about them again.
 - **Keycard icon:** lights up once you have it.
 
 ### The timer is your health
-- There is no health bar. Getting hit costs 10 seconds and sends you back to the elevator doorway. You keep the keycard if you had it.
+- There is no health bar. Getting hit costs 10 seconds and sends you back to the elevator doorway. If you had the keycard, you lose it, and it goes back where you found it. On Floor 13 you lose only the newest one.
 - After a hit, you can't be hit again for 2 seconds.
 - When the timer reaches zero, the doors close without you and you go back one floor.
 - Smaller mistakes cost 5 seconds and don't move you.
@@ -139,7 +139,7 @@ Perks unlock from your total floors cleared across every run. You equip one befo
 
 ## Controls and settings
 - WASD to move, mouse or trackpad to look, Shift to sprint, Space to jump, E to interact, Esc to pause.
-- Arrow keys can also look around, since trackpads are rough for this.
+- Looking around is mouse only. Esc pauses. (Zane's change: arrow-key looking is gone.)
 - Settings: remap keys, look sensitivity, volume, riddle text size, reduced motion (gravity flips fade instead of spinning the camera), reset save with a confirmation.
 
 ## Tech
@@ -165,7 +165,7 @@ One pull request per step. Each step must be playable on the live site before th
 6. **Floors, batch 2 (done):** Motion Lights, Quiet Please, Wet Floor, Copycat.
 7. **Floors, batch 3 (done):** Budget Cuts, The Long Hallway, Lost and Found, Small Talk.
 8. **Stacked rules (done):** all four, using the allowed table.
-9. **Floor 13 and the ending.**
+9. **Floor 13 and the ending (done).**
 10. **Perks and saving.**
 11. **Look, sound, signs and jokes** across the whole game.
 12. **Settings, balance and speed:** full settings menu, timer tuning, Chromebook performance, bug fixes.
@@ -226,10 +226,11 @@ Used unless Zane says otherwise.
 ## Done so far
 - **Step 1, Setup:** project, checks, deployment and an empty room to walk around in.
 - **Step 2, Elevator:** doors, timer, riddle, keycard, hits, winning, losing and the debug menu, tried out in a plain test room.
-- **Step 3, Department Store:** seven mannequins, tall shelves to hide behind, five keycard spots. After Zane played it, the mannequins learned to sneak up from behind and there are nine of them.
+- **Step 3, Department Store:** seven mannequins, tall shelves to hide behind, five keycard spots. After Zane played it, the mannequins learned to sneak up from behind and there are eleven of them. They wait 1.1 seconds after you look away, so checking often is what keeps you safe.
 - **Settings menu (from step 12):** change any key, look sensitivity, volume, riddle text size and reduced motion, saved in the browser.
 - **Step 4, Run system:** seeded random order with no repeats, shorter times on later floors, and title, pause, game over and end screens. The Department Store is always one of the last two.
 - **Step 5, Floors, batch 1:** Upside Down (gravity flips, spikes and a barrier you can only cross on the ceiling), Chess Club (eight pieces with real chess moves) and Perfectly Normal Office.
 - **Step 6, Floors, batch 2:** Motion Lights (doors that only open when you stand still in the dark), Quiet Please (a noise meter and the Librarian), Wet Floor (two routes across, each good for one trip) and Copycat.
 - **Step 7, Floors, batch 3:** Budget Cuts (you shrink, coffee helps, chairs roll at small people), The Long Hallway, Lost and Found (60 cards, one real) and Small Talk (coworkers who stop you to chat). All 12 regular floors now exist.
 - **Step 8, Stacked rules:** Mannequins, Gravity Flip, Copycat and Bad Lights can be added to other floors, only as the table allows. None on floors 1 to 4, one on 5 to 8, one or two on 9 to 12.
+- **Step 9, Floor 13 and the ending:** a wrecked mix of the other floors with three keycards, one in each part, and a rule that changes every 20 seconds. Then a sunny lobby, and the front door.

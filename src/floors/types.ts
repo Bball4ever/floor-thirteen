@@ -20,6 +20,10 @@ export interface FloorDef {
   accent: string;
   /** Never part of a run once a real floor exists. */
   debugOnly?: boolean;
+  /** Always the last floor of a run. */
+  final?: boolean;
+  /** Nothing to find and no clock. Walking out the far end finishes it. */
+  peaceful?: boolean;
   /** The first place in a run it may show up, counting from 1. */
   earliest?: number;
   /** Extra seconds, if this floor needs them. */
@@ -36,7 +40,11 @@ export interface FloorInstance {
   cardSpots: readonly Vec3[];
   /** Floor to ceiling. */
   height: number;
+  /** Spots in groups, when the floor needs one keycard from each of them. */
+  cardGroups?: readonly (readonly Vec3[])[];
   update(dt: number): void;
+  /** How far behind an added copy walks here, in seconds, when the usual delay would be unfair. */
+  copyDelay?: number;
   /** Where added enemies may walk. Left out when they may go anywhere. */
   roam?(x: number, z: number): boolean;
   /** Solids that only block some of the time. The floor's own test proves the way past them. */
@@ -85,8 +93,11 @@ export interface FloorContext {
   meter(label: string, value: number): void;
   /** A line of writing near the bottom of the screen for a few seconds. Under 15 words. */
   say(line: string): void;
+  /** Changes the line under the riddle. */
+  hint(line: string): void;
   /** Which way things fall away from the doorway. Shared by everything on the floor. */
   readonly pull: { direction: 1 | -1 };
+  /** True once every keycard this floor needs has been found. */
   hasCard(): boolean;
   /** Costs 5 seconds. Call it once per mistake, not every frame. */
   mistake(): void;

@@ -34,11 +34,15 @@ export interface GameParts {
   sound: GameSound;
   floors: readonly FloorDef[];
   rules?: readonly StackedRule[];
+  /** Where the elevator goes once every floor is cleared. Left out, the run just ends. */
+  ending?: FloorDef;
   /** Width of the view divided by its height. */
   aspect: () => number;
   onLost?: (floor: FloorDef) => void;
   onWon?: () => void;
 }
+
+type Card = Game["cards"][number];
 
 export interface Controls {
   intent: Intent;
@@ -55,8 +59,10 @@ export class Game {
   live: LiveRule[] = [];
   /** What the elevator and the screen say about this floor. */
   riddle = "";
-  hasCard = false;
-  cardSpot!: Vec3;
+  /** Every real keycard on this floor. Most floors have one. */
+  cards: { spot: Vec3; mesh: Mesh; taken: boolean }[] = [];
+  /** The ones the player has, in the order they were found. */
+  private held: Card[] = [];
   seed = "";
   /** Floors cleared this run. */
   cleared = 0;
@@ -77,10 +83,28 @@ export class Game {
   light = 1;
   /** True when the light is part of the floor's rule, not just a flicker. */
   lightMatters = false;
-  private card!: Mesh;
 
   constructor(private readonly parts: GameParts) {
     this.elevator = new Elevator(new Scope(parts.scene, parts.world));
+  }
+
+  /** True once every keycard this floor needs has been found. */
+  get hasCard(): boolean {
+    return this.cards.length > 0 && this.cards.every((card) => card.taken);
+  }
+
+  /** Where the next keycard to find is. */
+  get cardSpot(): Vec3 {
+    return (this.cards.find((card) => !card.taken) ?? this.cards[0])!.spot;
+  }
+
+  set cardSpot(spot: Vec3) {
+    (this.cards.find((card) => !card.taken) ?? this.cards[0])!.spot = spot;
+  }
+
+  /** What the elevator is stopping at now. After the last floor, that's the way out. */
+  private get stop(): Stop {
+    return this.run[this.cleared] ?? { floor: this.parts.ending!, seconds: 0, rules: [] };
   }
 
   startRun(seed: string): void {
@@ -131,7 +155,7 @@ export class Game {
     this.show();
   }
 
-  /** Costs 10 seconds and returns the player to the doorway, keeping the card. */
+  /** Costs 10 seconds, returns the player to the doorway, and puts their keycard back where it was. */
   hit(): boolean {
     if (!this.canBeHit()) return false;
     const { player, hud, sound } = this.parts;
@@ -141,6 +165,7 @@ export class Game {
     player.restoreStamina(CONFIG.floor.hitStamina);
     hud.blink();
     sound.hit();
+    this.dropCard();
     this.instance.onHit?.();
     for (const rule of this.live) rule.onHit?.();
     return true;
@@ -163,20 +188,21 @@ export class Game {
 
   /** True if pressing E now would take the real card. */
   canTakeCard(): boolean {
-    return this.aimedAt() === "card" && !this.instance.outOfReach?.();
+    const target = this.aimedAt();
+    return this.cards.some((card) => card === target) && !this.instance.outOfReach?.();
   }
 
   /** The card, real or fake, that pressing E now would take. */
-  private aimedAt(): "card" | Decoy | null {
+  private aimedAt(): Card | Decoy | null {
     if (this.phase !== "floor" || this.hasCard) return null;
-    let best: "card" | Decoy | null = null;
+    let best: Card | Decoy | null = null;
     let bestAim = Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180);
-    const consider = (spot: Vec3, card: "card" | Decoy): void => {
+    const consider = (spot: Vec3, card: Card | Decoy): void => {
       const aim = this.aimAt(spot);
       if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
       [best, bestAim] = [card, aim];
     };
-    consider(this.cardSpot, "card");
+    for (const card of this.cards) if (!card.taken) consider(card.spot, card);
     for (const decoy of this.instance.decoys ?? []) if (!decoy.taken) consider(decoy.spot, decoy);
     return best;
   }
@@ -214,20 +240,31 @@ export class Game {
   private interact(): void {
     const target = this.aimedAt();
     if (!target || this.grabWait > 0 || this.instance.outOfReach?.()) return;
-    if (target === "card") this.takeCard();
+    const card = this.cards.find((one) => one === target);
+    if (card) this.takeCard(card);
     else {
       this.grabWait = CONFIG.keycard.fakeWait;
       target.taken = true;
       this.mistake();
-      this.instance.onDecoy?.(target);
+      this.instance.onDecoy?.(target as Decoy);
     }
   }
 
-  takeCard(): void {
-    if (this.hasCard) return;
-    this.hasCard = true;
-    this.card.setEnabled(false);
+  takeCard(card = this.cards.find((one) => !one.taken)): void {
+    if (!card || card.taken) return;
+    card.taken = true;
+    card.mesh.setEnabled(false);
+    this.held.push(card);
     this.parts.sound.pickup();
+  }
+
+  /** Only the newest one, for floors that need several. */
+  private dropCard(): void {
+    const card = this.held.pop();
+    if (!card) return;
+    card.taken = false;
+    card.mesh.setEnabled(!this.instance.drawsCard);
+    this.line = { text: CONFIG.hud.droppedCard, left: CONFIG.hud.lineSeconds };
   }
 
   private step(dt: number, intent: Intent, interact: boolean): void {
@@ -259,12 +296,19 @@ export class Game {
         break;
 
       case "floor":
+        if (this.floor.peaceful) {
+          if (player.pos.z > CONFIG.lobby.exit) {
+            this.enter("won");
+            sound.ding();
+          }
+          break;
+        }
         this.protection = Math.max(0, this.protection - dt);
         this.grabWait = Math.max(0, this.grabWait - dt);
         if (this.timer.tick(dt)) sound.tick();
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
-        this.card.rotation.y += dt;
+        for (const card of this.cards) card.mesh.rotation.y += dt;
         // Only a hole in a floor could cause this. Never let it end a run.
         if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);
         if (interact) this.interact();
@@ -281,13 +325,18 @@ export class Game {
         if (this.phaseTime >= doorSeconds) {
           this.cleared++;
           this.jumped = false;
-          if (this.cleared < this.run.length) {
+          if (this.cleared < this.run.length || this.parts.ending) {
             this.board();
           } else {
             this.enter("won");
             this.parts.onWon?.();
           }
         }
+        break;
+
+      case "won":
+        // A moment to hear the elevator before the end screen.
+        if (this.floor.peaceful && this.phaseTime - dt < CONFIG.lobby.lastLook && this.phaseTime >= CONFIG.lobby.lastLook) this.parts.onWon?.();
         break;
 
       case "lost": {
@@ -317,7 +366,7 @@ export class Game {
 
   /** Doors shut, old floor gone, next floor built, and everything per-floor back to its start. */
   private board(): void {
-    const stop = this.run[this.cleared]!;
+    const { stop } = this;
     const { floor, seconds, rules } = stop;
     const { scene, world, player, hud, sound } = this.parts;
     this.enter("ride");
@@ -327,7 +376,8 @@ export class Game {
     this.scope?.dispose();
     this.floor = floor;
     this.riddle = riddleFor(stop);
-    this.hasCard = false;
+    this.cards = [];
+    this.held = [];
     this.protection = this.grabWait = 0;
     this.warning.level = this.warning.alert = 0;
     this.light = 1;
@@ -359,16 +409,20 @@ export class Game {
       meter: (label, value) => void (this.meter = { label, value }),
       say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
       pull: { direction: 1 },
+      hint: (text) => {
+        this.riddle = [floor.riddle, text].join("\n");
+        this.elevator.sign.set(this.riddle, "#3a2a1c");
+      },
       hasCard: () => this.hasCard,
     };
     this.instance = floor.build(context);
     this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}${again}`) }, this.instance));
-    this.placeCard(pick(rng, this.instance.cardSpots), scope);
+    const { cardGroups, cardSpots } = this.instance;
+    for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);
     this.show();
   }
 
   private placeCard(spot: Vec3, scope: Scope): void {
-    this.cardSpot = spot;
     const { x, y, z } = spot;
     const card = scope.box(
       "keycard",
@@ -376,14 +430,16 @@ export class Game {
       this.floor.accent,
       { solid: false, glow: 0.6, moves: true },
     );
-    this.card = card;
     card.setEnabled(!this.instance.drawsCard);
+    this.cards.push({ spot, mesh: card, taken: false });
   }
 
   private show(): void {
     const riding = this.phase === "ride";
-    const text = String(this.timer.shown);
-    this.elevator.show(riding ? `▲ ${this.cleared + 1}` : text, !riding && this.timer.urgent);
+    const { peaceful } = this.floor;
+    const text = peaceful ? "" : String(this.timer.shown);
+    const urgent = !riding && !peaceful && this.timer.urgent;
+    this.elevator.show(peaceful ? "L" : riding ? `▲ ${this.cleared + 1}` : text, urgent);
     const { level, pan } = this.warning;
     this.parts.sound.scrape(level, pan);
     this.parts.hud.update({
@@ -393,10 +449,10 @@ export class Game {
       meter: this.meter,
       line: this.line.left > 0 ? this.line.text : "",
       time: text,
-      urgent: !riding && this.timer.urgent,
+      urgent,
       riddle: riding || this.phase === "won" ? "" : this.riddle,
-      place: riding ? `Floor ${this.cleared + 1}` : "",
-      hasCard: this.hasCard,
+      place: riding ? (peaceful ? "Lobby" : `Floor ${this.cleared + 1}`) : "",
+      cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       stamina: this.parts.player.stamina,
       prompt: this.prompt(),
     });

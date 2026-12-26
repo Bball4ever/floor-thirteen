@@ -14,7 +14,7 @@ import { Game } from "../../src/game/game";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[] } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -28,6 +28,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const game = new Game({
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
+    ending: options.ending,
     aspect: () => options.aspect ?? 16 / 9,
     onLost: (floor) => lost.push(floor.id),
     onWon: () => won++,
@@ -78,12 +79,18 @@ export function turnTo(player: Player, x: number, y: number, z: number): void {
 export function walkForCard(h: Harness, onDone: () => void = () => {}): boolean {
   const { game, player, world } = h;
   const grid = new NavGrid(game.instance.bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.05, game.instance.ground);
-  const card = grid.fieldTo(game.cardSpot.x, game.cardSpot.z);
+  let goal = game.cardSpot;
+  const card = grid.fieldTo(goal.x, goal.z);
   const door = grid.fieldTo(0, 0.25);
   const cleared = game.cleared;
   while (game.phase === "floor") {
     const { x, z } = player.pos;
     if (!game.hasCard && game.canTakeCard()) h.run(1 / 60, {}, true);
+    // Some floors want more than one.
+    if (!game.hasCard && game.cardSpot !== goal) {
+      goal = game.cardSpot;
+      grid.fieldTo(goal.x, goal.z, card);
+    }
     const home = game.hasCard && Math.abs(x) < 0.4 && z < 0.8;
     let to = home ? { x: 0, z: -2 } : z < 0.1 ? { x: 0, z: 0.75 } : grid.next(game.hasCard ? door : card, x, z);
     to ??= game.hasCard ? { x: 0, z: 0 } : game.cardSpot;

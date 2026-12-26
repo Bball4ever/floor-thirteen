@@ -8,7 +8,8 @@ export interface HudState {
   riddle: string;
   /** Which floor comes next, shown between floors. */
   place: string;
-  hasCard: boolean;
+  /** Keycards found, out of the ones this floor needs. */
+  cards: { found: number; needed: number };
   stamina: number;
   prompt: string;
   /** 0 to 1: something is closing in from this side. Both sides means behind. */
@@ -37,6 +38,7 @@ export class Hud implements HudPort {
   private readonly riddle: HTMLElement;
   private readonly place: HTMLElement;
   private readonly card: HTMLElement;
+  private readonly cardCount: HTMLElement;
   private readonly prompt: HTMLElement;
   private readonly stamina: HTMLElement;
   private readonly meter: HTMLElement;
@@ -60,7 +62,7 @@ export class Hud implements HudPort {
         <p id="riddle"></p>
       </div>
       <div id="card" aria-label="Keycard not found">
-        <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg>
+        <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg><span id="card-count"></span>
       </div>
       <div id="dot"></div>
       <div id="prompt"></div>
@@ -72,6 +74,7 @@ export class Hud implements HudPort {
     this.riddle = byId("riddle");
     this.place = byId("place");
     this.card = byId("card");
+    this.cardCount = byId("card-count");
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
     this.meter = byId("meter");
@@ -89,10 +92,14 @@ export class Hud implements HudPort {
     this.riddle.hidden = !state.riddle;
     setText(this.place, state.place);
     this.place.hidden = !state.place;
-    if (this.card.classList.contains("on") !== state.hasCard) {
-      this.card.classList.toggle("on", state.hasCard);
-      this.card.setAttribute("aria-label", state.hasCard ? "Keycard found" : "Keycard not found");
-    }
+    const { found, needed } = state.cards;
+    this.card.hidden = needed === 0;
+    this.card.classList.toggle("on", needed > 0 && found === needed);
+    const many = needed > 1 ? `${found} of ${needed}` : "";
+    const label = many ? `Keycards found: ${many}` : found ? "Keycard found" : "Keycard not found";
+    if (this.card.getAttribute("aria-label") !== label) this.card.setAttribute("aria-label", label);
+    setText(this.cardCount, many);
+    this.timer.hidden = !state.time;
     setText(this.prompt, state.prompt === "Take keycard" ? `${this.interactKey}  ${state.prompt}` : state.prompt);
     setText(this.line, state.line);
     this.line.hidden = !state.line;

@@ -48,6 +48,7 @@ const chessClub: FloorDef = {
   riddle: "You move, they move.\nNobody said you were the king.",
   accent: "#7b3f61",
   allows: ["bad-lights"],
+  timeBonus: CONFIG.chess.timeBonus,
   build(ctx) {
     const { scope, player, sound, rng } = ctx;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };

@@ -22,6 +22,8 @@ export interface Plan {
   through?: Iterable<object>;
   /** Stands still when everywhere it could go is a place to avoid. */
   patient?: boolean;
+  /** Doesn't look out for mannequins or copies. */
+  oblivious?: boolean;
   /** Walks there backward. */
   backward?: boolean;
 }
@@ -77,7 +79,8 @@ export function drive<T extends FloorInstance>(
     if (state.time >= thinkAt) {
       thinkAt = state.time + THINK;
       plan = coming;
-      coming = withInstincts(h, brain());
+      coming = brain();
+      if (!coming.oblivious) coming = withInstincts(h, coming);
       const skip = new Set(plan.through);
       const solids = [...world.solids, ...world.movers].filter((solid) => !skip.has(solid));
       const avoid = plan.avoid ?? (() => false);
@@ -90,7 +93,7 @@ export function drive<T extends FloorInstance>(
     const near = !game.hasCard && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.7;
     const heading = Math.atan2(to.x - x, to.z - z);
     if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
-    else [player.yaw, player.pitch] = [plan.backward ? heading + Math.PI : (watchFor(h, heading) ?? heading), 0];
+    else [player.yaw, player.pitch] = [plan.backward ? heading + Math.PI : ((plan.oblivious ? null : watchFor(h, heading)) ?? heading), 0];
     const relative = heading - player.yaw;
     // Boxed in by places it refuses to go: better to stand than to walk into one.
     const cutOff = plan.patient && plan.avoid && z > 0.5 && field[grid.cell(x, z)] === -1 && !plan.avoid(x, z);

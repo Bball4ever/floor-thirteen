@@ -9,11 +9,7 @@ export const ACTIONS = {
   sprint: { label: "Sprint", key: "ShiftLeft" },
   jump: { label: "Jump", key: "Space" },
   interact: { label: "Interact", key: "KeyE" },
-  lookLeft: { label: "Look left", key: "ArrowLeft" },
-  lookRight: { label: "Look right", key: "ArrowRight" },
-  lookUp: { label: "Look up", key: "ArrowUp" },
-  lookDown: { label: "Look down", key: "ArrowDown" },
-  pause: { label: "Pause", key: "KeyP" },
+  pause: { label: "Pause", key: "Escape" },
 } as const;
 
 export type Action = keyof typeof ACTIONS;
@@ -21,7 +17,7 @@ export type Keys = Record<Action, string>;
 
 export interface Settings {
   keys: Keys;
-  /** Multiplies mouse and arrow-key turning. */
+  /** Multiplies mouse turning. */
   sensitivity: number;
   /** 0 is silent and 1 is full. */
   volume: number;
@@ -50,6 +46,9 @@ export function wantsReducedMotion(settings: Settings): boolean {
   return settings.reducedMotion ?? globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+/** For an action whose usual key is taken. There are more of these than actions, so one is always free. */
+const SPARES = ["KeyR", "KeyF", "KeyG", "KeyT", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyY", "KeyH", "KeyN", "KeyM"];
+
 /** Left and right Shift count as one key. */
 export function normalizeKey(code: string): string {
   return code === "ShiftRight" ? "ShiftLeft" : code;
@@ -70,7 +69,8 @@ export function rebind(keys: Keys, action: Action, code: string): { keys: Keys; 
   if (swapped) {
     // Only pause may have Esc, so the other one goes back to a normal key that nobody is using.
     const used = new Set(NAMES.filter((name) => name !== swapped).map((name) => next[name]));
-    const spare = [swapped, ...NAMES].map((name) => ACTIONS[name].key).find((normal) => !used.has(normal))!;
+    const normals = [swapped, ...NAMES].map((name): string => ACTIONS[name].key);
+    const spare = [...normals, ...SPARES].find((normal) => canUseKey(normal, swapped) && !used.has(normal))!;
     next[swapped] = canUseKey(keys[action], swapped) ? keys[action] : spare;
   }
   return { keys: next, swapped };
@@ -106,6 +106,8 @@ export function parse(text: string | null): Settings {
     const key = saved.keys?.[name];
     if (typeof key === "string" && canUseKey(key, name)) keys[name] = normalizeKey(key);
   }
+  // P was the old starting key for pause. Saves from then also list keys for looking around.
+  if (typeof saved.keys === "object" && saved.keys && "lookLeft" in saved.keys && keys.pause === "KeyP") keys.pause = ACTIONS.pause.key;
   // Two actions on one key would leave one of them dead.
   if (new Set(Object.values(keys)).size === NAMES.length) settings.keys = keys;
   return settings;

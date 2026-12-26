@@ -23,7 +23,6 @@ export const CONFIG = {
     /** Vertical field of view, in radians. */
     fov: 1.1,
     mouseSensitivity: 0.0022,
-    arrowTurnSpeed: 2.4,
     maxPitch: 1.5,
     /** How long the view takes to roll over when gravity flips. */
     flipSeconds: 0.5,
@@ -39,6 +38,8 @@ export const CONFIG = {
     floors: 12,
     /** Losing a floor sends you this many back. */
     floorsBack: 1,
+    /** Starting time on Floor 13. */
+    finalSeconds: 120,
     /** Starting time by place in the run. */
     tiers: [
       { upTo: 4, seconds: 75, rules: { least: 0, most: 0 } },
@@ -78,7 +79,7 @@ export const CONFIG = {
   rope: { height: 1.1, dropSeconds: 0.3 },
   gravityFlip: {
     /** Extra time for Upside Down, which makes you wait for flips. */
-    timeBonus: 15,
+    timeBonus: 45,
     every: 10,
     /** Sound and pulsing border this long before each flip. */
     warning: 2,
@@ -92,6 +93,8 @@ export const CONFIG = {
     inset: 0.2,
   },
   chess: {
+    /** Extra time for Chess Club, where watching is slow. */
+    timeBonus: 15,
     slideSeconds: 0.35,
     knightLift: 1.2,
     /** Chance that a move goes for the squares around the player. The rest just wander closer. */
@@ -165,11 +168,13 @@ export const CONFIG = {
   },
   /** Rules added on top of other floors. */
   stacked: {
-    mannequins: 3,
+    mannequins: 2,
     /** Added mannequins start at least this far from the doorway, the keycard spots and each other. */
     fromDoor: 7,
     fromCards: 3,
     apart: 3.5,
+    /** When they turn up mid-floor, at least this far from the player. */
+    fromPlayer: 7,
     /** Small floors can't fit those distances, so each try eases them this much. */
     easing: [1, 0.6, 0.3],
     /** Narrowest way they may enter: one of them, with room for a person on both sides. */
@@ -179,7 +184,7 @@ export const CONFIG = {
     /** When gravity flips, they land at least this far from the player. */
     landing: 1.5,
     /** Longer than on its own floor, since other rules can make you wait. */
-    copyDelay: 7,
+    copyDelay: 12,
   },
   badLights: {
     /** Never fully dark. */
@@ -195,7 +200,20 @@ export const CONFIG = {
     /** With reduced motion the light changes no faster than this per second. */
     calmChange: 0.6,
   },
-  hud: { lineSeconds: 2.6 },
+  /** Floor 13. */
+  finale: {
+    /** The rule changes this often, with this much warning. */
+    every: 20,
+    warning: 3,
+    mannequins: 9,
+    shapes: 3,
+  },
+  lobby: {
+    /** How far the front door is from the elevator, and how long the last look lasts. */
+    exit: 12,
+    lastLook: 1.8,
+  },
+  hud: { lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },
   hallway: {
     /** Between these distances from the elevator, only walking backward gets you anywhere. */
     from: 6,
@@ -206,8 +224,10 @@ export const CONFIG = {
     edge: 0.5,
   },
   budget: {
+    /** Extra time for Budget Cuts, where small legs make a second trip slow. */
+    timeBonus: 30,
     smallest: 0.25,
-    shrinkSeconds: 10,
+    shrinkSeconds: 12,
     /** Smaller than this, the card is too high up. */
     cardSize: 0.5,
     /** A chair must have been coming for you this long before it can hit. */
@@ -226,7 +246,7 @@ export const CONFIG = {
     stepSize: 0.6,
     chairSpeed: 2.8,
     chairWanders: 1.6,
-    chairSees: 7,
+    chairSees: 5,
     earshot: 7,
     replanSeconds: 0.25,
   },
@@ -260,9 +280,9 @@ export const CONFIG = {
     /** Extra time for the Department Store. */
     timeBonus: 30,
     /** Faster than walking, slower than sprinting. */
-    speed: 4.8,
-    /** How long one must be out of sight before it moves. A quick flick of the eyes is safe. */
-    wakeDelay: 0.6,
+    speed: 4.6,
+    /** How long one must be out of sight before it moves. Checking often keeps them still. */
+    wakeDelay: 1.1,
     halfWidth: 0.28,
     height: 1.85,
     /** Gap at which a moving one counts as touching. */
