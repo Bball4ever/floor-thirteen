@@ -170,6 +170,20 @@ One pull request per step. Each step must be playable on the live site before th
 11. **Look, sound, signs and jokes (done)** across the whole game.
 12. **Settings, balance and speed (done):** full settings menu, timer tuning, Chromebook performance, bug fixes.
 
+Zane's picks after the first full version:
+
+13. **Creepy poses (done):** the mannequins stand in unsettling ways. Nothing else about them, or any other enemy, changes.
+14. **Gentle first floor:** a short practice floor with nothing dangerous on it.
+15. **Easy, Normal and Hard.**
+16. **A different ending** from the second win on.
+
+## Maybe later
+Ideas Zane likes, but not yet. Don't build these until Zane says so.
+- **More floors:** 16 to 18 in all, so each run leaves some out.
+- **Daily run:** everyone who plays that day gets the same floors in the same order.
+
+Zane said no to: a line telling you what hit you, a best times page, hidden secrets, and a noise for each enemy.
+
 ## Tests for every step
 - The game loads with no console errors.
 - Every finished floor loads, can be completed, and cleans up after itself.
@@ -237,3 +251,4 @@ Used unless Zane says otherwise.
 - **Step 10, Perks and saving:** the six perks, unlocked by total floors cleared and saved in the browser. Your first win opens a second slot. Settings has a reset that asks first.
 - **Step 11, Look, sound, signs and jokes:** carpets, wallpaper, floorboards and ceiling lamps drawn in code, with each floor's own accent color. Footsteps, landings, elevator music and a quiet hum. Posters on the walls, and new lines in the elevator and on the game over screen.
 - **Step 12, Settings, balance and speed:** every floor was measured on every clock. Careful test players clear each one at least 85% of the time without added rules, except the Department Store, at about 70%. Slow computers get a softer picture on their own, so the game stays smooth.
+- **Step 13, Creepy poses:** seven poses for the mannequins, like a broken neck, hands over the face and a head on backwards. They change only while you aren't looking, and one close behind you has its arms out.

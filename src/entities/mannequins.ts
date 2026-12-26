@@ -1,13 +1,11 @@
 import "@babylonjs/core/Meshes/instancedMesh";
-import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
-import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import { NavGrid, type Field } from "../core/nav";
 import { overlaps, sightBlocked, type Box } from "../core/physics";
-import type { Scope } from "../core/scope";
 import { canSee } from "../core/view";
 import type { FloorContext, FloorInstance } from "../floors/types";
+import { buildPose, POSES } from "./poses";
 
 export interface Spot {
   x: number;
@@ -33,7 +31,13 @@ interface Mannequin {
   /** Seconds since it was last seen. */
   unseen: number;
   box: Box;
+  /** The pose it is in now. */
   mesh: InstancedMesh;
+  /** Itself in every pose. Only one shows at a time. */
+  poses: readonly InstancedMesh[];
+  pose: number;
+  /** Meters walked since it last changed pose. */
+  walked: number;
   /** 1 or -1: the side it prefers to pass on. */
   side: number;
 }
@@ -66,16 +70,20 @@ export class Mannequins {
     const spots = typeof homes === "number" ? this.pickHomes(homes) : homes;
     this.chase = this.nav.fieldTo(0, c.doorRadius + 1);
     this.cost = new Uint8Array(this.nav.size);
-    const model = buildModel(scope);
+    const models = POSES.map((pose) => buildPose(scope, pose));
     this.all = spots.map((home, i) => {
-      const mesh = model.createInstance(`mannequin-${i}`);
+      const poses = models.map((model) => model.createInstance(`mannequin-${i}`));
+      // Never the reaching one to start with. That's for when they get close.
+      const pose = 1 + (i % (POSES.length - 1));
+      poses.forEach((mesh, n) => mesh.setEnabled(n === pose));
+      const mesh = poses[pose]!;
       const box: Box = { minX: 0, maxX: 0, minY: 0, maxY: c.height, minZ: 0, maxZ: 0 };
       scope.world.movers.add(box);
       scope.onDispose(() => {
         scope.world.movers.delete(box);
-        mesh.dispose();
+        for (const each of poses) each.dispose();
       });
-      const one = { home, homeField: this.nav.fieldTo(home.x, home.z), x: 0, z: 0, unseen: 0, box, mesh, side: i % 2 ? 1 : -1 };
+      const one = { home, homeField: this.nav.fieldTo(home.x, home.z), x: 0, z: 0, unseen: 0, box, mesh, poses, pose, walked: 0, side: i % 2 ? 1 : -1 };
       this.place(one, home.x, home.z, ctx.rng() * Math.PI * 2);
       return one;
     });
@@ -297,8 +305,26 @@ export class Mannequins {
       if (this.crowded(one, x, z, target) || this.squeezing(one, x, z)) continue;
       if (turn !== 0 && !this.open(x, z)) continue;
       this.place(one, x, z, heading);
+      one.walked += step;
+      this.changePose(one);
       return;
     }
+  }
+
+  /** Every few steps it stands differently. Only called while it walks, so nobody ever sees it change. */
+  private changePose(one: Mannequin): void {
+    const { poseEvery, reachWithin } = CONFIG.mannequins;
+    const { pos } = this.ctx.player;
+    const close = pos.z > 0 && Math.hypot(pos.x - one.x, pos.z - one.z) < reachWithin;
+    if (close ? one.pose === 0 : one.walked < poseEvery) return;
+    one.walked = 0;
+    one.pose = close ? 0 : 1 + (one.pose % (POSES.length - 1));
+    const next = one.poses[one.pose]!;
+    next.position.copyFrom(one.mesh.position);
+    next.rotation.copyFrom(one.mesh.rotation);
+    one.mesh.setEnabled(false);
+    next.setEnabled(true);
+    one.mesh = next;
   }
 
   /** Would stepping here bump into another one, or crowd one that is ahead? */
@@ -361,32 +387,4 @@ function roomFor(solids: readonly Box[], x: number, z: number): boolean {
     }
   }
   return Math.min(left + right, near + far) >= CONFIG.stacked.passing;
-}
-
-/** One gray figure made of boxes. Every mannequin is a cheap copy of it. */
-function buildModel(scope: Scope): Mesh {
-  const part = (width: number, height: number, depth: number, x: number, y: number, z = 0): Mesh => {
-    const mesh = CreateBox("part", { width, height, depth }, scope.scene);
-    mesh.position.set(x, y, z);
-    return mesh;
-  };
-  const model = Mesh.MergeMeshes(
-    [
-      part(0.5, 0.05, 0.5, 0, 0.025),
-      part(0.13, 0.85, 0.15, -0.1, 0.47),
-      part(0.13, 0.85, 0.15, 0.1, 0.47),
-      part(0.36, 0.6, 0.2, 0, 1.2),
-      part(0.08, 0.62, 0.1, -0.23, 1.15, 0.02),
-      part(0.08, 0.62, 0.1, 0.23, 1.15, 0.02),
-      part(0.09, 0.08, 0.09, 0, 1.54),
-      part(0.2, 0.27, 0.22, 0, 1.71),
-      part(0.05, 0.07, 0.05, 0, 1.7, 0.13),
-    ],
-    true,
-  )!;
-  model.name = "mannequin-model";
-  model.material = scope.material("#d2d2d2");
-  model.isVisible = false;
-  scope.onDispose(() => model.dispose());
-  return model;
 }

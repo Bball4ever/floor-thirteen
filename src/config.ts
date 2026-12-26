@@ -349,6 +349,10 @@ export const CONFIG = {
     replanSeconds: 0.2,
     /** How far away a moving one can be heard. */
     earshot: 9,
+    /** Meters one walks before it stands a different way. */
+    poseEvery: 1.5,
+    /** This close behind you, its arms are out. */
+    reachWithin: 3,
   },
   /** Ranges for the settings menu. All are shown as percentages. */
   settings: {
