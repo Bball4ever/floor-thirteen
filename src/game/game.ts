@@ -21,6 +21,8 @@ export interface GameParts {
   hud: HudPort;
   sound: GameSound;
   floors: readonly FloorDef[];
+  /** Width of the view divided by its height. */
+  aspect: () => number;
   onLost?: (floor: FloorDef) => void;
 }
 
@@ -43,6 +45,7 @@ export class Game {
   private scope: Scope | null = null;
   private phaseTime = 0;
   private protection = 0;
+  private readonly warning = { level: 0, pan: 0 };
   private card!: Mesh;
 
   constructor(private readonly parts: GameParts) {
@@ -131,6 +134,7 @@ export class Game {
     const { player, world, sound } = this.parts;
     const { rideSeconds, doorSeconds, insideZ } = CONFIG.elevator;
     this.phaseTime += dt;
+    this.warning.level = 0;
     if (this.phase !== "lost") player.step(dt, intent, world);
 
     switch (this.phase) {
@@ -211,6 +215,7 @@ export class Game {
     this.floor = floor;
     this.hasCard = false;
     this.protection = 0;
+    this.warning.level = 0;
     this.timer.reset(CONFIG.floor.seconds + (floor.timeBonus ?? 0));
     player.restoreStamina();
     hud.reset();
@@ -220,9 +225,11 @@ export class Game {
     const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}`);
     this.instance = floor.build({
       scope, player, rng, sound,
+      aspect: this.parts.aspect,
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
+      warn: (level, pan) => void Object.assign(this.warning, { level, pan }),
     });
     this.placeCard(pick(rng, this.instance.cardSpots), scope);
     this.show();
@@ -244,7 +251,11 @@ export class Game {
     const riding = this.phase === "ride";
     const text = String(this.timer.shown);
     this.elevator.showTime(text, !riding && this.timer.urgent);
+    const { level, pan } = this.warning;
+    this.parts.sound.scrape(level, pan);
     this.parts.hud.update({
+      shadowLeft: level * Math.min(1, 1 - pan),
+      shadowRight: level * Math.min(1, 1 + pan),
       time: text,
       urgent: !riding && this.timer.urgent,
       riddle: riding ? "" : this.floor.riddle,

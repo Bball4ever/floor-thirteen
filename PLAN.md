@@ -156,7 +156,7 @@ One pull request per step. Each step must be playable on the live site before th
 
 1. **Setup (done):** repo, Babylon.js project, deployment, automatic checks, empty room you can walk around in.
 2. **Elevator (done):** doors, timer, riddle display, keycard, hits, winning and losing a floor, debug menu.
-3. **Department Store:** the mannequin floor in plain gray boxes.
+3. **Department Store (done):** the mannequin floor in plain gray boxes.
 
 **STOP HERE. Wait for Zane to play it and say go.** Tests can't tell whether it's fun.
 
@@ -206,7 +206,7 @@ Used unless Zane says otherwise.
 - **Leftover time:** does not carry over to the next floor.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
-- **Mannequin speed:** a little slower than sprinting, and tunable in the config file.
+- **Mannequin speed:** slower than sprinting and faster than walking. They wait half a second after you look away. Both are tunable in the config file.
 - **Seed:** `?seed=` in the address replays a run.
 - **Step 2 test room:** a plain debug-only room, used to win, lose and get hit. It is not one of the 12 floors.
 - **Browsers:** current Chrome first, then Edge, Firefox and Safari.
@@ -220,3 +220,4 @@ Used unless Zane says otherwise.
 ## Done so far
 - **Step 1, Setup:** project, checks, deployment and an empty room to walk around in.
 - **Step 2, Elevator:** doors, timer, riddle, keycard, hits, winning, losing and the debug menu, tried out in a plain test room.
+- **Step 3, Department Store:** seven mannequins, tall shelves to hide behind, five keycard spots. Waiting for Zane to play it and say go.

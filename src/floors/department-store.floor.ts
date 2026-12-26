@@ -1,0 +1,78 @@
+import type { Box } from "../core/physics";
+import { Mannequins } from "../entities/mannequins";
+import { buildShell } from "./kit";
+import type { FloorDef } from "./types";
+
+/** Each entry is minX, maxX, minZ, maxZ. Every aisle is at least 2.4 m wide, with no dead ends. */
+const SHELVES = [
+  [-8.5, -7.5, 5, 11],
+  [-4.5, -3.5, 6, 12],
+  [-0.5, 0.5, 7, 12],
+  [3.5, 4.5, 5, 11],
+  [7.5, 8.5, 6, 12],
+  [-9.5, -5.5, 15, 16],
+  [-2.5, 2.5, 15, 16],
+  [5.5, 9.5, 15, 16],
+  [-9, -4.5, 19.5, 20.5],
+  [-1.2, 3.5, 19.5, 20.5],
+  [6.5, 9.5, 19.5, 20.5],
+] as const;
+
+/** Low enough to see over, too high to climb. */
+const COUNTERS = [
+  [-3, 3, 23.2, 24],
+  [-9, -6, 23.2, 24],
+  [6, 9, 23.2, 24],
+] as const;
+
+const CARD_SPOTS = [
+  [-10.6, 18],
+  [0.5, 17.8],
+  [10.6, 22.5],
+  [-6.5, 26.6],
+  [1.5, 26.4],
+] as const;
+
+/** Spread along every way in, with one in plain view from the elevator. */
+const HOMES = [
+  { x: 2, z: 7 },
+  { x: -6, z: 9 },
+  { x: -10.2, z: 13.3 },
+  { x: 0, z: 13.5 },
+  { x: 9.8, z: 13.6 },
+  { x: -3.6, z: 18 },
+  { x: 4.6, z: 18.4 },
+];
+
+const departmentStore: FloorDef = {
+  id: "department-store",
+  number: 1,
+  name: "Department Store",
+  riddle: "It's rude to stare. Do it anyway.",
+  accent: "#1fa79b",
+  build(ctx) {
+    const { scope } = ctx;
+    const bounds = { minX: -12, maxX: 12, maxZ: 28 };
+    buildShell(scope, bounds, 3.4, { floor: "#6b6b6b", wall: "#a3a3a3", ceiling: "#bdbdbd" });
+
+    const block = ([minX, maxX, minZ, maxZ]: readonly [number, number, number, number], maxY: number): Box => ({
+      minX, maxX, minY: 0, maxY, minZ, maxZ,
+    });
+    SHELVES.forEach((shelf) => scope.box("shelf", block(shelf, 2.3), "#878787"));
+    COUNTERS.forEach((counter) => scope.box("counter", block(counter, 1.1), "#959595"));
+    const cardSpots = CARD_SPOTS.map(([x, z]) => {
+      scope.box("stand", block([x - 0.25, x + 0.25, z - 0.25, z + 0.25], 1.1), "#777777");
+      return { x, y: 1.3, z };
+    });
+
+    const mannequins = new Mannequins(ctx, bounds, HOMES);
+    return {
+      bounds,
+      cardSpots,
+      update: (dt) => mannequins.update(dt),
+      onHit: () => mannequins.sendHome(),
+    };
+  },
+};
+
+export default departmentStore;

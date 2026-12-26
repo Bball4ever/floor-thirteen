@@ -51,6 +51,22 @@ export const CONFIG = {
     /** How far off center the card can be, in degrees. */
     aimDegrees: 25,
   },
+  mannequins: {
+    /** Faster than walking, slower than sprinting. */
+    speed: 4.4,
+    /** How long one must be out of sight before it moves. A quick flick of the eyes is safe. */
+    wakeDelay: 0.5,
+    halfWidth: 0.28,
+    height: 1.85,
+    /** Gap at which a moving one counts as touching. */
+    touchGap: 0.1,
+    /** They keep this far apart, so there is always room to squeeze between them. */
+    spacing: 1.3,
+    /** They never come this close to the doorway. */
+    doorRadius: 3,
+    /** How far away a moving one can be heard. */
+    earshot: 9,
+  },
   loop: {
     maxStep: 1 / 60,
     /** A longer gap than this is a hiccup, not play time. */

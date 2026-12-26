@@ -6,6 +6,8 @@ export interface GameSound {
   pickup(): void;
   hit(): void;
   mistake(): void;
+  /** A dragging sound that follows whatever is closing in. Level 0 is silent. */
+  scrape(level: number, pan: number): void;
 }
 
 export const SILENT: GameSound = {
@@ -15,11 +17,13 @@ export const SILENT: GameSound = {
   pickup() {},
   hit() {},
   mistake() {},
+  scrape() {},
 };
 
 /** Every sound is made in code. Nothing is loaded. */
 export class Sound implements GameSound {
   private context: AudioContext | null = null;
+  private drag: { gain: GainNode; pan: StereoPannerNode } | null = null;
 
   /** Browsers only allow sound after a click, so this is called when play starts. */
   setRunning(running: boolean): void {
@@ -55,6 +59,35 @@ export class Sound implements GameSound {
 
   mistake(): void {
     this.tone(220, 0.25, 0.15, 0, "square", 160);
+  }
+
+  scrape(level: number, pan: number): void {
+    if (!this.context || (!this.drag && level === 0)) return;
+    this.drag ??= this.makeDrag(this.context);
+    this.drag.gain.gain.setTargetAtTime(level * level * 0.5, this.context.currentTime, 0.05);
+    this.drag.pan.pan.setTargetAtTime(pan, this.context.currentTime, 0.05);
+  }
+
+  /** One looping scrape, made once and turned up or down as needed. */
+  private makeDrag(context: AudioContext): { gain: GainNode; pan: StereoPannerNode } {
+    const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    // Noise that swells about seven times a second sounds like something heavy being dragged.
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * (0.55 + 0.45 * Math.sin((i / data.length) * Math.PI * 14));
+    }
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 420;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    const pan = context.createStereoPanner();
+    source.connect(filter).connect(gain).connect(pan).connect(context.destination);
+    source.start();
+    return { gain, pan };
   }
 
   private tone(hz: number, seconds: number, volume: number, delay = 0, type: OscillatorType = "sine", endHz = hz): void {
