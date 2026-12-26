@@ -23,6 +23,10 @@ export class Player {
   sprinting = false;
   /** 1 is down. -1 is flipped. */
   gravity: 1 | -1 = 1;
+  /** How big they are. 1 is normal. Width never changes, so growing can't push them into a wall. */
+  size = 1;
+  /** Seconds left of being stuck in place. Looking around still works. */
+  heldFor = 0;
   /** For the camera: 0 is upright, 1 is upside down. */
   tilt = 0;
   /** For the camera: how far the view still trails behind the eyes after a flip. */
@@ -41,13 +45,15 @@ export class Player {
     this.grounded = false;
     this.gravity = 1;
     this.tilt = this.eyeLag = 0;
+    this.size = 1;
+    this.heldFor = 0;
   }
 
   /** Turns the player over where they are. They then fall the new way. */
   setGravity(gravity: 1 | -1): void {
     if (gravity === this.gravity) return;
     const before = this.eye().y;
-    this.pos.y += this.gravity * CONFIG.player.height;
+    this.pos.y += this.gravity * this.height;
     this.gravity = gravity;
     this.grounded = false;
     this.eyeLag += before - this.eye().y;
@@ -66,18 +72,25 @@ export class Player {
     this.pitch = Math.max(-max, Math.min(max, this.pitch + dPitch * this.gravity));
   }
 
+  get height(): number {
+    return CONFIG.player.height * this.size;
+  }
+
   eye(): Vec3 {
-    return { x: this.pos.x, y: this.pos.y + this.gravity * CONFIG.player.eyeHeight, z: this.pos.z };
+    return { x: this.pos.x, y: this.pos.y + this.gravity * CONFIG.player.eyeHeight * this.size, z: this.pos.z };
   }
 
   box(): Box {
-    const { halfWidth: w, height } = CONFIG.player;
+    const w = CONFIG.player.halfWidth;
+    const { height } = this;
     const { x, y, z } = this.pos;
     const top = this.gravity > 0 ? y + height : y;
     return { minX: x - w, maxX: x + w, minY: top - height, maxY: top, minZ: z - w, maxZ: z + w };
   }
 
-  step(dt: number, intent: Intent, world: World): void {
+  step(dt: number, asked: Intent, world: World): void {
+    const intent = this.heldFor > 0 ? IDLE : asked;
+    this.heldFor = Math.max(0, this.heldFor - dt);
     const c = CONFIG.player;
     const strafe = intent.strafe * this.gravity;
     const length = Math.hypot(intent.forward, intent.strafe);
@@ -85,7 +98,8 @@ export class Player {
     // Nobody sprints backward, so keeping your eyes on something costs you speed.
     const sprinting = (this.sprinting = this.updateSprint(dt, intent.sprint && moving && intent.forward > -0.01));
 
-    const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) : 0;
+    const stride = 1 - c.smallSlowdown * (1 - this.size);
+    const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) * stride : 0;
     const scale = moving ? speed / Math.max(1, length) : 0;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
@@ -94,7 +108,7 @@ export class Player {
     this.vel.z += ((intent.forward * cos - strafe * sin) * scale - this.vel.z) * blend;
 
     this.jumped = intent.jump && this.grounded;
-    if (this.jumped) this.vel.y = this.gravity * Math.sqrt(2 * c.gravity * c.jumpHeight);
+    if (this.jumped) this.vel.y = this.gravity * Math.sqrt(2 * c.gravity * c.jumpHeight * this.size);
     const pull = c.gravity * this.gravity;
     const fall = this.vel.y * dt - 0.5 * pull * dt * dt;
     this.vel.y -= pull * dt;

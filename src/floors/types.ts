@@ -36,8 +36,21 @@ export interface FloorInstance {
   gates?: readonly Box[];
   /** False over a hole. Left out when the whole floor is solid ground. */
   ground?(x: number, z: number): boolean;
+  /** Why the card can't be taken right now, as a short prompt, or an empty string. */
+  outOfReach?(): string;
+  /** Fake cards that can be picked up like the real one. The floor draws them. */
+  decoys?: readonly Decoy[];
+  /** Called when the player takes a fake. */
+  onDecoy?(decoy: Decoy): void;
+  /** True if the floor draws the real card itself. */
+  drawsCard?: boolean;
   /** Runs after a hit lands and the player is back at the doorway. */
   onHit?(): void;
+}
+
+export interface Decoy {
+  readonly spot: Vec3;
+  taken: boolean;
 }
 
 export interface FloorContext {
@@ -63,6 +76,8 @@ export interface FloorContext {
   setLight(level: number): void;
   /** A labeled bar beside the sprint bar, 0 to 1. Goes away by itself when the floor ends. */
   meter(label: string, value: number): void;
+  /** A line of writing near the bottom of the screen for a few seconds. Under 15 words. */
+  say(line: string): void;
   hasCard(): boolean;
   /** Costs 5 seconds. Call it once per mistake, not every frame. */
   mistake(): void;

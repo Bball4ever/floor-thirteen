@@ -130,7 +130,7 @@ export class Mannequins {
   private touching(one: Mannequin): boolean {
     const { player, scope } = this.ctx;
     if (!overlaps(player.box(), one.box, CONFIG.mannequins.touchGap)) return false;
-    const chest = { x: player.pos.x, y: player.pos.y + 1, z: player.pos.z };
+    const chest = { x: player.pos.x, y: player.pos.y + player.height * 0.57 * player.gravity, z: player.pos.z };
     return !sightBlocked(chest, { x: one.x, y: 1, z: one.z }, scope.world);
   }
 

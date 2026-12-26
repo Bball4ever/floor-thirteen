@@ -16,6 +16,8 @@ export interface HudState {
   /** 0 to 1: a glowing border around the whole screen. */
   alert: number;
   meter: { label: string; value: number } | null;
+  /** Something written near the bottom of the screen. */
+  line: string;
 }
 
 /** What the game needs from the screen. Tests use a stand-in. */
@@ -37,6 +39,7 @@ export class Hud implements HudPort {
   private readonly prompt: HTMLElement;
   private readonly stamina: HTMLElement;
   private readonly meter: HTMLElement;
+  private readonly line: HTMLElement;
   private readonly shade: HTMLElement;
   private readonly alert: HTMLElement;
   private readonly left: HTMLElement;
@@ -60,6 +63,7 @@ export class Hud implements HudPort {
       </div>
       <div id="dot"></div>
       <div id="prompt"></div>
+      <p id="line"></p>
       <div id="meter" hidden><span></span><i><b></b></i></div>
       <div id="stamina"><i></i></div>`;
     this.timer = byId("timer");
@@ -70,6 +74,7 @@ export class Hud implements HudPort {
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
     this.meter = byId("meter");
+    this.line = byId("line");
     this.shade = byId("shade");
     this.alert = byId("alert");
     this.left = byId("near-left");
@@ -87,7 +92,9 @@ export class Hud implements HudPort {
       this.card.classList.toggle("on", state.hasCard);
       this.card.setAttribute("aria-label", state.hasCard ? "Keycard found" : "Keycard not found");
     }
-    setText(this.prompt, state.prompt && `${this.interactKey}  ${state.prompt}`);
+    setText(this.prompt, state.prompt === "Take keycard" ? `${this.interactKey}  ${state.prompt}` : state.prompt);
+    setText(this.line, state.line);
+    this.line.hidden = !state.line;
     this.meter.hidden = !state.meter;
     if (state.meter) {
       setText(this.meter.firstElementChild as HTMLElement, state.meter.label);

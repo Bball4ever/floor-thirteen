@@ -1,6 +1,8 @@
 /** Every number that changes how the game plays lives here. Distances are meters, times are seconds. */
 export const CONFIG = {
   player: {
+    /** Share of speed lost on the way from full size down to nothing. */
+    smallSlowdown: 0.5,
     walkSpeed: 3.5,
     sprintSpeed: 5.6,
     /** How quickly velocity reaches the target speed (higher is snappier). */
@@ -65,6 +67,8 @@ export const CONFIG = {
     reach: 1.9,
     /** How far off center the card can be, in degrees. */
     aimDegrees: 25,
+    /** After grabbing a fake, this long until the next grab. */
+    fakeWait: 0.8,
   },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
@@ -143,6 +147,57 @@ export const CONFIG = {
     doorRadius: 4,
     halfWidth: 0.28,
     earshot: 6,
+  },
+  hud: { lineSeconds: 2.6 },
+  hallway: {
+    /** Between these distances from the elevator, only walking backward gets you anywhere. */
+    from: 6,
+    to: 26,
+    /** How far you must be facing away from where you're going. 0 is sideways, 1 is straight back. */
+    backward: 0.5,
+    /** This close to either end you can always walk out. */
+    edge: 0.5,
+  },
+  budget: {
+    smallest: 0.25,
+    shrinkSeconds: 10,
+    /** Smaller than this, the card is too high up. */
+    cardSize: 0.5,
+    /** A chair must have been coming for you this long before it can hit. */
+    fairWarning: 0.6,
+    cup: 0.5,
+    cupReturns: 15,
+    cupRange: 0.7,
+    growPerSecond: 1.5,
+    /** Smaller than this, a chair can roll over you. */
+    stepSize: 0.6,
+    chairSpeed: 2.8,
+    chairWanders: 1.6,
+    chairSees: 7,
+    earshot: 7,
+    replanSeconds: 0.25,
+  },
+  smallTalk: {
+    sees: 6,
+    /** Half the width of their view, in degrees. */
+    halfAngle: 30,
+    notice: 0.4,
+    /** After one conversation, nobody can start another for this long. */
+    quiet: 3,
+    /** How long politeness keeps you there. */
+    hold: 1.5,
+    walk: 1.4,
+    turn: 1.8,
+    /** How long they stand and stare at the end of each walk. */
+    pause: 1.4,
+    partition: 1.8,
+    redrawSeconds: 0.06,
+    /** Height they look at. Below the top of the partitions, so those hide you. */
+    eyeLine: 1,
+    /** This close they notice you from any side. */
+    tooClose: 0.9,
+    /** Nobody starts talking to someone standing at the elevator. */
+    doorway: 4,
   },
   mannequins: {
     /** Faster than walking, slower than sprinting. */
