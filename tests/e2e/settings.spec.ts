@@ -141,14 +141,22 @@ test("holding a key down doesn't press the button again, close the page or confi
 test("sprint keeps going while either Shift is still down", async ({ page }) => {
   await page.goto("./?debug=1");
   await play(page);
-  const stamina = () => page.evaluate(() => (window as any).__game.player.stamina);
+  // Counts game frames inside the page, so a slow computer can't drain the bar between readings.
+  const staminaAfter = () =>
+    page.evaluate(async () => {
+      const { player } = (window as any).__game;
+      player.restoreStamina();
+      for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame);
+      return player.stamina;
+    });
   // Walks into the closed doors, which still counts as sprinting.
   await page.keyboard.down("KeyW");
   await page.keyboard.down("ShiftLeft");
   await page.keyboard.down("ShiftRight");
   await page.keyboard.up("ShiftLeft");
-  const before = await stamina();
-  await expect.poll(stamina, { timeout: 3000 }).toBeLessThan(before - 0.2);
+  expect(await staminaAfter()).toBeLessThan(0.95);
+  await page.keyboard.up("ShiftRight");
+  expect(await staminaAfter()).toBe(1);
 });
 
 test("reduced motion follows the computer until the player chooses", async ({ page }) => {
