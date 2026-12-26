@@ -2,6 +2,19 @@ import type { Input } from "../core/input";
 import { keyLabel, type SettingsStore } from "../core/settings";
 import { SettingsMenu } from "./settings-menu";
 
+/** One page of the overlay. */
+export interface Screen {
+  title: string;
+  text: string;
+  button: string;
+  /** What the main button does besides closing the overlay. */
+  action?: () => void;
+  /** Facts listed under the text. */
+  details?: [string, string][];
+  /** Offers a way back to the title. "confirm" asks first. */
+  toTitle?: "yes" | "confirm";
+}
+
 /**
  * Decides whether the game is running or paused, and owns the overlay and mouse lock.
  * If the browser has never allowed mouse lock, the game still plays with arrow-key look.
@@ -9,7 +22,7 @@ import { SettingsMenu } from "./settings-menu";
 export class Shell {
   running = false;
   /** Set when the overlay button should do something other than resume. */
-  private action: (() => void) | null = null;
+  private action: (() => void) | undefined;
   private lockWorked = false;
   private starting = false;
   private pauseKey = "";
@@ -17,14 +30,19 @@ export class Shell {
   private readonly title = byId("overlay-title");
   private readonly text = byId("overlay-text");
   private readonly button = byId("overlay-button");
+  private readonly second = byId("overlay-second");
+  private readonly details = byId("overlay-details");
   private readonly main = byId("overlay-main");
+  private confirmFirst = false;
   private readonly settings: SettingsMenu;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly input: Input,
     store: SettingsStore,
-    private readonly onChange: (running: boolean) => void = () => {},
+    private readonly onChange: (running: boolean) => void,
+    /** Sets up a fresh run behind the title screen. */
+    private readonly onTitle: () => void,
   ) {
     this.settings = new SettingsMenu(store, () => {
       this.main.hidden = false;
@@ -59,6 +77,16 @@ export class Shell {
       );
     });
     this.button.addEventListener("click", () => void this.start());
+    this.second.addEventListener("click", () => {
+      if (this.starting) return;
+      if (this.confirmFirst) {
+        this.confirmFirst = false;
+        this.second.textContent = "Really quit?";
+        return;
+      }
+      this.onTitle();
+      this.showTitle();
+    });
     canvas.addEventListener("click", () => {
       if (this.running && !document.pointerLockElement) void this.requestLock();
     });
@@ -73,17 +101,34 @@ export class Shell {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.pause();
     });
-    this.show("Floor Thirteen", "Your stay has been extended.", "Play");
+    this.showTitle();
   }
 
-  show(title: string, text: string, button: string, action: (() => void) | null = null): void {
+  showTitle(): void {
+    this.show({ title: "Floor Thirteen", text: "Your stay has been extended.", button: "Play" });
+  }
+
+  show(screen: Screen): void {
     this.running = false;
     this.input.enabled = false;
     this.input.clear();
-    this.action = action;
-    this.title.textContent = title;
-    this.text.textContent = text;
-    this.button.textContent = button;
+    this.action = screen.action;
+    this.title.textContent = screen.title;
+    this.text.textContent = screen.text;
+    this.button.textContent = screen.button;
+    this.second.hidden = !screen.toTitle;
+    this.second.textContent = screen.toTitle === "confirm" ? "Quit to title" : "Title";
+    this.confirmFirst = screen.toTitle === "confirm";
+    this.details.hidden = !screen.details;
+    this.details.replaceChildren(
+      ...(screen.details ?? []).flatMap(([name, value]) => {
+        const term = document.createElement("dt");
+        term.textContent = name;
+        const fact = document.createElement("dd");
+        fact.textContent = value;
+        return [term, fact];
+      }),
+    );
     this.overlay.hidden = false;
     this.settings.close();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -91,7 +136,8 @@ export class Shell {
   }
 
   pause(): void {
-    if (this.running) this.show("Paused", "Take your time. The building will wait.", "Resume");
+    if (!this.running) return;
+    this.show({ title: "Paused", text: "Take your time. The building will wait.", button: "Resume", toTitle: "confirm" });
   }
 
   async start(): Promise<void> {
@@ -114,7 +160,7 @@ export class Shell {
     this.input.enabled = true;
     this.running = true;
     const action = this.action;
-    this.action = null;
+    this.action = undefined;
     action?.();
     this.onChange(true);
   }

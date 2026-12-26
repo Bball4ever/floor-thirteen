@@ -9,10 +9,21 @@ import { Scope } from "../core/scope";
 import type { FloorDef, FloorInstance } from "../floors/types";
 import type { HudPort } from "../ui/hud";
 import { Elevator } from "./elevator";
+import { planRun, secondsAt, type Stop } from "./run";
 import { FloorTimer } from "./timer";
 
-/** ride: doors shut between floors. lost: the doors closed without you. */
-export type Phase = "ride" | "opening" | "floor" | "closing" | "lost";
+/** ride: doors shut between floors. lost: the doors closed without you. won: the last floor is cleared. */
+export type Phase = "ride" | "opening" | "floor" | "closing" | "lost" | "won";
+
+/** Shown on the elevator sign between floors. */
+const RIDE_LINES = [
+  "Thank you for riding.\nPlease keep riding.",
+  "Your floor is ready.\nIt has been ready for some time.",
+  "Management apologizes for the last floor.",
+  "Lost items are kept.\nLost guests are also kept.",
+  "Capacity: 8 persons.\nCurrently: 1. Probably.",
+  "The stairs are closed.\nThe stairs were never open.",
+];
 
 export interface GameParts {
   scene: Scene;
@@ -24,6 +35,7 @@ export interface GameParts {
   /** Width of the view divided by its height. */
   aspect: () => number;
   onLost?: (floor: FloorDef) => void;
+  onWon?: () => void;
 }
 
 export interface Controls {
@@ -42,6 +54,9 @@ export class Game {
   seed = "";
   /** Floors cleared this run. */
   cleared = 0;
+  run: Stop[] = [];
+  /** Debug: the current stop was added by a jump. */
+  private jumped = false;
   private scope: Scope | null = null;
   private phaseTime = 0;
   private protection = 0;
@@ -55,15 +70,19 @@ export class Game {
   startRun(seed: string): void {
     this.seed = seed;
     this.cleared = 0;
-    this.board(this.nextFloor());
+    this.run = planRun(seed, this.parts.floors);
+    this.jumped = false;
+    this.board();
     this.parts.player.place(0, 0, -1.6, 0);
   }
 
-  /** Debug: go straight to a floor, skipping the ride. */
+  /** Debug: go straight to a floor, skipping the ride. The planned floor comes after it. */
   jumpTo(id: string): void {
     const floor = this.parts.floors.find((f) => f.id === id);
     if (!floor) throw new Error(`No floor called ${id}`);
-    this.board(floor);
+    this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor) });
+    this.jumped = true;
+    this.board();
     this.parts.player.place(0, 0, -1.6, 0);
     this.phaseTime = CONFIG.elevator.rideSeconds;
   }
@@ -135,7 +154,7 @@ export class Game {
     const { rideSeconds, doorSeconds, insideZ } = CONFIG.elevator;
     this.phaseTime += dt;
     this.warning.level = 0;
-    if (this.phase !== "lost") player.step(dt, intent, world);
+    if (this.phase !== "lost" && this.phase !== "won") player.step(dt, intent, world);
 
     switch (this.phase) {
       case "ride":
@@ -169,7 +188,13 @@ export class Game {
         this.elevator.setOpen(Math.max(0, 1 - this.phaseTime / doorSeconds));
         if (this.phaseTime >= doorSeconds) {
           this.cleared++;
-          this.board(this.nextFloor());
+          this.jumped = false;
+          if (this.cleared < this.run.length) {
+            this.board();
+          } else {
+            this.enter("won");
+            this.parts.onWon?.();
+          }
         }
         break;
 
@@ -198,25 +223,19 @@ export class Game {
     this.parts.hud.pop(`-${seconds}`);
   }
 
-  /** Until step 4 adds random order, a run cycles through the finished floors. */
-  private nextFloor(): FloorDef {
-    const finished = this.parts.floors.filter((f) => !f.debugOnly);
-    const list = finished.length ? finished : this.parts.floors;
-    return list[this.cleared % list.length]!;
-  }
-
   /** Doors shut, old floor gone, next floor built, and everything per-floor back to its start. */
-  private board(floor: FloorDef): void {
+  private board(): void {
+    const { floor, seconds } = this.run[this.cleared]!;
     const { scene, world, player, hud, sound } = this.parts;
     this.enter("ride");
     this.elevator.setOpen(0);
-    this.elevator.sign.set("Thank you for riding.\nPlease keep riding.", "#3a2a1c");
+    this.elevator.sign.set(RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
     this.scope?.dispose();
     this.floor = floor;
     this.hasCard = false;
     this.protection = 0;
     this.warning.level = 0;
-    this.timer.reset(CONFIG.floor.seconds + (floor.timeBonus ?? 0));
+    this.timer.reset(seconds);
     player.restoreStamina();
     hud.reset();
 
@@ -250,7 +269,7 @@ export class Game {
   private show(): void {
     const riding = this.phase === "ride";
     const text = String(this.timer.shown);
-    this.elevator.showTime(text, !riding && this.timer.urgent);
+    this.elevator.show(riding ? `▲ ${this.cleared + 1}` : text, !riding && this.timer.urgent);
     const { level, pan } = this.warning;
     this.parts.sound.scrape(level, pan);
     this.parts.hud.update({
@@ -258,7 +277,8 @@ export class Game {
       shadowRight: level * Math.min(1, 1 + pan),
       time: text,
       urgent: !riding && this.timer.urgent,
-      riddle: riding ? "" : this.floor.riddle,
+      riddle: riding || this.phase === "won" ? "" : this.floor.riddle,
+      place: riding ? `Floor ${this.cleared + 1}` : "",
       hasCard: this.hasCard,
       stamina: this.parts.player.stamina,
       prompt: this.canTakeCard() ? "Take keycard" : "",

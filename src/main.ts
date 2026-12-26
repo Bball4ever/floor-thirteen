@@ -37,7 +37,7 @@ const player = new Player();
 const settings = new SettingsStore();
 const input = new Input();
 const sound = new Sound();
-const shell = new Shell(canvas, input, settings, (running) => sound.setRunning(running));
+const shell = new Shell(canvas, input, settings, (running) => sound.setRunning(running), startRun);
 const hud = new Hud();
 settings.watch((value) => {
   input.apply(value);
@@ -50,8 +50,32 @@ const game = new Game({
   floors: FLOORS,
   aspect: () => engine.getAspectRatio(camera),
   onLost: (floor) =>
-    shell.show("The doors closed", `They waited as long as they could. Enjoy ${floor.name}.`, "Try again", startRun),
+    shell.show({
+      title: "The doors closed",
+      text: `They waited as long as they could. Enjoy ${floor.name}.`,
+      details: runDetails(),
+      button: "Try again",
+      action: startRun,
+      toTitle: "yes",
+    }),
+  // Floor 13 takes over from here once it exists.
+  onWon: () =>
+    shell.show({
+      title: "That's every floor",
+      text: "For now. The building is still thinking of more.",
+      details: runDetails(),
+      button: "Go again",
+      action: startRun,
+      toTitle: "yes",
+    }),
 });
+
+function runDetails(): [string, string][] {
+  return [
+    ["Floors cleared", `${game.cleared} of ${game.run.length}`],
+    ["Run seed", game.seed],
+  ];
+}
 
 function startRun(): void {
   game.startRun(fixedSeed || newSeed());

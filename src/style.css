@@ -40,6 +40,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #pops b { position: absolute; color: #ff5a3c; font: 700 1.6rem/1 ui-monospace, Menlo, Consolas, monospace; animation: pop 1.6s ease-out forwards; }
 @keyframes pop { 60% { opacity: 1; } to { opacity: 0; transform: translateY(1.2rem); } }
 #riddle { margin: 0.25rem 0 0; font-size: calc(var(--size, 1) * clamp(0.95rem, 3.4vh, 1.25rem)); line-height: 1.3; white-space: pre-line; }
+#place { margin: 0.2rem 0 0; color: #e8b04a; letter-spacing: 0.06em; }
 #card { position: absolute; top: 1rem; right: 1.2rem; fill: rgb(0 0 0 / 0.35); stroke: #a89a84; stroke-width: 2.5; opacity: 0.6; }
 #card.on { fill: #e8b04a; stroke: #fff3d6; opacity: 1; }
 #dot { position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgb(255 255 255 / 0.7); }
@@ -58,3 +59,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 @keyframes soft-blink { 35% { opacity: 0.75; } 100% { opacity: 0; } }
 .reduced #pops b { animation-name: pop-still; }
 @keyframes pop-still { 60% { opacity: 1; } to { opacity: 0; } }
+
+#overlay-details { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0.15rem 1rem; margin: 0.75rem 0; }
+#overlay-details dt { text-align: right; color: #c9bba2; }
+#overlay-details dd { margin: 0; text-align: left; }
