@@ -1,0 +1,88 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { CONFIG } from "../config";
+import { NavGrid, type Field } from "../core/nav";
+import { overlaps, type Box } from "../core/physics";
+import type { FloorContext, FloorInstance } from "../floors/types";
+import { FIGURE_LIFT } from "./figure";
+
+const REPLAN = 0.2;
+
+export interface StalkerOptions {
+  speed: number;
+  halfWidth: number;
+  earshot: number;
+  /** Stays at least this far from the doorway. */
+  doorRadius: number;
+  /** Solids it walks straight through. */
+  ignores?: readonly Box[];
+}
+
+/** Something that walks the shortest way to the player. It never blocks them, it only catches them. */
+export class Stalker {
+  x = 0;
+  z = 0;
+  private readonly nav: NavGrid;
+  private readonly field: Field;
+  private untilReplan = 0;
+
+  constructor(
+    private readonly ctx: FloorContext,
+    bounds: FloorInstance["bounds"],
+    readonly mesh: Mesh,
+    private readonly options: StalkerOptions,
+  ) {
+    const ignores = new Set(options.ignores);
+    const solids = [...ctx.scope.world.solids].filter((solid) => !ignores.has(solid));
+    this.nav = new NavGrid(bounds, solids, options.halfWidth, (x, z) => Math.hypot(x, z) >= options.doorRadius);
+    this.field = this.nav.fieldTo(0, options.doorRadius + 1);
+  }
+
+  place(x: number, z: number): void {
+    Object.assign(this, { x, z });
+    this.untilReplan = 0;
+    this.mesh.position.set(x, FIGURE_LIFT, z);
+  }
+
+  /** How far it is to walk from here to there. */
+  distanceFrom(x: number, z: number): number {
+    const { player } = this.ctx;
+    const steps = this.nav.fieldTo(player.pos.x, player.pos.z)[this.nav.cell(x, z)]!;
+    return steps < 0 ? 0 : steps / 2;
+  }
+
+  /** Takes a step toward the player and says how close it is. */
+  chase(dt: number): void {
+    const { pos } = this.ctx.player;
+    this.untilReplan -= dt;
+    if (this.untilReplan <= 0) {
+      this.untilReplan = REPLAN;
+      this.nav.fieldTo(pos.x, pos.z, this.field);
+    }
+    const near = Math.hypot(pos.x, pos.z) >= this.options.doorRadius;
+    const to = this.nav.next(this.field, this.x, this.z) ?? (near ? pos : null);
+    if (to) {
+      const distance = Math.hypot(to.x - this.x, to.z - this.z);
+      if (distance > 1e-3) {
+        const step = Math.min(distance, this.options.speed * dt) / distance;
+        this.x += (to.x - this.x) * step;
+        this.z += (to.z - this.z) * step;
+        this.mesh.rotation.y = Math.atan2(to.x - this.x, to.z - this.z);
+      }
+    }
+    this.mesh.position.set(this.x, FIGURE_LIFT, this.z);
+    this.warn();
+  }
+
+  touching(): boolean {
+    const w = this.options.halfWidth;
+    const body: Box = { minX: this.x - w, maxX: this.x + w, minY: 0, maxY: CONFIG.mannequins.height, minZ: this.z - w, maxZ: this.z + w };
+    return overlaps(this.ctx.player.box(), body);
+  }
+
+  private warn(): void {
+    const { player } = this.ctx;
+    const [dx, dz] = [this.x - player.pos.x, this.z - player.pos.z];
+    const distance = Math.hypot(dx, dz);
+    if (distance < this.options.earshot) this.ctx.warn(1 - distance / this.options.earshot, Math.sin(Math.atan2(dx, dz) - player.yaw));
+  }
+}

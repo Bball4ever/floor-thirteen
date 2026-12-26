@@ -1,0 +1,60 @@
+import { Copycat } from "../entities/copycat";
+import { buildShell } from "./kit";
+import type { FloorDef } from "./types";
+
+const HEIGHT = 2.9;
+/** Walls as minX, maxX, minZ, maxZ. */
+const WALLS = [
+  // Two ways past the first wall.
+  [-5.6, 5.4, 6, 6.4],
+  [-1.2, -0.8, 6.4, 10],
+  // One narrow way past the second. Two people don't fit.
+  [-8, -0.3, 13, 13.4],
+  [0.8, 8, 13, 13.4],
+  // Room to step aside on the far side.
+  [-4.6, -4.2, 13.4, 17],
+  [4.4, 4.8, 13.4, 17],
+  [-2, 2.2, 19, 19.4],
+  [-5.5, -5.1, 20, 23],
+  [5.1, 5.5, 20, 23],
+] as const;
+
+const CARD_SPOTS = [
+  [-6.8, 21.5],
+  [-6.8, 15],
+  [0.1, 22],
+  [6.8, 15],
+  [6.8, 21.5],
+] as const;
+
+const copycat: FloorDef = {
+  id: "copycat",
+  number: 9,
+  name: "Copycat",
+  riddle: "Your past is catching up with you.",
+  accent: "#c2477f",
+  build(ctx) {
+    const { scope } = ctx;
+    const bounds = { minX: -8, maxX: 8, maxZ: 24 };
+    buildShell(scope, bounds, HEIGHT, { floor: "#a8653f", wall: "#d9b36c", ceiling: "#efe3c6" });
+    for (const [minX, maxX, minZ, maxZ] of WALLS) {
+      scope.box("wall", { minX, maxX, minY: 0, maxY: HEIGHT, minZ, maxZ }, "#d9b36c");
+      scope.box("trim", { minX: minX - 0.02, maxX: maxX + 0.02, minY: 0.9, maxY: 1.05, minZ: minZ - 0.02, maxZ: maxZ + 0.02 }, "#8a4b2a", { solid: false });
+    }
+    const cardSpots = CARD_SPOTS.map(([x, z]) => {
+      scope.box("stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.05, minZ: z - 0.3, maxZ: z + 0.3 }, "#8a4b2a");
+      return { x, y: 1.3, z };
+    });
+    const copy = new Copycat(ctx, "#c2477f");
+    const instance = {
+      bounds,
+      cardSpots,
+      copy,
+      update: (dt: number) => copy.update(dt),
+      onHit: () => copy.reset(),
+    };
+    return instance;
+  },
+};
+
+export default copycat;

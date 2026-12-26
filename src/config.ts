@@ -90,6 +90,49 @@ export const CONFIG = {
     firstNoise: 5,
     noiseGap: [2.5, 5.5],
   },
+  motionLights: {
+    /** You count as moving if you are this far from where you were `window` seconds ago. */
+    distance: 0.8,
+    window: 1,
+    fadeSeconds: 0.4,
+    dark: 0.05,
+    /** How long it must be dark before a door trusts that nobody is there. */
+    doorWait: 0.7,
+    doorRange: 3,
+    speed: 3,
+    halfWidth: 0.3,
+    earshot: 9,
+    doorRadius: 3,
+  },
+  library: {
+    sprintFills: 3,
+    jump: 0.35,
+    pile: 0.4,
+    drains: 8,
+    drainDelay: 0.5,
+    speed: 4.8,
+    halfWidth: 0.3,
+    /** She never starts closer than this. */
+    startsAway: 14,
+    earshot: 10,
+    doorRadius: 3,
+  },
+  wetFloor: {
+    /** From the first touch until the tile drops. */
+    wobble: 0.7,
+    /** Chance that a tile nobody needs is already gone. */
+    missing: 0.25,
+    depth: 8,
+    /** Falling this far counts. */
+    fallen: -2,
+  },
+  copycat: {
+    delay: 5,
+    /** It starts copying once you are this far from the doorway, and is harmless inside it. */
+    doorRadius: 4,
+    halfWidth: 0.28,
+    earshot: 6,
+  },
   mannequins: {
     /** Faster than walking, slower than sprinting. */
     speed: 4.8,

@@ -16,6 +16,12 @@ export interface GameSound {
   phone(): void;
   knock(): void;
   creak(): void;
+  /** Something falls over. */
+  thud(): void;
+  /** An angry whisper. */
+  hush(): void;
+  /** A tile about to go. */
+  crack(): void;
   /** A dragging sound that follows whatever is closing in. Level 0 is silent. */
   scrape(level: number, pan: number): void;
 }
@@ -33,6 +39,9 @@ export const SILENT: GameSound = {
   phone() {},
   knock() {},
   creak() {},
+  thud() {},
+  hush() {},
+  crack() {},
   scrape() {},
 };
 
@@ -112,6 +121,20 @@ export class Sound implements GameSound {
 
   creak(): void {
     this.tone(240, 0.8, 0.05, 0, "sawtooth", 330);
+  }
+
+  thud(): void {
+    this.tone(120, 0.18, 0.3, 0, "triangle", 45);
+    this.tone(260, 0.06, 0.1, 0.05, "square", 90);
+  }
+
+  hush(): void {
+    this.tone(2600, 0.5, 0.06, 0, "sawtooth", 1800);
+    this.tone(2900, 0.5, 0.05, 0.03, "sawtooth", 2100);
+  }
+
+  crack(): void {
+    this.tone(420, 0.05, 0.12, 0, "square", 180);
   }
 
   scrape(level: number, pan: number): void {

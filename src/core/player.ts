@@ -17,6 +17,10 @@ export class Player {
   yaw = 0;
   pitch = 0;
   grounded = false;
+  /** True for the one step in which a jump starts. */
+  jumped = false;
+  /** True while really sprinting, not just holding the key. */
+  sprinting = false;
   /** 1 is down. -1 is flipped. */
   gravity: 1 | -1 = 1;
   /** For the camera: 0 is upright, 1 is upside down. */
@@ -79,7 +83,7 @@ export class Player {
     const length = Math.hypot(intent.forward, intent.strafe);
     const moving = length > 0.01;
     // Nobody sprints backward, so keeping your eyes on something costs you speed.
-    const sprinting = this.updateSprint(dt, intent.sprint && moving && intent.forward > -0.01);
+    const sprinting = (this.sprinting = this.updateSprint(dt, intent.sprint && moving && intent.forward > -0.01));
 
     const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) : 0;
     const scale = moving ? speed / Math.max(1, length) : 0;
@@ -89,7 +93,8 @@ export class Player {
     this.vel.x += ((intent.forward * sin + strafe * cos) * scale - this.vel.x) * blend;
     this.vel.z += ((intent.forward * cos - strafe * sin) * scale - this.vel.z) * blend;
 
-    if (intent.jump && this.grounded) this.vel.y = this.gravity * Math.sqrt(2 * c.gravity * c.jumpHeight);
+    this.jumped = intent.jump && this.grounded;
+    if (this.jumped) this.vel.y = this.gravity * Math.sqrt(2 * c.gravity * c.jumpHeight);
     const pull = c.gravity * this.gravity;
     const fall = this.vel.y * dt - 0.5 * pull * dt * dt;
     this.vel.y -= pull * dt;

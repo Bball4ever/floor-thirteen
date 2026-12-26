@@ -65,7 +65,7 @@ export function drive<T extends FloorInstance>(
       const skip = new Set(plan.through);
       const solids = [...world.solids, ...world.movers].filter((solid) => !skip.has(solid));
       const avoid = plan.avoid ?? (() => false);
-      grid = new NavGrid(game.instance.bounds, solids, CONFIG.player.halfWidth + 0.05, (cx, cz) => !avoid(cx, cz));
+      grid = new NavGrid(game.instance.bounds, solids, CONFIG.player.halfWidth + 0.05, (cx, cz) => !avoid(cx, cz) && (game.instance.ground?.(cx, cz) ?? true));
       goal = plan.goal ?? (game.hasCard ? { x: 0, z: 0.25 } : game.cardSpot);
       field = grid.fieldTo(goal.x, goal.z);
     }

@@ -34,6 +34,8 @@ export interface FloorInstance {
   update(dt: number): void;
   /** Solids that only block some of the time. The floor's own test proves the way past them. */
   gates?: readonly Box[];
+  /** False over a hole. Left out when the whole floor is solid ground. */
+  ground?(x: number, z: number): boolean;
   /** Runs after a hit lands and the player is back at the doorway. */
   onHit?(): void;
 }
@@ -59,6 +61,8 @@ export interface FloorContext {
   alert(level: number): void;
   /** Overall brightness, 0 to 1. Goes back to 1 by itself when the floor ends. */
   setLight(level: number): void;
+  /** A labeled bar beside the sprint bar, 0 to 1. Goes away by itself when the floor ends. */
+  meter(label: string, value: number): void;
   hasCard(): boolean;
   /** Costs 5 seconds. Call it once per mistake, not every frame. */
   mistake(): void;
