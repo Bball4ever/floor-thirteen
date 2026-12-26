@@ -15,15 +15,15 @@ test("every floor loads and runs", async ({ page }) => {
   for (const id of ids) {
     await page.evaluate((floor) => (window as any).__game.game.jumpTo(floor), id);
     await expect.poll(() => page.evaluate(() => (window as any).__game.game.phase), { timeout: 20_000 }).toBe("floor");
+    // A slow computer may not draw a single frame in a fixed time, so walk until it shows.
     await page.keyboard.down("KeyW");
-    await page.waitForTimeout(700);
+    await expect.poll(() => page.evaluate(() => (window as any).__game.player.pos.z), { message: id, timeout: 10_000 }).toBeGreaterThan(-1.3);
     await page.keyboard.up("KeyW");
     const state = await page.evaluate(() => {
-      const { game, player, scene } = (window as any).__game;
-      return { floor: game.floor.id, z: player.pos.z, calls: scene.getActiveMeshes().length };
+      const { game, scene } = (window as any).__game;
+      return { floor: game.floor.id, calls: scene.getActiveMeshes().length };
     });
     expect(state.floor).toBe(id);
-    expect(state.z, id).toBeGreaterThan(-1.6);
     // Each mesh is at least one draw. Too many and a Chromebook can't keep up.
     expect(state.calls, id).toBeLessThan(200);
   }
