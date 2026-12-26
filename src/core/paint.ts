@@ -59,6 +59,7 @@ const DRAW: Record<Pattern, Draw> = {
       pen.fillRect(0, i * row, w, row);
       pen.fillStyle = dark(0.3);
       pen.fillRect(0, i * row, w, 2);
+      pen.fillStyle = dark(0.08);
       pen.fillRect(((i * 0.37 + 0.1) % 1) * w, i * row, 2, row);
     }
   },
@@ -98,7 +99,8 @@ export function drawPaint(scene: Scene, base: string, { pattern, accent, height 
   pen.fillRect(0, 0, size.width, size.height);
   DRAW[pattern](pen, size.width, size.height, accent, height ?? 1);
   // Under the floor line of a pit, wallpaper just carries on as baseboard.
-  if (height) texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+  texture.wrapU = Texture.WRAP_ADDRESSMODE;
+  texture.wrapV = height ? Texture.CLAMP_ADDRESSMODE : Texture.WRAP_ADDRESSMODE;
   texture.anisotropicFilteringLevel = 4;
   texture.update();
   return texture;

@@ -72,8 +72,8 @@ const departmentStore: FloorDef = {
     const block = ([minX, maxX, minZ, maxZ]: readonly [number, number, number, number], maxY: number): Box => ({
       minX, maxX, minY: 0, maxY, minZ, maxZ,
     });
-    SHELVES.forEach((shelf) => scope.box("shelf", block(shelf, 2.3), "#8a6a4c"));
-    COUNTERS.forEach((counter) => scope.box("counter", block(counter, 1.1), "#a98a62"));
+    SHELVES.forEach((shelf) => scope.box("shelf", block(shelf, 2.3), "#8a6a4c", { paint: { pattern: "planks", accent: "#1fa79b" } }));
+    COUNTERS.forEach((counter) => scope.box("counter", block(counter, 1.1), "#a98a62", { paint: { pattern: "planks", accent: "#1fa79b" } }));
     const cardSpots = CARD_SPOTS.map(([x, z]) => {
       scope.box("stand", block([x - 0.25, x + 0.25, z - 0.25, z + 0.25], 1.1), "#1fa79b");
       return { x, y: 1.3, z };

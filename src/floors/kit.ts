@@ -73,7 +73,7 @@ export function hangPosters(
       wall === "door" ? [{ x: along, y: eyeLine, z: 0.02 }, Math.PI]
       : wall === "left" ? [{ x: bounds.minX + 0.02, y: eyeLine, z: along }, -Math.PI / 2]
       : [{ x: bounds.maxX - 0.02, y: eyeLine, z: along }, Math.PI / 2];
-    new TextPanel(scope, `poster-${i}`, { width, height, size: 0.13, background: "#f7efd8", frame: accent, at, facing }).set(text, "#3a2a1c");
+    new TextPanel(scope, `poster-${i}`, { width, height, size: CONFIG.look.poster.size, background: "#f7efd8", frame: accent, at, facing }).set(text, "#3a2a1c");
   });
 }
 

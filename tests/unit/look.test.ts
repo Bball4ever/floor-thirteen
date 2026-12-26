@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { SILENT } from "../../src/audio/sound";
+import { CONFIG } from "../../src/config";
+import { FLOORS } from "../../src/floors";
+import { hangPosters } from "../../src/floors/kit";
+import { LOST_LINES, RIDE_LINES } from "../../src/game/game";
+import { Scope } from "../../src/core/scope";
+import { makeGame } from "./harness";
+import { readFileSync, readdirSync } from "node:fs";
+
+const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+const office = FLOORS.find((floor) => floor.id === "small-talk")!;
+
+describe("what the building says", () => {
+  const posters = readdirSync("src/floors")
+    .flatMap((file) => [...readFileSync(`src/floors/${file}`, "utf8").matchAll(/wall: "\w+", along: [-\d.]+, text: "(.*?)"/g)])
+    .map((found) => found[1]!.replace(/\\n/g, " "));
+
+  it("stays under 15 words and never repeats a poster", () => {
+    expect(posters.length).toBeGreaterThan(15);
+    for (const line of [...posters, ...RIDE_LINES, ...LOST_LINES]) expect(words(line), line).toBeLessThan(15);
+    expect(new Set(posters).size).toBe(posters.length);
+  });
+
+  it("changes each time the doors close without you", () => {
+    const h = makeGame([office]);
+    const lines = new Set<string>();
+    for (let i = 0; i < LOST_LINES.length; i++) {
+      lines.add(h.game.lostLine);
+      h.game.losses++;
+    }
+    expect(lines.size).toBe(LOST_LINES.length);
+  });
+});
+
+describe("the look", () => {
+  it("hangs posters where they can be read, flat on a wall", () => {
+    const h = makeGame([office]);
+    const scope = new Scope(h.scene, h.world);
+    const bounds = { minX: -6, maxX: 6, maxZ: 20 };
+    const before = h.world.solids.size;
+    hangPosters(scope, bounds, "#ffffff", [
+      { wall: "door", along: 3, text: "a" }, { wall: "left", along: 9, text: "b" }, { wall: "right", along: 9, text: "c" },
+    ]);
+    const at = h.scene.meshes.slice(-3).map((mesh) => mesh.position);
+    expect(at[0]!.x).toBe(3);
+    expect(at[0]!.z).toBeGreaterThan(0);
+    expect(at[1]!.x).toBeGreaterThan(-6);
+    expect(at[2]!.x).toBeLessThan(6);
+    // Nothing to bump into.
+    expect(h.world.solids.size).toBe(before);
+  });
+
+  it("dims the ceiling lamps with the lights", () => {
+    const h = makeGame([office]);
+    h.open();
+    const lamp = h.scene.getMeshByName("lamp")!.material as StandardMaterial;
+    h.game.shine(1);
+    const full = lamp.emissiveColor.r;
+    h.game.shine(0.25);
+    expect(full).toBeGreaterThan(0.9);
+    expect(lamp.emissiveColor.r).toBeCloseTo(full / 4, 5);
+  });
+});
+
+describe("the sounds of moving around", () => {
+  const listen = () => {
+    const heard: string[] = [];
+    let ambience = [0, 0];
+    const sound = { ...SILENT, step: (fast: boolean) => heard.push(fast ? "run" : "walk"), land: () => heard.push("land"), ambience: (music: number, hum: number) => (ambience = [music, hum]) };
+    const h = makeGame([office], { sound });
+    return { h, heard, ambience: () => ambience };
+  };
+
+  it("has one footstep for every stride, and none standing still", () => {
+    const { h, heard } = listen();
+    h.open();
+    h.run(1);
+    heard.length = 0;
+    h.run(1);
+    expect(heard).toEqual([]);
+    h.player.place(0, 0, 0.5, Math.PI / 2);
+    h.run(0.2);
+    heard.length = 0;
+    const from = h.player.pos.x;
+    h.run(1.5, { forward: 1 });
+    const strides = (h.player.pos.x - from) / CONFIG.audio.stride;
+    expect(Math.abs(heard.length - strides)).toBeLessThanOrEqual(1);
+    expect(new Set(heard)).toEqual(new Set(["walk"]));
+  });
+
+  it("lands once after a jump, with no steps in the air", () => {
+    const { h, heard } = listen();
+    h.open();
+    h.run(0.5);
+    heard.length = 0;
+    h.run(1 / 60, { jump: true });
+    h.run(2);
+    expect(heard).toEqual(["land"]);
+  });
+
+  it("plays music in the elevator, louder on the way up, and hums out on the floor", () => {
+    const { h, ambience } = listen();
+    h.run(0.5);
+    expect(ambience()).toEqual([CONFIG.audio.music, 0]);
+    h.open();
+    expect(ambience()).toEqual([CONFIG.audio.musicWaiting, 0]);
+    h.player.place(0, 0, 1, 0);
+    h.run(0.1);
+    expect(ambience()).toEqual([0, CONFIG.audio.hum]);
+  });
+});

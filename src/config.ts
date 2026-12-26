@@ -205,7 +205,7 @@ export const CONFIG = {
     /** How many meters of floor or wall one copy of each pattern covers. */
     patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, ceiling: 1.2 },
     lamps: { apart: 4.5, width: 1.2, depth: 0.6, color: "#fff3d2" },
-    poster: { width: 1.5, height: 0.9, eyeLine: 1.7 },
+    poster: { width: 1.5, height: 0.9, eyeLine: 1.7, size: 0.16 },
   },
   audio: {
     /** Meters walked between footsteps, and how much longer a stride is at a sprint. */

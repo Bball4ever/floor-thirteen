@@ -186,11 +186,6 @@ export class Sound implements GameSound {
     this.room.hum.gain.setTargetAtTime(hum, context.currentTime, CONFIG.audio.fadeSeconds);
   }
 
-  /** A click for the menus. */
-  click(): void {
-    this.tone(720, 0.05, 0.08, 0, "triangle", 520);
-  }
-
   /** A short soft burst of noise. */
   private puff(seconds: number, volume: number, hz: number): void {
     const { context } = this;

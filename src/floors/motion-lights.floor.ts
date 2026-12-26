@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import type { Paint } from "../core/paint";
 import { buildFigure } from "../entities/figure";
 import { MotionSensor } from "../entities/motion-sensor";
 import { Shutters } from "../entities/shutters";
@@ -41,6 +42,11 @@ const HOMES = [
   { x: 9.3, z: 25.3 },
 ];
 
+const PAINTS: Record<string, { paint: Paint }> = {
+  wall: { paint: { pattern: "wallpaper", accent: "#e5c44c", height: HEIGHT } },
+  shelf: { paint: { pattern: "planks", accent: "#e5c44c" } },
+};
+
 const motionLights: FloorDef = {
   id: "motion-lights",
   number: 5,
@@ -58,7 +64,7 @@ const motionLights: FloorDef = {
       { wall: "door", along: 2.7, text: "Last one out,\ndon't bother with the lights." },
     ]);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, maxY: number, color: string) =>
-      scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color);
+      scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color, PAINTS[name]);
     for (const [minX, maxX, minZ, maxZ] of SHELVES) slab("shelf", minX, maxX, minZ, maxZ, 2.3, "#7c5a3c");
 
     const places = WALLS.flatMap(({ z, doors }) => {
