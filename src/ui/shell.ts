@@ -64,7 +64,7 @@ export class Shell {
         [keyLabel(keys.sprint), "sprint"],
         [keyLabel(keys.jump), "jump"],
         [keyLabel(keys.interact), "interact"],
-        [`Esc or ${keyLabel(keys.pause)}`, "pause"],
+        [keys.pause === "Escape" ? "Esc" : `Esc or ${keyLabel(keys.pause)}`, "pause"],
       ];
       byId("overlay-keys").replaceChildren(
         ...rows.map(([key, does]) => {

@@ -56,8 +56,10 @@ export function normalizeKey(code: string): string {
 }
 
 /** Keys the browser or computer needs, such as Ctrl, which with W would close the tab. */
-export function canUseKey(code: string): boolean {
-  return code !== "" && !/^(Escape|Tab|ContextMenu|CapsLock|F\d+|(Control|Alt|Meta|OS)(Left|Right)?)$/.test(code);
+export function canUseKey(code: string, action?: Action): boolean {
+  // Esc always pauses, so it can't do anything else.
+  if (code === "Escape") return action === "pause";
+  return code !== "" && !/^(ContextMenu|CapsLock|F\d+|(Control|Alt|Meta|OS)(Left|Right)?)$/.test(code);
 }
 
 /** Gives an action a key. If another action had that key, the two swap, so nothing ends up without one. */
@@ -65,13 +67,18 @@ export function rebind(keys: Keys, action: Action, code: string): { keys: Keys; 
   const key = normalizeKey(code);
   const swapped = NAMES.find((name) => name !== action && keys[name] === key) ?? null;
   const next = { ...keys, [action]: key };
-  if (swapped) next[swapped] = keys[action];
+  if (swapped) {
+    // Only pause may have Esc, so the other one goes back to a normal key that nobody is using.
+    const used = new Set(NAMES.filter((name) => name !== swapped).map((name) => next[name]));
+    const spare = [swapped, ...NAMES].map((name) => ACTIONS[name].key).find((normal) => !used.has(normal))!;
+    next[swapped] = canUseKey(keys[action], swapped) ? keys[action] : spare;
+  }
   return { keys: next, swapped };
 }
 
 export function keyLabel(code: string): string {
   const named: Record<string, string> = {
-    ShiftLeft: "Shift", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓",
+    Escape: "Esc", ShiftLeft: "Shift", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓",
     Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Semicolon: ";",
     Quote: "'", Comma: ",", Period: ".", Slash: "/", Backquote: "`",
   };
@@ -97,7 +104,7 @@ export function parse(text: string | null): Settings {
   const keys = { ...settings.keys };
   for (const name of NAMES) {
     const key = saved.keys?.[name];
-    if (typeof key === "string" && canUseKey(key)) keys[name] = normalizeKey(key);
+    if (typeof key === "string" && canUseKey(key, name)) keys[name] = normalizeKey(key);
   }
   // Two actions on one key would leave one of them dead.
   if (new Set(Object.values(keys)).size === NAMES.length) settings.keys = keys;

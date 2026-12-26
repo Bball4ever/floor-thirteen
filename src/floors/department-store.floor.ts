@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { Box } from "../core/physics";
 import { Mannequins } from "../entities/mannequins";
 import { buildShell } from "./kit";
@@ -52,8 +53,10 @@ const departmentStore: FloorDef = {
   name: "Department Store",
   riddle: "It's rude to stare. Do it anyway.",
   accent: "#1fa79b",
-  allows: ["gravity-flip", "copycat", "bad-lights"],
-  earliest: 5,
+  allows: [],
+  // The hardest floor, so it waits for the end and gets more time than its neighbors.
+  earliest: 11,
+  timeBonus: CONFIG.mannequins.timeBonus,
   build(ctx) {
     const { scope } = ctx;
     const bounds = { minX: -12, maxX: 12, maxZ: 28 };

@@ -1,5 +1,3 @@
-import store from "../../../src/floors/department-store.floor";
-import { playFloor } from "../bots";
 import type { Extra, Result } from "../drive";
 import { play as budgetCuts } from "./budget-cuts";
 import { play as chessClub } from "./chess-club";
@@ -14,10 +12,8 @@ import { play as wetFloor } from "./wet-floor";
 
 type Play = (seed: string, spot: number, extra?: Extra) => Pick<Result, "cleared" | "hits">;
 
-/** Someone who understands each floor's own rule, by floor id. */
+/** Someone who understands each floor's own rule, by floor id. Only floors that may get stacked rules. */
 export const CAREFUL: Record<string, Play> = {
-  "department-store": (seed, spot, extra) =>
-    playFloor(store, seed, { knowsSpot: false, looksBack: 0.9, backsOut: true }, spot, extra?.seconds ?? 45, extra?.rules),
   "upside-down": upsideDown(1),
   "chess-club": chessClub(0.9, true),
   "motion-lights": motionLights(0.3),

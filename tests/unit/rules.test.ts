@@ -11,7 +11,7 @@ import { CAREFUL } from "./players";
 
 /** Straight from the table in PLAN.md. */
 const ALLOWED: Record<string, RuleId[]> = {
-  "department-store": ["gravity-flip", "copycat", "bad-lights"],
+  "department-store": [],
   "upside-down": ["mannequins", "copycat"],
   "chess-club": ["bad-lights"],
   "perfectly-normal-office": [],

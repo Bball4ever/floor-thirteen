@@ -51,7 +51,7 @@ test("reduced motion replaces the gravity roll with a blink", async ({ page }) =
 });
 
 const STACKED = [
-  "department-store", "upside-down", "chess-club", "motion-lights", "quiet-please", "wet-floor",
+  "upside-down", "chess-club", "motion-lights", "quiet-please", "wet-floor",
   "budget-cuts", "copycat", "long-hallway", "lost-and-found", "small-talk",
 ];
 
