@@ -52,7 +52,10 @@ describe("mannequin poses", () => {
     for (let i = 0; i < 60 * 25; i++) {
       // Look at them, then away, over and over.
       h.player.yaw = i % 240 < 60 ? 0 : Math.PI;
+      const hits = h.pops.length;
       h.run(1 / 60);
+      // A hit sends them all home at once, while the screen is dark.
+      if (h.pops.length > hits) before = all.map((one) => one.pose);
       all.forEach((one, n) => {
         expect(one.poses.filter((mesh) => mesh.isEnabled())).toEqual([one.mesh]);
         if (one.pose === before[n]) return;
