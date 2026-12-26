@@ -5,7 +5,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Box } from "../core/physics";
 import { chooseMove, legalMoves, same, SIZE, type Kind, type Move, type Piece, type Square } from "../entities/chess";
-import { buildRope, buildShell } from "./kit";
+import { buildRope, buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 const TILE = 2.5;
@@ -52,7 +52,12 @@ const chessClub: FloorDef = {
   build(ctx) {
     const { scope, player, sound, rng } = ctx;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };
-    buildShell(scope, bounds, 4, { floor: "#4a3b35", wall: "#8c6b58", ceiling: "#d8c8a4" });
+    buildShell(scope, bounds, 4, { floor: "#4a3b35", wall: "#8c6b58", ceiling: "#d8c8a4", accent: "#7b3f61", ground: "planks" });
+    hangPosters(scope, bounds, "#7b3f61", [
+      { wall: "door", along: -2.7, text: "Quiet, please.\nThe pieces are thinking." },
+      { wall: "door", along: 2.7, text: "Pawn shop:\none floor down." },
+      { wall: "left", along: 12, text: "Club motto:\nit's only a game." },
+    ]);
 
     const rope = buildRope(scope, bounds, NEAR - 0.3, "#7b3f61");
 

@@ -3,7 +3,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import { NavGrid, type Field } from "../core/nav";
 import { overlaps, sightBlocked, type Box } from "../core/physics";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 3.2;
@@ -58,7 +58,11 @@ const budgetCuts: FloorDef = {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.budget;
     const bounds = { minX: -10, maxX: 10, maxZ: 24 };
-    buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf" });
+    buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf", accent: "#b8573a", ground: "tiles" });
+    hangPosters(scope, bounds, "#b8573a", [
+      { wall: "door", along: -2.7, text: "We cut the budget in half.\nThen we did it again." },
+      { wall: "door", along: 2.7, text: "Free coffee.\nFor now." },
+    ]);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, minY: number, maxY: number, color: string) =>
       scope.box(name, { minX, maxX, minY, maxY, minZ, maxZ }, color);
 

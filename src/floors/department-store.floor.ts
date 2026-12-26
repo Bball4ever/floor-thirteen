@@ -1,7 +1,7 @@
 import { CONFIG } from "../config";
 import type { Box } from "../core/physics";
 import { Mannequins } from "../entities/mannequins";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 /** Each entry is minX, maxX, minZ, maxZ. Every aisle is at least 2.4 m wide, with no dead ends. */
@@ -62,15 +62,20 @@ const departmentStore: FloorDef = {
   build(ctx) {
     const { scope } = ctx;
     const bounds = { minX: -12, maxX: 12, maxZ: 28 };
-    buildShell(scope, bounds, 3.4, { floor: "#6b6b6b", wall: "#a3a3a3", ceiling: "#bdbdbd" });
+    buildShell(scope, bounds, 3.4, { floor: "#8f7f72", wall: "#d9ceb8", ceiling: "#ece4d2", accent: "#1fa79b", ground: "carpet" });
+    hangPosters(scope, bounds, "#1fa79b", [
+      { wall: "door", along: -2.7, text: "Everything must go.\nSome of it already has." },
+      { wall: "door", along: 2.7, text: "Fitting rooms closed.\nSomething fit." },
+      { wall: "left", along: 13.4, text: "Our staff have\nexcellent posture." },
+    ]);
 
     const block = ([minX, maxX, minZ, maxZ]: readonly [number, number, number, number], maxY: number): Box => ({
       minX, maxX, minY: 0, maxY, minZ, maxZ,
     });
-    SHELVES.forEach((shelf) => scope.box("shelf", block(shelf, 2.3), "#878787"));
-    COUNTERS.forEach((counter) => scope.box("counter", block(counter, 1.1), "#959595"));
+    SHELVES.forEach((shelf) => scope.box("shelf", block(shelf, 2.3), "#8a6a4c"));
+    COUNTERS.forEach((counter) => scope.box("counter", block(counter, 1.1), "#a98a62"));
     const cardSpots = CARD_SPOTS.map(([x, z]) => {
-      scope.box("stand", block([x - 0.25, x + 0.25, z - 0.25, z + 0.25], 1.1), "#777777");
+      scope.box("stand", block([x - 0.25, x + 0.25, z - 0.25, z + 0.25], 1.1), "#1fa79b");
       return { x, y: 1.3, z };
     });
 

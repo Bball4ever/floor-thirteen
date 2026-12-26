@@ -200,6 +200,26 @@ export const CONFIG = {
     /** With reduced motion the light changes no faster than this per second. */
     calmChange: 0.6,
   },
+  look: {
+    patternPixels: 128,
+    /** How many meters of floor or wall one copy of each pattern covers. */
+    patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, ceiling: 1.2 },
+    lamps: { apart: 4.5, width: 1.2, depth: 0.6, color: "#fff3d2" },
+    poster: { width: 1.5, height: 0.9, eyeLine: 1.7 },
+  },
+  audio: {
+    /** Meters walked between footsteps, and how much longer a stride is at a sprint. */
+    stride: 1.5,
+    sprintStride: 1.35,
+    footstep: 0.09,
+    landing: 0.16,
+    /** Elevator music while riding, and while standing in the open elevator. */
+    music: 0.22,
+    musicWaiting: 0.09,
+    /** The building's own quiet hum, out on a floor. */
+    hum: 0.035,
+    fadeSeconds: 0.4,
+  },
   perks: {
     /** Floors cleared, across every run, to unlock each perk. */
     unlocks: [3, 8, 15, 25, 40, 60],

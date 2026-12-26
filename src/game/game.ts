@@ -19,13 +19,30 @@ import { FloorTimer } from "./timer";
 export type Phase = "ride" | "opening" | "floor" | "closing" | "lost" | "won";
 
 /** Shown on the elevator sign between floors. */
-const RIDE_LINES = [
+export const RIDE_LINES = [
   "Thank you for riding.\nPlease keep riding.",
   "Your floor is ready.\nIt has been ready for some time.",
   "Management apologizes for the last floor.",
   "Lost items are kept.\nLost guests are also kept.",
   "Capacity: 8 persons.\nCurrently: 1. Probably.",
   "The stairs are closed.\nThe stairs were never open.",
+  "Breakfast is served on 7.\nPlease don't ask what.",
+  "Thank you for your patience.\nWe're keeping it.",
+  "Checkout is at eleven.\nIt's always ten.",
+  "Room service is on its way.\nIt's walking slowly.",
+  "Our guests never complain.\nAnymore.",
+  "Please rate your stay.\nWe already did.",
+  "You're doing wonderfully.\nEveryone's watching.",
+];
+
+/** What the building says when the doors close without you. */
+export const LOST_LINES = [
+  "They waited as long as they could.",
+  "The elevator says sorry. It isn't.",
+  "Housekeeping has been told to expect you.",
+  "We've put your name on a door.",
+  "Your luggage made it. How nice.",
+  "Good news: a room just opened up.",
 ];
 
 export interface GameParts {
@@ -84,6 +101,8 @@ export class Game {
   private skipping = false;
   private scope: Scope | null = null;
   private phaseTime = 0;
+  /** Meters walked since the last footstep. */
+  private walked = 0;
   private protection = 0;
   /** After grabbing a fake, the next grab has to wait this long. */
   private grabWait = 0;
@@ -338,7 +357,12 @@ export class Game {
     }
     player.recovery = this.wears("coffee") ? CONFIG.perks.coffee : 1;
     player.haste = this.wears("good-shoes") ? CONFIG.perks.shoes : 1;
-    if (this.phase !== "lost" && this.phase !== "won") player.step(dt, intent, world);
+    if (this.phase !== "lost" && this.phase !== "won") {
+      const { x, z } = player.pos;
+      const wasUp = !player.grounded;
+      player.step(dt, intent, world);
+      this.footsteps(Math.hypot(player.pos.x - x, player.pos.z - z), wasUp);
+    }
 
     switch (this.phase) {
       case "ride":
@@ -415,6 +439,32 @@ export class Game {
         break;
       }
     }
+  }
+
+  private footsteps(moved: number, wasUp: boolean): void {
+    const { player, sound } = this.parts;
+    const { stride, sprintStride } = CONFIG.audio;
+    if (!player.grounded) return;
+    if (wasUp) {
+      this.walked = 0;
+      sound.land();
+      return;
+    }
+    this.walked += moved;
+    // Small legs take small steps.
+    if (this.walked < stride * (player.sprinting ? sprintStride : 1) * player.size) return;
+    this.walked = 0;
+    sound.step(player.sprinting);
+  }
+
+  /** What the building says as the doors shut. A different line each time. */
+  get lostLine(): string {
+    return LOST_LINES[this.losses % LOST_LINES.length]!;
+  }
+
+  /** Lamps go up and down with the light the player really sees. */
+  shine(level: number): void {
+    this.scope?.shine(level);
   }
 
   private leave(phase: "closing" | "lost"): void {
@@ -523,6 +573,9 @@ export class Game {
     this.elevator.show(peaceful ? "L" : riding ? `▲ ${this.cleared + 1}` : text, urgent);
     const { level, pan } = this.warning;
     this.parts.sound.scrape(level, pan);
+    const { music, musicWaiting, hum } = CONFIG.audio;
+    const inside = this.parts.player.pos.z < 0;
+    this.parts.sound.ambience(riding || this.phase === "opening" ? music : inside && this.phase !== "lost" ? musicWaiting : 0, inside || peaceful ? 0 : hum);
     this.parts.hud.update({
       shadowLeft: level * Math.min(1, 1 - pan),
       shadowRight: level * Math.min(1, 1 + pan),

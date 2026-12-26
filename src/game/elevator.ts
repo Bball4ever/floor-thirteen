@@ -57,6 +57,10 @@ export class Elevator {
       width: 1.3, height: 0.95, size: 0.105, background: "#f3e7cd",
       at: { x: WIDE - 0.01, y: 1.6, z: -1.1 }, facing: Math.PI / 2,
     });
+    new TextPanel(s, "plaque", {
+      width: 0.8, height: 0.5, size: 0.14, background: "#c99a3f", frame: "#8a5a3c",
+      at: { x: -WIDE + 0.01, y: 1.6, z: -1.2 }, facing: -Math.PI / 2,
+    }).set("Inspected daily.\nBy whom, we aren't sure.", "#3a2a1c");
     this.setOpen(0);
   }
 

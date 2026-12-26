@@ -3,7 +3,7 @@ import { CONFIG } from "../config";
 import type { Box } from "../core/physics";
 import type { Rng } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 const TILE = 1.5;
@@ -58,7 +58,11 @@ const wetFloor: FloorDef = {
     const { world } = scope;
     const c = CONFIG.wetFloor;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: FAR + 4 };
-    buildShell(scope, bounds, 3.6, { floor: "#cfc4a8", wall: "#7fb3b5", ceiling: "#e8e2d0" }, { from: NEAR, to: FAR, depth: c.depth });
+    buildShell(scope, bounds, 3.6, { floor: "#cfc4a8", wall: "#7fb3b5", ceiling: "#e8e2d0", accent: "#3a8fb7", ground: "tiles" }, { from: NEAR, to: FAR, depth: c.depth });
+    hangPosters(scope, bounds, "#3a8fb7", [
+      { wall: "door", along: -2.7, text: "Pool closed.\nThere was never a pool." },
+      { wall: "door", along: 2.7, text: "No running.\nNo standing, either." },
+    ]);
     scope.box("deep", { minX: LEFT, maxX: -LEFT, minY: -c.depth - 0.2, maxY: -c.depth, minZ: NEAR, maxZ: FAR }, "#10151a");
 
     const tiles: Tile[] = [];

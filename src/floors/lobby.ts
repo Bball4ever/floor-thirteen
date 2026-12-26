@@ -21,7 +21,7 @@ export const LOBBY: FloorDef = {
     const { exit } = CONFIG.lobby;
     const bounds = { minX: -7, maxX: 7, maxZ: exit + 12 };
     // The far wall stands well past the front, so the street outside is real space.
-    buildShell(scope, { ...bounds, maxZ: bounds.maxZ }, 9, { floor: "#cfe0b0", wall: "#a9d8f0", ceiling: "#bfe6fa" });
+    buildShell(scope, { ...bounds, maxZ: bounds.maxZ }, 9, { floor: "#cfe0b0", wall: "#a9d8f0", ceiling: "#bfe6fa", accent: "#e8b04a", ground: "tiles", indoors: false });
     const slab = (name: string, minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number, color: string, options = {}) =>
       scope.box(name, { minX, maxX, minY, maxY, minZ, maxZ }, color, options);
     const bright = { glow: 0.35 };

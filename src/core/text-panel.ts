@@ -15,6 +15,8 @@ export interface PanelOptions {
   /** Letter height as a share of the panel height. */
   size: number;
   background: string;
+  /** Color of a thin frame around the writing. */
+  frame?: string;
   font?: string;
 }
 
@@ -59,6 +61,11 @@ export class TextPanel {
     const size = Math.round(height * this.options.size);
     context.fillStyle = this.options.background;
     context.fillRect(0, 0, width, height);
+    if (this.options.frame) {
+      context.strokeStyle = this.options.frame;
+      context.lineWidth = height * 0.07;
+      context.strokeRect(0, 0, width, height);
+    }
     context.fillStyle = color;
     context.font = `${size}px ${this.options.font ?? "Georgia, serif"}`;
     context.textAlign = "center";

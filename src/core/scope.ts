@@ -4,12 +4,15 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
+import { drawPaint, fitPaint, type Paint } from "./paint";
 import type { Box, World } from "./physics";
 
 /** Owns everything built for one place. Disposing the scope removes all of it. */
 export class Scope {
   private readonly cleanups: (() => void)[] = [];
   private readonly materials = new Map<string, StandardMaterial>();
+  /** Lamps that shine as brightly as the room is lit. */
+  private lamps: { material: StandardMaterial; color: Color3 } | null = null;
 
   constructor(readonly scene: Scene, readonly world: World) {}
 
@@ -18,14 +21,19 @@ export class Scope {
     this.cleanups.push(cleanup);
   }
 
-  material(color: string, glow = 0): StandardMaterial {
-    const key = `${color}/${glow}`;
+  material(color: string, glow = 0, paint?: Paint): StandardMaterial {
+    const key = [color, glow, ...(paint ? Object.values(paint) : [])].join("/");
     let material = this.materials.get(key);
     if (!material) {
       material = new StandardMaterial(key, this.scene);
       material.diffuseColor = Color3.FromHexString(color);
       material.specularColor = Color3.Black();
       material.emissiveColor = Color3.FromHexString(color).scale(glow);
+      const pattern = paint && drawPaint(this.scene, color, paint);
+      if (pattern) {
+        material.diffuseTexture = pattern;
+        material.diffuseColor = Color3.White();
+      }
       this.materials.set(key, material);
       const made = material;
       this.onDispose(() => made.dispose(true, true));
@@ -34,14 +42,15 @@ export class Scope {
   }
 
   /** A box you can see. It is also solid unless `solid` is false. Set `moves` if it will be moved later. */
-  box(name: string, box: Box, color: string, options: { solid?: boolean; glow?: number; moves?: boolean } = {}): Mesh {
+  box(name: string, box: Box, color: string, options: { solid?: boolean; glow?: number; moves?: boolean; paint?: Paint } = {}): Mesh {
     const mesh = CreateBox(
       name,
       { width: box.maxX - box.minX, height: box.maxY - box.minY, depth: box.maxZ - box.minZ },
       this.scene,
     );
     mesh.position.set((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2);
-    mesh.material = this.material(color, options.glow);
+    mesh.material = this.material(color, options.glow, options.paint);
+    if (options.paint) fitPaint(mesh, options.paint);
     mesh.isPickable = false;
     if (!options.moves) mesh.freezeWorldMatrix();
     this.onDispose(() => mesh.dispose());
@@ -75,6 +84,17 @@ export class Scope {
     return mesh;
   }
 
+  /** Flat lamps, all one shape. They follow the room's brightness, so they go out with the lights. */
+  hangLamps(mesh: Mesh, color: string, places: readonly { x: number; y: number; z: number }[]): void {
+    this.copies(mesh, color, places, 1);
+    this.lamps = { material: this.material(color, 1), color: Color3.FromHexString(color) };
+  }
+
+  /** 1 is fully lit. */
+  shine(level: number): void {
+    if (this.lamps) this.lamps.color.scaleToRef(level, this.lamps.material.emissiveColor);
+  }
+
   solid(box: Box): void {
     this.world.solids.add(box);
     this.onDispose(() => this.world.solids.delete(box));
@@ -83,5 +103,6 @@ export class Scope {
   dispose(): void {
     while (this.cleanups.length) this.cleanups.pop()!();
     this.materials.clear();
+    this.lamps = null;
   }
 }

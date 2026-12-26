@@ -3,7 +3,7 @@ import { CONFIG } from "../config";
 import { overlaps, type Box } from "../core/physics";
 import { buildFigure } from "../entities/figure";
 import { Stalker } from "../entities/stalker";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 /**
@@ -49,7 +49,12 @@ const quietPlease: FloorDef = {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.library;
     const bounds = { minX: -10, maxX: 10, maxZ: 27 };
-    buildShell(scope, bounds, 3.6, { floor: "#6b3f35", wall: "#7d8f6d", ceiling: "#e2d6b8" });
+    buildShell(scope, bounds, 3.6, { floor: "#6b3f35", wall: "#7d8f6d", ceiling: "#e2d6b8", accent: "#3f7d5a", ground: "carpet" });
+    hangPosters(scope, bounds, "#3f7d5a", [
+      { wall: "door", along: -2.7, text: "Overdue books will be found.\nSo will overdue guests." },
+      { wall: "door", along: 2.7, text: "Now reading:\nyou." },
+      { wall: "left", along: 13, text: "Mysteries are shelved\nsomewhere." },
+    ]);
 
     const piles: { box: Box; stack: Mesh[]; down: boolean }[] = [];
     for (const { z, open, gap } of ROWS) {

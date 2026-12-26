@@ -31,7 +31,7 @@ const office: FloorDef = {
     const { scope, player, rng, sound } = ctx;
     const { flicker, shadow } = CONFIG.office;
     const bounds = { minX: -9, maxX: 9, maxZ: 22 };
-    buildShell(scope, bounds, 3, { floor: "#8f8a78", wall: "#cfc7ae", ceiling: "#e6e0cf" });
+    buildShell(scope, bounds, 3, { floor: "#8f8a78", wall: "#cfc7ae", ceiling: "#e6e0cf", accent: "#d9a441", ground: "carpet" });
 
     const chairs: { mesh: Mesh; box: Box }[] = [];
     const cardSpots = DESKS.map(([x, z], i) => {
