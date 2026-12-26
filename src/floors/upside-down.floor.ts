@@ -49,6 +49,7 @@ const upsideDown: FloorDef = {
   accent: "#e07b39",
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.gravityFlip.timeBonus,
+  stackedBonus: CONFIG.gravityFlip.stackedBonus,
   build(ctx) {
     const { scope, player } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };

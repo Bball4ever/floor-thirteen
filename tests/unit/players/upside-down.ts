@@ -7,7 +7,7 @@ import { drive, type Extra, type Plan } from "../drive";
 
 export type Instance = FloorInstance & { flip: GravityFlip };
 export const G = CONFIG.gravityFlip;
-/** The tightest clock this floor can get. */
+/** The tightest clock this floor can get on its own. */
 export const SECONDS = secondsAt(12, upsideDown);
 
 export const mark = (x: number, z: number): string =>
@@ -17,7 +17,7 @@ export const nearMark = (x: number, z: number, spikes: string): boolean =>
 
 /** `heeds` is the chance it takes a flip warning seriously. */
 export const play = (heeds: number) => (seed: string, spot: number, extra: Extra = {}) =>
-  drive<Instance>(upsideDown, { seed, spot, seconds: SECONDS, ...extra }, ({ h, floor, rng }) => {
+  drive<Instance>(upsideDown, { seed, spot, seconds: secondsAt(12, upsideDown, extra.rules), ...extra }, ({ h, floor, rng }) => {
     let heeding = true;
     let lastLeft = 0;
     return (): Plan => {

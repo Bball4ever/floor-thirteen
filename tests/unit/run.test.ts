@@ -34,6 +34,13 @@ describe("run order", () => {
     expect(firsts.size).toBe(11);
   });
 
+  it("gives a floor its stacked bonus only when a rule is added", () => {
+    const floor = { ...plain[0]!, timeBonus: 5, stackedBonus: 20 };
+    const rule = { id: "copycat", name: "", line: "", attach: () => ({ update() {} }) } as const;
+    expect(secondsAt(12, floor)).toBe(50);
+    expect(secondsAt(12, floor, [rule])).toBe(70);
+  });
+
   it("gets shorter on time: 75, then 60, then 45 seconds", () => {
     const plain = twelve.map((floor) => ({ ...floor, timeBonus: 0 }));
     expect(planRun("x", plain).map((stop) => stop.seconds)).toEqual([75, 75, 75, 75, 60, 60, 60, 60, 45, 45, 45, 45]);

@@ -13,9 +13,9 @@ export interface Stop {
 }
 
 /** Starting time for a floor at this place in the run, counting from 1. */
-export function secondsAt(position: number, floor: FloorDef): number {
+export function secondsAt(position: number, floor: FloorDef, rules: readonly StackedRule[] = []): number {
   if (floor.final) return CONFIG.run.finalSeconds;
-  return tierAt(position).seconds + (floor.timeBonus ?? 0);
+  return tierAt(position).seconds + (floor.timeBonus ?? 0) + (rules.length ? (floor.stackedBonus ?? 0) : 0);
 }
 
 function tierAt(position: number) {
@@ -55,7 +55,8 @@ export function planRun(seed: string, floors: readonly FloorDef[], rules: readon
     const allowed = left.filter((floor) => (floor.earliest ?? 1) <= position);
     const floor = pick(rng, allowed.length ? allowed : left);
     left.splice(left.indexOf(floor), 1);
-    stops.push({ floor, seconds: secondsAt(position, floor), rules: pickRules(ruleRng, position, floor, rules) });
+    const added = pickRules(ruleRng, position, floor, rules);
+    stops.push({ floor, seconds: secondsAt(position, floor, added), rules: added });
   }
   // Floor 13 always waits at the end.
   for (const floor of floors) if (floor.final) stops.push({ floor, seconds: secondsAt(stops.length + 1, floor), rules: [] });

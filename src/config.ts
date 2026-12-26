@@ -79,7 +79,9 @@ export const CONFIG = {
   rope: { height: 1.1, dropSeconds: 0.3 },
   gravityFlip: {
     /** Extra time for Upside Down, which makes you wait for flips. */
-    timeBonus: 45,
+    timeBonus: 15,
+    /** And this much more when another rule is added on top. */
+    stackedBonus: 30,
     every: 10,
     /** Sound and pulsing border this long before each flip. */
     warning: 2,
@@ -199,6 +201,15 @@ export const CONFIG = {
     mostFlickers: 3,
     /** With reduced motion the light changes no faster than this per second. */
     calmChange: 0.6,
+  },
+  quality: {
+    /** Below this many frames a second for this long, the picture gets one step softer. */
+    goodFps: 45,
+    watchSeconds: 4,
+    /** Screen pixels per drawn pixel, across. */
+    scales: [1, 1.25, 1.5, 2],
+    /** A frame longer than this is a pause, not slow drawing. */
+    hiccup: 0.25,
   },
   look: {
     patternPixels: 128,
