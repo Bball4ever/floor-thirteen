@@ -62,7 +62,15 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   });
   await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
   await page.evaluate(() => (window as any).__game.game.takeCard());
-  await expect(page.locator("#overlay-title")).toHaveText("That's every floor", { timeout: 20_000 });
+  // The last ride ends in the lobby. Walk out the front door.
+  await expect.poll(() => page.evaluate(() => (window as any).__game.game.floor.id), { timeout: 20_000 }).toBe("lobby");
+  await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
+  await expect(page.locator("#timer")).toBeHidden();
+  await expect(page.locator("#card")).toBeHidden();
+  await page.evaluate(() => (window as any).__game.player.place(0, 0, 10, 0));
+  await page.keyboard.down("KeyW");
+  await expect(page.locator("#overlay-title")).toHaveText("You checked out", { timeout: 20_000 });
+  await page.keyboard.up("KeyW");
   await play(page);
   expect(await phase()).toBe("ride");
   expect(errors).toEqual([]);

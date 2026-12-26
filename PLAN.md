@@ -165,7 +165,7 @@ One pull request per step. Each step must be playable on the live site before th
 6. **Floors, batch 2 (done):** Motion Lights, Quiet Please, Wet Floor, Copycat.
 7. **Floors, batch 3 (done):** Budget Cuts, The Long Hallway, Lost and Found, Small Talk.
 8. **Stacked rules (done):** all four, using the allowed table.
-9. **Floor 13 and the ending.**
+9. **Floor 13 and the ending (done).**
 10. **Perks and saving.**
 11. **Look, sound, signs and jokes** across the whole game.
 12. **Settings, balance and speed:** full settings menu, timer tuning, Chromebook performance, bug fixes.
@@ -233,3 +233,4 @@ Used unless Zane says otherwise.
 - **Step 6, Floors, batch 2:** Motion Lights (doors that only open when you stand still in the dark), Quiet Please (a noise meter and the Librarian), Wet Floor (two routes across, each good for one trip) and Copycat.
 - **Step 7, Floors, batch 3:** Budget Cuts (you shrink, coffee helps, chairs roll at small people), The Long Hallway, Lost and Found (60 cards, one real) and Small Talk (coworkers who stop you to chat). All 12 regular floors now exist.
 - **Step 8, Stacked rules:** Mannequins, Gravity Flip, Copycat and Bad Lights can be added to other floors, only as the table allows. None on floors 1 to 4, one on 5 to 8, one or two on 9 to 12.
+- **Step 9, Floor 13 and the ending:** a wrecked mix of the other floors with three keycards, one in each part, and a rule that changes every 20 seconds. Then a sunny lobby, and the front door.

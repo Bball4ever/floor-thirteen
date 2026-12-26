@@ -14,7 +14,7 @@ import { Game } from "../../src/game/game";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[] } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -28,6 +28,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const game = new Game({
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
+    ending: options.ending,
     aspect: () => options.aspect ?? 16 / 9,
     onLost: (floor) => lost.push(floor.id),
     onWon: () => won++,

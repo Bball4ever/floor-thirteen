@@ -43,7 +43,7 @@ export function riddleFor({ floor, rules }: Pick<Stop, "floor" | "rules">): stri
  */
 export function planRun(seed: string, floors: readonly FloorDef[], rules: readonly StackedRule[] = []): Stop[] {
   const finished = floors.filter((floor) => !floor.debugOnly && !floor.final);
-  const left = finished.length ? [...finished] : [...floors];
+  const left = finished.length ? [...finished] : floors.filter((floor) => !floor.final);
   const rng = makeRng(`${seed}/order`);
   // Its own dice, so new rules never change the order of floors.
   const ruleRng = makeRng(`${seed}/rules`);

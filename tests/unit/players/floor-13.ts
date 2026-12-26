@@ -1,0 +1,72 @@
+import { CONFIG } from "../../../src/config";
+import { sightBlocked } from "../../../src/core/physics";
+import type { Copycat } from "../../../src/entities/copycat";
+import type { GravityFlip } from "../../../src/entities/gravity-flip";
+import type { Mannequins } from "../../../src/entities/mannequins";
+import type { MotionSensor } from "../../../src/entities/motion-sensor";
+import type { Shutter } from "../../../src/entities/shutters";
+import type { Stalker } from "../../../src/entities/stalker";
+import floor13 from "../../../src/floors/floor-13.floor";
+import type { FloorInstance } from "../../../src/floors/types";
+import { drive, type Plan } from "../drive";
+
+export type Instance = FloorInstance & {
+  crowd: Mannequins; copy: Copycat; flip: GravityFlip; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
+  now: { line: string } | undefined; next: { line: string } | undefined; left: number;
+};
+const WALLS = [12.6, 26.2];
+
+export interface Style {
+  sprint: boolean;
+  /** Knows to stand still at a shut door, and to keep clear of whatever is about. */
+  minds: boolean;
+  /** How far away it notices a keycard. */
+  sees: number;
+}
+
+/** Has to find the cards first, going from stand to stand like a person would. */
+export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: number = CONFIG.run.finalSeconds) =>
+  drive<Instance>(floor13, { seed, seconds }, (state) => {
+    const { h, floor, rng } = state;
+    const { game, player } = h;
+    const checked = new Set<object>();
+    const seen = new Set<object>();
+    let goAt = 0;
+    const decide = (): Plan => {
+      const { x, z } = player.pos;
+      const eye = player.eye();
+      const visible = (at: { x: number; y: number; z: number }): boolean =>
+        Math.hypot(at.x - x, at.z - z) < sees && !sightBlocked(eye, { x: at.x, y: at.y + 0.15, z: at.z }, h.world);
+      for (const card of game.cards) if (visible(card.spot)) seen.add(card);
+      for (const spot of floor.cardSpots) if (visible(spot)) checked.add(spot);
+      const away = (at: { x: number; z: number }): number => Math.hypot(at.x - x, at.z - z);
+      const found = game.cards.filter((card) => !card.taken && seen.has(card)).sort((a, b) => away(a.spot) - away(b.spot))[0];
+      // The harness looks at the first card left, so put the one it is going for first.
+      if (found) game.cards.sort((a, b) => Number(b === found) - Number(a === found));
+      const unseen = [...floor.cardSpots].filter((spot) => !checked.has(spot)).sort((a, b) => away(a) - away(b))[0];
+      const target = game.hasCard ? { x: 0, z: 0.25 } : (found?.spot ?? unseen ?? game.cardSpot);
+
+      const shapes = floor.shapes.filter((shape) => shape.mesh.isEnabled());
+      const avoid = minds && shapes.length ? (cx: number, cz: number): boolean => shapes.some((shape) => Math.hypot(shape.x - cx, shape.z - cz) < 1.1) : undefined;
+      // Cards are out of reach from the ceiling, so wait under one for the floor to come back.
+      if (player.gravity < 0 && away(target) < 1.5) return { wait: true };
+
+      const wall = WALLS.filter((at) => (z < at) !== (target.z < at)).sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0];
+      if (wall !== undefined && floor.doors.some((door) => !door.open)) {
+        const by = (door: Shutter): number => Math.hypot(door.x - x, wall - z) + Math.hypot(door.x - target.x, wall - target.z);
+        const door = floor.doors.filter((one) => one.z === wall).sort((a, b) => by(a) - by(b))[0]!;
+        const side = z < wall ? -1 : 1;
+        if (!door.open) {
+          const waitAt = { x: door.x, z: wall + side };
+          goAt = 0;
+          // Someone who doesn't get it paces in front of the door.
+          if (Math.hypot(waitAt.x - x, waitAt.z - z) < 0.5) return minds ? { wait: true } : { goal: { x: door.x + (rng() - 0.5) * 5, z: wall + side * 2 } };
+          return { goal: waitAt, avoid, sprint };
+        }
+        goAt ||= state.time + 0.3 * rng();
+        return state.time < goAt ? { wait: true } : { goal: { x: door.x, z: wall - side * 1.5 }, avoid, sprint };
+      }
+      return { goal: game.hasCard || found ? undefined : target, avoid, sprint };
+    };
+    return () => ({ ...decide(), oblivious: !minds });
+  });

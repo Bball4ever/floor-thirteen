@@ -204,7 +204,8 @@ export const CONFIG = {
     /** The rule changes this often, with this much warning. */
     every: 20,
     warning: 3,
-    cards: 3,
+    mannequins: 9,
+    shapes: 3,
   },
   lobby: {
     /** How far the front door is from the elevator, and how long the last look lasts. */

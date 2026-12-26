@@ -50,6 +50,8 @@ export class Mannequins {
   private readonly chase: Field;
   private readonly cost: Uint8Array;
   private untilReplan = 0;
+  /** False while they are off the floor. */
+  here = true;
 
   /** `homes` are where they start, or how many to spread around at random. */
   constructor(
@@ -133,6 +135,7 @@ export class Mannequins {
 
   /** Off the floor completely. */
   vanish(): void {
+    this.here = false;
     for (const one of this.all) {
       this.ctx.scope.world.movers.delete(one.box);
       one.mesh.setEnabled(false);
@@ -141,6 +144,7 @@ export class Mannequins {
 
   /** Back on the floor, in new places away from the player. */
   appear(): void {
+    this.here = true;
     if (this.direction !== this.ctx.pull.direction) this.flip();
     const homes = this.pickHomes(this.all.length, this.ctx.player.pos);
     this.all.forEach((one, i) => {
