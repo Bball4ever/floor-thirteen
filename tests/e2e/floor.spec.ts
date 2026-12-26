@@ -54,6 +54,8 @@ test("timer and riddle stay visible and clear of the middle of the screen", asyn
     const bottom = await page.evaluate((text) => {
       const riddle = document.getElementById("riddle")!;
       const before = riddle.textContent;
+      // The largest size the settings menu allows.
+      riddle.style.setProperty("--size", "1.5");
       riddle.textContent = text;
       const box = riddle.getBoundingClientRect();
       riddle.textContent = before;

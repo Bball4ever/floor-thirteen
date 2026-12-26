@@ -23,16 +23,28 @@ export const SILENT: GameSound = {
 /** Every sound is made in code. Nothing is loaded. */
 export class Sound implements GameSound {
   private context: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private volume = 1;
   private drag: { gain: GainNode; pan: StereoPannerNode } | null = null;
 
   /** Browsers only allow sound after a click, so this is called when play starts. */
   setRunning(running: boolean): void {
     if (running) {
-      this.context ??= new AudioContext();
+      if (!this.context) {
+        this.context = new AudioContext();
+        this.master = this.context.createGain();
+        this.master.gain.value = this.volume;
+        this.master.connect(this.context.destination);
+      }
       void this.context.resume();
     } else {
       void this.context?.suspend();
     }
+  }
+
+  setVolume(volume: number): void {
+    this.volume = volume;
+    if (this.master) this.master.gain.value = volume;
   }
 
   ding(): void {
@@ -85,7 +97,7 @@ export class Sound implements GameSound {
     const gain = context.createGain();
     gain.gain.value = 0;
     const pan = context.createStereoPanner();
-    source.connect(filter).connect(gain).connect(pan).connect(context.destination);
+    source.connect(filter).connect(gain).connect(pan).connect(this.master!);
     source.start();
     return { gain, pan };
   }
@@ -101,7 +113,7 @@ export class Sound implements GameSound {
     oscillator.frequency.exponentialRampToValueAtTime(endHz, start + seconds);
     gain.gain.setValueAtTime(volume, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
-    oscillator.connect(gain).connect(context.destination);
+    oscillator.connect(gain).connect(this.master!);
     oscillator.start(start);
     oscillator.stop(start + seconds);
   }

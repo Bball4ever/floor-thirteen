@@ -217,7 +217,10 @@ Used unless Zane says otherwise.
 - Checks on every pull request: type check, unit tests, build, and browser tests.
 - Only Zane merges.
 
+- Zane asked for the settings menu after step 3, so it moved up from step 12. What's left of it for later: gravity flips under reduced motion (step 5) and resetting the save (step 10).
+
 ## Done so far
 - **Step 1, Setup:** project, checks, deployment and an empty room to walk around in.
 - **Step 2, Elevator:** doors, timer, riddle, keycard, hits, winning, losing and the debug menu, tried out in a plain test room.
 - **Step 3, Department Store:** seven mannequins, tall shelves to hide behind, five keycard spots. Waiting for Zane to play it and say go.
+- **Settings menu (from step 12):** change any key, look sensitivity, volume, riddle text size and reduced motion, saved in the browser.

@@ -1,4 +1,6 @@
 import type { Input } from "../core/input";
+import { keyLabel, type SettingsStore } from "../core/settings";
+import { SettingsMenu } from "./settings-menu";
 
 /**
  * Decides whether the game is running or paused, and owns the overlay and mouse lock.
@@ -10,16 +12,52 @@ export class Shell {
   private action: (() => void) | null = null;
   private lockWorked = false;
   private starting = false;
+  private pauseKey = "";
   private readonly overlay = byId("overlay");
   private readonly title = byId("overlay-title");
   private readonly text = byId("overlay-text");
   private readonly button = byId("overlay-button");
+  private readonly main = byId("overlay-main");
+  private readonly settings: SettingsMenu;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly input: Input,
+    store: SettingsStore,
     private readonly onChange: (running: boolean) => void = () => {},
   ) {
+    this.settings = new SettingsMenu(store, () => {
+      this.main.hidden = false;
+      byId("settings-button").focus();
+    });
+    this.overlay.append(this.settings.element);
+    byId("settings-button").addEventListener("click", () => {
+      if (this.starting) return;
+      this.main.hidden = true;
+      this.settings.open();
+    });
+    store.watch(({ keys }) => {
+      this.pauseKey = keys.pause;
+      const move = [keys.forward, keys.left, keys.back, keys.right].map(keyLabel);
+      const look = [keys.lookLeft, keys.lookRight, keys.lookUp, keys.lookDown].map(keyLabel);
+      const rows: [string, string][] = [
+        [move.join(move.every((key) => key.length === 1) ? "" : " "), "move"],
+        [`Mouse or ${look.join(" ")}`, "look"],
+        [keyLabel(keys.sprint), "sprint"],
+        [keyLabel(keys.jump), "jump"],
+        [keyLabel(keys.interact), "interact"],
+        [`Esc or ${keyLabel(keys.pause)}`, "pause"],
+      ];
+      byId("overlay-keys").replaceChildren(
+        ...rows.map(([key, does]) => {
+          const item = document.createElement("span");
+          const name = document.createElement("b");
+          name.textContent = key;
+          item.append(name, ` ${does}`);
+          return item;
+        }),
+      );
+    });
     this.button.addEventListener("click", () => void this.start());
     canvas.addEventListener("click", () => {
       if (this.running && !document.pointerLockElement) void this.requestLock();
@@ -29,7 +67,7 @@ export class Shell {
       else if (this.running) this.pause();
     });
     window.addEventListener("keydown", (event) => {
-      if (event.code === "Escape" && this.running) this.pause();
+      if ((event.code === "Escape" || event.code === this.pauseKey) && this.running) this.pause();
     });
     window.addEventListener("blur", () => this.pause());
     document.addEventListener("visibilitychange", () => {
@@ -47,6 +85,7 @@ export class Shell {
     this.text.textContent = text;
     this.button.textContent = button;
     this.overlay.hidden = false;
+    this.settings.close();
     if (document.pointerLockElement) document.exitPointerLock();
     this.onChange(false);
   }
