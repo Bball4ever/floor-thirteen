@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { play, watchErrors } from "./helpers";
 
 // Every finished floor opens, draws and runs in a real browser without a single error.
-test("every floor loads and runs", async ({ page }) => {
+// In parts, because loading every floor in one go takes a slow computer minutes.
+const PARTS = 3;
+for (let part = 0; part < PARTS; part++) test(`every floor loads and runs, part ${part + 1} of ${PARTS}`, async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   await page.goto("./?debug=1&seed=floors");
@@ -12,7 +14,7 @@ test("every floor loads and runs", async ({ page }) => {
     return game.parts.floors.map((floor: { id: string }) => floor.id);
   });
   expect(ids.length).toBeGreaterThan(3);
-  for (const id of ids) {
+  for (const id of ids.filter((_, i) => i % PARTS === part)) {
     await page.evaluate((floor) => (window as any).__game.game.jumpTo(floor), id);
     await expect.poll(() => page.evaluate(() => (window as any).__game.game.phase), { timeout: 20_000 }).toBe("floor");
     // A slow computer may not draw a single frame in a fixed time, so walk until it shows.
@@ -129,4 +131,26 @@ test("the debug menu offers only the rules a floor allows, two at most", async (
   await panel.locator("select").selectOption("perfectly-normal-office");
   await expect(panel.getByLabel("Mannequins")).not.toBeChecked();
   await expect(panel.getByLabel("Mannequins")).toBeDisabled();
+});
+
+test("surfaces are painted, and lamps go dark with the room", async ({ page }) => {
+  await page.goto("./?debug=1");
+  await play(page);
+  const look = await page.evaluate(async () => {
+    const { game, scene } = (window as any).__game;
+    game.jumpTo("motion-lights");
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    while (game.phase !== "floor") await wait(50);
+    const painted = ["ground", "wall-left", "ceiling", "shelf"].filter((name) => scene.getMeshByName(name)?.material.diffuseTexture);
+    const lamp = () => scene.getMeshByName("lamp").material.emissiveColor.r;
+    const lit = lamp();
+    // Standing still turns the lights off here.
+    game.parts.player.place(0, 0, 2, 0);
+    for (let i = 0; i < 100 && game.light > 0.3; i++) await wait(100);
+    await wait(200);
+    return { painted, lit, dark: lamp(), light: game.light };
+  });
+  expect(look.painted).toEqual(["ground", "wall-left", "ceiling", "shelf"]);
+  expect(look.lit).toBeGreaterThan(0.5);
+  expect(look.dark).toBeLessThan(look.lit / 2);
 });

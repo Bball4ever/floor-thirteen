@@ -59,7 +59,7 @@ const game = new Game({
   onLost: (floor) =>
     shell.show({
       title: "The doors closed",
-      text: `They waited as long as they could. Enjoy ${floor.name}.`,
+      text: `${game.lostLine} Enjoy ${floor.name}.`,
       details: runDetails(),
       button: game.retryAt < game.cleared ? `Go back to floor ${game.retryAt + 1}` : "Try again",
       action: () => game.retry(),
@@ -131,6 +131,7 @@ engine.runRenderLoop(() => {
   // Nothing may flicker with reduced motion on, so the light only drifts, unless it is what the floor is about.
   const change = CONFIG.badLights.calmChange * dt;
   light.intensity = still && !game.lightMatters ? light.intensity + Math.max(-change, Math.min(change, game.light - light.intensity)) : game.light;
+  game.shine(light.intensity);
   scene.render();
   debug?.update(engine.getFps(), now);
 });

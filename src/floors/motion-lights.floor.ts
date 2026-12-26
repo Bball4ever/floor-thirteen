@@ -1,9 +1,10 @@
 import { CONFIG } from "../config";
+import type { Paint } from "../core/paint";
 import { buildFigure } from "../entities/figure";
 import { MotionSensor } from "../entities/motion-sensor";
 import { Shutters } from "../entities/shutters";
 import { Stalker } from "../entities/stalker";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 3;
@@ -41,6 +42,11 @@ const HOMES = [
   { x: 9.3, z: 25.3 },
 ];
 
+const PAINTS: Record<string, { paint: Paint }> = {
+  wall: { paint: { pattern: "wallpaper", accent: "#e5c44c", height: HEIGHT } },
+  shelf: { paint: { pattern: "planks", accent: "#e5c44c" } },
+};
+
 const motionLights: FloorDef = {
   id: "motion-lights",
   number: 5,
@@ -52,9 +58,13 @@ const motionLights: FloorDef = {
     const { scope } = ctx;
     const c = CONFIG.motionLights;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
-    buildShell(scope, bounds, HEIGHT, { floor: "#6d675d", wall: "#a89878", ceiling: "#8e8674" });
+    buildShell(scope, bounds, HEIGHT, { floor: "#6d675d", wall: "#a89878", ceiling: "#8e8674", accent: "#e5c44c", ground: "carpet" });
+    hangPosters(scope, bounds, "#e5c44c", [
+      { wall: "door", along: -2.7, text: "This floor saves energy.\nIt's saving it for something." },
+      { wall: "door", along: 2.7, text: "Last one out,\ndon't bother with the lights." },
+    ]);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, maxY: number, color: string) =>
-      scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color);
+      scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color, PAINTS[name]);
     for (const [minX, maxX, minZ, maxZ] of SHELVES) slab("shelf", minX, maxX, minZ, maxZ, 2.3, "#7c5a3c");
 
     const places = WALLS.flatMap(({ z, doors }) => {

@@ -2,7 +2,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CONFIG } from "../config";
 import { overlaps, type Box } from "../core/physics";
 import { GravityFlip } from "../entities/gravity-flip";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 const TILE = 2;
@@ -52,7 +52,12 @@ const upsideDown: FloorDef = {
   build(ctx) {
     const { scope, player } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };
-    buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73" });
+    buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles", lamps: false });
+    hangPosters(scope, bounds, "#e07b39", [
+      { wall: "door", along: -2.7, text: "Please wipe your feet\nbefore using the ceiling." },
+      { wall: "door", along: 2.7, text: "Low ceiling.\nHigh floor." },
+      { wall: "right", along: 9, text: "Contents may shift\nduring your stay." },
+    ]);
 
     const hazards: Box[] = [];
     const spikes: { x: number; y: number; z: number; flip: boolean }[] = [];

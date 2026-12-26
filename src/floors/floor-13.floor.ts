@@ -67,7 +67,7 @@ const floor13: FloorDef = {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.finale;
     const bounds = { minX: -15, maxX: 15, maxZ: 40 };
-    buildShell(scope, bounds, HEIGHT, { floor: "#5d4a44", wall: "#8f7a5c", ceiling: "#6f6257" });
+    buildShell(scope, bounds, HEIGHT, { floor: "#5d4a44", wall: "#8f7a5c", ceiling: "#6f6257", accent: "#ff7a3c", ground: "carpet" });
     for (const [minX, maxX, minZ, maxZ, maxY, color] of WRECKAGE) scope.box("wreck", { minX, maxX, minY: 0, maxY, minZ, maxZ }, color);
 
     // Flat leftovers: hotel carpet, chess squares, wet floor tiles and library books.

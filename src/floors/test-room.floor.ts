@@ -14,7 +14,7 @@ const testRoom: FloorDef = {
   build(ctx) {
     const { scope, player } = ctx;
     const bounds = { minX: -6, maxX: 6, maxZ: 14 };
-    buildShell(scope, bounds, 3.2, { floor: "#7a5c50", wall: "#cdbfa6", ceiling: "#e9e2d3" });
+    buildShell(scope, bounds, 3.2, { floor: "#7a5c50", wall: "#cdbfa6", ceiling: "#e9e2d3", accent: "#d94f30", ground: "tiles" });
 
     const red: Box = { minX: -2.5, maxX: -1, minY: 0, maxY: 2, minZ: 5, maxZ: 6.5 };
     const yellow: Box = { minX: 1, maxX: 2.5, minY: 0, maxY: 0.05, minZ: 5, maxZ: 6.5 };

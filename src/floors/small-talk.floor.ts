@@ -5,7 +5,7 @@ import { CONFIG } from "../config";
 import { sightBlocked, type Box } from "../core/physics";
 import { pick } from "../core/rng";
 import { buildFigure, FIGURE_LIFT } from "../entities/figure";
-import { buildRope, buildShell } from "./kit";
+import { buildRope, buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 /** Too high to see over without jumping: minX, maxX, minZ, maxZ. */
@@ -88,7 +88,12 @@ const smallTalk: FloorDef = {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.smallTalk;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
-    buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0" });
+    buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
+    hangPosters(scope, bounds, "#d9713c", [
+      { wall: "door", along: -2.7, text: "Mandatory fun\nis on Thursday." },
+      { wall: "door", along: 2.7, text: "It's always Thursday." },
+      { wall: "left", along: 13, text: "Ask me about\nmy weekend." },
+    ]);
     for (const [minX, maxX, minZ, maxZ] of PARTITIONS) {
       scope.box("partition", { minX, maxX, minY: 0, maxY: c.partition, minZ, maxZ }, "#5f8a83");
     }

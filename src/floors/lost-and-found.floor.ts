@@ -7,7 +7,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { Decoy, FloorDef } from "./types";
 
 /** The name is printed on every card, so nobody has to tell the colors apart. */
@@ -97,7 +97,11 @@ const lostAndFound: FloorDef = {
   build(ctx) {
     const { scope, rng, sound } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: 22 };
-    buildShell(scope, bounds, 3.2, { floor: "#7c6a55", wall: "#b9c4b0", ceiling: "#e6dfcc" });
+    buildShell(scope, bounds, 3.2, { floor: "#7c6a55", wall: "#b9c4b0", ceiling: "#e6dfcc", accent: "#4d7fa8", ground: "tiles" });
+    hangPosters(scope, bounds, "#4d7fa8", [
+      { wall: "door", along: -2.7, text: "Lost: sense of direction.\nReward: directions." },
+      { wall: "door", along: 2.7, text: "Unclaimed items\nbecome furniture." },
+    ]);
     const faces = paintFaces(scope);
 
     const cards: Card[] = [];

@@ -1,3 +1,5 @@
+import { CONFIG } from "../config";
+
 /** The sounds the game asks for. Tests use the silent version. */
 export interface GameSound {
   ding(): void;
@@ -24,6 +26,12 @@ export interface GameSound {
   hush(): void;
   /** A tile about to go. */
   crack(): void;
+  /** One footstep. */
+  step(fast: boolean): void;
+  /** Feet meeting the ground after a jump or a fall. */
+  land(): void;
+  /** Elevator music and the hum of the building, as loudness. */
+  ambience(music: number, hum: number): void;
   /** A dragging sound that follows whatever is closing in. Level 0 is silent. */
   scrape(level: number, pan: number): void;
 }
@@ -45,6 +53,9 @@ export const SILENT: GameSound = {
   thud() {},
   hush() {},
   crack() {},
+  step() {},
+  land() {},
+  ambience() {},
   scrape() {},
 };
 
@@ -53,6 +64,9 @@ export class Sound implements GameSound {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private volume = 1;
+  private noise: AudioBuffer | null = null;
+  private room: { music: GainNode; hum: GainNode } | null = null;
+  private left = false;
   private drag: { gain: GainNode; pan: StereoPannerNode } | null = null;
 
   /** Browsers only allow sound after a click, so this is called when play starts. */
@@ -155,6 +169,60 @@ export class Sound implements GameSound {
     this.drag.pan.pan.setTargetAtTime(pan, this.context.currentTime, 0.05);
   }
 
+  step(fast: boolean): void {
+    this.left = !this.left;
+    this.puff(fast ? 0.07 : 0.09, CONFIG.audio.footstep * (fast ? 1.5 : 1), this.left ? 420 : 500);
+  }
+
+  land(): void {
+    this.puff(0.14, CONFIG.audio.landing, 260);
+  }
+
+  ambience(music: number, hum: number): void {
+    const { context } = this;
+    if (!context) return;
+    this.room ??= this.makeRoom(context);
+    this.room.music.gain.setTargetAtTime(music, context.currentTime, CONFIG.audio.fadeSeconds);
+    this.room.hum.gain.setTargetAtTime(hum, context.currentTime, CONFIG.audio.fadeSeconds);
+  }
+
+  /** A short soft burst of noise. */
+  private puff(seconds: number, volume: number, hz: number): void {
+    const { context } = this;
+    if (!context) return;
+    this.noise ??= hiss(context);
+    const source = context.createBufferSource();
+    source.buffer = this.noise;
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = hz;
+    const gain = context.createGain();
+    const now = context.currentTime;
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    source.connect(filter).connect(gain).connect(this.master!);
+    source.start(now, 0, seconds);
+  }
+
+  /** The music and the hum, made once and turned up or down as needed. */
+  private makeRoom(context: AudioContext): { music: GainNode; hum: GainNode } {
+    this.noise ??= hiss(context);
+    const loop = (buffer: AudioBuffer, lowpass: number): GainNode => {
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const filter = context.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = lowpass;
+      const gain = context.createGain();
+      gain.gain.value = 0;
+      source.connect(filter).connect(gain).connect(this.master!);
+      source.start();
+      return gain;
+    };
+    return { music: loop(elevatorTune(context), 1800), hum: loop(this.noise, 150) };
+  }
+
   /** One looping scrape, made once and turned up or down as needed. */
   private makeDrag(context: AudioContext): { gain: GainNode; pan: StereoPannerNode } {
     const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
@@ -194,4 +262,40 @@ export class Sound implements GameSound {
     this.playing.add(oscillator);
     oscillator.onended = () => this.playing.delete(oscillator);
   }
+}
+
+function hiss(context: AudioContext): AudioBuffer {
+  const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  // Only a sound, so it doesn't come from the run's seed.
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+/** Four slow bars of something pleasant, over and over. Each entry is the beat, the note in half steps above A3, and the length in beats. */
+const TUNE = [
+  [0, 3, 3], [0, 7, 3], [0, 10, 3], [0.5, 19, 0.5], [1, 15, 1], [2, 14, 0.5], [2.5, 12, 1.5],
+  [4, 0, 3], [4, 7, 3], [4, 8, 3], [4.5, 12, 0.5], [5, 15, 1], [6, 12, 1.5],
+  [8, 5, 3], [8, 8, 3], [8, 12, 3], [8.5, 17, 0.5], [9, 15, 1], [10, 12, 0.5], [10.5, 10, 1.5],
+  [12, -2, 3], [12, 5, 3], [12, 8, 3], [12.5, 14, 0.5], [13, 10, 1], [14, 14, 2],
+] as const;
+const BEATS = 16;
+const BEAT_SECONDS = 0.62;
+
+function elevatorTune(context: AudioContext): AudioBuffer {
+  const rate = 22050;
+  const buffer = context.createBuffer(1, Math.round(BEATS * BEAT_SECONDS * rate), rate);
+  const data = buffer.getChannelData(0);
+  for (const [beat, note, beats] of TUNE) {
+    const turn = (2 * Math.PI * 220 * 2 ** (note / 12)) / rate;
+    const start = Math.round(beat * BEAT_SECONDS * rate);
+    // Notes ring a little past their length, and past the end of the loop into its start.
+    const length = Math.round((beats * BEAT_SECONDS + 0.5) * rate);
+    for (let i = 0; i < length; i++) {
+      const swell = Math.min(1, i / 200) * Math.exp((-4 * i) / length) * (1 - i / length);
+      const at = (start + i) % data.length;
+      data[at] = data[at]! + 0.16 * swell * (Math.sin(turn * i) + 0.25 * Math.sin(2 * turn * i));
+    }
+  }
+  return buffer;
 }

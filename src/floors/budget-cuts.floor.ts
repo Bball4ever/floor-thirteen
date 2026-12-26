@@ -1,9 +1,10 @@
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
+import type { Paint } from "../core/paint";
 import { NavGrid, type Field } from "../core/nav";
 import { overlaps, sightBlocked, type Box } from "../core/physics";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 3.2;
@@ -46,6 +47,11 @@ interface Chair {
   goal: readonly [number, number];
 }
 
+const PAINTS: Record<string, { paint: Paint }> = {
+  wall: { paint: { pattern: "wallpaper", accent: "#b8573a", height: HEIGHT } },
+  lintel: { paint: { pattern: "wallpaper", accent: "#b8573a", height: HEIGHT } },
+};
+
 const budgetCuts: FloorDef = {
   id: "budget-cuts",
   number: 8,
@@ -58,9 +64,13 @@ const budgetCuts: FloorDef = {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.budget;
     const bounds = { minX: -10, maxX: 10, maxZ: 24 };
-    buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf" });
+    buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf", accent: "#b8573a", ground: "tiles" });
+    hangPosters(scope, bounds, "#b8573a", [
+      { wall: "door", along: -2.7, text: "We cut the budget in half.\nThen we did it again." },
+      { wall: "door", along: 2.7, text: "Free coffee.\nFor now." },
+    ]);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, minY: number, maxY: number, color: string) =>
-      scope.box(name, { minX, maxX, minY, maxY, minZ, maxZ }, color);
+      scope.box(name, { minX, maxX, minY, maxY, minZ, maxZ }, color, PAINTS[name]);
 
     for (const { z, door, crawl } of WALLS) {
       const cuts = [[door - 1, door + 1, HEIGHT], [crawl - 0.8, crawl + 0.8, CRAWL]].sort((a, b) => a[0]! - b[0]!);
