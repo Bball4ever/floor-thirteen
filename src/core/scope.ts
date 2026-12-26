@@ -5,14 +5,16 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
 import { drawPaint, fitPaint, type Paint } from "./paint";
-import type { Box, World } from "./physics";
+import { overlaps, type Box, type Vec3, type World } from "./physics";
 
 /** Owns everything built for one place. Disposing the scope removes all of it. */
 export class Scope {
   private readonly cleanups: (() => void)[] = [];
   private readonly materials = new Map<string, StandardMaterial>();
-  /** Lamps that shine as brightly as the room is lit. */
-  private lamps: { material: StandardMaterial; color: Color3 } | null = null;
+  /** Glowing things that shine as brightly as the room is lit. */
+  private readonly lit: { material: StandardMaterial; color: Color3 }[] = [];
+  /** Ceiling lamps waiting for the rest of the room, so they can keep out of its way. */
+  private hanging: { mesh: Mesh; color: string; places: readonly Vec3[]; reach: Vec3 } | null = null;
 
   constructor(readonly scene: Scene, readonly world: World) {}
 
@@ -84,15 +86,30 @@ export class Scope {
     return mesh;
   }
 
-  /** Flat lamps, all one shape. They follow the room's brightness, so they go out with the lights. */
-  hangLamps(mesh: Mesh, color: string, places: readonly { x: number; y: number; z: number }[]): void {
-    this.copies(mesh, color, places, 1);
-    this.lamps = { material: this.material(color, 1), color: Color3.FromHexString(color) };
+  /** Lamps, all one shape. `reach` is how far each needs to be clear, from its middle, on each side. */
+  hangLamps(mesh: Mesh, color: string, places: readonly Vec3[], reach: Vec3): void {
+    this.hanging = { mesh, color, places, reach };
+  }
+
+  /** Call once everything else is built. Any lamp that would cut into something solid is left out. */
+  finishLamps(): void {
+    if (!this.hanging) return;
+    const { mesh, color, places, reach } = this.hanging;
+    this.hanging = null;
+    const around = ({ x, y, z }: Vec3): Box => ({ minX: x - reach.x, maxX: x + reach.x, minY: y - reach.y, maxY: y, minZ: z - reach.z, maxZ: z + reach.z });
+    const things = [...this.world.solids, ...this.world.movers];
+    this.copies(mesh, color, places.filter((place) => !things.some((thing) => overlaps(around(place), thing))), 1);
+    this.dimWithRoom(color, 1);
+  }
+
+  /** Makes everything with this glowing color go up and down with the lights. */
+  dimWithRoom(color: string, glow: number): void {
+    this.lit.push({ material: this.material(color, glow), color: Color3.FromHexString(color).scale(glow) });
   }
 
   /** 1 is fully lit. */
   shine(level: number): void {
-    if (this.lamps) this.lamps.color.scaleToRef(level, this.lamps.material.emissiveColor);
+    for (const { material, color } of this.lit) color.scaleToRef(level, material.emissiveColor);
   }
 
   solid(box: Box): void {
@@ -103,6 +120,7 @@ export class Scope {
   dispose(): void {
     while (this.cleanups.length) this.cleanups.pop()!();
     this.materials.clear();
-    this.lamps = null;
+    this.lit.length = 0;
+    this.hanging = null;
   }
 }

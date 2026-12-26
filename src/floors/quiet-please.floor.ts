@@ -53,7 +53,7 @@ const quietPlease: FloorDef = {
     hangPosters(scope, bounds, "#3f7d5a", [
       { wall: "door", along: -2.7, text: "Overdue books will be found.\nSo will overdue guests." },
       { wall: "door", along: 2.7, text: "Now reading:\nyou." },
-      { wall: "left", along: 13, text: "Mysteries are shelved\nsomewhere." },
+      { wall: "left", along: 14, text: "Mysteries are shelved\nsomewhere." },
     ]);
 
     const piles: { box: Box; stack: Mesh[]; down: boolean }[] = [];

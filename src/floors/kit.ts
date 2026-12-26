@@ -15,7 +15,7 @@ export function buildShell(
   scope: Scope,
   bounds: FloorInstance["bounds"],
   height: number,
-  colors: { floor: string; wall: string; ceiling: string; accent: string; ground: Pattern; /** Left out outdoors. */ indoors?: boolean },
+  colors: { floor: string; wall: string; ceiling: string; accent: string; ground: Pattern; /** Left out outdoors. */ indoors?: boolean; /** False where the ceiling is needed for something else. */ lamps?: boolean },
   /** Leaves the ground out between two distances from the elevator. */
   pit?: { from: number; to: number; depth: number },
 ): void {
@@ -44,11 +44,11 @@ export function buildShell(
     colors.wall,
     paper,
   );
-  if (indoors) hangLamps(scope, bounds, height);
+  if (indoors && colors.lamps !== false) hangLamps(scope, bounds, height);
 }
 
 function hangLamps(scope: Scope, { minX, maxX, maxZ }: FloorInstance["bounds"], height: number): void {
-  const { apart, width, depth, color } = CONFIG.look.lamps;
+  const { apart, width, depth, headroom, color } = CONFIG.look.lamps;
   const places = [];
   const across = Math.max(1, Math.floor((maxX - minX) / apart));
   const along = Math.max(1, Math.floor(maxZ / apart));
@@ -57,7 +57,7 @@ function hangLamps(scope: Scope, { minX, maxX, maxZ }: FloorInstance["bounds"], 
       places.push({ x: minX + ((i + 0.5) * (maxX - minX)) / across, y: height - 0.01, z: ((j + 0.5) * maxZ) / along });
     }
   }
-  scope.hangLamps(CreateBox("lamp", { width, height: 0.03, depth }, scope.scene), color, places);
+  scope.hangLamps(CreateBox("lamp", { width, height: 0.03, depth }, scope.scene), color, places, { x: width / 2, y: headroom, z: depth / 2 });
 }
 
 /** Framed notices. `along` is x on the walls beside the elevator, and z on the side walls. */

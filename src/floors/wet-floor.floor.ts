@@ -61,7 +61,7 @@ const wetFloor: FloorDef = {
     buildShell(scope, bounds, 3.6, { floor: "#cfc4a8", wall: "#7fb3b5", ceiling: "#e8e2d0", accent: "#3a8fb7", ground: "tiles" }, { from: NEAR, to: FAR, depth: c.depth });
     hangPosters(scope, bounds, "#3a8fb7", [
       { wall: "door", along: -2.7, text: "Pool closed.\nThere was never a pool." },
-      { wall: "door", along: 2.7, text: "No running.\nNo standing, either." },
+      { wall: "door", along: 2.7, text: "Wet paint on the ceiling.\nProbably paint." },
     ]);
     scope.box("deep", { minX: LEFT, maxX: -LEFT, minY: -c.depth - 0.2, maxY: -c.depth, minZ: NEAR, maxZ: FAR }, "#10151a");
 
