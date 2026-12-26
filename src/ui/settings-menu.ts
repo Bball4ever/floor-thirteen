@@ -86,11 +86,11 @@ export class SettingsMenu {
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.code === "Escape") {
+    if (event.code === "Escape" && action !== "pause") {
       this.stopWaiting();
       return;
     }
-    if (!canUseKey(event.code)) {
+    if (!canUseKey(event.code, action)) {
       this.note.textContent = "The browser needs that key. Try another.";
       return;
     }
@@ -114,7 +114,7 @@ export class SettingsMenu {
       this.waitingFor = action;
       change.textContent = "Press a key";
       change.classList.add("waiting");
-      this.note.textContent = "Press the new key, or Esc to cancel.";
+      this.note.textContent = action === "pause" ? "Press the new key. Esc works too." : "Press the new key, or Esc to cancel.";
     });
     change.dataset.action = action;
     this.keyButtons.set(action, change);

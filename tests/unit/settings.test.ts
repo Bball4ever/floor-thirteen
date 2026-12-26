@@ -27,10 +27,24 @@ describe("changing keys", () => {
   });
 
   it("refuses keys the browser needs", () => {
-    for (const code of ["Escape", "Tab", "ControlLeft", "AltRight", "MetaLeft", "F5", "F11", ""]) {
+    for (const code of ["Escape", "ControlLeft", "AltRight", "MetaLeft", "F5", "F11", ""]) {
       expect(canUseKey(code), code).toBe(false);
     }
-    for (const code of ["KeyF", "Digit1", "Enter", "Numpad4", "ArrowUp"]) expect(canUseKey(code), code).toBe(true);
+    for (const code of ["KeyF", "Tab", "Digit1", "Enter", "Numpad4", "ArrowUp"]) expect(canUseKey(code), code).toBe(true);
+  });
+
+  it("lets pause have Esc, and nothing else", () => {
+    expect(canUseKey("Escape", "pause")).toBe(true);
+    expect(canUseKey("Escape", "jump")).toBe(false);
+    const { keys } = rebind(defaults().keys, "pause", "Escape");
+    expect(keys.pause).toBe("Escape");
+    expect(parse(JSON.stringify({ keys })).keys).toEqual(keys);
+    // Jump takes P, then pause wants P back. Jump can't get Esc in return.
+    const jumpOnP = rebind(keys, "jump", "KeyP").keys;
+    const after = rebind(jumpOnP, "pause", "KeyP").keys;
+    expect(after.pause).toBe("KeyP");
+    expect(after.jump).toBe("Space");
+    expect(new Set(Object.values(after)).size).toBe(Object.keys(after).length);
   });
 
   it("names keys the way a keyboard does", () => {

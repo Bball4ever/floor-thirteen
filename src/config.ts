@@ -223,6 +223,8 @@ export const CONFIG = {
     rope: 1.5,
   },
   mannequins: {
+    /** Extra time for the Department Store. */
+    timeBonus: 30,
     /** Faster than walking, slower than sprinting. */
     speed: 4.8,
     /** How long one must be out of sight before it moves. A quick flick of the eyes is safe. */

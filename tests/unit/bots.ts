@@ -23,8 +23,8 @@ export interface BotStyle {
   backsOut?: boolean;
 }
 
-/** The Department Store first shows up as floor 5, where the clock starts at 60. */
-const SECONDS = CONFIG.run.tiers[1]!.seconds;
+/** The clock the Department Store gets as one of the last two floors. */
+const SECONDS = CONFIG.run.tiers.at(-1)!.seconds + CONFIG.mannequins.timeBonus;
 
 const REACTION = 0.25;
 const TURN_SPEED = 5;

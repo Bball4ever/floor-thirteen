@@ -97,7 +97,7 @@ Only use the combinations below. Anything else risks an unfair or impossible flo
 
 | Floor | Allowed extra rules |
 |---|---|
-| Department Store | Gravity Flip, Copycat, Bad Lights |
+| Department Store | None. It's hard enough by itself. |
 | Upside Down | Mannequins, Copycat |
 | Chess Club | Bad Lights |
 | Perfectly Normal Office | None, ever. That's the joke. |
@@ -206,7 +206,7 @@ Used unless Zane says otherwise.
 - **Leftover time:** does not carry over to the next floor.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
-- **Department Store is a later floor:** it never appears in the first four floors of a run. It is balanced for 60 seconds.
+- **Department Store comes last:** it is always floor 11 or 12, because Zane found it far harder than the rest. It gets 75 seconds there and never has a stacked rule on top.
 - **Sneaking:** mannequins circle around out of sight and come from behind, so walking backward is no longer safe.
 - **Sprinting:** you can't sprint backward.
 - **Mannequin speed:** slower than sprinting and faster than walking. They wait 0.6 seconds after you look away. Both are tunable in the config file.
@@ -227,7 +227,7 @@ Used unless Zane says otherwise.
 - **Step 2, Elevator:** doors, timer, riddle, keycard, hits, winning, losing and the debug menu, tried out in a plain test room.
 - **Step 3, Department Store:** seven mannequins, tall shelves to hide behind, five keycard spots. After Zane played it, the mannequins learned to sneak up from behind and there are nine of them.
 - **Settings menu (from step 12):** change any key, look sensitivity, volume, riddle text size and reduced motion, saved in the browser.
-- **Step 4, Run system:** seeded random order with no repeats, shorter times on later floors, and title, pause, game over and end screens. The Department Store waits until floor 5 or later.
+- **Step 4, Run system:** seeded random order with no repeats, shorter times on later floors, and title, pause, game over and end screens. The Department Store is always one of the last two.
 - **Step 5, Floors, batch 1:** Upside Down (gravity flips, spikes and a barrier you can only cross on the ceiling), Chess Club (eight pieces with real chess moves) and Perfectly Normal Office.
 - **Step 6, Floors, batch 2:** Motion Lights (doors that only open when you stand still in the dark), Quiet Please (a noise meter and the Librarian), Wet Floor (two routes across, each good for one trip) and Copycat.
 - **Step 7, Floors, batch 3:** Budget Cuts (you shrink, coffee helps, chairs roll at small people), The Long Hallway, Lost and Found (60 cards, one real) and Small Talk (coworkers who stop you to chat). All 12 regular floors now exist.
