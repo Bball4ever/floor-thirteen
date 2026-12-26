@@ -61,6 +61,7 @@ export class Game {
   private phaseTime = 0;
   private protection = 0;
   private readonly warning = { level: 0, pan: 0, alert: 0 };
+  private meter: { label: string; value: number } | null = null;
   /** Brightness the current floor asked for. */
   light = 1;
   private card!: Mesh;
@@ -156,7 +157,10 @@ export class Game {
     const { rideSeconds, doorSeconds, insideZ } = CONFIG.elevator;
     this.phaseTime += dt;
     this.warning.level = this.warning.alert = 0;
-    if (this.phase !== "floor") this.light = 1;
+    if (this.phase !== "floor") {
+      this.light = 1;
+      this.meter = null;
+    }
     if (this.phase !== "lost" && this.phase !== "won") player.step(dt, intent, world);
 
     switch (this.phase) {
@@ -243,6 +247,7 @@ export class Game {
     this.protection = 0;
     this.warning.level = this.warning.alert = 0;
     this.light = 1;
+    this.meter = null;
     this.timer.reset(seconds);
     player.restoreStamina();
     hud.reset();
@@ -259,6 +264,7 @@ export class Game {
       warn: (level, pan) => void Object.assign(this.warning, { level, pan: pan * player.gravity }),
       alert: (level) => void (this.warning.alert = level),
       setLight: (level) => void (this.light = level),
+      meter: (label, value) => void (this.meter = { label, value }),
       hasCard: () => this.hasCard,
     });
     this.placeCard(pick(rng, this.instance.cardSpots), scope);
@@ -287,6 +293,7 @@ export class Game {
       shadowLeft: level * Math.min(1, 1 - pan),
       shadowRight: level * Math.min(1, 1 + pan),
       alert: this.warning.alert,
+      meter: this.meter,
       time: text,
       urgent: !riding && this.timer.urgent,
       riddle: riding || this.phase === "won" ? "" : this.floor.riddle,

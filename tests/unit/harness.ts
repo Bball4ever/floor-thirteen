@@ -75,7 +75,7 @@ export function turnTo(player: Player, x: number, y: number, z: number): void {
  */
 export function walkForCard(h: Harness, onDone: () => void = () => {}): boolean {
   const { game, player, world } = h;
-  const grid = new NavGrid(game.instance.bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.05);
+  const grid = new NavGrid(game.instance.bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.05, game.instance.ground);
   const card = grid.fieldTo(game.cardSpot.x, game.cardSpot.z);
   const door = grid.fieldTo(0, 0.25);
   const cleared = game.cleared;

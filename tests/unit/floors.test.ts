@@ -9,23 +9,31 @@ const words = (text: string): number => text.split(/\s+/).length;
 describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name, floor) => {
   it("leaves nothing behind after clearing, losing, restarting or jumping", () => {
     const h = makeGame([floor]);
-    const clean = h.census();
+    // Some floors are laid out by the seed, so compare with a new game that only ever saw this one.
+    const fresh = (cleared: number, seed = "test") => {
+      const other = makeGame([floor], { seed });
+      other.game.cleared = cleared;
+      other.game.run = Array.from({ length: cleared + 1 }, () => other.game.run[0]!);
+      other.game.jumpTo(floor.id);
+      return other.census();
+    };
     for (let i = 0; i < 3; i++) {
       h.game.jumpTo(floor.id);
       h.open();
       h.game.takeCard();
       h.run(CONFIG.elevator.doorSeconds + 0.1);
       expect(h.game.cleared).toBe(i + 1);
-      expect(h.census()).toEqual(clean);
+      h.game.jumpTo(floor.id);
+      expect(h.census()).toEqual(fresh(i + 1));
     }
     h.open();
     h.run(1, { forward: 1 });
     h.game.timer.reset(0);
     h.run(2);
     h.game.startRun("again");
-    expect(h.census()).toEqual(clean);
+    expect(h.census()).toEqual(fresh(0, "again"));
     h.game.jumpTo(floor.id);
-    expect(h.census()).toEqual(clean);
+    expect(h.census()).toEqual(fresh(0, "again"));
   });
 
   it("can be completed from every keycard spot, with time to spare", () => {

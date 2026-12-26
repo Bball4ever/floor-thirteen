@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
 import { byId } from "./shell";
 
@@ -15,6 +16,7 @@ export interface HudState {
   shadowRight: number;
   /** 0 to 1: a glowing border around the whole screen. */
   alert: number;
+  meter: { label: string; value: number } | null;
 }
 
 /** What the game needs from the screen. Tests use a stand-in. */
@@ -35,6 +37,7 @@ export class Hud implements HudPort {
   private readonly card: HTMLElement;
   private readonly prompt: HTMLElement;
   private readonly stamina: HTMLElement;
+  private readonly meter: HTMLElement;
   private readonly shade: HTMLElement;
   private readonly alert: HTMLElement;
   private readonly left: HTMLElement;
@@ -58,6 +61,7 @@ export class Hud implements HudPort {
       </div>
       <div id="dot"></div>
       <div id="prompt"></div>
+      <div id="meter" hidden><span></span><i><b></b></i></div>
       <div id="stamina"><i></i></div>`;
     this.timer = byId("timer");
     this.pops = byId("pops");
@@ -66,6 +70,7 @@ export class Hud implements HudPort {
     this.card = byId("card");
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
+    this.meter = byId("meter");
     this.shade = byId("shade");
     this.alert = byId("alert");
     this.left = byId("near-left");
@@ -84,6 +89,12 @@ export class Hud implements HudPort {
       this.card.setAttribute("aria-label", state.hasCard ? "Keycard found" : "Keycard not found");
     }
     setText(this.prompt, state.prompt && `${this.interactKey}  ${state.prompt}`);
+    this.meter.hidden = !state.meter;
+    if (state.meter) {
+      setText(this.meter.firstElementChild as HTMLElement, state.meter.label);
+      this.meter.classList.toggle("high", state.meter.value > CONFIG.library.loud);
+      this.meter.querySelector("b")!.style.transform = `scaleX(${state.meter.value.toFixed(2)})`;
+    }
     this.alert.style.opacity = state.alert.toFixed(2);
     this.left.style.opacity = state.shadowLeft.toFixed(2);
     this.right.style.opacity = state.shadowRight.toFixed(2);

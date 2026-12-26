@@ -13,6 +13,9 @@ export interface Plan {
   /** Stand still. */
   wait?: boolean;
   sprint?: boolean;
+  jump?: boolean;
+  /** Doesn't notice holes in the floor. */
+  blind?: boolean;
   /** Solids it doesn't need to walk around right now. */
   through?: Iterable<object>;
 }
@@ -65,7 +68,7 @@ export function drive<T extends FloorInstance>(
       const skip = new Set(plan.through);
       const solids = [...world.solids, ...world.movers].filter((solid) => !skip.has(solid));
       const avoid = plan.avoid ?? (() => false);
-      grid = new NavGrid(game.instance.bounds, solids, CONFIG.player.halfWidth + 0.05, (cx, cz) => !avoid(cx, cz));
+      grid = new NavGrid(game.instance.bounds, solids, CONFIG.player.halfWidth + 0.05, (cx, cz) => !avoid(cx, cz) && (plan.blind || (game.instance.ground?.(cx, cz) ?? true)));
       goal = plan.goal ?? (game.hasCard ? { x: 0, z: 0.25 } : game.cardSpot);
       field = grid.fieldTo(goal.x, goal.z);
     }
@@ -79,7 +82,7 @@ export function drive<T extends FloorInstance>(
     const still = plan.wait || (Math.hypot(to.x - x, to.z - z) < 0.15 && to === goal);
     h.run(
       DT,
-      still ? {} : { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: plan.sprint ?? false },
+      still ? {} : { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: plan.sprint ?? false, jump: plan.jump ?? false },
       game.canTakeCard(),
       1 / DT,
     );
@@ -90,6 +93,19 @@ export function drive<T extends FloorInstance>(
     hits: h.pops.filter((pop) => pop === `-${CONFIG.floor.hitCost}`).length,
     secondsLeft: game.timer.left,
     took: state.time,
+  };
+}
+
+/** Plays one card spot many times and adds it up. */
+export function tally(runs: number, spot: number, play: (seed: string, spot: number) => Result) {
+  const all = Array.from({ length: runs }, (_, i) => play(`${spot}-${i}`, spot));
+  const share = (test: (result: Result) => boolean): number => all.filter(test).length / runs;
+  const wins = all.filter((r) => r.cleared);
+  return {
+    cleared: share((r) => r.cleared),
+    unhurt: share((r) => r.cleared && r.hits === 0),
+    hits: all.reduce((sum, r) => sum + r.hits, 0) / runs,
+    took: wins.reduce((sum, r) => sum + r.took, 0) / Math.max(1, wins.length),
   };
 }
 
