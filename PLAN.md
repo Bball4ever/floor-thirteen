@@ -126,6 +126,7 @@ When gravity flips, enemies flip too.
 - Needs 3 keycards instead of 1.
 - The active rule changes every 20 seconds, with a 3 second warning. Rules come from Mannequins, Gravity Flip, Copycat and Motion Lights.
 - **Ending:** the doors open on a sunny, normal lobby. You walk out the front door. Behind you, the elevator dings.
+- **Ending from the second win on:** the same lobby at night. Mannequins line the carpet and turn to face you whenever you look away. They never hurt you. Outside the front door is another elevator, and you got the job.
 
 ## Perks
 Perks unlock from your total floors cleared across every run. You equip one before a run. Your first win opens a second slot.
@@ -184,7 +185,7 @@ Zane's picks after the first full version:
 13. **Creepy poses (done):** the mannequins stand in unsettling ways. Nothing else about them, or any other enemy, changes.
 14. **Gentle first floor (done):** a short practice floor with nothing dangerous on it. New players get it before Floor 1, and anyone can pick it from the title screen. It doesn't count toward the run or perks.
 15. **Easy, Normal and Hard (done):** picked on the title screen. Normal is the game as it was.
-16. **A different ending** from the second win on.
+16. **A different ending (done)** from the second win on. The lobby is dark, the staff watch you leave, and the street has been replaced by another elevator.
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -263,3 +264,4 @@ Used unless Zane says otherwise.
 - **Step 13, Creepy poses:** seven poses for the mannequins, like a broken neck, hands over the face and a head on backwards. They change only while you aren't looking, and one close behind you has its arms out.
 - **Step 14, Gentle first floor:** a safe room before Floor 1 for new players. It teaches jumping, looking around, the keycard, the clock and getting back, using only signs. There's a Practice button on the title screen.
 - **Step 15, Easy, Normal and Hard:** three buttons on the title and end screens, saved in the browser. Hard keeps the same clocks, so it never asks for more than the last floors of a normal run.
+- **Step 16, A different ending:** from the second win on, the lobby comes back at night, with staff who move only when you look away, and a new end screen. The first win is the same as before.

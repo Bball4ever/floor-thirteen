@@ -24,6 +24,8 @@ export interface FloorDef {
   final?: boolean;
   /** Nothing to find and no clock. Walking out the far end finishes it. */
   peaceful?: boolean;
+  /** The end screen after leaving a peaceful place. */
+  farewell?: { title: string; text: string };
   /** The first place in a run it may show up, counting from 1. */
   earliest?: number;
   /** Extra seconds, if this floor needs them. */
@@ -45,6 +47,8 @@ export interface FloorInstance {
   /** Spots in groups, when the floor needs one keycard from each of them. */
   cardGroups?: readonly (readonly Vec3[])[];
   update(dt: number): void;
+  /** Peaceful places only: how far in counts as leaving, if not the front door. */
+  exit?: number;
   /** How far behind an added copy walks here, in seconds, when the usual delay would be unfair. */
   copyDelay?: number;
   /** Where added enemies may walk. Left out when they may go anywhere. */

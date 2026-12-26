@@ -55,7 +55,7 @@ export interface GameParts {
   floors: readonly FloorDef[];
   rules?: readonly StackedRule[];
   /** Where the elevator goes once every floor is cleared. Left out, the run just ends. */
-  ending?: FloorDef;
+  ending?: () => FloorDef;
   /** A floor to learn on, before the run starts. */
   practice?: FloorDef;
   /** Width of the view divided by its height. */
@@ -148,7 +148,7 @@ export class Game {
   /** What the elevator is stopping at now. After the last floor, that's the way out. */
   private get stop(): Stop {
     if (this.practicing) return { floor: this.parts.practice!, seconds: CONFIG.practice.seconds, rules: [] };
-    return this.run[this.cleared] ?? { floor: this.parts.ending!, seconds: 0, rules: [] };
+    return this.run[this.cleared] ?? { floor: this.parts.ending!(), seconds: 0, rules: [] };
   }
 
   startRun(seed: string, practice = false): void {
@@ -397,7 +397,8 @@ export class Game {
 
       case "floor":
         if (this.floor.peaceful) {
-          if (player.pos.z > CONFIG.lobby.exit) {
+          this.instance.update(dt);
+          if (player.pos.z > (this.instance.exit ?? CONFIG.lobby.exit)) {
             this.enter("won");
             sound.ding();
           }
