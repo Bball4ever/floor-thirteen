@@ -6,7 +6,7 @@ import { sightBlocked, type Vec3, type World } from "../core/physics";
 import type { Intent, Player } from "../core/player";
 import { makeRng, pick } from "../core/rng";
 import { Scope } from "../core/scope";
-import type { FloorDef, FloorInstance } from "../floors/types";
+import type { Decoy, FloorDef, FloorInstance } from "../floors/types";
 import type { HudPort } from "../ui/hud";
 import { Elevator } from "./elevator";
 import { planRun, secondsAt, type Stop } from "./run";
@@ -55,12 +55,17 @@ export class Game {
   /** Floors cleared this run. */
   cleared = 0;
   run: Stop[] = [];
+  /** Floors lost so far this run. */
+  losses = 0;
   /** Debug: the current stop was added by a jump. */
   private jumped = false;
   private scope: Scope | null = null;
   private phaseTime = 0;
   private protection = 0;
+  /** After grabbing a fake, the next grab has to wait this long. */
+  private grabWait = 0;
   private readonly warning = { level: 0, pan: 0, alert: 0 };
+  private line = { text: "", left: 0 };
   private meter: { label: string; value: number } | null = null;
   /** Brightness the current floor asked for. */
   light = 1;
@@ -72,9 +77,23 @@ export class Game {
 
   startRun(seed: string): void {
     this.seed = seed;
-    this.cleared = 0;
+    this.cleared = this.losses = 0;
     this.run = planRun(seed, this.parts.floors);
     this.jumped = false;
+    this.board();
+    this.parts.player.place(0, 0, -1.6, 0);
+  }
+
+  /** Where the run picks up after losing: one floor back. The first floor, and a debug jump, start over as they are. */
+  get retryAt(): number {
+    return this.jumped ? this.cleared : Math.max(0, this.cleared - CONFIG.run.floorsBack);
+  }
+
+  /** Carries on with the same run after losing. */
+  retry(): void {
+    if (this.phase !== "lost") return;
+    this.cleared = this.retryAt;
+    this.losses++;
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
   }
@@ -131,18 +150,66 @@ export class Game {
     );
   }
 
-  /** True if pressing E now would take the card. */
+  /** True if pressing E now would take the real card. */
   canTakeCard(): boolean {
-    if (this.phase !== "floor" || this.hasCard) return false;
-    const { player, world } = this.parts;
+    return this.aimedAt() === "card" && !this.instance.outOfReach?.();
+  }
+
+  /** The card, real or fake, that pressing E now would take. */
+  private aimedAt(): "card" | Decoy | null {
+    if (this.phase !== "floor" || this.hasCard) return null;
+    let best: "card" | Decoy | null = null;
+    let bestAim = Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180);
+    const consider = (spot: Vec3, card: "card" | Decoy): void => {
+      const aim = this.aimAt(spot);
+      if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
+      [best, bestAim] = [card, aim];
+    };
+    consider(this.cardSpot, "card");
+    for (const decoy of this.instance.decoys ?? []) if (!decoy.taken) consider(decoy.spot, decoy);
+    return best;
+  }
+
+  /** How directly the player looks at a spot: 1 is dead center. -1 if it's out of reach. */
+  private aimAt(spot: Vec3): number {
+    const { player } = this.parts;
     const eye = player.eye();
-    const to = { x: this.cardSpot.x - eye.x, y: this.cardSpot.y - eye.y, z: this.cardSpot.z - eye.z };
+    const to = { x: spot.x - eye.x, y: spot.y - eye.y, z: spot.z - eye.z };
     const distance = Math.hypot(to.x, to.y, to.z);
-    if (distance > CONFIG.keycard.reach) return false;
+    if (distance > CONFIG.keycard.reach) return -1;
     const flat = Math.cos(player.pitch);
-    const aim =
-      (to.x * Math.sin(player.yaw) * flat - to.y * Math.sin(player.pitch) + to.z * Math.cos(player.yaw) * flat) / distance;
-    return aim > Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180) && !sightBlocked(eye, this.cardSpot, world);
+    // Cards can stand one behind another. The nearest one that is really under the crosshair wins.
+    if (this.instance.decoys && this.looksThrough(to)) return 2 - distance / 100;
+    return (to.x * Math.sin(player.yaw) * flat - to.y * Math.sin(player.pitch) + to.z * Math.cos(player.yaw) * flat) / distance;
+  }
+
+  /** Does the line of sight pass through a card this far away? Cards on tables all face the elevator. */
+  private looksThrough(to: Vec3): boolean {
+    const { yaw, pitch } = this.parts.player;
+    const { halfWidth, halfHeight } = CONFIG.keycard.face;
+    const ahead = Math.cos(yaw) * Math.cos(pitch);
+    if (ahead * to.z <= 0) return false;
+    const far = to.z / ahead;
+    const x = Math.sin(yaw) * Math.cos(pitch) * far;
+    const y = -Math.sin(pitch) * far;
+    return Math.abs(x - to.x) <= halfWidth && Math.abs(y - to.y) <= halfHeight;
+  }
+
+  private prompt(): string {
+    if (!this.aimedAt()) return "";
+    return this.instance.outOfReach?.() || "Take keycard";
+  }
+
+  private interact(): void {
+    const target = this.aimedAt();
+    if (!target || this.grabWait > 0 || this.instance.outOfReach?.()) return;
+    if (target === "card") this.takeCard();
+    else {
+      this.grabWait = CONFIG.keycard.fakeWait;
+      target.taken = true;
+      this.mistake();
+      this.instance.onDecoy?.(target);
+    }
   }
 
   takeCard(): void {
@@ -157,6 +224,7 @@ export class Game {
     const { rideSeconds, doorSeconds, insideZ } = CONFIG.elevator;
     this.phaseTime += dt;
     this.warning.level = this.warning.alert = 0;
+    this.line.left = Math.max(0, this.line.left - dt);
     if (this.phase !== "floor") {
       this.light = 1;
       this.meter = null;
@@ -180,12 +248,13 @@ export class Game {
 
       case "floor":
         this.protection = Math.max(0, this.protection - dt);
+        this.grabWait = Math.max(0, this.grabWait - dt);
         if (this.timer.tick(dt)) sound.tick();
         this.instance.update(dt);
         this.card.rotation.y += dt;
         // Only a hole in a floor could cause this. Never let it end a run.
         if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);
-        if (interact && this.canTakeCard()) this.takeCard();
+        if (interact) this.interact();
         // Clearing the floor beats running out of time on the same step.
         if (this.hasCard && player.pos.z < insideZ) this.leave("closing");
         else if (this.timer.left <= 0) {
@@ -244,27 +313,36 @@ export class Game {
     this.scope?.dispose();
     this.floor = floor;
     this.hasCard = false;
-    this.protection = 0;
+    this.protection = this.grabWait = 0;
     this.warning.level = this.warning.alert = 0;
     this.light = 1;
     this.meter = null;
+    this.line.left = 0;
     this.timer.reset(seconds);
     player.restoreStamina();
+    player.size = 1;
+    player.heldFor = 0;
     hud.reset();
 
     const scope = new Scope(scene, world);
     this.scope = scope;
-    const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}`);
+    // A floor that comes around again has its keycard and furniture moved.
+    const again = this.losses ? `/${this.losses}` : "";
+    const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}${again}`);
     this.instance = floor.build({
       scope, player, rng, sound,
       aspect: this.parts.aspect,
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
-      warn: (level, pan) => void Object.assign(this.warning, { level, pan: pan * player.gravity }),
-      alert: (level) => void (this.warning.alert = level),
+      // Two things can be close at once. The closest one wins.
+      warn: (level, pan) => {
+        if (level > this.warning.level) Object.assign(this.warning, { level, pan: pan * player.gravity });
+      },
+      alert: (level) => void (this.warning.alert = Math.max(this.warning.alert, level)),
       setLight: (level) => void (this.light = level),
       meter: (label, value) => void (this.meter = { label, value }),
+      say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
       hasCard: () => this.hasCard,
     });
     this.placeCard(pick(rng, this.instance.cardSpots), scope);
@@ -281,6 +359,7 @@ export class Game {
       { solid: false, glow: 0.6, moves: true },
     );
     this.card = card;
+    card.setEnabled(!this.instance.drawsCard);
   }
 
   private show(): void {
@@ -294,13 +373,14 @@ export class Game {
       shadowRight: level * Math.min(1, 1 + pan),
       alert: this.warning.alert,
       meter: this.meter,
+      line: this.line.left > 0 ? this.line.text : "",
       time: text,
       urgent: !riding && this.timer.urgent,
       riddle: riding || this.phase === "won" ? "" : this.floor.riddle,
       place: riding ? `Floor ${this.cleared + 1}` : "",
       hasCard: this.hasCard,
       stamina: this.parts.player.stamina,
-      prompt: this.canTakeCard() ? "Take keycard" : "",
+      prompt: this.prompt(),
     });
   }
 }

@@ -99,6 +99,60 @@ describe("floor flow", () => {
     expect(h.game.floor.id).toBe(planned);
   });
 
+  it("goes back one floor for every loss, in the same run, and can climb again", () => {
+    const five = [testRoom, ...[1, 2, 3, 4].map((i) => ({ ...testRoom, id: `copy-${i}`, number: 90 + i }))];
+    const h = makeGame(five);
+    const order = h.game.run.map((stop) => stop.floor.id);
+    const clear = (): void => {
+      h.open();
+      h.game.takeCard();
+      h.run(CONFIG.elevator.doorSeconds + 0.1);
+    };
+    const lose = (): void => {
+      h.open();
+      h.game.takeCard();
+      h.player.pos.z = 5;
+      h.game.timer.reset(0.05);
+      h.run(CONFIG.elevator.doorSeconds + 0.5);
+      expect(h.game.phase).toBe("lost");
+      h.game.retry();
+    };
+    for (let i = 0; i < 3; i++) clear();
+    expect(h.game.cleared).toBe(3);
+    for (const back of [2, 1, 0, 0]) {
+      lose();
+      expect(h.game.cleared).toBe(back);
+      expect(h.game.floor.id).toBe(order[back]);
+      expect(h.game.run.map((stop) => stop.floor.id)).toEqual(order);
+      // A fresh start on that floor: full clock, no card, inside the elevator.
+      expect(h.game.phase).toBe("ride");
+      expect(h.game.hasCard).toBe(false);
+      expect(h.game.timer.left).toBe(h.game.run[back]!.seconds);
+      expect(h.player.pos.z).toBeLessThan(0);
+    }
+    clear();
+    expect(h.game.floor.id).toBe(order[1]);
+    // Only a lost floor can be retried.
+    h.game.retry();
+    expect(h.game.cleared).toBe(1);
+    expect(h.census()).toEqual(makeGame(five).census());
+    h.game.startRun("new");
+    expect([h.game.cleared, h.game.losses]).toEqual([0, 0]);
+  });
+
+  it("moves the keycard when a floor comes around again", () => {
+    const spots = new Set<string>();
+    const h = make();
+    for (let i = 0; i < 12; i++) {
+      spots.add(JSON.stringify(h.game.cardSpot));
+      h.open();
+      h.game.timer.reset(0.05);
+      h.run(CONFIG.elevator.doorSeconds + 0.5);
+      h.game.retry();
+    }
+    expect(spots.size).toBeGreaterThan(1);
+  });
+
   it("loses once when time runs out, and starts over", () => {
     const h = make();
     h.open();

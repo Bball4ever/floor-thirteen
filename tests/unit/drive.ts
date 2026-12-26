@@ -18,6 +18,8 @@ export interface Plan {
   blind?: boolean;
   /** Solids it doesn't need to walk around right now. */
   through?: Iterable<object>;
+  /** Stands still when everywhere it could go is a place to avoid. */
+  patient?: boolean;
 }
 
 export interface Drive<T extends FloorInstance> {
@@ -30,6 +32,7 @@ export interface Drive<T extends FloorInstance> {
 export interface Result {
   cleared: boolean;
   hits: number;
+  mistakes: number;
   secondsLeft: number;
   /** Seconds played before the floor ended. */
   took: number;
@@ -79,7 +82,9 @@ export function drive<T extends FloorInstance>(
     if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
     else [player.yaw, player.pitch] = [heading, 0];
     const relative = heading - player.yaw;
-    const still = plan.wait || (Math.hypot(to.x - x, to.z - z) < 0.15 && to === goal);
+    // Boxed in by places it refuses to go: better to stand than to walk into one.
+    const cutOff = plan.patient && plan.avoid && z > 0.5 && field[grid.cell(x, z)] === -1 && !plan.avoid(x, z);
+    const still = plan.wait || cutOff || (Math.hypot(to.x - x, to.z - z) < 0.15 && to === goal);
     h.run(
       DT,
       still ? {} : { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: plan.sprint ?? false, jump: plan.jump ?? false },
@@ -91,6 +96,7 @@ export function drive<T extends FloorInstance>(
   return {
     cleared: (game.phase as string) === "closing",
     hits: h.pops.filter((pop) => pop === `-${CONFIG.floor.hitCost}`).length,
+    mistakes: h.pops.filter((pop) => pop === `-${CONFIG.floor.mistakeCost}`).length,
     secondsLeft: game.timer.left,
     took: state.time,
   };
@@ -105,6 +111,7 @@ export function tally(runs: number, spot: number, play: (seed: string, spot: num
     cleared: share((r) => r.cleared),
     unhurt: share((r) => r.cleared && r.hits === 0),
     hits: all.reduce((sum, r) => sum + r.hits, 0) / runs,
+    mistakes: all.reduce((sum, r) => sum + r.mistakes, 0) / runs,
     took: wins.reduce((sum, r) => sum + r.took, 0) / Math.max(1, wins.length),
   };
 }

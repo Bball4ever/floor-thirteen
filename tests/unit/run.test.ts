@@ -24,10 +24,9 @@ describe("run order", () => {
     expect(new Set(seeds.map((seed) => order(seed).join())).size).toBe(100);
   });
 
-  it("never puts the Department Store in the first four, and uses every place after", () => {
+  it("always keeps the Department Store for one of the last two places, and uses both", () => {
     const places = new Set(seeds.map((seed) => order(seed).indexOf(store.id) + 1));
-    expect(Math.min(...places)).toBe(5);
-    expect(Math.max(...places)).toBe(12);
+    expect([...places].sort((a, b) => a - b)).toEqual([11, 12]);
   });
 
   it("gives every floor a fair share of first place", () => {
@@ -36,7 +35,10 @@ describe("run order", () => {
   });
 
   it("gets shorter on time: 75, then 60, then 45 seconds", () => {
-    expect(planRun("x", twelve).map((stop) => stop.seconds)).toEqual([75, 75, 75, 75, 60, 60, 60, 60, 45, 45, 45, 45]);
+    const plain = twelve.map((floor) => ({ ...floor, timeBonus: 0 }));
+    expect(planRun("x", plain).map((stop) => stop.seconds)).toEqual([75, 75, 75, 75, 60, 60, 60, 60, 45, 45, 45, 45]);
+    // The store gets the most, because it's the hardest.
+    expect(planRun("x", twelve).find((stop) => stop.floor === store)!.seconds).toBe(75);
     const generous = twelve.map((floor) => ({ ...floor, timeBonus: 10 }));
     expect(planRun("x", generous)[11]!.seconds).toBe(55);
   });

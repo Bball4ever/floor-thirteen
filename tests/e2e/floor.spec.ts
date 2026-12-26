@@ -39,7 +39,8 @@ test("clear a floor with the real keys, then lose the next one and try again", a
   await expect(page.locator("#overlay-title")).toHaveText("The doors closed", { timeout: 20_000 });
   await play(page);
   expect(await read(page, "game.phase")).toBe("ride");
-  expect(await read(page, "game.cleared")).toBe(0);
+  // A debug jump starts the same floor again. screens.spec.ts loses a normal one.
+  expect(await read(page, "game.cleared")).toBe(1);
   expect(errors).toEqual([]);
 });
 

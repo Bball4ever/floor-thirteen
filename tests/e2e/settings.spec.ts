@@ -171,3 +171,26 @@ test("reduced motion follows the computer until the player chooses", async ({ pa
   await page.reload();
   await expect(page.locator("#hud")).not.toHaveClass("reduced");
 });
+
+test("Tab can sprint and Esc can be the pause key", async ({ page }) => {
+  await page.goto("./?debug=1&seed=tab");
+  await page.locator("#settings-button").click();
+  await keyButton(page, "sprint").click();
+  await page.keyboard.press("Tab");
+  await expect(keyButton(page, "sprint")).toHaveText("Tab");
+  await keyButton(page, "pause").click();
+  await page.keyboard.press("Escape");
+  await expect(keyButton(page, "pause")).toHaveText("Esc");
+  await expect(page.locator("#settings")).toBeVisible();
+  await page.locator("#settings-done").click();
+  await play(page);
+  await page.keyboard.down("KeyW");
+  await page.keyboard.down("Tab");
+  // Tab must reach the game without moving the browser's focus to a button.
+  await expect.poll(() => page.evaluate(() => (window as any).__game.player.sprinting)).toBe(true);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BUTTON");
+  await page.keyboard.up("Tab");
+  await page.keyboard.up("KeyW");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#overlay-title")).toHaveText("Paused");
+});
