@@ -27,6 +27,7 @@ export class Input {
   private readonly pressed = new Set<Action>();
   private mouseX = 0;
   private mouseY = 0;
+  private ignoreMouseUntil = 0;
 
   constructor(private readonly keys = DEFAULT_KEYS) {
     window.addEventListener("keydown", (event) => {
@@ -37,8 +38,13 @@ export class Input {
       this.held.add(event.code);
     });
     window.addEventListener("keyup", (event) => this.held.delete(event.code));
+    document.addEventListener("pointerlockchange", () => {
+      this.ignoreMouseUntil = performance.now() + CONFIG.camera.lockSettleSeconds * 1000;
+    });
     document.addEventListener("mousemove", (event) => {
       if (!this.enabled || !document.pointerLockElement) return;
+      // timeStamp is when it happened, so a busy page delivering it late changes nothing.
+      if (event.timeStamp < this.ignoreMouseUntil) return;
       const max = CONFIG.camera.maxMouseStep;
       this.mouseX += Math.max(-max, Math.min(max, event.movementX));
       this.mouseY += Math.max(-max, Math.min(max, event.movementY));

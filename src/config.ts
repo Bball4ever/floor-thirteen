@@ -25,6 +25,8 @@ export const CONFIG = {
     maxPitch: 1.5,
     /** Browsers sometimes report one huge mouse jump. Anything above this is trimmed. */
     maxMouseStep: 250,
+    /** Mouse movement this soon after the mouse locks is the browser's doing, not the player's. */
+    lockSettleSeconds: 0.25,
   },
   floor: {
     seconds: 75,
