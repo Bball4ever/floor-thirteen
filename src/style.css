@@ -16,7 +16,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #stamina.on { opacity: 1; }
 #stamina i { display: block; height: 100%; background: #f4ecdc; border-radius: 2px; transform-origin: left; }
 
-#top { position: absolute; top: 0.4rem; left: 50%; width: max-content; min-width: 8rem; max-width: min(36rem, 72vw); padding: 0.35rem 1rem 0.45rem; transform: translateX(-50%); text-align: center; background: rgb(20 17 15 / 0.78); border-radius: 6px; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+#top { position: absolute; top: 0.4rem; left: 50%; width: max-content; min-width: 8rem; max-width: min(36rem, 72vw); padding: 0.35rem 1rem 0.45rem; transform: translateX(-50%); text-align: center; background: rgb(20 17 15 / 0.9); border-radius: 6px; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
 #clock { position: relative; display: inline-block; }
 #timer { font: 700 clamp(1.8rem, 7vh, 2.6rem)/1 ui-monospace, Menlo, Consolas, monospace; }
 #timer.urgent { color: #ff5a3c; }
@@ -34,3 +34,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 
 #debug { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 20; display: grid; gap: 0.35rem; width: 11.5rem; padding: 0.6rem; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; background: rgb(20 17 15 / 0.85); border: 1px solid #6b5a43; border-radius: 4px; }
 #debug select, #debug button { width: 100%; font: inherit; }
+
+#near-left, #near-right { position: absolute; top: 0; bottom: 0; width: 24vw; opacity: 0; transition: opacity 0.12s; }
+#near-left { left: 0; background: linear-gradient(to right, rgb(0 0 0 / 0.75), transparent); }
+#near-right { right: 0; background: linear-gradient(to left, rgb(0 0 0 / 0.75), transparent); }

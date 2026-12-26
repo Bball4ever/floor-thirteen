@@ -13,7 +13,7 @@ import { Game } from "../../src/game/game";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -26,6 +26,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const game = new Game({
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
+    aspect: () => options.aspect ?? 16 / 9,
     onLost: (floor) => lost.push(floor.id),
   });
   game.startRun(options.seed ?? "test");
@@ -67,12 +68,12 @@ export function turnTo(player: Player, x: number, y: number, z: number): void {
 }
 
 /**
- * Walks to the card and back by the shortest path, always facing forward.
+ * Walks to the card and back by the shortest path around everything as it stands now.
  * Returns true if the floor was cleared.
  */
-export function walkForCard(h: Harness, options: { sprint?: boolean } = {}): boolean {
+export function walkForCard(h: Harness, onDone: () => void = () => {}): boolean {
   const { game, player, world } = h;
-  const grid = new NavGrid(game.instance.bounds, world.solids, CONFIG.player.halfWidth + 0.05);
+  const grid = new NavGrid(game.instance.bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.05);
   const card = grid.fieldTo(game.cardSpot.x, game.cardSpot.z);
   const door = grid.fieldTo(0, 0.25);
   const cleared = game.cleared;
@@ -85,8 +86,9 @@ export function walkForCard(h: Harness, options: { sprint?: boolean } = {}): boo
     const near = !game.hasCard && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.6;
     if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
     else turnTo(player, to.x, player.eye().y, to.z);
-    h.run(1 / 60, { forward: 1, sprint: options.sprint });
+    h.run(1 / 60, { forward: 1 });
   }
+  onDone();
   h.run(CONFIG.elevator.doorSeconds + 0.05);
   return game.cleared === cleared + 1;
 }

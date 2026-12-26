@@ -36,7 +36,10 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
       h.game.cardSpot = h.game.instance.cardSpots[i]!;
       h.game.instance.update = () => {};
       h.open();
-      expect(walkForCard(h), `spot ${i}`).toBe(true);
+      let left = 0;
+      const done = walkForCard(h, () => (left = h.game.timer.left));
+      expect(done, `spot ${i}`).toBe(true);
+      expect(left).toBeGreaterThan(15);
     }
   });
 

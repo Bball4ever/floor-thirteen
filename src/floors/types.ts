@@ -40,10 +40,17 @@ export interface FloorContext {
   readonly player: Player;
   readonly rng: Rng;
   readonly sound: GameSound;
+  /** Width of the view divided by its height. */
+  aspect(): number;
   /** False during the safe start, after a hit, in the elevator, and whenever the timer isn't running. */
   canBeHit(): boolean;
   /** Costs 10 seconds and returns the player to the doorway. Does nothing if they can't be hit. */
   hit(): boolean;
+  /**
+   * Tells the player something is closing in, by sound and by a shadow at the screen edge.
+   * Level is 0 to 1. Pan is -1 (left) to 1 (right). Call it every frame while it is true.
+   */
+  warn(level: number, pan: number): void;
   /** Costs 5 seconds. Call it once per mistake, not every frame. */
   mistake(): void;
 }

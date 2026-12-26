@@ -40,6 +40,7 @@ const game = new Game({
   scene, world, player, sound,
   hud: new Hud(),
   floors: FLOORS,
+  aspect: () => engine.getAspectRatio(camera),
   onLost: (floor) =>
     shell.show("The doors closed", `They waited as long as they could. Enjoy ${floor.name}.`, "Try again", startRun),
 });
