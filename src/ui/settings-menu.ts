@@ -63,7 +63,9 @@ export class SettingsMenu {
     window.addEventListener("blur", () => this.stopWaiting());
   }
 
-  open(): void {
+  /** Erasing the save is only offered between runs, so perks never change in the middle of one. */
+  open(betweenRuns: boolean): void {
+    this.eraseButton.hidden = !betweenRuns;
     this.element.hidden = false;
     this.element.scrollTop = 0;
     this.stopWaiting();

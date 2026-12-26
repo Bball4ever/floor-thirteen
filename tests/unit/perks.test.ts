@@ -49,7 +49,10 @@ describe("unlocking perks", () => {
       expect(parseProgress(bad), String(bad)).toEqual(FRESH);
     }
     // Can't wear what isn't unlocked, or more than fits.
-    expect(parseProgress('{"floors":8,"equipped":["wrong-floor","thick-skin","good-shoes","thick-skin"]}').equipped).toEqual(["good-shoes"]);
+    expect(parseProgress('{"floors":8,"equipped":["wrong-floor","thick-skin","good-shoes","thick-skin"]}').equipped).toEqual(["thick-skin"]);
+    // The order they were put on survives, so the oldest still makes room first.
+    const worn = save({ floors: 30, wins: 1, equipped: ["coffee", "good-shoes"] });
+    expect(toggle(parseProgress(JSON.stringify(worn)), "thick-skin").equipped).toEqual(["good-shoes", "thick-skin"]);
   });
 
   it("counts floors that were really cleared, including ones done again, but not debug jumps", () => {
