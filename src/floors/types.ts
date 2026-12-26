@@ -28,6 +28,8 @@ export interface FloorDef {
   earliest?: number;
   /** Extra seconds, if this floor needs them. */
   timeBonus?: number;
+  /** More seconds on top of that whenever another rule is added. */
+  stackedBonus?: number;
   /** The stacked rules that may be added to this floor. */
   allows: readonly RuleId[];
   build(ctx: FloorContext): FloorInstance;

@@ -213,7 +213,7 @@ export class Game {
     if (!floor) throw new Error(`No floor called ${id}`);
     const refused = rules.find((rule) => !floor.allows.includes(rule.id));
     if (refused) throw new Error(`${floor.name} doesn't allow ${refused.name}`);
-    this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor), rules });
+    this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor, rules), rules });
     this.jumped = true;
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);

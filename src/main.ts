@@ -10,6 +10,7 @@ import { CONFIG } from "./config";
 import { Input } from "./core/input";
 import { World } from "./core/physics";
 import { Player } from "./core/player";
+import { Quality } from "./core/quality";
 import { SettingsStore, wantsReducedMotion } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
@@ -101,18 +102,21 @@ function startRun(): void {
 }
 startRun();
 
+const quality = new Quality((scale) => engine.setHardwareScalingLevel(scale));
 let debug: DebugMenu | null = null;
 if (params.get("debug") === "1") {
   debug = new DebugMenu(game, shell, FLOORS, RULES, () => {
     for (let i = 0; i < 10; i++) progress.clearedFloor();
   });
-  Object.assign(window, { __game: { game, player, scene, engine, shell, sound } });
+  Object.assign(window, { __game: { game, player, scene, engine, shell, sound, quality } });
 }
 
 let lastGravity = player.gravity;
 let last = performance.now();
 engine.runRenderLoop(() => {
   const now = performance.now();
+  if (shell.running) quality.frame((now - last) / 1000);
+  else quality.forget();
   const dt = Math.min(CONFIG.loop.maxFrame, (now - last) / 1000);
   last = now;
   if (shell.running && dt > 0) {

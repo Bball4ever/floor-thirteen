@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import store from "../../src/floors/department-store.floor";
 import testRoom from "../../src/floors/test-room.floor";
 import type { FloorDef } from "../../src/floors/types";
-import { planRun } from "../../src/game/run";
+import { planRun, secondsAt } from "../../src/game/run";
 
 /** Eleven stand-ins plus the real store: a full building. */
 const twelve: FloorDef[] = [
@@ -32,6 +32,13 @@ describe("run order", () => {
   it("gives every floor a fair share of first place", () => {
     const firsts = new Set(Array.from({ length: 400 }, (_, i) => order(`first-${i}`)[0]));
     expect(firsts.size).toBe(11);
+  });
+
+  it("gives a floor its stacked bonus only when a rule is added", () => {
+    const floor = { ...testRoom, timeBonus: 5, stackedBonus: 20 };
+    const rule = { id: "copycat", name: "", line: "", attach: () => ({ update() {} }) } as const;
+    expect(secondsAt(12, floor)).toBe(50);
+    expect(secondsAt(12, floor, [rule])).toBe(70);
   });
 
   it("gets shorter on time: 75, then 60, then 45 seconds", () => {
