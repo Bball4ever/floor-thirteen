@@ -154,7 +154,7 @@ Perks unlock from your total floors cleared across every run. You equip one befo
 ## Build steps
 One pull request per step. Each step must be playable on the live site before the next one starts.
 
-1. **Setup:** repo, Babylon.js project, deployment, automatic checks, empty room you can walk around in.
+1. **Setup (done):** repo, Babylon.js project, deployment, automatic checks, empty room you can walk around in.
 2. **Elevator:** doors, timer, riddle display, keycard, hits, winning and losing a floor, debug menu.
 3. **Department Store:** the mannequin floor in plain gray boxes.
 
@@ -218,4 +218,4 @@ Used unless Zane says otherwise.
 - Only Zane merges.
 
 ## Done so far
-Nothing yet.
+- **Step 1, Setup:** project, checks, deployment and an empty room to walk around in.

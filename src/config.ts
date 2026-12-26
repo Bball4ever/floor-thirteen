@@ -1,0 +1,34 @@
+/** Every number that changes how the game plays lives here. Distances are meters, times are seconds. */
+export const CONFIG = {
+  player: {
+    walkSpeed: 3.5,
+    sprintSpeed: 5.6,
+    /** How quickly velocity reaches the target speed (higher is snappier). */
+    response: 14,
+    /** Kept below the height of any furniture, so nothing can be climbed. */
+    jumpHeight: 0.8,
+    gravity: 18,
+    height: 1.75,
+    eyeHeight: 1.6,
+    halfWidth: 0.3,
+    sprintSeconds: 4,
+    sprintRefillSeconds: 5,
+    sprintRefillDelay: 0.6,
+    /** After running dry, sprint works again at this share of a full bar. */
+    sprintRestartAt: 0.25,
+  },
+  camera: {
+    /** Vertical field of view, in radians. */
+    fov: 1.1,
+    mouseSensitivity: 0.0022,
+    arrowTurnSpeed: 2.4,
+    maxPitch: 1.5,
+    /** Browsers sometimes report one huge mouse jump. Anything above this is trimmed. */
+    maxMouseStep: 250,
+  },
+  loop: {
+    maxStep: 1 / 60,
+    /** A longer gap than this is a hiccup, not play time. */
+    maxFrame: 0.5,
+  },
+};
