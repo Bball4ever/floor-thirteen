@@ -1,6 +1,7 @@
 import type { Input } from "../core/input";
 import { keyLabel, type SettingsStore } from "../core/settings";
 import { PERKS, type ProgressStore } from "../game/perks";
+import { DifficultyPicker } from "./difficulty-picker";
 import { PerksMenu } from "./perks-menu";
 import { SettingsMenu } from "./settings-menu";
 
@@ -15,7 +16,7 @@ export interface Screen {
   details?: [string, string][];
   /** Offers a way back to the title. "confirm" asks first. */
   toTitle?: "yes" | "confirm";
-  /** Between runs, when perks can be changed. */
+  /** Between runs, when perks and the difficulty can be changed. */
   perks?: boolean;
   /** Offers the practice floor. */
   practice?: boolean;
@@ -44,6 +45,7 @@ export class Shell {
   private readonly perks: PerksMenu;
   private readonly perksButton = byId("perks-button");
   private readonly practiceButton = byId("practice-button");
+  private readonly difficulty = byId("difficulty");
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -62,6 +64,7 @@ export class Shell {
       this.main.hidden = false;
       this.perksButton.focus();
     });
+    new DifficultyPicker(this.difficulty, progress);
     this.overlay.append(this.settings.element, this.perks.element);
     this.perksButton.addEventListener("click", () => {
       if (this.starting) return;
@@ -140,6 +143,7 @@ export class Shell {
     this.text.textContent = screen.text;
     this.button.textContent = screen.button;
     this.perksButton.hidden = !screen.perks;
+    this.difficulty.hidden = !screen.perks;
     this.practiceButton.hidden = !screen.practice;
     this.second.hidden = !screen.toTitle;
     this.second.textContent = screen.toTitle === "confirm" ? "Quit to title" : "Title";

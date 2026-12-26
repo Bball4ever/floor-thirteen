@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import { isDifficulty, type Difficulty } from "./difficulty";
 
 export type PerkId = "good-shoes" | "thick-skin" | "coffee" | "door-stop" | "good-eyes" | "wrong-floor";
 
@@ -30,9 +31,10 @@ export interface Progress {
   equipped: PerkId[];
   /** Finished the practice floor. */
   practiced: boolean;
+  difficulty: Difficulty;
 }
 
-export const FRESH: Progress = { floors: 0, wins: 0, equipped: [], practiced: false };
+export const FRESH: Progress = { floors: 0, wins: 0, equipped: [], practiced: false, difficulty: "normal" };
 
 /** Anyone who has cleared a real floor already knows how this works. */
 export function needsPractice({ floors, practiced }: Progress): boolean {
@@ -66,7 +68,7 @@ export function parseProgress(text: string | null): Progress {
   }
   if (!saved || typeof saved !== "object") return FRESH;
   const count = (value: unknown): number => (Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0);
-  const progress: Progress = { floors: count(saved.floors), wins: count(saved.wins), equipped: [], practiced: saved.practiced === true };
+  const progress: Progress = { floors: count(saved.floors), wins: count(saved.wins), equipped: [], practiced: saved.practiced === true, difficulty: isDifficulty(saved.difficulty) ? saved.difficulty : FRESH.difficulty };
   // Put on again in the order they were worn, so the one worn longest still makes room first.
   const worn: unknown[] = Array.isArray(saved.equipped) ? saved.equipped : [];
   const owned = unlocked(progress).map((perk) => perk.id);
@@ -105,6 +107,11 @@ export class ProgressStore {
   finishedPractice(): void {
     this.catchUp();
     this.set({ ...this.current, practiced: true });
+  }
+
+  setDifficulty(difficulty: Difficulty): void {
+    this.catchUp();
+    this.set({ ...this.current, difficulty });
   }
 
   toggle(id: PerkId): void {
