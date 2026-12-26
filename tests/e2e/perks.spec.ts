@@ -25,7 +25,7 @@ test("unlock a perk by playing, wear it, keep it after a reload, and reset the s
   expect(await saved(page)).toMatchObject({ floors: 3 });
 
   // Perks can't be changed in the middle of a run.
-  await page.keyboard.press("KeyP");
+  await page.keyboard.press("Escape");
   await expect(open).toBeHidden();
   await page.locator("#overlay-second").click();
   await page.locator("#overlay-second").click();
@@ -40,7 +40,7 @@ test("unlock a perk by playing, wear it, keep it after a reload, and reset the s
   await expect.poll(() => page.evaluate(() => (window as any).__game.player.haste)).toBeGreaterThan(1);
 
   // Resetting asks first, and leaves the settings alone.
-  await page.keyboard.press("KeyP");
+  await page.keyboard.press("Escape");
   await page.locator("#overlay-second").click();
   await page.locator("#overlay-second").click();
   await page.locator("#settings-button").click();

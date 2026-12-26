@@ -87,13 +87,16 @@ test("debug hit and keycard buttons work, and the lost time shows", async ({ pag
   await page.evaluate(() => (window as any).__game.player.place(0, 0, 9, 0));
   await expect.poll(() => read(page, "game.timer.left"), { timeout: 30_000 }).toBeLessThan(70);
   const before = await read(page, "game.timer.left");
-  await page.evaluate(() => {
-    for (const button of document.querySelectorAll<HTMLElement>("#debug button")) {
-      if (button.textContent === "Hit me" || button.textContent === "Give keycard") button.click();
-    }
-  });
-  await expect(page.locator("#pops")).toContainText("-10");
+  const press = (label: string) =>
+    page.evaluate((text) => {
+      for (const button of document.querySelectorAll<HTMLElement>("#debug button")) if (button.textContent === text) button.click();
+    }, label);
+  await press("Give keycard");
   await expect(page.locator("#card")).toHaveClass("on");
+  await press("Hit me");
+  await expect(page.locator("#pops")).toContainText("-10");
+  // A hit costs you the card too.
+  await expect(page.locator("#card")).not.toHaveClass("on");
   expect(await read(page, "game.timer.left")).toBeLessThanOrEqual(before - 10);
   expect(await read(page, "player.pos.z")).toBeCloseTo(-0.1, 1);
 });

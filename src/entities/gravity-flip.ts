@@ -6,6 +6,8 @@ export class GravityFlip {
   /** Seconds until the next flip. */
   left: number = CONFIG.gravityFlip.every;
   private warned = false;
+  /** Seconds until something else puts everything back. */
+  private stopsIn = Infinity;
 
   constructor(private readonly ctx: FloorContext) {}
 
@@ -18,8 +20,9 @@ export class GravityFlip {
     this.ctx.pull.direction = way;
   }
 
-  /** Turns everything over now, then keeps to the beat. */
-  start(): void {
+  /** Turns everything over now, then keeps to the beat. Nothing flips again in the last moments before `stop`. */
+  start(lasts = Infinity): void {
+    this.stopsIn = lasts;
     this.left = 0;
     this.warned = true;
   }
@@ -34,6 +37,9 @@ export class GravityFlip {
     const { player, sound } = this.ctx;
     const c = CONFIG.gravityFlip;
     this.left -= dt;
+    this.stopsIn -= dt;
+    // A flip this close to the end would be undone at once.
+    if (this.stopsIn <= c.warning + 2 * dt) this.left = Math.max(this.left, c.warning + dt);
     if (this.left <= c.warning && !this.warned) {
       this.warned = true;
       sound.warning();

@@ -21,7 +21,7 @@ export interface Screen {
 
 /**
  * Decides whether the game is running or paused, and owns the overlay and mouse lock.
- * If the browser has never allowed mouse lock, the game still plays with arrow-key look.
+ * If the browser has never allowed mouse lock, the game still plays, and moving the mouse over the page looks around.
  */
 export class Shell {
   running = false;
@@ -77,10 +77,9 @@ export class Shell {
     store.watch(({ keys }) => {
       this.pauseKey = keys.pause;
       const move = [keys.forward, keys.left, keys.back, keys.right].map(keyLabel);
-      const look = [keys.lookLeft, keys.lookRight, keys.lookUp, keys.lookDown].map(keyLabel);
       const rows: [string, string][] = [
         [move.join(move.every((key) => key.length === 1) ? "" : " "), "move"],
-        [`Mouse or ${look.join(" ")}`, "look"],
+        ["Mouse", "look"],
         [keyLabel(keys.sprint), "sprint"],
         [keyLabel(keys.jump), "jump"],
         [keyLabel(keys.interact), "interact"],

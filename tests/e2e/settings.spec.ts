@@ -70,7 +70,7 @@ test("Esc cancels a key change, then leaves settings, and reserved keys are refu
 test("sliders and the switch take effect from the pause menu, and reset asks first", async ({ page }) => {
   await page.goto("./?debug=1");
   await play(page);
-  await page.keyboard.press("KeyP");
+  await page.keyboard.press("Escape");
   await expect(page.locator("#overlay-title")).toHaveText("Paused");
   await page.locator("#settings-button").click();
 

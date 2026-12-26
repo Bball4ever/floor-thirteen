@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { play } from "./helpers";
 
-test("plays with arrow keys when the browser never allows mouse lock", async ({ page }) => {
+test("still looks with the mouse when the browser never allows mouse lock", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.requestPointerLock = () => Promise.reject(new Error("no"));
   });
@@ -9,6 +9,11 @@ test("plays with arrow keys when the browser never allows mouse lock", async ({ 
   await play(page);
   await page.waitForTimeout(300);
   await expect(page.locator("#overlay")).toBeHidden();
+  const yaw = () => page.evaluate(() => (window as any).__game.player.yaw);
+  const before = await yaw();
+  await page.mouse.move(300, 300);
+  await page.mouse.move(380, 300);
+  await expect.poll(yaw).not.toBe(before);
   await page.keyboard.press("Escape");
   await expect(page.locator("#overlay-title")).toHaveText("Paused");
 });

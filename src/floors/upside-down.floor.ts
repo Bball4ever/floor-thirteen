@@ -101,6 +101,8 @@ const upsideDown: FloorDef = {
       cardSpots,
       gates: [barrier],
       flip,
+      // One flip behind, so a copy is always on the other side of the room from someone waiting.
+      copyDelay: CONFIG.gravityFlip.every,
       update(dt: number) {
         flip.update(dt);
         const body = player.box();

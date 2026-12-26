@@ -53,6 +53,7 @@ const budgetCuts: FloorDef = {
   riddle: "It's not that your problems are getting bigger.",
   accent: "#b8573a",
   allows: ["mannequins", "bad-lights"],
+  timeBonus: CONFIG.budget.timeBonus,
   build(ctx) {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.budget;

@@ -6,7 +6,7 @@ describe("changing keys", () => {
   it("starts with a different, allowed key for every action", () => {
     const keys = Object.values(defaults().keys);
     expect(new Set(keys).size).toBe(Object.keys(ACTIONS).length);
-    for (const key of keys) expect(canUseKey(key), key).toBe(true);
+    for (const key of keys) expect(canUseKey(key, key === "Escape" ? "pause" : undefined), key).toBe(true);
   });
 
   it("swaps when the key is taken, so nothing is left without one", () => {
@@ -31,6 +31,18 @@ describe("changing keys", () => {
       expect(canUseKey(code), code).toBe(false);
     }
     for (const code of ["KeyF", "Tab", "Digit1", "Enter", "Numpad4", "ArrowUp"]) expect(canUseKey(code), code).toBe(true);
+  });
+
+  it("starts with Esc for pause and no keys for looking around", () => {
+    expect(defaults().keys.pause).toBe("Escape");
+    expect(Object.keys(ACTIONS).filter((name) => name.startsWith("look"))).toEqual([]);
+  });
+
+  it("moves old saves from P to Esc, unless pause had a key they chose", () => {
+    const old = { ...defaults().keys, jump: "KeyJ", lookLeft: "ArrowLeft", lookRight: "ArrowRight", lookUp: "ArrowUp", lookDown: "ArrowDown" };
+    expect(parse(JSON.stringify({ keys: { ...old, pause: "KeyP" } })).keys).toEqual({ ...defaults().keys, jump: "KeyJ" });
+    expect(parse(JSON.stringify({ keys: { ...old, pause: "KeyO" } })).keys.pause).toBe("KeyO");
+    expect(parse(JSON.stringify({ keys: { ...defaults().keys, pause: "KeyP" } })).keys.pause).toBe("KeyP");
   });
 
   it("lets pause have Esc, and nothing else", () => {

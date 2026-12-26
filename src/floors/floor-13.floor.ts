@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import { makeRng } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { Copycat } from "../entities/copycat";
 import { buildFigure } from "../entities/figure";
@@ -125,12 +126,12 @@ const floor13: FloorDef = {
         stop: () => crowd.vanish(),
         onHit: () => crowd.sendHome(),
       },
-      { line: gravityRule.line, start: () => flip.start(), update: (dt) => flip.update(dt), stop: () => flip.stop(), onHit() {} },
+      { line: gravityRule.line, start: () => flip.start(c.every), update: (dt) => flip.update(dt), stop: () => flip.stop(), onHit() {} },
       { line: copycatRule.line, start: () => copy.reset(), update: (dt) => copy.update(dt), stop: () => copy.reset(), onHit: () => copy.reset() },
       {
         line: "Rest, and you'll be in the dark.",
         start() {
-          sensor.reset();
+          sensor.start();
           scatter();
           showShapes(true);
         },
@@ -159,10 +160,12 @@ const floor13: FloorDef = {
 
     /** Every rule comes up once before any comes back, and never twice in a row. */
     const order: Turn[] = [];
+    // Its own dice, so where the player stands never changes what comes next.
+    const orderRng = makeRng(`rules/${rng()}`);
     const draw = (): Turn => {
       if (!order.length) {
         const left = [...turns];
-        while (left.length) order.push(...left.splice(Math.floor(rng() * left.length), 1));
+        while (left.length) order.push(...left.splice(Math.floor(orderRng() * left.length), 1));
         if (order[0] === state.now) order.push(order.shift()!);
       }
       return order.shift()!;
