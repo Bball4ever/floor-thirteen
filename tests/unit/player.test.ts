@@ -95,6 +95,40 @@ describe("player", () => {
     }
   });
 
+  it("lands on the ceiling when gravity flips, jumps down from it, and comes back", () => {
+    const { player, run, world } = setup(box(-50, 50, 4.2, 5, -50, 50));
+    player.setGravity(-1);
+    // Turning over happens in place: the body still fills 0 to 1.75.
+    expect(player.box().minY).toBeCloseTo(0, 2);
+    run(1.5, {});
+    expect(player.pos.y).toBeCloseTo(4.2, 2);
+    expect(player.grounded).toBe(true);
+    expect(player.eye().y).toBeCloseTo(4.2 - CONFIG.player.eyeHeight, 2);
+    expect(player.tilt).toBe(1);
+    let lowest = 9;
+    player.step(1 / 60, { ...IDLE, jump: true }, world);
+    for (let i = 0; i < 60; i++) {
+      run(1 / 60, {});
+      lowest = Math.min(lowest, player.pos.y);
+    }
+    expect(4.2 - lowest).toBeCloseTo(CONFIG.player.jumpHeight, 1);
+    player.setGravity(1);
+    run(1.5, {});
+    expect(player.pos.y).toBeCloseTo(0, 2);
+    expect(player.tilt).toBe(0);
+  });
+
+  it("mirrors turning and stepping while upside down, so they feel the same", () => {
+    const { player, run } = setup(box(-50, 50, 4.2, 5, -50, 50));
+    player.setGravity(-1);
+    run(1, {});
+    run(1, { strafe: 1 });
+    expect(player.pos.x).toBeLessThan(-2);
+    player.look(0.5, 0.2);
+    expect(player.yaw).toBeCloseTo(-0.5);
+    expect(player.pitch).toBeCloseTo(-0.2);
+  });
+
   it("can't be trapped by a box that lands on it", () => {
     const { player, run, world } = setup();
     world.movers.add(box(-0.5, 0.5, 0, 2, -0.5, 0.5));

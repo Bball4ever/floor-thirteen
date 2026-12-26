@@ -10,7 +10,7 @@ import { CONFIG } from "./config";
 import { Input } from "./core/input";
 import { World } from "./core/physics";
 import { Player } from "./core/player";
-import { SettingsStore } from "./core/settings";
+import { SettingsStore, wantsReducedMotion } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
 import { Game } from "./game/game";
@@ -88,6 +88,7 @@ if (params.get("debug") === "1") {
   Object.assign(window, { __game: { game, player, scene, engine, shell, sound } });
 }
 
+let lastGravity = player.gravity;
 let last = performance.now();
 engine.runRenderLoop(() => {
   const now = performance.now();
@@ -99,8 +100,14 @@ engine.runRenderLoop(() => {
     game.tick(dt, { intent: input.intent(), interact: input.take("interact") });
   }
   const eye = player.eye();
-  camera.position.set(eye.x, eye.y, eye.z);
-  camera.rotation.set(player.pitch, player.yaw, 0);
+  // Reduced motion skips the roll. The screen goes dark for the moment of the flip instead.
+  const still = wantsReducedMotion(settings.value);
+  if (still && player.gravity !== lastGravity) hud.blink();
+  lastGravity = player.gravity;
+  const tilt = still ? Number(player.gravity < 0) : player.tilt * player.tilt * (3 - 2 * player.tilt);
+  camera.position.set(eye.x, eye.y + (still ? 0 : player.eyeLag), eye.z);
+  camera.rotation.set(player.pitch, player.yaw, tilt * Math.PI);
+  light.intensity = game.light;
   scene.render();
   debug?.update(engine.getFps(), now);
 });

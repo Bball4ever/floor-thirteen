@@ -63,3 +63,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #overlay-details { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0.15rem 1rem; margin: 0.75rem 0; }
 #overlay-details dt { text-align: right; color: #c9bba2; }
 #overlay-details dd { margin: 0; text-align: left; }
+#alert { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 5rem 1rem #e8b04a; }

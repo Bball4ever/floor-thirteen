@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import store from "../../src/floors/department-store.floor";
+import { secondsAt } from "../../src/game/run";
 import { playFloor } from "./bots";
 
 // Bounds were chosen before tuning. Each spot is checked, so no seed is secretly unfair.
@@ -8,6 +9,15 @@ describe.each([0, 1, 2, 3, 4])("Department Store balance, keycard spot %i", (spo
   it("a careful but imperfect player usually makes it", () => {
     let wins = 0;
     for (let i = 0; i < runs; i++) wins += Number(playFloor(store, `s${i}`, { knowsSpot: false, looksBack: 0.75 }, spot).cleared);
+    expect(wins / runs).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it("still usually makes it when the store comes late and the clock starts at 45", () => {
+    const seconds = secondsAt(12, store);
+    let wins = 0;
+    for (let i = 0; i < runs; i++) {
+      wins += Number(playFloor(store, `s${i}`, { knowsSpot: false, looksBack: 0.75 }, spot, seconds).cleared);
+    }
     expect(wins / runs).toBeGreaterThanOrEqual(0.7);
   });
 

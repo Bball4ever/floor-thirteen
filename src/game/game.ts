@@ -60,7 +60,9 @@ export class Game {
   private scope: Scope | null = null;
   private phaseTime = 0;
   private protection = 0;
-  private readonly warning = { level: 0, pan: 0 };
+  private readonly warning = { level: 0, pan: 0, alert: 0 };
+  /** Brightness the current floor asked for. */
+  light = 1;
   private card!: Mesh;
 
   constructor(private readonly parts: GameParts) {
@@ -153,7 +155,8 @@ export class Game {
     const { player, world, sound } = this.parts;
     const { rideSeconds, doorSeconds, insideZ } = CONFIG.elevator;
     this.phaseTime += dt;
-    this.warning.level = 0;
+    this.warning.level = this.warning.alert = 0;
+    if (this.phase !== "floor") this.light = 1;
     if (this.phase !== "lost" && this.phase !== "won") player.step(dt, intent, world);
 
     switch (this.phase) {
@@ -177,11 +180,14 @@ export class Game {
         this.instance.update(dt);
         this.card.rotation.y += dt;
         // Only a hole in a floor could cause this. Never let it end a run.
-        if (player.pos.y < -5) player.place(0, 0, -0.1, 0);
+        if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);
         if (interact && this.canTakeCard()) this.takeCard();
         // Clearing the floor beats running out of time on the same step.
         if (this.hasCard && player.pos.z < insideZ) this.leave("closing");
-        else if (this.timer.left <= 0) this.leave("lost");
+        else if (this.timer.left <= 0) {
+          sound.silence();
+          this.leave("lost");
+        }
         break;
 
       case "closing":
@@ -228,13 +234,15 @@ export class Game {
     const { floor, seconds } = this.run[this.cleared]!;
     const { scene, world, player, hud, sound } = this.parts;
     this.enter("ride");
+    sound.silence();
     this.elevator.setOpen(0);
     this.elevator.sign.set(RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
     this.scope?.dispose();
     this.floor = floor;
     this.hasCard = false;
     this.protection = 0;
-    this.warning.level = 0;
+    this.warning.level = this.warning.alert = 0;
+    this.light = 1;
     this.timer.reset(seconds);
     player.restoreStamina();
     hud.reset();
@@ -248,7 +256,10 @@ export class Game {
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
-      warn: (level, pan) => void Object.assign(this.warning, { level, pan }),
+      warn: (level, pan) => void Object.assign(this.warning, { level, pan: pan * player.gravity }),
+      alert: (level) => void (this.warning.alert = level),
+      setLight: (level) => void (this.light = level),
+      hasCard: () => this.hasCard,
     });
     this.placeCard(pick(rng, this.instance.cardSpots), scope);
     this.show();
@@ -275,6 +286,7 @@ export class Game {
     this.parts.hud.update({
       shadowLeft: level * Math.min(1, 1 - pan),
       shadowRight: level * Math.min(1, 1 + pan),
+      alert: this.warning.alert,
       time: text,
       urgent: !riding && this.timer.urgent,
       riddle: riding || this.phase === "won" ? "" : this.floor.riddle,

@@ -23,6 +23,10 @@ export const CONFIG = {
     mouseSensitivity: 0.0022,
     arrowTurnSpeed: 2.4,
     maxPitch: 1.5,
+    /** How long the view takes to roll over when gravity flips. */
+    flipSeconds: 0.5,
+    /** How quickly the view catches up with the eyes after a flip. */
+    flipCatchUp: 9,
     /** Browsers sometimes report one huge mouse jump. Anything above this is trimmed. */
     maxMouseStep: 250,
     /** Mouse movement this soon after the mouse locks is the browser's doing, not the player's. */
@@ -61,6 +65,41 @@ export const CONFIG = {
     reach: 1.9,
     /** How far off center the card can be, in degrees. */
     aimDegrees: 25,
+  },
+  /** Holds the player back until the safe start is over, on floors a sprint would beat. */
+  rope: { height: 1.1, dropSeconds: 0.3 },
+  gravityFlip: {
+    /** Extra time for Upside Down, which makes you wait for flips. */
+    timeBonus: 15,
+    every: 10,
+    /** Sound and pulsing border this long before each flip. */
+    warning: 2,
+    /** Closer to the elevator than this, down is always down. */
+    normalBelowZ: 1.5,
+    flippedAboveZ: 1.8,
+  },
+  spikes: {
+    height: 0.35,
+    /** How far inside the edge of a patch the danger starts. */
+    inset: 0.2,
+  },
+  chess: {
+    slideSeconds: 0.35,
+    knightLift: 1.2,
+    /** Chance that a move goes for the squares around the player. The rest just wander closer. */
+    boldness: 0.3,
+    /** A square must have glowed this long before stepping on it counts. */
+    fairWarning: 0.3,
+    /** How far past a line you must be before it counts as a new square. */
+    lineSlack: 0.35,
+  },
+  office: {
+    firstNoise: 5,
+    noiseGap: [2.5, 5.5],
+    flicker: { seconds: 1.2, depth: 0.28, perSecond: 1.65 },
+    shadow: { seconds: 1.6, strength: 0.8 },
+    /** Chairs closer than this never turn. */
+    chairDistance: 1.5,
   },
   mannequins: {
     /** Faster than walking, slower than sprinting. */

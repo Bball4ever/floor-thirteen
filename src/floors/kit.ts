@@ -1,3 +1,5 @@
+import { CONFIG } from "../config";
+import type { Box } from "../core/physics";
 import type { Scope } from "../core/scope";
 import type { FloorInstance } from "./types";
 
@@ -26,4 +28,29 @@ export function buildShell(
     { minX: -gap.halfWidth, maxX: gap.halfWidth, minY: gap.height, maxY: height, minZ: -T, maxZ: 0 },
     colors.wall,
   );
+}
+
+/**
+ * A rope across the way in that drops when the safe start ends.
+ * Without it, a full sprint crosses most of a floor before anything may hit the player.
+ */
+export function buildRope(scope: Scope, bounds: FloorInstance["bounds"], z: number, color: string): { box: Box; update(dt: number): void } {
+  const { minX, maxX } = bounds;
+  const { height, dropSeconds } = CONFIG.rope;
+  const box: Box = { minX, maxX, minY: 0, maxY: height, minZ: z - 0.05, maxZ: z + 0.05 };
+  const ropes = [0.45, 0.95].map((y) =>
+    scope.box("rope", { minX, maxX, minY: y - 0.04, maxY: y + 0.04, minZ: z - 0.04, maxZ: z + 0.04 }, color, { solid: false, moves: true }),
+  );
+  scope.solid(box);
+  let time = 0;
+  return {
+    box,
+    update(dt) {
+      time += dt;
+      if (time < CONFIG.floor.safeStart) return;
+      scope.world.solids.delete(box);
+      const left = 1 - (time - CONFIG.floor.safeStart) / dropSeconds;
+      ropes.forEach((rope, i) => (left > 0 ? (rope.position.y = [0.45, 0.95][i]! * left) : rope.setEnabled(false)));
+    },
+  };
 }
