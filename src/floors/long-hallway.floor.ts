@@ -1,9 +1,11 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
+import type { Paint } from "../core/paint";
 import { TextPanel } from "../core/text-panel";
 import { ELEVATOR_FRONT } from "./kit";
 import type { FloorDef } from "./types";
 
+const LAMP = "#f2dc9b";
 const HALF = 1.75;
 const HEIGHT = 2.8;
 /** Where the hallway opens into the last room. */
@@ -27,8 +29,10 @@ const longHallway: FloorDef = {
     const bounds = { minX: -ROOM.halfWidth, maxX: ROOM.halfWidth, maxZ: ROOM.to };
     const colors = { floor: "#7a3b3f", wall: "#d8c39a", ceiling: "#e9dfc6", trim: "#5b2e2a" };
     const T = 0.2;
+    // The carpet and ceiling stay plain. A pattern on them would show that the hallway is sliding.
+    const paint: Paint = { pattern: "paneling", accent: "#8c3f4f", height: HEIGHT };
     const wall = (minX: number, maxX: number, minZ: number, maxZ: number, minY = 0, maxY = HEIGHT, color = colors.wall) =>
-      scope.box("shell", { minX, maxX, minY, maxY, minZ, maxZ }, color);
+      scope.box("shell", { minX, maxX, minY, maxY, minZ, maxZ }, color, color === colors.wall ? { paint } : {});
     wall(-ROOM.halfWidth, ROOM.halfWidth, 0, ROOM.to, -T, 0, colors.floor);
     wall(-ROOM.halfWidth, ROOM.halfWidth, 0, ROOM.to, HEIGHT, HEIGHT + T, colors.ceiling);
     for (const side of [-1, 1]) {
@@ -55,10 +59,11 @@ const longHallway: FloorDef = {
         const near = (depth: number): [number, number] => (side < 0 ? [face, face + depth] : [face - depth, face]);
         slide("hall-door", ...near(0.04), 0, 2.1, z + 1, 1, "#6e3a2a");
         slide("knob", ...near(0.1), 0.95, 1.05, z + 1.35, 0.08, "#d9a441");
-        slide("lamp", ...near(0.14), 1.75, 2.05, z + 3, 0.2, "#f2dc9b", 0.8);
+        slide("lamp", ...near(0.14), 1.75, 2.05, z + 3, 0.2, LAMP, 0.8);
       }
       slide("stripe", -HALF, HALF, 0, 0.01, z + 2, 0.5, "#a35a4c");
     }
+    scope.dimWithRoom(LAMP, 0.8);
     // Plain frames at both ends hide where the sliding part meets the rest.
     for (const z of [c.from, c.to]) {
       for (const side of [-1, 1]) {

@@ -53,7 +53,7 @@ const upsideDown: FloorDef = {
   build(ctx) {
     const { scope, player } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };
-    buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles" });
+    buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles", lamps: false });
     hangPosters(scope, bounds, "#e07b39", [
       { wall: "door", along: -2.7, text: "Please wipe your feet\nbefore using the ceiling." },
       { wall: "door", along: 2.7, text: "Low ceiling.\nHigh floor." },

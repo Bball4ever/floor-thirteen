@@ -103,6 +103,8 @@ export class Game {
   private phaseTime = 0;
   /** Meters walked since the last footstep. */
   private walked = 0;
+  /** Seconds since the player's feet were on something. */
+  private airborne = 0;
   private protection = 0;
   /** After grabbing a fake, the next grab has to wait this long. */
   private grabWait = 0;
@@ -359,9 +361,8 @@ export class Game {
     player.haste = this.wears("good-shoes") ? CONFIG.perks.shoes : 1;
     if (this.phase !== "lost" && this.phase !== "won") {
       const { x, z } = player.pos;
-      const wasUp = !player.grounded;
-      player.step(dt, intent, world);
-      this.footsteps(Math.hypot(player.pos.x - x, player.pos.z - z), wasUp);
+            player.step(dt, intent, world);
+      this.footsteps(Math.hypot(player.pos.x - x, player.pos.z - z), dt);
     }
 
     switch (this.phase) {
@@ -441,15 +442,17 @@ export class Game {
     }
   }
 
-  private footsteps(moved: number, wasUp: boolean): void {
+  private footsteps(moved: number, dt: number): void {
     const { player, sound } = this.parts;
-    const { stride, sprintStride } = CONFIG.audio;
-    if (!player.grounded) return;
-    if (wasUp) {
+    const { stride, sprintStride, airtime } = CONFIG.audio;
+    if (!player.grounded) {
+      this.airborne += dt;
       this.walked = 0;
-      sound.land();
       return;
     }
+    // Being put somewhere, like after a hit, leaves the ground for only a moment.
+    if (this.airborne > airtime) sound.land();
+    this.airborne = 0;
     this.walked += moved;
     // Small legs take small steps.
     if (this.walked < stride * (player.sprinting ? sprintStride : 1) * player.size) return;
@@ -536,6 +539,7 @@ export class Game {
       hasCard: () => this.hasCard,
     };
     this.instance = floor.build(context);
+    scope.finishLamps();
     this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}${again}`) }, this.instance));
     const { cardGroups, cardSpots } = this.instance;
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);

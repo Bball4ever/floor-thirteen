@@ -8,13 +8,27 @@ import { CONFIG } from "../config";
 import { makeRng } from "./rng";
 
 /** Patterns for big surfaces, drawn in code. */
-export type Pattern = "carpet" | "tiles" | "planks" | "wallpaper" | "ceiling";
+export type Pattern = "carpet" | "tiles" | "planks" | "wallpaper" | "paneling" | "ceiling";
 
 export interface Paint {
   pattern: Pattern;
   accent: string;
   /** Room height in meters, for wallpaper, which runs from the baseboard to the top once. */
   height?: number;
+}
+
+/** Trim that is the same all the way along a wall. */
+function trim(pen: CanvasRenderingContext2D, w: number, h: number, accent: string, meters: number): void {
+  const y = (up: number): number => h - (up / meters) * h;
+  // Below the rail the wall is darker, like wood paneling.
+  pen.fillStyle = dark(0.16);
+  pen.fillRect(0, y(1.05), w, h);
+  pen.fillStyle = accent;
+  pen.fillRect(0, y(1.13), w, y(1.05) - y(1.13));
+  pen.fillStyle = dark(0.5);
+  pen.fillRect(0, y(0.14), w, h);
+  pen.fillStyle = pale(0.4);
+  pen.fillRect(0, 0, w, y(meters - 0.09));
 }
 
 type Draw = (pen: CanvasRenderingContext2D, w: number, h: number, accent: string, meters: number) => void;
@@ -64,20 +78,13 @@ const DRAW: Record<Pattern, Draw> = {
     }
   },
   wallpaper(pen, w, h, accent, meters) {
-    const y = (up: number): number => h - (up / meters) * h;
     pen.fillStyle = pale(0.09);
     pen.fillRect(0, 0, w / 4, h);
     pen.fillRect(w / 2, 0, w / 4, h);
-    // Below the rail the wall is darker, like wood paneling.
-    pen.fillStyle = dark(0.16);
-    pen.fillRect(0, y(1.05), w, h);
-    pen.fillStyle = accent;
-    pen.fillRect(0, y(1.13), w, y(1.05) - y(1.13));
-    pen.fillStyle = dark(0.5);
-    pen.fillRect(0, y(0.14), w, h);
-    pen.fillStyle = pale(0.4);
-    pen.fillRect(0, 0, w, y(meters - 0.09));
+    trim(pen, w, h, accent, meters);
   },
+  // For a hallway that secretly slides: nothing on it shows how far you've walked.
+  paneling: trim,
   ceiling(pen, w, h) {
     const rng = makeRng("ceiling");
     pen.fillStyle = dark(0.12);

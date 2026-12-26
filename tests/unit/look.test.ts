@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { SILENT } from "../../src/audio/sound";
 import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import { hangPosters } from "../../src/floors/kit";
 import { LOST_LINES, RIDE_LINES } from "../../src/game/game";
+import { overlaps } from "../../src/core/physics";
 import { Scope } from "../../src/core/scope";
 import { makeGame } from "./harness";
 import { readFileSync, readdirSync } from "node:fs";
@@ -64,6 +66,26 @@ describe("the look", () => {
   });
 });
 
+describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name, floor) => {
+  it("has no lamp or poster cutting into anything solid", () => {
+    const h = makeGame([floor]);
+    const things = [...h.world.solids, ...h.world.movers];
+    const clash = (x: number, y: number, z: number, wide: number, tall: number, deep: number): boolean =>
+      things.some((box) => overlaps({ minX: x - wide, maxX: x + wide, minY: y - tall, maxY: y, minZ: z - deep, maxZ: z + deep }, box));
+    const { lamps, poster } = CONFIG.look;
+    const lamp = h.scene.getMeshByName("lamp") as Mesh | null;
+    for (const at of lamp?.thinInstanceGetWorldMatrices() ?? []) {
+      const { x, y, z } = at.getTranslation();
+      expect(clash(x, y - 0.02, z, lamps.width / 2, 0.02, lamps.depth / 2), `lamp ${x},${z}`).toBe(false);
+    }
+    for (const mesh of h.scene.meshes.filter((one) => one.name.startsWith("poster-") && one.position.y === poster.eyeLine)) {
+      const { x, y, z } = mesh.position;
+      const side = Math.abs(Math.sin(mesh.rotation.y)) > 0.5;
+      expect(clash(x, y + poster.height / 2, z, side ? 0.01 : poster.width / 2, poster.height, side ? poster.width / 2 : 0.01), `poster ${x},${z}`).toBe(false);
+    }
+  });
+});
+
 describe("the sounds of moving around", () => {
   const listen = () => {
     const heard: string[] = [];
@@ -98,6 +120,17 @@ describe("the sounds of moving around", () => {
     h.run(1 / 60, { jump: true });
     h.run(2);
     expect(heard).toEqual(["land"]);
+  });
+
+  it("makes no landing sound when a run starts or a hit sends you back", () => {
+    const { h, heard } = listen();
+    h.open();
+    h.player.place(0, 0, 9, 0);
+    h.run(CONFIG.floor.safeStart + 0.5);
+    h.game.hit();
+    h.run(0.5);
+    expect(h.pops).toEqual(["-10"]);
+    expect(heard).not.toContain("land");
   });
 
   it("plays music in the elevator, louder on the way up, and hums out on the floor", () => {

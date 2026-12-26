@@ -214,8 +214,8 @@ export const CONFIG = {
   look: {
     patternPixels: 128,
     /** How many meters of floor or wall one copy of each pattern covers. */
-    patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, ceiling: 1.2 },
-    lamps: { apart: 4.5, width: 1.2, depth: 0.6, color: "#fff3d2" },
+    patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, paneling: 0.8, ceiling: 1.2 },
+    lamps: { apart: 4.5, width: 1.2, depth: 0.6, headroom: 0.3, color: "#fff3d2" },
     poster: { width: 1.5, height: 0.9, eyeLine: 1.7, size: 0.16 },
   },
   audio: {
@@ -223,6 +223,8 @@ export const CONFIG = {
     stride: 1.5,
     sprintStride: 1.35,
     footstep: 0.09,
+    /** Being in the air for less than this is not a landing. */
+    airtime: 0.12,
     landing: 0.16,
     /** Elevator music while riding, and while standing in the open elevator. */
     music: 0.22,
