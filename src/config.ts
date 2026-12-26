@@ -42,10 +42,35 @@ export const CONFIG = {
     finalSeconds: 120,
     /** Starting time by place in the run. */
     tiers: [
-      { upTo: 4, seconds: 75, rules: { least: 0, most: 0 } },
-      { upTo: 8, seconds: 60, rules: { least: 1, most: 1 } },
-      { upTo: 12, seconds: 45, rules: { least: 1, most: 2 } },
+      { upTo: 4, seconds: 75 },
+      { upTo: 8, seconds: 60 },
+      { upTo: 12, seconds: 45 },
     ],
+  },
+  /** Extra rules are listed per stretch of the run, in the same order as the tiers above. */
+  difficulty: {
+    easy: {
+      name: "Easy",
+      effect: "30 more seconds on every floor, and a hit doesn't cost you the keycard.",
+      extraSeconds: 30,
+      keepsCard: true,
+      rules: [{ least: 0, most: 0 }, { least: 1, most: 1 }, { least: 1, most: 2 }],
+    },
+    normal: {
+      name: "Normal",
+      effect: "The way the building likes it.",
+      extraSeconds: 0,
+      keepsCard: false,
+      rules: [{ least: 0, most: 0 }, { least: 1, most: 1 }, { least: 1, most: 2 }],
+    },
+    /** Same clocks, so it never asks for more than the hardest floors of a normal run already do. */
+    hard: {
+      name: "Hard",
+      effect: "Extra rules from the very first floor, and two at once much sooner.",
+      extraSeconds: 0,
+      keepsCard: false,
+      rules: [{ least: 1, most: 1 }, { least: 2, most: 2 }, { least: 2, most: 2 }],
+    },
   },
   floor: {
     /** The timer turns red and ticks from here down. */

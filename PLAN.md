@@ -42,6 +42,15 @@ Treat these as settled. Don't ask about them again.
 
 These are starting numbers. Keep them in one config file so they're easy to tune. Any floor can have its own time bonus if it needs one.
 
+### Difficulty
+| Mode | What it changes |
+|---|---|
+| Easy | 30 more seconds on every floor, and a hit doesn't cost you the keycard |
+| Normal | Nothing. The tables above. |
+| Hard | One extra rule on floors 1 to 4, and two on floors 5 to 12, where the floor allows it. Same clocks. |
+
+Perks and wins count the same in every mode.
+
 ## The 12 floors
 Every floor starts with a few safe seconds, so you can read the riddle and look around before anything can hit you. The game never explains the rule outright. The riddle and what you see happening are the only clues.
 
@@ -174,7 +183,7 @@ Zane's picks after the first full version:
 
 13. **Creepy poses (done):** the mannequins stand in unsettling ways. Nothing else about them, or any other enemy, changes.
 14. **Gentle first floor (done):** a short practice floor with nothing dangerous on it. New players get it before Floor 1, and anyone can pick it from the title screen. It doesn't count toward the run or perks.
-15. **Easy, Normal and Hard.**
+15. **Easy, Normal and Hard (done):** picked on the title screen. Normal is the game as it was.
 16. **A different ending** from the second win on.
 
 ## Maybe later
@@ -253,3 +262,4 @@ Used unless Zane says otherwise.
 - **Step 12, Settings, balance and speed:** every floor was measured on every clock. Careful test players clear each one at least 85% of the time without added rules, except the Department Store, at about 70%. Slow computers get a softer picture on their own, so the game stays smooth.
 - **Step 13, Creepy poses:** seven poses for the mannequins, like a broken neck, hands over the face and a head on backwards. They change only while you aren't looking, and one close behind you has its arms out.
 - **Step 14, Gentle first floor:** a safe room before Floor 1 for new players. It teaches jumping, looking around, the keycard, the clock and getting back, using only signs. There's a Practice button on the title screen.
+- **Step 15, Easy, Normal and Hard:** three buttons on the title and end screens, saved in the browser. Hard keeps the same clocks, so it never asks for more than the last floors of a normal run.

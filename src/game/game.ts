@@ -9,6 +9,7 @@ import { Scope } from "../core/scope";
 import type { Decoy, FloorContext, FloorDef, FloorInstance } from "../floors/types";
 import type { LiveRule, StackedRule } from "../rules/types";
 import type { HudPort } from "../ui/hud";
+import type { Difficulty, Mode } from "./difficulty";
 import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
 import { SKIP_PROMPT, TAKE_PROMPT } from "./prompts";
@@ -67,6 +68,8 @@ export interface GameParts {
   onPracticed?: () => void;
   /** What the player is wearing. Only changes between runs. */
   perks?: () => readonly PerkId[];
+  /** Read when a run starts, and kept until it ends. */
+  difficulty?: () => Difficulty;
 }
 
 type Card = Game["cards"][number];
@@ -96,6 +99,8 @@ export class Game {
   /** Floors cleared this run. */
   cleared = 0;
   run: Stop[] = [];
+  /** How hard this run is. */
+  mode: Mode = CONFIG.difficulty.normal;
   /** Floors lost so far this run. */
   losses = 0;
   /** On the practice floor. The run itself hasn't started. */
@@ -150,7 +155,8 @@ export class Game {
     this.seed = seed;
     this.practicing = practice && !!this.parts.practice;
     this.cleared = this.losses = 0;
-    this.run = planRun(seed, this.parts.floors, this.parts.rules);
+    this.mode = CONFIG.difficulty[this.parts.difficulty?.() ?? "normal"];
+    this.run = planRun(seed, this.parts.floors, this.parts.rules, this.mode);
     this.jumped = false;
     this.spent.clear();
     this.board();
@@ -222,7 +228,7 @@ export class Game {
     const refused = rules.find((rule) => !floor.allows.includes(rule.id));
     if (refused) throw new Error(`${floor.name} doesn't allow ${refused.name}`);
     this.practicing = false;
-    this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor, rules), rules });
+    this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor, rules, this.mode), rules });
     this.jumped = true;
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
@@ -242,7 +248,7 @@ export class Game {
     this.show();
   }
 
-  /** Costs 10 seconds, returns the player to the doorway, and puts their keycard back where it was. */
+  /** Costs 10 seconds, returns the player to the doorway, and puts their keycard back where it was, except on Easy. */
   hit(): boolean {
     if (!this.canBeHit()) return false;
     const { player, hud, sound } = this.parts;
@@ -253,7 +259,7 @@ export class Game {
     player.restoreStamina(CONFIG.floor.hitStamina);
     hud.blink();
     sound.hit();
-    this.dropCard();
+    if (!this.mode.keepsCard) this.dropCard();
     this.instance.onHit?.();
     for (const rule of this.live) rule.onHit?.();
     return true;

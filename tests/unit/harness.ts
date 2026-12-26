@@ -10,12 +10,13 @@ import { World } from "../../src/core/physics";
 import { IDLE, Player, type Intent } from "../../src/core/player";
 import type { FloorDef } from "../../src/floors/types";
 import type { StackedRule } from "../../src/rules/types";
+import type { Difficulty } from "../../src/game/difficulty";
 import { Game } from "../../src/game/game";
 import type { PerkId } from "../../src/game/perks";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef; practice?: FloorDef; perks?: readonly PerkId[] } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef; practice?: FloorDef; difficulty?: Difficulty; perks?: readonly PerkId[] } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -33,6 +34,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     sound: options.sound ?? SILENT,
     ending: options.ending,
     practice: options.practice,
+    difficulty: () => options.difficulty ?? "normal",
     onPracticed: () => practiced++,
     perks: () => options.perks ?? [],
     onCleared: () => counted++,

@@ -54,7 +54,7 @@ test("unlock a perk by playing, wear it, keep it after a reload, and reset the s
   await expect(erase).toHaveText("Erase everything?");
   expect(await saved(page)).toMatchObject({ floors: 3 });
   await erase.click();
-  expect(await saved(page)).toEqual({ floors: 0, wins: 0, equipped: [], practiced: false });
+  expect(await saved(page)).toEqual({ floors: 0, wins: 0, equipped: [], practiced: false, difficulty: "normal" });
   await expect(page.locator('[name="volume"]')).toHaveValue("0.5");
   await page.locator("#settings-done").click();
   await expect(open).toHaveText("Perks");

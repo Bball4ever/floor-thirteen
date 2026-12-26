@@ -74,6 +74,7 @@ const game = new Game({
     game.announce("That was practice. This isn't.");
   },
   perks: () => progress.value.equipped,
+  difficulty: () => progress.value.difficulty,
   onCleared: () => {
     const perk = progress.clearedFloor();
     if (!perk) return;
@@ -98,6 +99,7 @@ function runDetails(): [string, string][] {
   return [
     ["Floors cleared", `${game.done} of ${game.run.length}`],
     ...(unlockedNow.length ? [["New perks", unlockedNow.join(", ")] as [string, string]] : []),
+    ["Difficulty", game.mode.name],
     ["Run seed", game.seed],
   ];
 }
@@ -108,12 +110,13 @@ function startRun(practice = needsPractice(progress.value)): void {
   game.startRun(fixedSeed || newSeed(), practice);
 }
 startRun();
-// Erasing the save on the title screen makes them new again, so the run behind it has to change too.
-let isNew = needsPractice(progress.value);
+// The next run is already waiting behind the title screen. Erasing the save or picking another difficulty changes what it should be.
+let saved = progress.value;
 progress.watch((value) => {
-  const before = isNew;
-  isNew = needsPractice(value);
-  if (isNew && !before && !shell.running) startRun();
+  const before = saved;
+  saved = value;
+  const changed = value.difficulty !== before.difficulty || (needsPractice(value) && !needsPractice(before));
+  if (changed && !shell.running) startRun();
 });
 
 const quality = new Quality((scale) => engine.setHardwareScalingLevel(scale));
