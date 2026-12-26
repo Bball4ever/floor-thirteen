@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
+import longHallway from "../../src/floors/long-hallway.floor";
 import budgetCuts from "../../src/floors/budget-cuts.floor";
 import type { FloorInstance } from "../../src/floors/types";
 import { secondsAt } from "../../src/game/run";
@@ -122,6 +123,69 @@ describe("Budget Cuts", () => {
     }
     expect(h.pops).toEqual(["-10"]);
     expect(warned).toBeGreaterThan(30);
+  });
+
+  it("won't let a chair hit the moment you get small beside it", () => {
+    const { h, floor } = start();
+    h.run(CONFIG.floor.safeStart);
+    floor.chairs.length = 1;
+    const chair = floor.chairs[0]!;
+    h.player.place(0, 0, 10.5, 0);
+    let coming = 0;
+    for (let i = 0; i < 60 * 12 && !h.pops.length; i++) {
+      Object.assign(chair, { x: 0, z: 10.9 });
+      coming = chair.hunting ? coming + 1 / 60 : 0;
+      h.run(1 / 60);
+    }
+    expect(h.pops).toEqual(["-10"]);
+    expect(coming).toBeGreaterThanOrEqual(C.fairWarning - 0.1);
+  });
+
+  it("warns about the chair that matters, not the last one", () => {
+    const { h, floor } = start();
+    h.run(C.shrinkSeconds);
+    h.game.timer.reset(60);
+    h.player.place(0, 0, 12, 0);
+    h.player.size = C.smallest;
+    Object.assign(floor.chairs[0]!, { x: 1.6, z: 11 });
+    Object.assign(floor.chairs[2]!, { x: -4, z: 14 });
+    h.run(1 / 60);
+    expect(Math.max(h.hud().shadowLeft, h.hud().shadowRight)).toBeGreaterThan(0.3);
+  });
+
+  it("has chairs that wait calmly beside a desk you hide under", () => {
+    const { h, floor } = start();
+    h.run(C.shrinkSeconds);
+    h.game.timer.reset(60);
+    floor.chairs.length = 1;
+    const chair = floor.chairs[0]! as Instance["chairs"][number] & { mesh: { rotation: { y: number } } };
+    h.player.place(-1, 0, 12.5, 0);
+    h.player.size = C.smallest;
+    Object.assign(chair, { x: 2, z: 11 });
+    h.run(4);
+    let turned = 0;
+    let last = chair.mesh.rotation.y;
+    for (let i = 0; i < 60; i++) {
+      h.run(1 / 60);
+      turned += Math.abs(Math.atan2(Math.sin(chair.mesh.rotation.y - last), Math.cos(chair.mesh.rotation.y - last)));
+      last = chair.mesh.rotation.y;
+    }
+    expect(h.pops).toEqual([]);
+    expect(turned).toBeLessThan(2);
+  });
+
+  it("starts the next floor at full size, able to move, when you finish this one small", () => {
+    const h = makeGame([budgetCuts, longHallway], { seed: "two" });
+    h.game.jumpTo("budget-cuts");
+    h.open();
+    h.run(C.shrinkSeconds);
+    h.game.takeCard();
+    h.player.pos.z = -1;
+    h.player.heldFor = 30;
+    h.run(CONFIG.elevator.doorSeconds + 0.2);
+    expect(h.game.cleared).toBe(1);
+    expect(h.player.size).toBe(1);
+    expect(h.player.heldFor).toBe(0);
   });
 
   it.each([0, 1, 2, 3, 4])("is fair to a coffee drinker and rough on the careless, keycard spot %i", (spot) => {

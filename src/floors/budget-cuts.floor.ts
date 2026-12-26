@@ -32,8 +32,6 @@ const STOPS = [
   [-8, 3], [0, 5.5], [8, 3], [-8, 13.5], [2, 10.5], [8.5, 10.5], [-8, 20], [1, 20.5], [8, 20.5],
 ] as const;
 const CHAIR_HALF = 0.32;
-/** Chairs never roll closer to the doorway than this. */
-const DOOR_RADIUS = 3;
 
 interface Chair {
   x: number;
@@ -92,7 +90,7 @@ const budgetCuts: FloorDef = {
       return { x, z, mesh, gone: 0 };
     });
 
-    const nav = new NavGrid(bounds, scope.world.solids, CHAIR_HALF, (x, z) => Math.hypot(x, z) >= DOOR_RADIUS);
+    const nav = new NavGrid(bounds, scope.world.solids, CHAIR_HALF, (x, z) => Math.hypot(x, z) >= c.doorRadius);
     const chairs: Chair[] = CHAIRS.map((home) => {
       const mesh = scope.box("chair", { minX: -0.3, maxX: 0.3, minY: 0.46, maxY: 0.56, minZ: -0.3, maxZ: 0.3 }, "#2f3a44", { solid: false, moves: true });
       for (const [w, minY, maxY, dz, d] of [[0.05, -0.4, -0.05, 0, 0.05], [0.28, 0.1, 0.65, -0.27, 0.04], [0.3, -0.48, -0.42, 0, 0.3]] as const) {
@@ -121,6 +119,8 @@ const budgetCuts: FloorDef = {
       }
     };
 
+    const bodyAt = (x: number, z: number): Box => ({ minX: x - CHAIR_HALF, maxX: x + CHAIR_HALF, minY: 0.05, maxY: 1, minZ: z - CHAIR_HALF, maxZ: z + CHAIR_HALF });
+
     const roll = (chair: Chair, dt: number): void => {
       const { pos } = player;
       const away = Math.hypot(pos.x - chair.x, pos.z - chair.z);
@@ -130,7 +130,7 @@ const budgetCuts: FloorDef = {
       if (chair.untilPlan <= 0) {
         chair.untilPlan = c.replanSeconds;
         chair.hunting =
-          small && away < c.chairSees && Math.hypot(pos.x, pos.z) > DOOR_RADIUS && ctx.canBeHit() &&
+          small && away < c.chairSees && Math.hypot(pos.x, pos.z) > c.doorRadius && ctx.canBeHit() &&
           !sightBlocked(eye, { x: pos.x, y: pos.y + player.height * 0.7, z: pos.z }, scope.world);
         if (chair.hunting) nav.fieldTo(pos.x, pos.z, chair.field);
         else {
@@ -143,14 +143,16 @@ const budgetCuts: FloorDef = {
       if (to) {
         const distance = Math.hypot(to.x - chair.x, to.z - chair.z);
         const step = Math.min(distance, (chair.hunting ? c.chairSpeed : c.chairWanders) * dt) / (distance || 1);
-        chair.x += (to.x - chair.x) * step;
-        chair.z += (to.z - chair.z) * step;
-        if (distance > 0.01) chair.mesh.rotation.y = Math.atan2(to.x - chair.x, to.z - chair.z);
+        const [x, z] = [chair.x + (to.x - chair.x) * step, chair.z + (to.z - chair.z) * step];
+        // Someone hiding under a desk is out of reach, so it waits beside it.
+        if (distance > 0.01 && nav.free[nav.cell(x, z)]) {
+          chair.mesh.rotation.y = Math.atan2(to.x - chair.x, to.z - chair.z);
+          [chair.x, chair.z] = [x, z];
+        }
       }
       chair.mesh.position.set(chair.x, 0.51, chair.z);
       if (small && away < c.earshot) ctx.warn((1 - away / c.earshot) * (chair.hunting ? 1 : 0.5), Math.sin(Math.atan2(chair.x - pos.x, chair.z - pos.z) - player.yaw));
-      const body: Box = { minX: chair.x - CHAIR_HALF, maxX: chair.x + CHAIR_HALF, minY: 0, maxY: 1, minZ: chair.z - CHAIR_HALF, maxZ: chair.z + CHAIR_HALF };
-      if (small && chair.huntedFor >= c.fairWarning && overlaps(player.box(), body)) ctx.hit();
+      if (small && chair.huntedFor >= c.fairWarning && overlaps(player.box(), bodyAt(chair.x, chair.z))) ctx.hit();
     };
 
     const instance = {
@@ -164,7 +166,7 @@ const budgetCuts: FloorDef = {
         for (const cup of cups) {
           cup.gone = Math.max(0, cup.gone - dt);
           cup.mesh.setEnabled(cup.gone === 0);
-          if (cup.gone > 0 || goal > 0.95 || player.pos.y > 0.4) continue;
+          if (cup.gone > 0 || goal > c.full || player.pos.y > c.cupReach) continue;
           if (Math.hypot(player.pos.x - cup.x, player.pos.z - cup.z) > c.cupRange) continue;
           cup.gone = c.cupReturns;
           goal = Math.min(1, goal + c.cup);

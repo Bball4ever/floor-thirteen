@@ -69,6 +69,8 @@ export const CONFIG = {
     aimDegrees: 25,
     /** After grabbing a fake, this long until the next grab. */
     fakeWait: 0.8,
+    /** Half the size of a card lying among others, for telling which one is being looked at. */
+    face: { halfWidth: 0.2, halfHeight: 0.135 },
   },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
@@ -165,7 +167,7 @@ export const CONFIG = {
     from: 6,
     to: 26,
     /** How far you must be facing away from where you're going. 0 is sideways, 1 is straight back. */
-    backward: 0.5,
+    backward: 0.8,
     /** This close to either end you can always walk out. */
     edge: 0.5,
   },
@@ -179,6 +181,12 @@ export const CONFIG = {
     cup: 0.5,
     cupReturns: 15,
     cupRange: 0.7,
+    /** Highest your feet can be to drink one. */
+    cupReach: 0.4,
+    /** Bigger than this, coffee does nothing, so it isn't wasted. */
+    full: 0.95,
+    /** Chairs never roll closer to the doorway than this. */
+    doorRadius: 3,
     growPerSecond: 1.5,
     /** Smaller than this, a chair can roll over you. */
     stepSize: 0.6,
@@ -189,16 +197,16 @@ export const CONFIG = {
     replanSeconds: 0.25,
   },
   smallTalk: {
-    sees: 4.5,
+    sees: 5,
     /** Half the width of their view, in degrees. */
     halfAngle: 27,
     /** Running this close makes them turn to look. */
-    hears: 7,
-    notice: 0.4,
+    hears: 9,
+    notice: 0.35,
     /** After one conversation, nobody can start another for this long. */
-    quiet: 3,
+    quiet: 4.5,
     /** How long politeness keeps you there. */
-    hold: 2.5,
+    hold: 4,
     walk: 1.4,
     turn: 1.8,
     /** How long they stand and stare at the end of each walk. */
@@ -211,6 +219,8 @@ export const CONFIG = {
     tooClose: 0.9,
     /** Nobody starts talking to someone standing at the elevator. */
     doorway: 4,
+    /** The rope across the way in. */
+    rope: 1.5,
   },
   mannequins: {
     /** Faster than walking, slower than sprinting. */
