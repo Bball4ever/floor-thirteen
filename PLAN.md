@@ -1,0 +1,188 @@
+# Floor Thirteen: Game Plan
+
+## The game in one paragraph
+You're stuck in an elevator in a building that shouldn't exist. Each time the doors open, there's a new floor with its own broken rule. Find the keycard and get back before the doors close. Survive 12 floors in random order, then beat Floor 13. First person, 3D, plays in a browser, and a full run takes about 10 minutes.
+
+## Decisions already made
+Treat these as settled. Don't ask about them again.
+
+| Topic | Decision |
+|---|---|
+| Tone | Creepy and funny mix. The jokes let you relax right before a scary floor. |
+| Losing | Run ends, back to the start. Unlocked perks are kept. |
+| Winning | Clear 12 floors, then beat Floor 13. |
+| First full version | 12 different floors plus Floor 13. No repeats within a run. |
+| Scares | Tension and surprise. No blood or gore, no swearing. |
+| Players | Single player only. |
+
+## Core loop
+1. Doors open. A written riddle about the floor appears and stays visible until you leave.
+2. The timer starts. It's always on screen, and also on a display above the elevator doors.
+3. Find the keycard and carry it back into the elevator.
+4. Doors close. Next floor.
+
+### What's always on screen
+- **Timer:** top center, counting down the seconds until the doors close. It turns red and ticks for the last 10 seconds. Any lost time pops up next to it, like "-10".
+- **Riddle:** one to three short lines under the timer, readable at a glance and never covering the middle of the screen. It's also on a sign inside the elevator.
+- **Keycard icon:** lights up once you have it.
+
+### The timer is your health
+- There is no health bar. Getting hit costs 10 seconds and sends you back to the elevator doorway. You keep the keycard if you had it.
+- After a hit, you can't be hit again for 2 seconds.
+- When the timer reaches zero, the doors close without you and the run is over.
+- Smaller mistakes cost 5 seconds and don't move you.
+
+### Time per floor
+| Floors | Starting time | Stacked rules |
+|---|---|---|
+| 1 to 4 | 75 seconds | None |
+| 5 to 8 | 60 seconds | One extra rule |
+| 9 to 12 | 45 seconds | Up to two extra rules |
+| 13 | 120 seconds | See Floor 13 |
+
+These are starting numbers. Keep them in one config file so they're easy to tune. Any floor can have its own time bonus if it needs one.
+
+## The 12 floors
+Every floor starts with a few safe seconds, so you can read the riddle and look around before anything can hit you. The game never explains the rule outright. The riddle and what you see happening are the only clues.
+
+| # | Name | The broken rule | What costs time |
+|---|---|---|---|
+| 1 | Department Store | Mannequins move only when you aren't looking at them. | Being touched |
+| 2 | Upside Down | Gravity flips every 10 seconds. A warning sound plays 2 seconds before. | Falling onto spikes or hazards |
+| 3 | Chess Club | The floor is a giant chessboard. Each time you step onto a new square, one piece moves. Its next target square glows. | Being captured |
+| 4 | Perfectly Normal Office | Nothing is wrong. At all. Fake warnings and small noises make you doubt it. | Nothing |
+| 5 | Motion Lights | The lights only stay on while you're moving. Something shuffles closer in the dark. | Being touched |
+| 6 | Quiet Please | A library. Sprinting, jumping and knocking things over fill a noise meter. Fill it and the Librarian comes for you. | Being caught |
+| 7 | Wet Floor | Every tile falls shortly after you step on it, so you can't go back the way you came. | Falling |
+| 8 | Budget Cuts | You keep shrinking. Coffee cups make you bigger again. Desks become cliffs. | Being stepped on by a wandering chair |
+| 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
+| 10 | The Long Hallway | The hallway never ends unless you walk backward. Signs hint at it. | Wasted time only |
+| 11 | Lost and Found | A room with 60 keycards. Only one is real. A poster describes it. | Grabbing a fake (5 seconds) |
+| 12 | Small Talk | Coworkers trap you in a boring conversation if they see you. Sneak past their view cones. | Being trapped (5 seconds) |
+
+### Riddles
+Riddles are always written, never spoken. A good one is confusing at first and obvious once you get it. It must never be a lie, and never just state the rule.
+
+| Floor | Riddle |
+|---|---|
+| Department Store | It's rude to stare. Do it anyway. |
+| Upside Down | What goes up must come down. Then up. Then down. |
+| Chess Club | You move, they move. Nobody said you were the king. |
+| Perfectly Normal Office | You won't see it coming. |
+| Motion Lights | Rest, and you'll be in the dark. |
+| Quiet Please | Say my name and you break me. |
+| Wet Floor | You'll never take the same step twice. |
+| Budget Cuts | It's not that your problems are getting bigger. |
+| Copycat | Your past is catching up with you. |
+| The Long Hallway | To get ahead, look where you've been. |
+| Lost and Found | Fifty-nine liars and one honest card. |
+| Small Talk | The most dangerous word here is "hey." |
+| Floor 13 | You've met them all. Now they've met each other. |
+
+Each stacked rule adds its own line under the floor's riddle:
+
+| Stacked rule | Extra line |
+|---|---|
+| Mannequins | The staff only work when nobody's watching. |
+| Gravity Flip | Mind your head. And the ceiling. |
+| Copycat | Someone here really admires your footsteps. |
+| Bad Lights | Maintenance knows about the lights. Maintenance is scared. |
+
+With two stacked rules, the riddle can take three lines.
+
+### Stacked rules
+Four floor rules can be added on top of other floors: **Mannequins**, **Gravity Flip**, **Copycat** and **Bad Lights** (flickering, but never fully dark).
+
+Only use the combinations below. Anything else risks an unfair or impossible floor.
+
+| Floor | Allowed extra rules |
+|---|---|
+| Department Store | Gravity Flip, Copycat, Bad Lights |
+| Upside Down | Mannequins, Copycat |
+| Chess Club | Bad Lights |
+| Perfectly Normal Office | None, ever. That's the joke. |
+| Motion Lights | Mannequins, Copycat |
+| Quiet Please | Copycat, Bad Lights |
+| Wet Floor | Bad Lights |
+| Budget Cuts | Mannequins, Bad Lights |
+| Copycat | Mannequins, Gravity Flip, Bad Lights |
+| The Long Hallway | Mannequins, Bad Lights |
+| Lost and Found | Mannequins, Copycat |
+| Small Talk | Copycat, Bad Lights |
+
+When gravity flips, enemies flip too.
+
+## Floor 13
+- Looks like a wrecked mix of the floors you just cleared.
+- Needs 3 keycards instead of 1.
+- The active rule changes every 20 seconds, with a 3 second warning. Rules come from Mannequins, Gravity Flip, Copycat and Motion Lights.
+- **Ending:** the doors open on a sunny, normal lobby. You walk out the front door. Behind you, the elevator dings.
+
+## Perks
+Perks unlock from your total floors cleared across every run. You equip one before a run. Your first win opens a second slot.
+
+| Total floors cleared | Perk | Effect |
+|---|---|---|
+| 3 | Good Shoes | Move 10% faster |
+| 8 | Thick Skin | First hit each run costs no time |
+| 15 | Coffee | Sprint recharges faster |
+| 25 | Door Stop | Once per run, hitting zero gives you 10 more seconds |
+| 40 | Good Eyes | The keycard glows through walls for 3 seconds when the doors open |
+| 60 | Wrong Floor | Skip one floor per run. Doesn't work on 13. |
+
+## Look and sound
+- Simple, clean shapes built in code. No outside asset packs.
+- Office beige and hotel carpet colors, with one strong accent color per floor.
+- The elevator stays cozy and looks the same every time. It's the safe place.
+- The building has a personality: cheerful, polite and clearly hiding something. It only speaks in writing, through riddles, signs and the game over screen. No voice or speaker. Lines stay under 15 words.
+- Sounds are made in code: ding, doors, footsteps, warnings, final 10 second ticking.
+
+## Controls and settings
+- WASD to move, mouse or trackpad to look, Shift to sprint, Space to jump, E to interact, Esc to pause.
+- Arrow keys can also look around, since trackpads are rough for this.
+- Settings: remap keys, look sensitivity, volume, riddle text size, reduced motion (gravity flips fade instead of spinning the camera), reset save with a confirmation.
+
+## Tech
+- Babylon.js, TypeScript and Vite. New GitHub repo named `floor-thirteen`, deployed to GitHub Pages.
+- Must run well on a Chromebook: aim for 60 FPS and never below 30.
+- Saves go in browser local storage.
+- **Every floor is its own file** using one shared floor interface (build, update, clean up). Adding or deleting a floor must not require changes to other floors.
+- Stacked rules are separate modules that can attach to any allowed floor.
+- Random runs use a seed, so a buggy run can be replayed.
+- A debug menu at `?debug=1` can jump to any floor, add any stacked rule, freeze the timer and show FPS.
+
+## Build steps
+One pull request per step. Each step must be playable on the live site before the next one starts.
+
+1. **Setup:** repo, Babylon.js project, deployment, automatic checks, empty room you can walk around in.
+2. **Elevator:** doors, timer, riddle display, keycard, hits, winning and losing a floor, debug menu.
+3. **Department Store:** the mannequin floor in plain gray boxes.
+
+**STOP HERE. Wait for Zane to play it and say go.** Tests can't tell whether it's fun.
+
+4. **Run system:** random floor order, seeds, time tiers, title, pause and game over screens. Until all 12 floors exist, a run uses the floors that are finished.
+5. **Floors, batch 1:** Upside Down, Chess Club, Perfectly Normal Office.
+6. **Floors, batch 2:** Motion Lights, Quiet Please, Wet Floor, Copycat.
+7. **Floors, batch 3:** Budget Cuts, The Long Hallway, Lost and Found, Small Talk.
+8. **Stacked rules:** all four, using the allowed table.
+9. **Floor 13 and the ending.**
+10. **Perks and saving.**
+11. **Look, sound, signs and jokes** across the whole game.
+12. **Settings, balance and speed:** full settings menu, timer tuning, Chromebook performance, bug fixes.
+
+## Tests for every step
+- The game loads with no console errors.
+- Every finished floor loads, can be completed, and cleans up after itself.
+- The keycard is always reachable, including with every allowed stacked rule.
+- The timer, hits and door closing behave correctly.
+- The timer and the correct riddle lines stay visible for the whole floor.
+- From step 4 on, 100 seeded runs never repeat a floor or use a combination that isn't allowed.
+
+## Done means
+- A full run from floor 1 to the ending works on the live site.
+- All 12 floors, Floor 13, stacked rules, perks and settings are in.
+- Every floor's rule can be figured out from its riddle and what happens on the floor, with no instructions.
+- No known bug can end or block a run.
+
+## Not in this version
+Multiplayer, endless mode, level builder, phone controls, online leaderboards. Don't add these, even if they seem easy.
