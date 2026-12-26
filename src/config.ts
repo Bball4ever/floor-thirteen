@@ -57,13 +57,17 @@ export const CONFIG = {
     /** Faster than walking, slower than sprinting. */
     speed: 4.4,
     /** How long one must be out of sight before it moves. A quick flick of the eyes is safe. */
-    wakeDelay: 0.5,
+    wakeDelay: 0.6,
     halfWidth: 0.28,
     height: 1.85,
     /** Gap at which a moving one counts as touching. */
     touchGap: 0.1,
-    /** They keep this far apart, so there is always room to squeeze between them. */
+    /** While traveling, one hangs back this far from another that is ahead of it. */
     spacing: 1.3,
+    /** The closest two can ever be. */
+    minSpacing: 0.62,
+    /** This close to the player they stop hanging back. */
+    closeIn: 2.2,
     /** They never come this close to the doorway. */
     doorRadius: 3,
     /** How far away a moving one can be heard. */

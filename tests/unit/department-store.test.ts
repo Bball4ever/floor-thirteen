@@ -43,12 +43,12 @@ describe("mannequins", () => {
     expect(h.crowd().all[0]).toMatchObject({ x: 0, z: 20 });
   });
 
-  it("move at their set speed once unseen for half a second", () => {
+  it("move at their set speed once unseen for long enough", () => {
     const h = hall([{ x: 0, z: 25 }]);
     h.start(0, 10, Math.PI);
-    // Already unseen for the whole safe start, but not allowed to move during it.
+    // The wait only begins once the safe start is over.
     expect(h.crowd().all[0]!.z).toBe(25);
-    h.run(1.05);
+    h.run(M.wakeDelay + 1.05);
     // One second of movement at 4.4 m/s: 25 - 4.4 = 20.6.
     expect(h.crowd().all[0]!.z).toBeCloseTo(25 - M.speed, 0);
     h.player.yaw = 0;
@@ -66,7 +66,7 @@ describe("mannequins", () => {
   it("move when hidden behind a tall shelf, even if you face them", () => {
     const h = hall([{ x: 0, z: 22 }], { minX: -4, maxX: 4, minZ: 16, maxZ: 17 });
     h.start(0, 12, 0);
-    h.run(0.6);
+    h.run(M.wakeDelay + 0.2);
     expect(h.crowd().all[0]!.z).not.toBe(22);
   });
 
@@ -99,6 +99,136 @@ describe("mannequins", () => {
     h.player.place(0, 0, -2, Math.PI);
     h.run(8);
     for (const one of h.crowd().all) expect(Math.hypot(one.x - one.home.x, one.z - one.home.z)).toBeLessThan(0.6);
+  });
+});
+
+describe("mannequins in a crowd", () => {
+  /** A window so narrow that nothing is ever seen. */
+  const BLIND = 1e-6;
+
+  it("reach a player standing anywhere, so there is no safe spot", () => {
+    const h = makeGame([store], { aspect: BLIND });
+    h.open();
+    h.run(CONFIG.floor.safeStart);
+    h.game.timer.frozen = true;
+    const grid = new NavGrid(h.game.instance.bounds, [...h.world.solids], CONFIG.player.halfWidth);
+    let spots = 0;
+    // 7 is coprime with the grid width, so this samples every part of the room, corners included.
+    for (let cell = 0; cell < grid.free.length; cell += 7) {
+      const { x, z } = grid.center(cell);
+      if (!grid.free[cell] || Math.hypot(x, z) < M.doorRadius + 0.5) continue;
+      const before = h.pops.length;
+      h.player.place(x, 0, z, 0);
+      // The longest route is about 35 m, which takes 8 s at 4.4 m/s, plus 2 s of protection.
+      for (let t = 0; t < 14 && h.pops.length === before; t += 0.25) h.run(0.25);
+      expect(h.pops.length, `standing at ${x},${z}`).toBe(before + 1);
+      spots++;
+    }
+    expect(spots).toBeGreaterThan(200);
+  });
+
+  it("still come from behind while you stare at one up close", () => {
+    for (const distance of [0.59, 0.8, 1.2]) {
+      const h = hall([{ x: 0, z: 15 }, { x: 0, z: 25 }, { x: 4, z: 8 }, { x: -4, z: 8 }]);
+      h.start(0, 15 - distance, 0);
+      h.run(10);
+      expect(h.pops.length, `${distance} m away`).toBeGreaterThan(0);
+    }
+  });
+
+  it("never overlap, however long they chase", () => {
+    const h = makeGame([store]);
+    h.open();
+    h.game.timer.frozen = true;
+    let moved = 0;
+    for (let i = 0; i < 40; i++) {
+      h.player.place([-10.8, 0, 10.6][i % 3]!, 0, 13.4, i * 1.7);
+      const boxes = [...h.world.movers];
+      for (let j = 0; j < 20; j++) {
+        const x = boxes[0]!.minX;
+        h.run(0.05);
+        if (boxes[0]!.minX !== x) moved++;
+        for (const a of boxes) for (const b of boxes) {
+          if (a === b) continue;
+          const gap = Math.hypot(a.minX - b.minX, a.minZ - b.minZ);
+          expect(gap).toBeGreaterThan(M.minSpacing - 0.001);
+        }
+      }
+    }
+    expect(moved).toBeGreaterThan(20);
+  });
+
+  it("can't touch you through a shelf", () => {
+    // The wall is thinner than touching distance and closes off the whole hall.
+    const h = hall([{ x: 0, z: 10.4 }], { minX: -10, maxX: 10, minZ: 10, maxZ: 10.08 });
+    h.start(0, 9.68, 0);
+    h.run(5);
+    expect(h.pops).toEqual([]);
+  });
+});
+
+describe("mannequin warnings", () => {
+  const level = (h: { hud: () => { shadowLeft: number; shadowRight: number } }) =>
+    Math.max(h.hud().shadowLeft, h.hud().shadowRight);
+
+  it("darken the side it is on, or both when it is behind you", () => {
+    const h = hall([{ x: 0, z: 16 }]);
+    h.start(0, 10, Math.PI);
+    h.run(0.6);
+    expect(h.hud().shadowLeft).toBeGreaterThan(0.2);
+    expect(h.hud().shadowLeft).toBeCloseTo(h.hud().shadowRight, 1);
+    // Facing left (-x) puts it on the right.
+    h.player.yaw = -Math.PI / 2;
+    h.run(0.1);
+    expect(h.hud().shadowRight).toBeGreaterThan(h.hud().shadowLeft + 0.2);
+  });
+
+  it("always come well before a hit, even right as the safe start ends", () => {
+    const h = hall([{ x: 0, z: 12 }]);
+    h.start(0, 11.3, Math.PI);
+    let warned = 0;
+    while (h.pops.length === 0) {
+      h.run(1 / 60);
+      if (level(h) > 0.5) warned += 1 / 60;
+    }
+    // It can't act until the wake delay is up, and the warning shows for all of it.
+    expect(warned).toBeGreaterThan(M.wakeDelay - 0.05);
+  });
+
+  it("start over after a hit, with time to react", () => {
+    const h = hall([{ x: 0, z: 12 }]);
+    h.start(0, 11.3, Math.PI);
+    while (h.pops.length === 0) h.run(1 / 60);
+    h.player.place(0, 0, 11.3, Math.PI);
+    let time = 0;
+    while (h.pops.length === 1) {
+      h.run(1 / 60);
+      time += 1 / 60;
+    }
+    expect(time).toBeGreaterThan(CONFIG.floor.hitProtection + M.wakeDelay - 0.05);
+  });
+
+  it("stop on a look, a hit, a win, a loss and a jump", () => {
+    const near = () => {
+      const h = hall([{ x: 0, z: 16 }]);
+      h.start(0, 10, Math.PI);
+      h.run(0.6);
+      expect(level(h)).toBeGreaterThan(0.2);
+      return h;
+    };
+    const cases: [string, (h: ReturnType<typeof near>) => void][] = [
+      ["look", (h) => (h.player.yaw = 0)],
+      ["hit", (h) => h.game.hit()],
+      ["win", (h) => (h.game.takeCard(), h.player.place(0, 0, -1, 0))],
+      ["loss", (h) => h.game.timer.reset(0)],
+      ["jump", (h) => h.game.jumpTo("hall")],
+    ];
+    for (const [name, act] of cases) {
+      const h = near();
+      act(h);
+      h.run(2 / 60);
+      expect(level(h), name).toBe(0);
+    }
   });
 });
 

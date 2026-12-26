@@ -23,6 +23,8 @@ interface Mannequin {
   unseen: number;
   box: Box;
   mesh: InstancedMesh;
+  /** 1 or -1: the side it prefers to pass on. */
+  side: number;
 }
 
 /** They move only while you can't see them. Works on any floor, not just the store. */
@@ -46,7 +48,7 @@ export class Mannequins {
         scope.world.movers.delete(box);
         mesh.dispose();
       });
-      const one = { home, homeField: this.nav.fieldTo(home.x, home.z), x: 0, z: 0, unseen: 0, box, mesh };
+      const one = { home, homeField: this.nav.fieldTo(home.x, home.z), x: 0, z: 0, unseen: 0, box, mesh, side: i % 2 ? 1 : -1 };
       place(one, home.x, home.z, ctx.rng() * Math.PI * 2);
       return one;
     });
@@ -72,7 +74,11 @@ export class Mannequins {
       for (const one of this.all) if (one.unseen >= c.wakeDelay) this.walk(one, one.homeField, one.home, dt);
       return;
     }
-    if (!this.ctx.canBeHit()) return;
+    // While you can't be hit they wait, and only then start noticing that you looked away.
+    if (!this.ctx.canBeHit()) {
+      for (const one of this.all) one.unseen = 0;
+      return;
+    }
 
     const cell = this.nav.cell(player.pos.x, player.pos.z);
     if (cell !== this.chaseCell) {
@@ -82,11 +88,14 @@ export class Mannequins {
     let nearest: Mannequin | null = null;
     let nearestDistance = Infinity;
     for (const one of this.all) {
-      if (one.unseen < c.wakeDelay) continue;
-      this.walk(one, this.chase, player.pos, dt);
-      if (this.touching(one)) {
-        this.ctx.hit();
-        return;
+      if (one.unseen === 0) continue;
+      // The warning starts as soon as you look away, before it can move or touch you.
+      if (one.unseen >= c.wakeDelay) {
+        this.walk(one, this.chase, player.pos, dt);
+        if (this.touching(one)) {
+          this.ctx.hit();
+          return;
+        }
       }
       const distance = Math.hypot(one.x - player.pos.x, one.z - player.pos.z);
       if (distance < nearestDistance) [nearest, nearestDistance] = [one, distance];
@@ -107,19 +116,44 @@ export class Mannequins {
   private walk(one: Mannequin, field: Field, target: Spot, dt: number): void {
     const to = this.nav.next(field, one.x, one.z) ?? this.lastStep(one, target);
     if (!to) return;
-    const dx = to.x - one.x;
-    const dz = to.z - one.z;
-    const distance = Math.hypot(dx, dz);
+    const distance = Math.hypot(to.x - one.x, to.z - one.z);
     if (distance < 1e-3) return;
     const step = Math.min(distance, CONFIG.mannequins.speed * dt);
-    const x = one.x + (dx / distance) * step;
-    const z = one.z + (dz / distance) * step;
-    for (const other of this.all) {
-      if (other === one) continue;
-      const gap = Math.hypot(other.x - x, other.z - z);
-      if (gap < CONFIG.mannequins.spacing && gap < Math.hypot(other.x - one.x, other.z - one.z)) return;
+    const heading = Math.atan2(to.x - one.x, to.z - one.z);
+    // If the straight way is taken, slip around it. Each one prefers its own side.
+    for (const turn of [0, 0.25, 0.5, -0.25, -0.5]) {
+      const angle = heading + turn * Math.PI * one.side;
+      const x = one.x + Math.sin(angle) * step;
+      const z = one.z + Math.cos(angle) * step;
+      if (this.crowded(one, x, z, target)) continue;
+      if (turn !== 0 && !this.open(x, z)) continue;
+      place(one, x, z, heading);
+      return;
     }
-    place(one, x, z, Math.atan2(dx, dz));
+  }
+
+  /** Would stepping here bump into another one, or crowd one that is ahead? */
+  private crowded(one: Mannequin, x: number, z: number, target: Spot): boolean {
+    const c = CONFIG.mannequins;
+    const left = Math.hypot(target.x - one.x, target.z - one.z);
+    return this.all.some((other) => {
+      if (other === one) return false;
+      const gap = Math.hypot(other.x - x, other.z - z);
+      // Moving apart is always fine.
+      if (gap >= c.spacing || gap >= Math.hypot(other.x - one.x, other.z - one.z)) return false;
+      if (gap < c.minSpacing) return true;
+      // Only the one behind waits, and never for one that is frozen, so two can't block each other.
+      const ahead = Math.hypot(target.x - other.x, target.z - other.z) < left;
+      return ahead && other.unseen >= c.wakeDelay && left > c.closeIn;
+    });
+  }
+
+  private open(x: number, z: number): boolean {
+    const w = CONFIG.mannequins.halfWidth;
+    const body = { minX: x - w, maxX: x + w, minY: 0.1, maxY: 1.7, minZ: z - w, maxZ: z + w };
+    if (Math.hypot(x, z) <= CONFIG.mannequins.doorRadius) return false;
+    for (const solid of this.ctx.scope.world.solids) if (overlaps(body, solid)) return false;
+    return true;
   }
 
   /** In the same grid cell as the target, or beside it: go straight there if the way is clear. */

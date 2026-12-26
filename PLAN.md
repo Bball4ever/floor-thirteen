@@ -206,7 +206,7 @@ Used unless Zane says otherwise.
 - **Leftover time:** does not carry over to the next floor.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
-- **Mannequin speed:** slower than sprinting and faster than walking. They wait half a second after you look away. Both are tunable in the config file.
+- **Mannequin speed:** slower than sprinting and faster than walking. They wait 0.6 seconds after you look away. Both are tunable in the config file.
 - **Seed:** `?seed=` in the address replays a run.
 - **Step 2 test room:** a plain debug-only room, used to win, lose and get hit. It is not one of the 12 floors.
 - **Browsers:** current Chrome first, then Edge, Firefox and Safari.
