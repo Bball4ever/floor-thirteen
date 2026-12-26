@@ -102,7 +102,7 @@ export class Player {
     const turn = dt / CONFIG.camera.flipSeconds;
     const goal = this.gravity > 0 ? 0 : 1;
     this.tilt += Math.max(-turn, Math.min(turn, goal - this.tilt));
-    this.eyeLag *= Math.exp(-dt * 9);
+    this.eyeLag *= Math.exp(-dt * CONFIG.camera.flipCatchUp);
   }
 
   private move(axis: "x" | "y" | "z", delta: number, world: World): number {

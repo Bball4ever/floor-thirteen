@@ -184,7 +184,10 @@ export class Game {
         if (interact && this.canTakeCard()) this.takeCard();
         // Clearing the floor beats running out of time on the same step.
         if (this.hasCard && player.pos.z < insideZ) this.leave("closing");
-        else if (this.timer.left <= 0) this.leave("lost");
+        else if (this.timer.left <= 0) {
+          sound.silence();
+          this.leave("lost");
+        }
         break;
 
       case "closing":
@@ -231,6 +234,7 @@ export class Game {
     const { floor, seconds } = this.run[this.cleared]!;
     const { scene, world, player, hud, sound } = this.parts;
     this.enter("ride");
+    sound.silence();
     this.elevator.setOpen(0);
     this.elevator.sign.set(RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
     this.scope?.dispose();

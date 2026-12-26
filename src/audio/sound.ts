@@ -8,6 +8,8 @@ export interface GameSound {
   mistake(): void;
   /** Something is about to happen to the whole floor. */
   warning(): void;
+  /** Cuts off anything still queued, so nothing carries over from the last floor. */
+  silence(): void;
   /** Gravity turned over. */
   flip(): void;
   /** A heavy piece sliding into place. */
@@ -28,6 +30,7 @@ export const SILENT: GameSound = {
   hit() {},
   mistake() {},
   warning() {},
+  silence() {},
   flip() {},
   slide() {},
   phone() {},
@@ -58,9 +61,17 @@ export class Sound implements GameSound {
     }
   }
 
+  /** Tones that are sounding or still queued. */
+  private readonly playing = new Set<OscillatorNode>();
+
   setVolume(volume: number): void {
     this.volume = volume;
     if (this.master) this.master.gain.value = volume;
+  }
+
+  silence(): void {
+    for (const oscillator of this.playing) oscillator.stop();
+    this.playing.clear();
   }
 
   ding(): void {
@@ -157,5 +168,7 @@ export class Sound implements GameSound {
     oscillator.connect(gain).connect(this.master!);
     oscillator.start(start);
     oscillator.stop(start + seconds);
+    this.playing.add(oscillator);
+    oscillator.onended = () => this.playing.delete(oscillator);
   }
 }

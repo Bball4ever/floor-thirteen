@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import { SILENT } from "../../src/audio/sound";
 import { makeRng } from "../../src/core/rng";
 import office from "../../src/floors/perfectly-normal-office.floor";
-import { makeGame } from "./harness";
+import type { FloorInstance } from "../../src/floors/types";
+import { makeGame, turnTo } from "./harness";
 
 it("Perfectly Normal Office never does anything to anyone, however they behave", () => {
   let noises = 0;
@@ -28,4 +29,22 @@ it("Perfectly Normal Office never does anything to anyone, however they behave",
   expect(noises).toBeGreaterThan(10);
   expect(shadows).toBeGreaterThan(0);
   expect(dimmest).toBeGreaterThan(0.4);
+});
+
+it("chairs only turn while nobody is looking at them", () => {
+  type Instance = FloorInstance & { chairs: { mesh: { position: { x: number; z: number }; rotation: { y: number } } }[] };
+  let turned = 0;
+  for (const seed of ["a", "b", "c", "d", "e", "f"]) {
+    const h = makeGame([office], { seed });
+    h.open();
+    const { chairs } = h.game.instance as Instance;
+    // Stand in front of the first desk and stare at its chair for the whole floor.
+    const watched = chairs[0]!.mesh;
+    h.player.place(watched.position.x, 0, watched.position.z - 2.2, 0);
+    turnTo(h.player, watched.position.x, 0.6, watched.position.z);
+    h.run(70);
+    expect(watched.rotation.y).toBe(0);
+    turned += chairs.filter(({ mesh }) => mesh.rotation.y !== 0).length;
+  }
+  expect(turned).toBeGreaterThan(3);
 });

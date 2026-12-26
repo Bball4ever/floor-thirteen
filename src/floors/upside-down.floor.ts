@@ -47,7 +47,7 @@ const upsideDown: FloorDef = {
   name: "Upside Down",
   riddle: "What goes up must come down.\nThen up. Then down.",
   accent: "#e07b39",
-  timeBonus: 15,
+  timeBonus: CONFIG.gravityFlip.timeBonus,
   build(ctx) {
     const { scope, player } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };

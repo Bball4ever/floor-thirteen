@@ -5,7 +5,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Box } from "../core/physics";
 import { chooseMove, legalMoves, same, SIZE, type Kind, type Move, type Piece, type Square } from "../entities/chess";
-import { buildShell } from "./kit";
+import { buildRope, buildShell } from "./kit";
 import type { FloorDef } from "./types";
 
 const TILE = 2.5;
@@ -13,6 +13,8 @@ const TILE = 2.5;
 const NEAR = 2;
 const LEFT = (-SIZE / 2) * TILE;
 const HALF = 0.5;
+/** The column given to someone standing off the board. */
+const OFF_BOARD = 3;
 
 const START: readonly (readonly [Kind, number, number])[] = [
   ["rook", 0, 7],
@@ -20,7 +22,7 @@ const START: readonly (readonly [Kind, number, number])[] = [
   ["bishop", 2, 6],
   ["queen", 3, 7],
   ["king", 4, 6],
-  ["bishop", 5, 5],
+  ["bishop", 5, 6],
   ["rook", 7, 4],
   ["knight", 1, 4],
 ];
@@ -50,6 +52,8 @@ const chessClub: FloorDef = {
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };
     buildShell(scope, bounds, 4, { floor: "#4a3b35", wall: "#8c6b58", ceiling: "#d8c8a4" });
 
+    const rope = buildRope(scope, bounds, NEAR - 0.3, "#7b3f61");
+
     const light: { x: number; y: number; z: number }[] = [];
     for (let row = 0; row < SIZE; row++) {
       for (let col = 0; col < SIZE; col++) if ((row + col) % 2) light.push({ ...middle({ col, row }), y: 0.005 });
@@ -62,7 +66,7 @@ const chessClub: FloorDef = {
       { solid: false, glow: 0.8, moves: true },
     );
 
-    const cardSpots = [-8, -4, 0, 4, 8].map((x) => {
+    const cardSpots = [-8.5, -3.5, 1.5, 4, 8.5].map((x) => {
       scope.box("table", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 1.05, minZ: 24.2, maxZ: 24.9 }, "#5d3a2a");
       return { x, y: 1.3, z: 24.5 };
     });
@@ -102,7 +106,7 @@ const chessClub: FloorDef = {
       /** How long the glowing square has been showing. */
       shownFor: 0,
       /** The last square the player stood on. Off the board counts as a square of its own. */
-      at: { col: 3, row: -1 } as Square,
+      at: { col: OFF_BOARD, row: -1 } as Square,
     };
     let slide: { move: Move; from: Square; time: number; captures: boolean } | null = null;
     let last: Piece | null = null;
@@ -142,7 +146,7 @@ const chessClub: FloorDef = {
         const { x, z } = middle(piece);
         put(piece, x, 0, z);
       });
-      board.at = { col: 3, row: -1 };
+      board.at = { col: OFF_BOARD, row: -1 };
       plan();
     };
 
@@ -155,10 +159,10 @@ const chessClub: FloorDef = {
         const past = square > now ? value - square : square + 1 - value;
         return Math.abs(square - now) === 1 && past < slack / TILE ? now : square;
       };
-      return {
-        col: Math.max(0, Math.min(SIZE - 1, along((x - LEFT) / TILE, board.at.col))),
-        row: Math.max(-1, Math.min(SIZE, along((z - NEAR) / TILE, board.at.row))),
-      };
+      const row = Math.max(-1, Math.min(SIZE, along((z - NEAR) / TILE, board.at.row)));
+      // Each end of the room is one big square, so pacing about there moves nothing.
+      if (row < 0 || row >= SIZE) return { col: OFF_BOARD, row };
+      return { col: Math.max(0, Math.min(SIZE - 1, along((x - LEFT) / TILE, board.at.col))), row };
     };
 
     const step = (): void => {
@@ -184,14 +188,16 @@ const chessClub: FloorDef = {
       bounds,
       cardSpots,
       board,
+      gates: [rope.box],
       update(dt: number) {
+        rope.update(dt);
         board.shownFor += dt;
         if (slide) {
           slide.time += dt;
           const t = Math.min(1, slide.time / CONFIG.chess.slideSeconds);
           const from = middle(slide.from);
           const to = middle(slide.move.to);
-          const lift = slide.move.piece.kind === "knight" ? Math.sin(t * Math.PI) * 1.2 : 0;
+          const lift = slide.move.piece.kind === "knight" ? Math.sin(t * Math.PI) * CONFIG.chess.knightLift : 0;
           put(slide.move.piece, from.x + (to.x - from.x) * t, lift, from.z + (to.z - from.z) * t);
           if (t === 1) finishSlide();
         }
