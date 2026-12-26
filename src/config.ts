@@ -32,6 +32,8 @@ export const CONFIG = {
     maxMouseStep: 250,
     /** Mouse movement this soon after the mouse locks is the browser's doing, not the player's. */
     lockSettleSeconds: 0.25,
+    /** Slow computers get that jump late. For this long, a step too big to be real is dropped instead of trimmed. */
+    lateJumpSeconds: 2,
   },
   run: {
     /** Floors to clear in a full run. */

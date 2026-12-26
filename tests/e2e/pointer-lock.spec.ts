@@ -34,7 +34,7 @@ test("keeps trying when the browser refuses to lock again right after Esc", asyn
   expect(await page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
 });
 
-for (const delay of [60, 400]) test(`ignores the fake mouse jump some browsers send as the mouse locks, delivered after ${delay} ms`, async ({ page }) => {
+for (const delay of [60, 400, 900]) test(`ignores the fake mouse jump some browsers send as the mouse locks, delivered after ${delay} ms`, async ({ page }) => {
   await page.goto("./?debug=1");
   await play(page);
   // Moves the mouse, then reports how far the view turned once a frame has used it.
@@ -58,16 +58,13 @@ for (const delay of [60, 400]) test(`ignores the fake mouse jump some browsers s
     document.addEventListener("pointerlockchange", () => {
       (window as any).__yaw = (window as any).__game.player.yaw;
       document.dispatchEvent(new MouseEvent("mousemove", { movementX: -480 }));
-      // A real one is stamped with when it happened, however late a busy computer delivers it.
-      const at = performance.now() + 60;
-      setTimeout(() => {
-        const late = new MouseEvent("mousemove", { movementX: -480 });
-        Object.defineProperty(late, "timeStamp", { value: at });
-        document.dispatchEvent(late);
-      }, (window as any).__delay);
+      // On a slow computer the browser's own jump has come more than 400 ms after the lock.
+      setTimeout(() => document.dispatchEvent(new MouseEvent("mousemove", { movementX: -480 })), (window as any).__delay);
     });
   });
   await play(page);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(delay + 400);
   expect(await page.evaluate(() => (window as any).__game.player.yaw - (window as any).__yaw)).toBe(0);
+  // Real movement still counts right after it.
+  expect(await turnAfter(100)).toBeCloseTo(0.22, 5);
 });
