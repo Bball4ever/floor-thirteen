@@ -195,15 +195,29 @@ describe("hits", () => {
     return h;
   };
 
-  it("cost 10 seconds, return you to the doorway and keep the card", () => {
+  it("cost 10 seconds, return you to the doorway and put the card back where it was", () => {
     const h = ready();
+    const spot = h.game.cardSpot;
     h.game.takeCard();
+    expect(h.game.cards[0]!.mesh.isEnabled()).toBe(false);
     const before = h.game.timer.left;
     expect(h.game.hit()).toBe(true);
     expect(h.game.timer.left).toBeCloseTo(before - 10, 5);
     expect(h.player.pos).toEqual({ x: 0, y: 0, z: -0.1 });
-    expect(h.game.hasCard).toBe(true);
+    expect(h.game.hasCard).toBe(false);
+    expect(h.game.cardSpot).toBe(spot);
+    expect(h.game.cards[0]!.mesh.position.z).toBe(spot.z);
+    expect(h.game.cards[0]!.mesh.isEnabled()).toBe(true);
     expect(h.pops).toEqual(["-10"]);
+    h.run(0.05);
+    expect(h.hud().line).toContain("dropped the keycard");
+    // Without it the elevator won't leave. Finding it again works.
+    h.player.place(0, 0, -1.6, 0);
+    h.run(0.5);
+    expect(h.game.phase).toBe("floor");
+    h.game.takeCard();
+    h.run(0.1);
+    expect(h.game.phase).toBe("closing");
   });
 
   it("can't happen again for 2 seconds", () => {

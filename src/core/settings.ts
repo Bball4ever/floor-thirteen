@@ -9,11 +9,7 @@ export const ACTIONS = {
   sprint: { label: "Sprint", key: "ShiftLeft" },
   jump: { label: "Jump", key: "Space" },
   interact: { label: "Interact", key: "KeyE" },
-  lookLeft: { label: "Look left", key: "ArrowLeft" },
-  lookRight: { label: "Look right", key: "ArrowRight" },
-  lookUp: { label: "Look up", key: "ArrowUp" },
-  lookDown: { label: "Look down", key: "ArrowDown" },
-  pause: { label: "Pause", key: "KeyP" },
+  pause: { label: "Pause", key: "Escape" },
 } as const;
 
 export type Action = keyof typeof ACTIONS;
@@ -21,7 +17,7 @@ export type Keys = Record<Action, string>;
 
 export interface Settings {
   keys: Keys;
-  /** Multiplies mouse and arrow-key turning. */
+  /** Multiplies mouse turning. */
   sensitivity: number;
   /** 0 is silent and 1 is full. */
   volume: number;
@@ -106,6 +102,8 @@ export function parse(text: string | null): Settings {
     const key = saved.keys?.[name];
     if (typeof key === "string" && canUseKey(key, name)) keys[name] = normalizeKey(key);
   }
+  // P was the old starting key for pause. Saves from then also list keys for looking around.
+  if (saved.keys && "lookLeft" in saved.keys && keys.pause === "KeyP") keys.pause = ACTIONS.pause.key;
   // Two actions on one key would leave one of them dead.
   if (new Set(Object.values(keys)).size === NAMES.length) settings.keys = keys;
   return settings;

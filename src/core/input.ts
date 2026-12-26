@@ -11,6 +11,8 @@ export class Input {
   private mouseX = 0;
   private mouseY = 0;
   private ignoreMouseUntil = 0;
+  /** Browsers that never lock the mouse still turn the view as it moves over the page. */
+  private canLock = false;
 
   constructor() {
     window.addEventListener("keydown", (event) => {
@@ -22,10 +24,11 @@ export class Input {
     });
     window.addEventListener("keyup", (event) => this.held.delete(event.code));
     document.addEventListener("pointerlockchange", () => {
+      if (document.pointerLockElement) this.canLock = true;
       this.ignoreMouseUntil = performance.now() + CONFIG.camera.lockSettleSeconds * 1000;
     });
     document.addEventListener("mousemove", (event) => {
-      if (!this.enabled || !document.pointerLockElement) return;
+      if (!this.enabled || (this.canLock && !document.pointerLockElement)) return;
       // timeStamp is when it happened, so a busy page delivering it late changes nothing.
       if (event.timeStamp < this.ignoreMouseUntil) return;
       const max = CONFIG.camera.maxMouseStep;
@@ -62,13 +65,11 @@ export class Input {
   }
 
   /** Turn since the last call, in radians. */
-  takeLook(dt: number): { yaw: number; pitch: number } {
-    const mouseSensitivity = CONFIG.camera.mouseSensitivity * this.sensitivity;
-    const arrowTurnSpeed = CONFIG.camera.arrowTurnSpeed * this.sensitivity;
-    const yaw = this.mouseX * mouseSensitivity + this.axis("lookLeft", "lookRight") * arrowTurnSpeed * dt;
-    const pitch = this.mouseY * mouseSensitivity + this.axis("lookUp", "lookDown") * arrowTurnSpeed * dt;
+  takeLook(): { yaw: number; pitch: number } {
+    const turn = CONFIG.camera.mouseSensitivity * this.sensitivity;
+    const look = { yaw: this.mouseX * turn, pitch: this.mouseY * turn };
     this.mouseX = this.mouseY = 0;
-    return { yaw, pitch };
+    return look;
   }
 
   private isHeld(action: Action): boolean {

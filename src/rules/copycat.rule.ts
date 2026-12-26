@@ -6,8 +6,8 @@ const copycat: StackedRule = {
   id: "copycat",
   name: "Copycat",
   line: "Someone here really admires your footsteps.",
-  attach(ctx) {
-    const copy = new Copycat(ctx, "#c2477f", CONFIG.stacked.copyDelay);
+  attach(ctx, floor) {
+    const copy = new Copycat(ctx, "#c2477f", floor.copyDelay ?? CONFIG.stacked.copyDelay);
     return { copy, update: (dt: number) => copy.update(dt), onHit: () => copy.reset() };
   },
 };

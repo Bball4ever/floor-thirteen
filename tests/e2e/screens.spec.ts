@@ -11,11 +11,11 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await expect(page.locator("#place")).toHaveText("Floor 1");
 
   // Quitting asks first, and resuming forgets the question.
-  await page.keyboard.press("KeyP");
+  await page.keyboard.press("Escape");
   await second.click();
   await expect(second).toHaveText("Really quit?");
   await play(page);
-  await page.keyboard.press("KeyP");
+  await page.keyboard.press("Escape");
   await expect(second).toHaveText("Quit to title");
   await second.click();
   await second.click();
@@ -48,7 +48,7 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await play(page);
   await expect(page.locator("#place")).toHaveText("Floor 2");
   expect(await order()).toBe(before);
-  await page.keyboard.press("KeyP");
+  await page.keyboard.press("Escape");
   await second.click();
   await second.click();
 

@@ -45,6 +45,8 @@ const HOMES = [
   { x: 4.6, z: 18.4 },
   { x: -10.4, z: 4 },
   { x: 10.4, z: 4 },
+  { x: -6, z: 6 },
+  { x: -2, z: 18 },
 ];
 
 const departmentStore: FloorDef = {

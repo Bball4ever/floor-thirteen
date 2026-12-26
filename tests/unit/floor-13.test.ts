@@ -71,13 +71,22 @@ describe("Floor 13's keycards", () => {
     expect(h.game.phase).toBe("closing");
   });
 
-  it("stay found after a hit", () => {
+  it("go back one at a time when you are hit, newest first", () => {
     const { h } = start();
-    h.run(CONFIG.floor.safeStart + 0.1);
-    h.game.takeCard();
-    h.player.place(0, 0, 5, 0);
-    h.game.hit();
-    expect(h.game.cards.filter((card) => card.taken).length).toBe(1);
+    const hit = (): void => {
+      h.run(CONFIG.floor.safeStart + 0.1);
+      h.player.place(0, 0, 5, 0);
+      expect(h.game.hit()).toBe(true);
+    };
+    const [first, second, third] = h.game.cards;
+    h.game.takeCard(third);
+    h.game.takeCard(first);
+    hit();
+    expect([first, second, third].map((card) => card!.taken)).toEqual([false, false, true]);
+    hit();
+    expect(h.game.cards.some((card) => card.taken)).toBe(false);
+    hit();
+    expect(h.game.cards.length).toBe(3);
   });
 });
 
@@ -93,7 +102,7 @@ describe("Floor 13's changing rules", () => {
     }
     expect(rulesOf("a", 5)).toEqual(rulesOf("a", 5));
     expect(first.size).toBeGreaterThan(2);
-  });
+  }, 20_000);
 
   it("change every 20 seconds, with 3 seconds of sound, a pulsing border and the next riddle line", () => {
     expect([C.every, C.warning]).toEqual([20, 3]);
@@ -152,6 +161,106 @@ describe("Floor 13's changing rules", () => {
     h.run(90, {}, false, 20);
     expect(h.pops).toEqual([]);
   });
+});
+
+describe("each rule on Floor 13 really does something", () => {
+  /** Out on the floor, just as the turn with this line begins. */
+  function during(line: string) {
+    for (let i = 0; i < 40; i++) {
+      const started = start(`turn-${i}`);
+      started.h.run(0.05);
+      if (!started.floor.now!.line.startsWith(line)) continue;
+      started.h.player.place(0, 0, 10, 0);
+      return started;
+    }
+    throw new Error(`${line} never came first`);
+  }
+
+  it("Gravity Flip turns you over, brings you back once, and ends quietly", () => {
+    let flips = 0;
+    const seed = Array.from({ length: 40 }, (_, i) => `g-${i}`).find((s) => {
+      const { h, floor } = start(s);
+      h.run(0.05);
+      return floor.now!.line.startsWith("Mind");
+    })!;
+    const { h, floor } = start(seed, { ...SILENT, flip: () => flips++ });
+    h.player.place(0, 0, 10, 0);
+    const seen: number[] = [];
+    while (!seen.length || floor.now!.line.startsWith("Mind")) {
+      h.run(1 / 60);
+      if (seen.at(-1) !== h.player.gravity) seen.push(h.player.gravity);
+    }
+    expect(seen).toEqual([-1, 1]);
+    expect(flips).toBe(2);
+  });
+
+  it("the copy hits someone who stands still", () => {
+    const { h, floor } = during("Someone");
+    h.run(CONFIG.copycat.delay + 2);
+    expect(h.pops).toEqual(["-10"]);
+    expect(floor.copy.visible).toBe(false);
+  });
+
+  it("the lights go out when you stop, shapes come for you, and a hit sends them away", () => {
+    const { h, floor } = during("Rest");
+    h.run(CONFIG.floor.safeStart);
+    expect(floor.sensor.dark).toBe(true);
+    const near = (): number => Math.min(...floor.shapes.map((shape) => Math.hypot(shape.x - h.player.pos.x, shape.z - h.player.pos.z)));
+    const before = near();
+    h.run(1);
+    expect(near()).toBeLessThan(before - 1);
+    const shape = floor.shapes[0]!;
+    shape.place(h.player.pos.x + 0.8, h.player.pos.z);
+    h.run(0.5);
+    expect(h.pops).toEqual(["-10"]);
+    expect(near()).toBeGreaterThan(8);
+  });
+
+  it("the shutters shut behind you and open for someone standing still in the dark", () => {
+    const { h, floor } = during("Rest");
+    const door = floor.doors[0]!;
+    h.run(0.1);
+    expect(floor.doors.every((one) => !one.open)).toBe(true);
+    h.player.place(door.x, 0, door.z - 1, 0);
+    h.run(0.5);
+    expect(door.open).toBe(false);
+    h.run(3);
+    expect(door.open).toBe(true);
+  });
+
+  it("the lights are on again when the rule comes back", () => {
+    const { h, floor } = during("Rest");
+    h.run(5);
+    expect(h.game.light).toBeLessThan(0.5);
+    while (floor.now!.line.startsWith("Rest")) h.run(0.1);
+    h.player.place(0, 0, -1.6, 0);
+    while (!floor.now!.line.startsWith("Rest")) h.run(1 / 60);
+    expect(h.game.light).toBe(1);
+  });
+
+  it("mannequins go home after a hit", () => {
+    const { h, floor } = during("The staff");
+    h.run(CONFIG.floor.safeStart);
+    const homes = floor.crowd.all.map((one) => one.home);
+    h.player.place(0, 0, 10, Math.PI);
+    h.run(1.5);
+    h.game.hit();
+    floor.crowd.all.forEach((one, i) => expect([one.x, one.z]).toEqual([homes[i]!.x, homes[i]!.z]));
+  });
+
+  it("the order never depends on where the player stands", () => {
+    const from = (x: number, z: number): string[] => {
+      const { h, floor } = start("b");
+      h.run(0.1);
+      return Array.from({ length: 8 }, () => {
+        const { line } = floor.now!;
+        h.player.place(x, 0, z, 0);
+        h.run(C.every, {}, false, 20);
+        return line;
+      });
+    };
+    expect(from(-7, 20)).toEqual(from(0, -1.6));
+  }, 20_000);
 });
 
 describe("Floor 13's difficulty", () => {

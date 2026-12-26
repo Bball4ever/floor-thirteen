@@ -61,6 +61,8 @@ export class Game {
   riddle = "";
   /** Every real keycard on this floor. Most floors have one. */
   cards: { spot: Vec3; mesh: Mesh; taken: boolean }[] = [];
+  /** The ones the player has, in the order they were found. */
+  private held: Card[] = [];
   seed = "";
   /** Floors cleared this run. */
   cleared = 0;
@@ -153,7 +155,7 @@ export class Game {
     this.show();
   }
 
-  /** Costs 10 seconds and returns the player to the doorway, keeping the card. */
+  /** Costs 10 seconds, returns the player to the doorway, and puts their keycard back where it was. */
   hit(): boolean {
     if (!this.canBeHit()) return false;
     const { player, hud, sound } = this.parts;
@@ -163,6 +165,7 @@ export class Game {
     player.restoreStamina(CONFIG.floor.hitStamina);
     hud.blink();
     sound.hit();
+    this.dropCard();
     this.instance.onHit?.();
     for (const rule of this.live) rule.onHit?.();
     return true;
@@ -251,7 +254,17 @@ export class Game {
     if (!card || card.taken) return;
     card.taken = true;
     card.mesh.setEnabled(false);
+    this.held.push(card);
     this.parts.sound.pickup();
+  }
+
+  /** Only the newest one, for floors that need several. */
+  private dropCard(): void {
+    const card = this.held.pop();
+    if (!card) return;
+    card.taken = false;
+    card.mesh.setEnabled(!this.instance.drawsCard);
+    this.line = { text: CONFIG.hud.droppedCard, left: CONFIG.hud.lineSeconds };
   }
 
   private step(dt: number, intent: Intent, interact: boolean): void {
@@ -364,6 +377,7 @@ export class Game {
     this.floor = floor;
     this.riddle = riddleFor(stop);
     this.cards = [];
+    this.held = [];
     this.protection = this.grabWait = 0;
     this.warning.level = this.warning.alert = 0;
     this.light = 1;
@@ -395,7 +409,10 @@ export class Game {
       meter: (label, value) => void (this.meter = { label, value }),
       say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
       pull: { direction: 1 },
-      hint: (text) => void (this.riddle = [floor.riddle, text].join("\n")),
+      hint: (text) => {
+        this.riddle = [floor.riddle, text].join("\n");
+        this.elevator.sign.set(this.riddle, "#3a2a1c");
+      },
       hasCard: () => this.hasCard,
     };
     this.instance = floor.build(context);

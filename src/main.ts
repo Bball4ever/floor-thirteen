@@ -98,7 +98,7 @@ engine.runRenderLoop(() => {
   const dt = Math.min(CONFIG.loop.maxFrame, (now - last) / 1000);
   last = now;
   if (shell.running && dt > 0) {
-    const look = input.takeLook(dt);
+    const look = input.takeLook();
     player.look(look.yaw, look.pitch);
     game.tick(dt, { intent: input.intent(), interact: input.take("interact") });
   }

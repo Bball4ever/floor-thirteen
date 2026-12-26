@@ -43,6 +43,8 @@ export interface FloorInstance {
   /** Spots in groups, when the floor needs one keycard from each of them. */
   cardGroups?: readonly (readonly Vec3[])[];
   update(dt: number): void;
+  /** How far behind an added copy walks here, in seconds, when the usual delay would be unfair. */
+  copyDelay?: number;
   /** Where added enemies may walk. Left out when they may go anywhere. */
   roam?(x: number, z: number): boolean;
   /** Solids that only block some of the time. The floor's own test proves the way past them. */

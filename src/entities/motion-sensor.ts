@@ -28,6 +28,12 @@ export class MotionSensor {
     this.ctx.setLight(this.light, true);
   }
 
+  /** Lights fully on, for when this rule begins. */
+  start(): void {
+    this.light = 1;
+    this.reset();
+  }
+
   /** Forgets everything, as if they had just arrived. */
   reset(): void {
     this.trail.length = 0;

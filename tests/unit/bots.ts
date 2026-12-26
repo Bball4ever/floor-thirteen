@@ -53,10 +53,9 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   let grid!: NavGrid;
   let field!: Int16Array;
   let goal = cardSpots[0]!;
-  let hitsBefore = 0;
+  let hitsGoingHome = 0;
 
   for (let t = 0; game.phase === "floor"; t += DT) {
-    if (!game.hasCard) hitsBefore = h.pops.length;
     const { x, z } = player.pos;
     const eye = player.eye();
     const inView = (p: { x: number; y: number; z: number }): boolean => {
@@ -100,10 +99,12 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
     // Keeps walking the same way in the world while looking somewhere else.
     const relative = heading - player.yaw;
     const intent = { forward: Math.cos(relative), strafe: Math.sin(relative), sprint: true };
+    const [carrying, before] = [game.hasCard, h.pops.length];
     h.run(DT, intent, game.canTakeCard(), 1 / DT);
+    if (carrying) hitsGoingHome += h.pops.length - before;
   }
   const hits = h.pops.filter((pop) => pop === "-10").length;
-  return { cleared: (game.phase as string) === "closing", hits, hitsGoingHome: h.pops.length - hitsBefore, secondsLeft: game.timer.left };
+  return { cleared: (game.phase as string) === "closing", hits, hitsGoingHome, secondsLeft: game.timer.left };
 }
 
 function wrap(angle: number): number {
