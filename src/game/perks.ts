@@ -28,9 +28,16 @@ export interface Progress {
   /** Times the player walked out of the building. */
   wins: number;
   equipped: PerkId[];
+  /** Finished the practice floor. */
+  practiced: boolean;
 }
 
-export const FRESH: Progress = { floors: 0, wins: 0, equipped: [] };
+export const FRESH: Progress = { floors: 0, wins: 0, equipped: [], practiced: false };
+
+/** Anyone who has cleared a real floor already knows how this works. */
+export function needsPractice({ floors, practiced }: Progress): boolean {
+  return !practiced && floors === 0;
+}
 
 /** How many perks can be worn at once. */
 export function slots({ wins }: Progress): number {
@@ -59,7 +66,7 @@ export function parseProgress(text: string | null): Progress {
   }
   if (!saved || typeof saved !== "object") return FRESH;
   const count = (value: unknown): number => (Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0);
-  const progress: Progress = { floors: count(saved.floors), wins: count(saved.wins), equipped: [] };
+  const progress: Progress = { floors: count(saved.floors), wins: count(saved.wins), equipped: [], practiced: saved.practiced === true };
   // Put on again in the order they were worn, so the one worn longest still makes room first.
   const worn: unknown[] = Array.isArray(saved.equipped) ? saved.equipped : [];
   const owned = unlocked(progress).map((perk) => perk.id);
@@ -93,6 +100,11 @@ export class ProgressStore {
   won(): void {
     this.catchUp();
     this.set({ ...this.current, wins: this.current.wins + 1 });
+  }
+
+  finishedPractice(): void {
+    this.catchUp();
+    this.set({ ...this.current, practiced: true });
   }
 
   toggle(id: PerkId): void {

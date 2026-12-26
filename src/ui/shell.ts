@@ -17,6 +17,8 @@ export interface Screen {
   toTitle?: "yes" | "confirm";
   /** Between runs, when perks can be changed. */
   perks?: boolean;
+  /** Offers the practice floor. */
+  practice?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ export class Shell {
   private readonly settings: SettingsMenu;
   private readonly perks: PerksMenu;
   private readonly perksButton = byId("perks-button");
+  private readonly practiceButton = byId("practice-button");
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -48,8 +51,8 @@ export class Shell {
     store: SettingsStore,
     progress: ProgressStore,
     private readonly onChange: (running: boolean) => void,
-    /** Sets up a fresh run behind the title screen. */
-    private readonly onTitle: () => void,
+    /** Sets up a fresh run, on the practice floor first if asked or if the player is new. */
+    private readonly newRun: (practice?: boolean) => void,
   ) {
     this.settings = new SettingsMenu(store, () => progress.reset(), () => {
       this.main.hidden = false;
@@ -96,6 +99,7 @@ export class Shell {
       );
     });
     this.button.addEventListener("click", () => void this.start());
+    this.practiceButton.addEventListener("click", () => void this.start(() => this.newRun(true)));
     this.second.addEventListener("click", () => {
       if (this.starting) return;
       if (this.confirmFirst) {
@@ -103,7 +107,7 @@ export class Shell {
         this.second.textContent = "Really quit?";
         return;
       }
-      this.onTitle();
+      this.newRun();
       this.showTitle();
     });
     canvas.addEventListener("click", () => {
@@ -124,7 +128,7 @@ export class Shell {
   }
 
   showTitle(): void {
-    this.show({ title: "Floor Thirteen", text: "Your stay has been extended.", button: "Play", perks: true });
+    this.show({ title: "Floor Thirteen", text: "Your stay has been extended.", button: "Play", perks: true, practice: true });
   }
 
   show(screen: Screen): void {
@@ -136,6 +140,7 @@ export class Shell {
     this.text.textContent = screen.text;
     this.button.textContent = screen.button;
     this.perksButton.hidden = !screen.perks;
+    this.practiceButton.hidden = !screen.practice;
     this.second.hidden = !screen.toTitle;
     this.second.textContent = screen.toTitle === "confirm" ? "Quit to title" : "Title";
     this.confirmFirst = screen.toTitle === "confirm";
@@ -161,10 +166,12 @@ export class Shell {
     this.show({ title: "Paused", text: "Take your time. The building will wait.", button: "Resume", toTitle: "confirm" });
   }
 
-  async start(): Promise<void> {
+  /** Closes the overlay and plays. Does what the main button is for, unless told otherwise. */
+  async start(action = this.action): Promise<void> {
     if (this.starting || this.running) return;
     this.starting = true;
     this.button.blur();
+    this.practiceButton.blur();
     let locked = await this.requestLock();
     // Chrome refuses to lock again for about a second after Esc, so keep trying briefly.
     for (let i = 0; !locked && this.lockWorked && i < 8; i++) {
@@ -180,7 +187,6 @@ export class Shell {
     this.input.clear();
     this.input.enabled = true;
     this.running = true;
-    const action = this.action;
     this.action = undefined;
     action?.();
     this.onChange(true);

@@ -173,7 +173,7 @@ One pull request per step. Each step must be playable on the live site before th
 Zane's picks after the first full version:
 
 13. **Creepy poses (done):** the mannequins stand in unsettling ways. Nothing else about them, or any other enemy, changes.
-14. **Gentle first floor:** a short practice floor with nothing dangerous on it.
+14. **Gentle first floor (done):** a short practice floor with nothing dangerous on it. New players get it before Floor 1, and anyone can pick it from the title screen. It doesn't count toward the run or perks.
 15. **Easy, Normal and Hard.**
 16. **A different ending** from the second win on.
 
@@ -252,3 +252,4 @@ Used unless Zane says otherwise.
 - **Step 11, Look, sound, signs and jokes:** carpets, wallpaper, floorboards and ceiling lamps drawn in code, with each floor's own accent color. Footsteps, landings, elevator music and a quiet hum. Posters on the walls, and new lines in the elevator and on the game over screen.
 - **Step 12, Settings, balance and speed:** every floor was measured on every clock. Careful test players clear each one at least 85% of the time without added rules, except the Department Store, at about 70%. Slow computers get a softer picture on their own, so the game stays smooth.
 - **Step 13, Creepy poses:** seven poses for the mannequins, like a broken neck, hands over the face and a head on backwards. They change only while you aren't looking, and one close behind you has its arms out.
+- **Step 14, Gentle first floor:** a safe room before Floor 1 for new players. It teaches jumping, looking around, the keycard, the clock and getting back, using only signs. There's a Practice button on the title screen.

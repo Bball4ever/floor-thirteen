@@ -15,8 +15,9 @@ import { SettingsStore, wantsReducedMotion } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
 import { LOBBY } from "./floors/lobby";
+import { PRACTICE } from "./floors/practice";
 import { RULES } from "./rules";
-import { ProgressStore } from "./game/perks";
+import { needsPractice, ProgressStore } from "./game/perks";
 import { Game } from "./game/game";
 import { DebugMenu } from "./ui/debug";
 import { Hud } from "./ui/hud";
@@ -67,6 +68,11 @@ const game = new Game({
       toTitle: "yes",
     }),
   ending: LOBBY,
+  practice: PRACTICE,
+  onPracticed: () => {
+    progress.finishedPractice();
+    game.announce("That was practice. This isn't.");
+  },
   perks: () => progress.value.equipped,
   onCleared: () => {
     const perk = progress.clearedFloor();
@@ -81,7 +87,7 @@ const game = new Game({
       text: "Behind you, the elevator dings. It would like you back.",
       details: runDetails(),
       button: "Go again",
-      action: startRun,
+      action: () => startRun(),
       toTitle: "yes",
       perks: true,
     });
@@ -96,11 +102,19 @@ function runDetails(): [string, string][] {
   ];
 }
 
-function startRun(): void {
+/** New guests start on the practice floor. Anyone else can ask for it. */
+function startRun(practice = needsPractice(progress.value)): void {
   unlockedNow.length = 0;
-  game.startRun(fixedSeed || newSeed());
+  game.startRun(fixedSeed || newSeed(), practice);
 }
 startRun();
+// Erasing the save on the title screen makes them new again, so the run behind it has to change too.
+let isNew = needsPractice(progress.value);
+progress.watch((value) => {
+  const before = isNew;
+  isNew = needsPractice(value);
+  if (isNew && !before && !shell.running) startRun();
+});
 
 const quality = new Quality((scale) => engine.setHardwareScalingLevel(scale));
 let debug: DebugMenu | null = null;
