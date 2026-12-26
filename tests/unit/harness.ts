@@ -15,7 +15,7 @@ import type { PerkId } from "../../src/game/perks";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef; perks?: readonly PerkId[] } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef; practice?: FloorDef; perks?: readonly PerkId[] } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -25,12 +25,15 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const lost: string[] = [];
   let won = 0;
   let counted = 0;
+  let practiced = 0;
   let hudState!: HudState;
   const hud: HudPort = { update: (state) => (hudState = state), pop: (text) => pops.push(text), blink() {}, reset() {} };
   const game = new Game({
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
     ending: options.ending,
+    practice: options.practice,
+    onPracticed: () => practiced++,
     perks: () => options.perks ?? [],
     onCleared: () => counted++,
     aspect: () => options.aspect ?? 16 / 9,
@@ -65,7 +68,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     observers: Object.values(scene).reduce(
       (sum: number, value) => sum + (value instanceof Observable ? value.observers.length : 0), 0),
   });
-  return { game, player, world, scene, pops, lost, won: () => won, counted: () => counted, run, open, census, hud: () => hudState };
+  return { game, player, world, scene, pops, lost, won: () => won, counted: () => counted, practiced: () => practiced, run, open, census, hud: () => hudState };
 }
 
 export type Harness = ReturnType<typeof makeGame>;

@@ -254,6 +254,15 @@ export const CONFIG = {
     mannequins: 9,
     shapes: 3,
   },
+  practice: {
+    /** Long enough to read everything twice. */
+    seconds: 120,
+    /** How far in the planter is, and how tall. Well under a jump. */
+    planter: { z: 6, height: 0.45 },
+    /** How far in the wall is that hides the keycard. */
+    corner: 10.5,
+    sign: { width: 2.2, height: 0.8, size: 0.2 },
+  },
   lobby: {
     /** How far the front door is from the elevator, and how long the last look lasts. */
     exit: 12,
