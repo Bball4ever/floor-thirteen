@@ -22,15 +22,14 @@ const PARTITIONS = [
 ] as const;
 
 /** Where each coworker walks, back and forth. */
-const PATROLS = [
+const PATROLS: readonly (readonly (readonly [number, number])[])[] = [
   [[-8.5, 6], [-2, 6.2]],
   [[8.5, 6.5], [1.8, 7]],
   [[-8.5, 10.5], [8.5, 10]],
   [[8.5, 12.5], [8.5, 16]],
-  [[-5, 16.2], [5, 16]],
   [[-8, 20], [-2, 19]],
   [[7.5, 21], [2, 22]],
-] as const;
+];
 
 const CARD_SPOTS = [[-8.5, 24.5], [-2.5, 24.5], [3, 24.5], [8.5, 24.5], [-8.5, 19]] as const;
 
@@ -98,15 +97,15 @@ const smallTalk: FloorDef = {
     });
 
     const half = (c.halfAngle * Math.PI) / 180;
-    const cone = scope.material("#d9713c", 0.6);
-    cone.alpha = 0.28;
+    const cone = scope.material("#ffd23c", 1);
+    cone.alpha = 0.4;
     cone.backFaceCulling = false;
     // Unlit, so the views stay readable however dark the floor gets.
     cone.disableLighting = true;
     const shirts = ["#c9a13b", "#7b5a8a", "#4f7a9a"];
     const coworkers: Coworker[] = PATROLS.map((route, i) => {
       const mesh = buildFigure(scope, "coworker", shirts[i % shirts.length]!);
-      const view = scope.own(new Mesh("view", scope.scene), "#d9713c");
+      const view = scope.own(new Mesh("view", scope.scene), "#ffd23c", 1);
       view.material = cone;
       const corners = new VertexData();
       corners.positions = new Array((RAYS + 2) * 3).fill(0);
@@ -131,6 +130,11 @@ const smallTalk: FloorDef = {
       one.yaw += Math.max(-most, Math.min(most, left));
       return Math.abs(left) <= most;
     };
+
+    /** Running makes anyone nearby look up. */
+    const hears = (one: Coworker): boolean =>
+      player.sprinting && !one.done && ctx.canBeHit() && player.pos.z > c.doorway &&
+      Math.hypot(player.pos.x - one.x, player.pos.z - one.z) < c.hears;
 
     const canSeePlayer = (one: Coworker): boolean => {
       const dx = player.pos.x - one.x;
@@ -180,6 +184,8 @@ const smallTalk: FloorDef = {
         for (const one of coworkers) {
           if (one.talking > 0) {
             one.talking -= dt;
+            turnToward(one, Math.atan2(player.pos.x - one.x, player.pos.z - one.z), dt);
+          } else if (hears(one)) {
             turnToward(one, Math.atan2(player.pos.x - one.x, player.pos.z - one.z), dt);
           } else {
             const [tx, tz] = one.route[one.next]!;

@@ -79,8 +79,8 @@ const budgetCuts: FloorDef = {
     };
     for (const [x, z] of DESKS) desk(x, z, 0.85);
     const cardSpots = CARD_SPOTS.map(([x, z]) => {
-      slab("cabinet", x - 0.35, x + 0.35, z - 0.35, z + 0.35, 0, 1.1, "#8d8f8a");
-      return { x, y: 1.2, z };
+      slab("cabinet", x - 0.2, x + 0.2, z - 0.2, z + 0.2, 0, 1.1, "#8d8f8a");
+      return { x, y: 1.35, z };
     });
 
     const cups = CUPS.map(([x, z]) => {

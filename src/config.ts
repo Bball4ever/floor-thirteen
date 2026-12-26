@@ -189,14 +189,16 @@ export const CONFIG = {
     replanSeconds: 0.25,
   },
   smallTalk: {
-    sees: 6,
+    sees: 4.5,
     /** Half the width of their view, in degrees. */
-    halfAngle: 30,
+    halfAngle: 27,
+    /** Running this close makes them turn to look. */
+    hears: 7,
     notice: 0.4,
     /** After one conversation, nobody can start another for this long. */
     quiet: 3,
     /** How long politeness keeps you there. */
-    hold: 1.5,
+    hold: 2.5,
     walk: 1.4,
     turn: 1.8,
     /** How long they stand and stare at the end of each walk. */

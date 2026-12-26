@@ -52,7 +52,7 @@ const longHallway: FloorDef = {
       for (const side of [-1, 1]) {
         const face = side * HALF;
         const near = (depth: number): [number, number] => (side < 0 ? [face, face + depth] : [face - depth, face]);
-        slide("door", ...near(0.04), 0, 2.1, z + 1, 1, "#6e3a2a");
+        slide("hall-door", ...near(0.04), 0, 2.1, z + 1, 1, "#6e3a2a");
         slide("knob", ...near(0.1), 0.95, 1.05, z + 1.35, 0.08, "#d9a441");
         slide("lamp", ...near(0.14), 1.75, 2.05, z + 3, 0.2, "#f2dc9b", 0.8);
       }
