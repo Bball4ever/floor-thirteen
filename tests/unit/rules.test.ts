@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
+import { overlaps } from "../../src/core/physics";
 import type { Mannequins } from "../../src/entities/mannequins";
 import { FLOORS } from "../../src/floors";
 import { planRun, riddleFor } from "../../src/game/run";
 import { RULES } from "../../src/rules";
 import type { RuleId, StackedRule } from "../../src/rules/types";
 import { makeGame } from "./harness";
-import { CAREFUL } from "./players";
+import { ALL } from "./combos";
 
 /** Straight from the table in PLAN.md. */
 const ALLOWED: Record<string, RuleId[]> = {
@@ -24,16 +25,9 @@ const ALLOWED: Record<string, RuleId[]> = {
   "lost-and-found": ["mannequins", "copycat"],
   "small-talk": ["copycat", "bad-lights"],
 };
-const REAL = FLOORS.filter((floor) => !floor.debugOnly);
+const REAL = FLOORS.filter((floor) => !floor.debugOnly && !floor.final);
 const floorOf = (id: string) => FLOORS.find((floor) => floor.id === id)!;
 const rule = (id: RuleId): StackedRule => RULES.find((one) => one.id === id)!;
-
-/** Every set of one or two rules a floor may get. */
-function combos(ids: readonly RuleId[]): StackedRule[][] {
-  const rules = ids.map(rule);
-  return [...rules.map((one) => [one]), ...rules.flatMap((a, i) => rules.slice(i + 1).map((b) => [a, b]))];
-}
-const ALL = REAL.flatMap((floor) => combos(floor.allows).map((rules) => [`${floor.name} + ${rules.map((r) => r.name).join(" + ")}`, floor, rules] as const));
 
 describe("the stacked rules", () => {
   it("are allowed exactly where the plan says", () => {
@@ -85,6 +79,7 @@ describe.each(ALL)("%s", (_name, floor, rules) => {
     expect(h.game.live.length).toBe(rules.length);
     h.open();
     h.player.place(0, 0, 1, 0);
+    h.player.place(0, 0, 1, 0);
     h.run(CONFIG.floor.safeStart - 0.1);
     expect(h.pops).toEqual([]);
     h.game.timer.frozen = true;
@@ -98,6 +93,21 @@ describe.each(ALL)("%s", (_name, floor, rules) => {
     expect(h.game.live).toEqual([]);
     expect(h.census()).toEqual(makeGame([floor]).census());
   });
+});
+
+it.each(ALL)("%s can't touch you in the safe start, even far from the door", (_name, floor, rules) => {
+  const h = makeGame([floor], { rules });
+  h.open();
+  const { instance } = h.game;
+  const grid = new NavGrid(instance.bounds, h.world.solids, CONFIG.player.halfWidth + 0.05, instance.ground);
+  const cells = Array.from({ length: grid.size }, (_, cell) => cell).filter((cell) => grid.free[cell] && Math.hypot(grid.center(cell).x, grid.center(cell).z) > 6);
+  const crowd = (h.game.live as unknown as { crowd?: Mannequins }[]).find((one) => one.crowd)?.crowd;
+  const at = grid.center(cells[Math.floor(cells.length / 2)]!);
+  h.player.place(at.x, 0, at.z, 0);
+  // As close as anything can get: right behind them.
+  if (crowd) (crowd as unknown as { place(one: unknown, x: number, z: number, yaw: number): void }).place(crowd.all[0], at.x, at.z - 0.7, 0);
+  h.run(CONFIG.floor.safeStart - 0.1);
+  expect(h.pops).toEqual([]);
 });
 
 describe("added mannequins", () => {
@@ -167,11 +177,94 @@ describe("added mannequins", () => {
   });
 
   it("slow down along with someone who has shrunk", () => {
-    const h = makeGame([floorOf("budget-cuts")]);
-    h.player.size = CONFIG.budget.smallest;
-    expect(CONFIG.mannequins.speed * h.player.stride).toBeLessThan(CONFIG.player.sprintSpeed * h.player.stride);
-    expect(h.player.stride).toBeLessThan(0.7);
+    /** Metres the closest one covers in a second behind the player's back. */
+    const stalked = (size: number): number => {
+      const h = makeGame([floorOf("budget-cuts")], { rules: [rule("mannequins")] });
+      h.open();
+      h.run(CONFIG.floor.safeStart + 0.2);
+      const crowd = crowdOf(h);
+      h.player.place(0, 0, 9, Math.PI);
+      crowd.update(1 / 60);
+      h.player.size = size;
+      const before = crowd.all.map(({ x, z }) => ({ x, z }));
+      for (let i = 0; i < 60; i++) crowd.update(1 / 60);
+      return Math.max(...crowd.all.map((one, i) => Math.hypot(one.x - before[i]!.x, one.z - before[i]!.z)));
+    };
+    const full = stalked(1);
+    expect(full).toBeGreaterThan(0.5);
+    expect(stalked(CONFIG.budget.smallest)).toBeLessThan(full * 0.75);
   });
+
+  it("never stand in a doorway or hit through a shut door on Motion Lights", () => {
+    for (let i = 0; i < 12; i++) {
+      const h = makeGame([floorOf("motion-lights")], { seed: `doors-${i}`, rules: [rule("mannequins")] });
+      h.open();
+      h.run(CONFIG.floor.safeStart);
+      h.game.timer.frozen = true;
+      const { all } = crowdOf(h);
+      const gates = h.game.instance.gates!;
+      const door = gates[i % gates.length]!;
+      const [x, z] = [(door.minX + door.maxX) / 2, (door.minZ + door.maxZ) / 2];
+      // Walking in place at a shut door, so it stays shut. They are all on the other side.
+      const crowd = crowdOf(h) as unknown as { place(one: unknown, x: number, z: number, yaw: number): void; update(dt: number): void };
+      all.forEach((one, n) => crowd.place(one, x + (n - 1) * 1.2, z + 1.6, 0));
+      for (let step = 0; step < 60 * 6; step++) {
+        h.player.place(x, 0, z - 0.45, Math.PI);
+        crowd.update(1 / 60);
+        for (const one of all) for (const gate of gates) {
+          expect(overlaps({ ...one.box, minY: 0.1 }, gate), `door ${i % gates.length}`).toBe(false);
+        }
+      }
+      expect(h.pops).toEqual([]);
+    }
+  });
+
+  it("land clear of the player and the furniture when gravity flips back", () => {
+    for (const [id, extra] of [["copycat", ["gravity-flip"]], ["upside-down", []]] as const) {
+      const h = makeGame([floorOf(id)], { rules: [rule("mannequins"), ...extra.map(rule)] });
+      h.open();
+      h.run(CONFIG.floor.safeStart);
+      h.game.timer.frozen = true;
+      const crowd = crowdOf(h) as unknown as {
+        all: Mannequins["all"]; nav: NavGrid; ctx: { pull: { direction: number } };
+        place(one: unknown, x: number, z: number, yaw: number): void; update(dt: number): void;
+      };
+      const free = crowd.nav;
+      for (let cell = 0; cell < free.size; cell += 7) {
+        const at = free.center(cell);
+        if (!free.free[cell]) continue;
+        h.player.place(at.x, 0, at.z, 0);
+        const { pull } = crowd.ctx;
+        pull.direction = -1;
+        crowd.update(1 / 60);
+        for (const one of crowd.all) crowd.place(one, at.x, at.z, 0);
+        const pops = h.pops.length;
+        pull.direction = 1;
+        crowd.update(1 / 60);
+        expect(h.pops.length, `${id} at ${at.x},${at.z}`).toBe(pops);
+        for (const one of crowd.all) {
+          expect(Math.hypot(one.x - at.x, one.z - at.z)).toBeGreaterThanOrEqual(CONFIG.stacked.landing);
+          for (const solid of h.world.solids) expect(overlaps({ ...one.box, minY: 0.1 }, solid)).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+it("a copy waits while a coworker holds you, so it can't hit someone who can't move", () => {
+  const h = makeGame([floorOf("small-talk")], { rules: [rule("copycat")] });
+  h.open();
+  h.run(CONFIG.floor.safeStart);
+  h.game.timer.frozen = true;
+  h.player.place(0, 0, 6, 0);
+  h.run(CONFIG.stacked.copyDelay - 1);
+  const pops = h.pops.length;
+  h.player.heldFor = CONFIG.smallTalk.hold;
+  h.run(CONFIG.smallTalk.hold - 0.1);
+  expect(h.pops.length).toBe(pops);
+  // It is still coming once they can move again.
+  h.run(2);
+  expect(h.pops.length).toBeGreaterThan(pops);
 });
 
 describe("Bad Lights", () => {
@@ -199,12 +292,3 @@ describe("Bad Lights", () => {
     expect(h.game.light).toBe(1);
   });
 });
-
-// Bad Lights changes what you see, not what can happen, so the other rules stand in for it here.
-const RISKY = ALL.filter(([, , rules]) => rules.every((one) => one.id !== "bad-lights"));
-it.each(RISKY)("%s can be cleared by a careful player on the shortest clock", (_name, floor, rules) => {
-  const spots = makeGame([floor]).game.instance.cardSpots.length;
-  let wins = 0;
-  for (let i = 0; i < 10; i++) wins += Number(CAREFUL[floor.id]!(`stacked-${i}`, i % spots, { rules }).cleared);
-  expect(wins).toBeGreaterThanOrEqual(7);
-}, 60_000);

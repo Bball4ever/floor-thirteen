@@ -10,7 +10,7 @@ const mannequins: StackedRule = {
     const crowd = new Mannequins(ctx, floor.bounds, CONFIG.stacked.mannequins, {
       height: floor.height,
       roam: floor.roam?.bind(floor),
-      ignores: floor.gates,
+      gates: floor.gates,
       cards: floor.cardSpots,
     });
     return { crowd, update: (dt: number) => crowd.update(dt), onHit: () => crowd.sendHome() };

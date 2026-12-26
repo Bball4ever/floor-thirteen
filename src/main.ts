@@ -110,9 +110,9 @@ engine.runRenderLoop(() => {
   const tilt = still ? Number(player.gravity < 0) : player.tilt * player.tilt * (3 - 2 * player.tilt);
   camera.position.set(eye.x, eye.y + (still ? 0 : player.eyeLag), eye.z);
   camera.rotation.set(player.pitch, player.yaw, tilt * Math.PI);
-  // Nothing may flicker with reduced motion on, so the light only drifts.
+  // Nothing may flicker with reduced motion on, so the light only drifts, unless it is what the floor is about.
   const change = CONFIG.badLights.calmChange * dt;
-  light.intensity = still ? light.intensity + Math.max(-change, Math.min(change, game.light - light.intensity)) : game.light;
+  light.intensity = still && !game.lightMatters ? light.intensity + Math.max(-change, Math.min(change, game.light - light.intensity)) : game.light;
   scene.render();
   debug?.update(engine.getFps(), now);
 });

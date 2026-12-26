@@ -25,7 +25,7 @@ export class MotionSensor {
     this.dark = !moving;
     this.still = moving ? 0 : this.still + dt;
     this.light = Math.max(dark, Math.min(1, this.light + (moving ? dt : -dt) / fadeSeconds));
-    this.ctx.setLight(this.light);
+    this.ctx.setLight(this.light, true);
   }
 
   /** Forgets everything, as if they had just arrived. */

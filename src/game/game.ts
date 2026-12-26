@@ -79,6 +79,8 @@ export class Game {
   private meter: { label: string; value: number } | null = null;
   /** Brightness the current floor asked for. */
   light = 1;
+  /** True when the light is part of the floor's rule, not just a flicker. */
+  lightMatters = false;
 
   constructor(private readonly parts: GameParts) {
     this.elevator = new Elevator(new Scope(parts.scene, parts.world));
@@ -260,6 +262,7 @@ export class Game {
     this.line.left = Math.max(0, this.line.left - dt);
     if (this.phase !== "floor") {
       this.light = 1;
+      this.lightMatters = false;
       this.meter = null;
     }
     if (this.phase !== "lost" && this.phase !== "won") player.step(dt, intent, world);
@@ -388,7 +391,7 @@ export class Game {
         if (level > this.warning.level) Object.assign(this.warning, { level, pan: pan * player.gravity });
       },
       alert: (level) => void (this.warning.alert = Math.max(this.warning.alert, level)),
-      setLight: (level) => void (this.light = level),
+      setLight: (level, rule = false) => void ([this.light, this.lightMatters] = [level, rule]),
       meter: (label, value) => void (this.meter = { label, value }),
       say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
       pull: { direction: 1 },
