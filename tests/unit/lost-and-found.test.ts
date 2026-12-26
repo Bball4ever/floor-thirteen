@@ -3,7 +3,7 @@ import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import lostAndFound from "../../src/floors/lost-and-found.floor";
 import { tally } from "./drive";
-import { makeGame } from "./harness";
+import { makeGame, turnTo } from "./harness";
 import { type Card, type Instance, faceCard, play, start } from "./players/lost-and-found";
 
 describe("Lost and Found", () => {
@@ -44,6 +44,29 @@ describe("Lost and Found", () => {
     faceCard(h, floor.cards.find((card) => !floor.decoys!.includes(card))!);
     h.run(1 / 60, {}, true);
     expect(h.game.hasCard).toBe(true);
+  });
+
+  it("takes the front card when you look at any part of it, never the one behind", () => {
+    for (const up of [-0.12, 0, 0.12]) {
+      for (const back of [0.7, 1, 1.2]) {
+        const { h, floor } = start();
+        // The front row faces the elevator, at 0.3 m before the middle of its table.
+        const front = (floor.decoys as Card[]).find((card) => Math.abs(card.spot.z - 4.7) < 0.01)!;
+        h.player.place(front.spot.x, 0, front.spot.z - back, 0);
+        h.run(0.1);
+        turnTo(h.player, front.spot.x, front.spot.y + up, front.spot.z);
+        h.run(1 / 60, {}, true);
+        expect(front.taken, `${up} up from ${back} m`).toBe(true);
+      }
+    }
+  });
+
+  it("forgets the wait between grabs on the next floor", () => {
+    const { h, floor } = start();
+    faceCard(h, floor.decoys![0] as Card);
+    h.run(1 / 60, {}, true);
+    h.game.startRun("again");
+    expect((h.game as unknown as { grabWait: number }).grabWait).toBe(0);
   });
 
   it("makes you wait between grabs, so mashing E can't empty the clock", () => {

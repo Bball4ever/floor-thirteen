@@ -49,3 +49,84 @@ test("reduced motion replaces the gravity roll with a blink", async ({ page }) =
   });
   expect(rolls.sort()).toEqual([0, 3142]);
 });
+
+const STACKED = [
+  "department-store", "upside-down", "chess-club", "motion-lights", "quiet-please", "wet-floor",
+  "budget-cuts", "copycat", "long-hallway", "lost-and-found", "small-talk",
+];
+
+// Two extra rules where the floor allows them, in a real browser. One page each, so a slow computer
+// can't run down one floor's clock while testing the next.
+for (const id of STACKED) {
+  test(`${id} runs with its stacked rules`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("./?debug=1&seed=stacked");
+    await play(page);
+    const added: number = await page.evaluate((floor) => {
+      const { game } = (window as any).__game;
+      const { floors, rules } = game.parts;
+      const picks = floors.find((f: any) => f.id === floor).allows.slice(0, 2);
+      game.jumpTo(floor, rules.filter((rule: any) => picks.includes(rule.id)));
+      return picks.length;
+    }, id);
+    await expect.poll(() => page.evaluate(() => (window as any).__game.game.phase), { timeout: 20_000 }).toBe("floor");
+    await page.keyboard.down("KeyW");
+    await page.waitForTimeout(500);
+    await page.keyboard.up("KeyW");
+    const state = await page.evaluate(() => {
+      const { game, scene } = (window as any).__game;
+      return { live: game.live.length, meshes: scene.getActiveMeshes().length, riddle: document.getElementById("riddle")!.textContent };
+    });
+    expect(state.live).toBe(added);
+    expect(state.meshes).toBeLessThan(200);
+    expect(state.riddle!.split("\n").length).toBeGreaterThan(added);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("reduced motion turns flickering lights into a slow drift", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./?debug=1&seed=flicker");
+  await play(page);
+  await page.evaluate(() => {
+    const { game } = (window as any).__game;
+    game.jumpTo("wet-floor", game.parts.rules.filter((rule: any) => rule.id === "bad-lights"));
+  });
+  await expect.poll(() => page.evaluate(() => (window as any).__game.game.phase), { timeout: 20_000 }).toBe("floor");
+  const fastest = await page.evaluate(async () => {
+    const { game, scene } = (window as any).__game;
+    let last = scene.lights[0].intensity;
+    let at = performance.now();
+    let most = 0;
+    let dimmed = false;
+    const end = at + 20_000;
+    while (performance.now() < end && !(dimmed && most > 0)) {
+      await new Promise(requestAnimationFrame);
+      dimmed ||= game.light < 1;
+      const now = performance.now();
+      // Compared over a tenth of a second, so one uneven frame can't matter.
+      if (now - at < 100) continue;
+      const { intensity } = scene.lights[0];
+      most = Math.max(most, Math.abs(intensity - last) / ((now - at) / 1000));
+      [last, at] = [intensity, now];
+    }
+    return most;
+  });
+  expect(fastest).toBeGreaterThan(0);
+  expect(fastest).toBeLessThan(1);
+});
+
+test("the debug menu offers only the rules a floor allows, two at most", async ({ page }) => {
+  await page.goto("./?debug=1&seed=menu");
+  const panel = page.locator("#debug");
+  await panel.locator("select").selectOption("copycat");
+  await expect(panel.getByLabel("Copycat", { exact: true })).toBeDisabled();
+  await panel.getByLabel("Mannequins").check();
+  await panel.getByLabel("Gravity Flip").check();
+  await expect(panel.getByLabel("Bad Lights")).toBeDisabled();
+  await panel.getByRole("button", { name: "Go to floor" }).click();
+  expect(await page.evaluate(() => (window as any).__game.game.live.length)).toBe(2);
+  await panel.locator("select").selectOption("perfectly-normal-office");
+  await expect(panel.getByLabel("Mannequins")).not.toBeChecked();
+  await expect(panel.getByLabel("Mannequins")).toBeDisabled();
+});

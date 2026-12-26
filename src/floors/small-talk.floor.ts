@@ -8,7 +8,7 @@ import { buildFigure, FIGURE_LIFT } from "../entities/figure";
 import { buildRope, buildShell } from "./kit";
 import type { FloorDef } from "./types";
 
-/** Low enough to peek over, high enough to hide behind: minX, maxX, minZ, maxZ. */
+/** Too high to see over without jumping: minX, maxX, minZ, maxZ. */
 const PARTITIONS = [
   [-6.5, -2.5, 4, 4.15], [2.5, 6.5, 4, 4.15],
   [-0.08, 0.08, 5, 9],
@@ -158,7 +158,7 @@ const smallTalk: FloorDef = {
           const [sx, sz] = [Math.sin(angle), Math.cos(angle)];
           let reach: number = c.sees;
           for (const box of solids) {
-            if (box.maxY < c.eyeLine || box.minY > c.eyeLine) continue;
+            if (box.maxY <= c.eyeLine || box.minY >= c.eyeLine) continue;
             reach = Math.min(reach, distanceTo(box, one.x, one.z, sx, sz));
           }
           points.push(one.x + sx * reach, VIEW_HEIGHT, one.z + sz * reach);
@@ -167,7 +167,7 @@ const smallTalk: FloorDef = {
       }
     };
 
-    const rope = buildRope(scope, bounds, 1.5, "#d9713c");
+    const rope = buildRope(scope, bounds, c.rope, "#d9713c");
     let untilDraw = 0;
     const instance = {
       bounds,

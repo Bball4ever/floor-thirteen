@@ -171,7 +171,21 @@ export class Game {
     const distance = Math.hypot(to.x, to.y, to.z);
     if (distance > CONFIG.keycard.reach) return -1;
     const flat = Math.cos(player.pitch);
+    // Cards can stand one behind another. The nearest one that is really under the crosshair wins.
+    if (this.instance.decoys && this.looksThrough(to)) return 2 - distance / 100;
     return (to.x * Math.sin(player.yaw) * flat - to.y * Math.sin(player.pitch) + to.z * Math.cos(player.yaw) * flat) / distance;
+  }
+
+  /** Does the line of sight pass through a card this far away? Cards on tables all face the elevator. */
+  private looksThrough(to: Vec3): boolean {
+    const { yaw, pitch } = this.parts.player;
+    const { halfWidth, halfHeight } = CONFIG.keycard.face;
+    const ahead = Math.cos(yaw) * Math.cos(pitch);
+    if (ahead * to.z <= 0) return false;
+    const far = to.z / ahead;
+    const x = Math.sin(yaw) * Math.cos(pitch) * far;
+    const y = -Math.sin(pitch) * far;
+    return Math.abs(x - to.x) <= halfWidth && Math.abs(y - to.y) <= halfHeight;
   }
 
   private prompt(): string {

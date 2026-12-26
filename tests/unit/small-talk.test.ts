@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { tally } from "./drive";
-import { C, play, start } from "./players/small-talk";
+import { C, play, start, type Coworker } from "./players/small-talk";
 
 describe("Small Talk", () => {
   it("costs 5 seconds to be seen, holds you a moment, then lets you go", () => {
@@ -47,9 +47,23 @@ describe("Small Talk", () => {
     expect(h.pops).toEqual([]);
     const early = start();
     for (const other of early.floor.coworkers) Object.assign(other, { x: 0, z: 10, yaw: 0, pause: 99 });
-    early.h.player.place(0.9, 0, 11.4, 0);
+    early.h.player.place(0, 0, 11.4, 0);
     early.h.run(CONFIG.floor.safeStart - 1);
     expect(early.h.pops).toEqual([]);
+  });
+
+  it("draws every view as far as it really reaches, also over desks", () => {
+    const { h, floor } = start();
+    h.run(CONFIG.floor.safeStart);
+    for (const other of floor.coworkers) Object.assign(other, { x: 9.5, z: 25.5, yaw: 0, pause: 99 });
+    const one = floor.coworkers[0]! as Coworker & { view: { getVerticesData(kind: string): Float32Array } };
+    Object.assign(one, { x: 3, z: 22, yaw: 0 });
+    h.run(0.1);
+    const data = one.view.getVerticesData("position");
+    let far = 0;
+    for (let i = 3; i < data.length; i += 3) far = Math.max(far, data[i + 2]!);
+    // The desk at z 24.5 is lower than their eyes, so it hides nobody.
+    expect(far).toBeGreaterThan(25.5);
   });
 
   it("never says more than 14 words", () => {
@@ -81,17 +95,24 @@ describe("Small Talk", () => {
     }
   });
 
+  const cleared = { sneaking: 0, sprinting: 0 };
   const caught = { sneaking: 0, walking: 0, sprinting: 0 };
   it.each([0, 1, 2, 3, 4])("can be cleared by a sneaker, keycard spot %i", (spot) => {
     const sneaker = tally(10, spot, play(true, false));
     expect(sneaker.cleared).toBeGreaterThanOrEqual(0.7);
     caught.sneaking += sneaker.mistakes / 5;
     caught.walking += tally(10, spot, play(false, false)).mistakes / 5;
-    caught.sprinting += tally(10, spot, play(false, true)).mistakes / 5;
+    const sprinter = tally(10, spot, play(false, true));
+    caught.sprinting += sprinter.mistakes / 5;
+    cleared.sneaking += sneaker.cleared / 5;
+    cleared.sprinting += sprinter.cleared / 5;
   }, 60_000);
 
   it("stops people who don't sneak about twice as often", () => {
     expect(caught.sneaking).toBeLessThan(caught.walking * 0.65);
     expect(caught.sneaking).toBeLessThan(caught.sprinting * 0.65);
+    // Running through without looking mostly fails.
+    expect(cleared.sprinting).toBeLessThanOrEqual(0.5);
+    expect(cleared.sneaking).toBeGreaterThan(cleared.sprinting + 0.25);
   });
 });
