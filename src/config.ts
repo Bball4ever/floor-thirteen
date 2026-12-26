@@ -28,8 +28,17 @@ export const CONFIG = {
     /** Mouse movement this soon after the mouse locks is the browser's doing, not the player's. */
     lockSettleSeconds: 0.25,
   },
+  run: {
+    /** Floors to clear in a full run. */
+    floors: 12,
+    /** Starting time by place in the run. */
+    tiers: [
+      { upTo: 4, seconds: 75 },
+      { upTo: 8, seconds: 60 },
+      { upTo: 12, seconds: 45 },
+    ],
+  },
   floor: {
-    seconds: 75,
     /** The timer turns red and ticks from here down. */
     urgentAt: 10,
     hitCost: 10,

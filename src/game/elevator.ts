@@ -70,7 +70,7 @@ export class Elevator {
     else this.scope.world.solids.add(this.doorSolid);
   }
 
-  showTime(text: string, urgent: boolean): void {
+  show(text: string, urgent: boolean): void {
     for (const display of this.displays) display.set(text, urgent ? "#ff5a3c" : "#ffc861");
   }
 }

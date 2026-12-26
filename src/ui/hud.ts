@@ -5,6 +5,8 @@ export interface HudState {
   time: string;
   urgent: boolean;
   riddle: string;
+  /** Which floor comes next, shown between floors. */
+  place: string;
   hasCard: boolean;
   stamina: number;
   prompt: string;
@@ -27,6 +29,7 @@ export class Hud implements HudPort {
   private readonly timer: HTMLElement;
   private readonly pops: HTMLElement;
   private readonly riddle: HTMLElement;
+  private readonly place: HTMLElement;
   private readonly card: HTMLElement;
   private readonly prompt: HTMLElement;
   private readonly stamina: HTMLElement;
@@ -43,6 +46,7 @@ export class Hud implements HudPort {
       <div id="shade"></div>
       <div id="top">
         <div id="clock"><span id="timer" role="timer"></span><span id="pops"></span></div>
+        <p id="place"></p>
         <p id="riddle"></p>
       </div>
       <div id="card" aria-label="Keycard not found">
@@ -54,6 +58,7 @@ export class Hud implements HudPort {
     this.timer = byId("timer");
     this.pops = byId("pops");
     this.riddle = byId("riddle");
+    this.place = byId("place");
     this.card = byId("card");
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
@@ -67,6 +72,8 @@ export class Hud implements HudPort {
     this.timer.classList.toggle("urgent", state.urgent);
     setText(this.riddle, state.riddle);
     this.riddle.hidden = !state.riddle;
+    setText(this.place, state.place);
+    this.place.hidden = !state.place;
     if (this.card.classList.contains("on") !== state.hasCard) {
       this.card.classList.toggle("on", state.hasCard);
       this.card.setAttribute("aria-label", state.hasCard ? "Keycard found" : "Keycard not found");

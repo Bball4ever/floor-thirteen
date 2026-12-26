@@ -6,7 +6,10 @@ import { FloorTimer } from "../../src/game/timer";
 import { makeGame, turnTo } from "./harness";
 
 const F = CONFIG.floor;
-const make = (options = {}) => makeGame([testRoom], options);
+const SECONDS = CONFIG.run.tiers[0]!.seconds;
+/** Two floors, so clearing one leads to another. */
+const twin = { ...testRoom, id: "twin", number: 99 };
+const make = (options = {}) => makeGame([testRoom, twin], options);
 
 describe("timer", () => {
   it("never goes below zero and ticks once per second at the end", () => {
@@ -25,14 +28,14 @@ describe("floor flow", () => {
     const h = make();
     expect(h.game.phase).toBe("ride");
     h.run(CONFIG.elevator.rideSeconds - 0.1);
-    expect(h.game.timer.left).toBe(F.seconds);
+    expect(h.game.timer.left).toBe(SECONDS);
     expect(h.hud().riddle).toBe("");
     h.open();
     expect(h.hud().riddle).toBe(testRoom.riddle);
     expect(h.game.elevator.sign.text).toBe(testRoom.riddle);
-    expect(h.game.timer.left).toBeCloseTo(F.seconds, 1);
+    expect(h.game.timer.left).toBeCloseTo(SECONDS, 1);
     h.run(3);
-    expect(h.game.timer.left).toBeCloseTo(F.seconds - 3, 1);
+    expect(h.game.timer.left).toBeCloseTo(SECONDS - 3, 1);
     expect(h.hud().time).toBe(h.game.elevator.displays[0]!.text);
   });
 
@@ -56,14 +59,51 @@ describe("floor flow", () => {
     h.run(1);
     expect(h.game.cleared).toBe(1);
     expect(h.game.hasCard).toBe(false);
-    expect(h.game.timer.left).toBe(F.seconds);
+    expect(h.game.timer.left).toBe(SECONDS);
+  });
+
+  it("ends the run after the last planned floor, once", () => {
+    const h = make();
+    for (let i = 0; i < 2; i++) {
+      h.open();
+      h.game.takeCard();
+      h.run(CONFIG.elevator.doorSeconds + 0.1);
+    }
+    expect(h.game.phase).toBe("won");
+    h.run(10, { forward: 1 });
+    expect(h.won()).toBe(1);
+    expect(h.lost).toEqual([]);
+    h.game.startRun("again");
+    expect(h.game.phase).toBe("ride");
+    expect(h.game.cleared).toBe(0);
+  });
+
+  it("shows which floor is next during the ride, then the time", () => {
+    const h = make();
+    h.run(0.1);
+    expect(h.hud().place).toBe("Floor 1");
+    expect(h.game.elevator.displays[0]!.text).toBe("▲ 1");
+    h.open();
+    expect(h.hud().place).toBe("");
+    expect(h.game.elevator.displays[0]!.text).toBe("75");
+  });
+
+  it("puts a debug jump before the planned floor, without piling up", () => {
+    const h = make();
+    const planned = h.game.floor.id;
+    for (let i = 0; i < 3; i++) h.game.jumpTo("twin");
+    expect(h.game.run.length).toBe(3);
+    h.open();
+    h.game.takeCard();
+    h.run(CONFIG.elevator.doorSeconds + 0.1);
+    expect(h.game.floor.id).toBe(planned);
   });
 
   it("loses once when time runs out, and starts over", () => {
     const h = make();
     h.open();
-    h.run(F.seconds + 5);
-    expect(h.lost).toEqual(["test-room"]);
+    h.run(SECONDS + 5);
+    expect(h.lost).toEqual([h.game.floor.id]);
     h.game.startRun("again");
     expect(h.game.phase).toBe("ride");
     expect(h.game.cleared).toBe(0);
@@ -183,7 +223,7 @@ it("ticks out loud for the last 10 seconds only", () => {
   let ticks = 0;
   const h = make({ sound: { ...SILENT, tick: () => ticks++ } });
   h.open();
-  h.run(F.seconds - 11);
+  h.run(SECONDS - 11);
   expect(ticks).toBe(0);
   h.run(12);
   expect(ticks).toBe(10);

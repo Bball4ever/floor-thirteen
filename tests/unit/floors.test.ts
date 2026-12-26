@@ -11,6 +11,7 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
     const h = makeGame([floor]);
     const clean = h.census();
     for (let i = 0; i < 3; i++) {
+      h.game.jumpTo(floor.id);
       h.open();
       h.game.takeCard();
       h.run(CONFIG.elevator.doorSeconds + 0.1);

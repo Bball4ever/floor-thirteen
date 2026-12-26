@@ -19,6 +19,8 @@ export interface FloorDef {
   accent: string;
   /** Never part of a run once a real floor exists. */
   debugOnly?: boolean;
+  /** The first place in a run it may show up, counting from 1. */
+  earliest?: number;
   /** Extra seconds, if this floor needs them. */
   timeBonus?: number;
   build(ctx: FloorContext): FloorInstance;

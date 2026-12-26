@@ -37,7 +37,7 @@ export class DebugMenu {
       select,
       button("Go to floor", () => {
         game.jumpTo(select.value);
-        shell.show("Ready", "Debug jump.", "Go");
+        shell.show({ title: "Ready", text: "Debug jump.", button: "Go", toTitle: "yes" });
       }),
       freeze,
       button("Give keycard", () => game.takeCard()),

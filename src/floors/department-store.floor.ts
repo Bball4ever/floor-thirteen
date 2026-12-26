@@ -52,6 +52,7 @@ const departmentStore: FloorDef = {
   name: "Department Store",
   riddle: "It's rude to stare. Do it anyway.",
   accent: "#1fa79b",
+  earliest: 5,
   build(ctx) {
     const { scope } = ctx;
     const bounds = { minX: -12, maxX: 12, maxZ: 28 };

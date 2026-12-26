@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import { play, watchErrors } from "./helpers";
+
+test("title, pause, quit, game over and the end of a run", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./?debug=1&seed=screens");
+  const second = page.locator("#overlay-second");
+  await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
+  await expect(second).toBeHidden();
+  await play(page);
+  await expect(page.locator("#place")).toHaveText("Floor 1");
+
+  // Quitting asks first, and resuming forgets the question.
+  await page.keyboard.press("KeyP");
+  await second.click();
+  await expect(second).toHaveText("Really quit?");
+  await play(page);
+  await page.keyboard.press("KeyP");
+  await expect(second).toHaveText("Quit to title");
+  await second.click();
+  await second.click();
+  await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
+
+  await play(page);
+  const phase = () => page.evaluate(() => (window as any).__game.game.phase);
+  await page.evaluate(() => (window as any).__game.game.jumpTo("test-room"));
+  await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
+  await page.evaluate(() => (window as any).__game.game.timer.reset(0.1));
+  await expect(page.locator("#overlay-title")).toHaveText("The doors closed", { timeout: 20_000 });
+  await expect(page.locator("#overlay-details")).toContainText("screens");
+  await expect(page.locator("#overlay-details")).toContainText("0 of");
+  await second.click();
+  await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
+  await expect(page.locator("#overlay-details")).toBeHidden();
+
+  // Clear the last floor of a run.
+  await play(page);
+  await page.evaluate(() => {
+    const { game } = (window as any).__game;
+    game.cleared = game.run.length - 1;
+    game.jumpTo("test-room");
+    game.run.length = game.cleared + 1;
+  });
+  await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
+  await page.evaluate(() => (window as any).__game.game.takeCard());
+  await expect(page.locator("#overlay-title")).toHaveText("That's every floor", { timeout: 20_000 });
+  await play(page);
+  expect(await phase()).toBe("ride");
+  expect(errors).toEqual([]);
+});
