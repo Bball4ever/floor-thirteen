@@ -2,6 +2,8 @@ import type { FloorInstance } from "../floors/types";
 import { overlaps, type Box } from "./physics";
 
 const CELL = 0.5;
+/** Highest cost a cell may have. Keeps the longest path inside what a Field can hold. */
+const MAX_COST = 10;
 
 /** Steps to a target from every cell. -1 means it can't be reached. */
 export type Field = Int16Array;
@@ -11,7 +13,7 @@ export class NavGrid {
   readonly free: Uint8Array;
   private readonly cols: number;
   private readonly rows: number;
-  private readonly queue: Int32Array;
+  private readonly buckets: number[][] = Array.from({ length: MAX_COST + 1 }, () => []);
 
   /** `allowed` can rule out places that are open but off limits. */
   constructor(
@@ -23,7 +25,6 @@ export class NavGrid {
     this.cols = Math.round((bounds.maxX - bounds.minX) / CELL);
     this.rows = Math.round(bounds.maxZ / CELL);
     this.free = new Uint8Array(this.cols * this.rows);
-    this.queue = new Int32Array(this.free.length);
     const boxes = [...solids];
     for (let i = 0; i < this.free.length; i++) {
       const { x, z } = this.center(i);
@@ -45,28 +46,42 @@ export class NavGrid {
     };
   }
 
-  /** Distances to a point. If the point is inside something, the nearest open cell stands in for it. */
-  fieldTo(x: number, z: number, out: Field = new Int16Array(this.free.length)): Field {
+  get size(): number {
+    return this.free.length;
+  }
+
+  /**
+   * Distances to a point. If the point is inside something, the nearest open cell stands in for it.
+   * `cost` makes some cells longer to cross (1 to MAX_COST), so paths bend around them.
+   */
+  fieldTo(x: number, z: number, out: Field = new Int16Array(this.free.length), cost?: Uint8Array): Field {
     out.fill(-1);
     const start = this.nearestFree(x, z);
     if (start < 0) return out;
-    let head = 0;
-    let tail = 0;
-    this.queue[tail++] = start;
-    out[start] = 0;
-    while (head < tail) {
-      const cell = this.queue[head++]!;
-      const col = cell % this.cols;
-      const visit = (next: number): void => {
-        if (this.free[next] && out[next] === -1) {
-          out[next] = out[cell]! + 1;
-          this.queue[tail++] = next;
-        }
-      };
-      if (col > 0) visit(cell - 1);
-      if (col < this.cols - 1) visit(cell + 1);
-      if (cell >= this.cols) visit(cell - this.cols);
-      if (cell < this.free.length - this.cols) visit(cell + this.cols);
+    // Cells wait in the bucket for their distance, so they are always settled nearest first.
+    const buckets = this.buckets;
+    for (const bucket of buckets) bucket.length = 0;
+    buckets[0]!.push(start);
+    let waiting = 1;
+    for (let distance = 0; waiting > 0; distance++) {
+      const bucket = buckets[distance % buckets.length]!;
+      while (bucket.length) {
+        const cell = bucket.pop()!;
+        waiting--;
+        if (out[cell] !== -1) continue;
+        out[cell] = distance;
+        const next = buckets[(distance + (cost?.[cell] ?? 1)) % buckets.length]!;
+        const col = cell % this.cols;
+        const visit = (to: number): void => {
+          if (!this.free[to] || out[to] !== -1) return;
+          next.push(to);
+          waiting++;
+        };
+        if (col > 0) visit(cell - 1);
+        if (col < this.cols - 1) visit(cell + 1);
+        if (cell >= this.cols) visit(cell - this.cols);
+        if (cell < this.free.length - this.cols) visit(cell + this.cols);
+      }
     }
     return out;
   }

@@ -17,7 +17,12 @@ export interface BotStyle {
   knowsSpot: boolean;
   /** Chance of turning around when it notices a warning. 0 never looks back. */
   looksBack: number;
+  /** Carries the card home walking backward, so everything ahead stays in view. */
+  backsOut?: boolean;
 }
+
+/** The Department Store shows up from floor 5 on, where the clock starts at 60. */
+const SECONDS = 60;
 
 const REACTION = 0.25;
 const TURN_SPEED = 5;
@@ -34,6 +39,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   const { game, player, world } = h;
   if (spot !== undefined) game.cardSpot = game.instance.cardSpots[spot]!;
   h.open();
+  game.timer.reset(SECONDS);
 
   const { bounds, cardSpots } = game.instance;
   const unsearched = new Set(cardSpots);
@@ -81,6 +87,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
 
     const nearCard = !game.hasCard && found && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.7;
     let wantYaw = nearCard ? Math.atan2(game.cardSpot.x - x, game.cardSpot.z - z) : heading;
+    if (style.backsOut && game.hasCard) wantYaw = heading + Math.PI;
     if (t < glance.until) wantYaw = glance.yaw;
     const turn = TURN_SPEED * DT;
     player.yaw += Math.max(-turn, Math.min(turn, wrap(wantYaw - player.yaw)));

@@ -70,6 +70,10 @@ export const CONFIG = {
     closeIn: 2.2,
     /** They never come this close to the doorway. */
     doorRadius: 3,
+    /** How much longer a step through the player's view feels to them. 1 would walk straight in. */
+    sneakCost: 8,
+    /** How often they rethink the way around. */
+    replanSeconds: 0.2,
     /** How far away a moving one can be heard. */
     earshot: 9,
   },
