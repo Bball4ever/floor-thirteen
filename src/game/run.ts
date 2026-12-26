@@ -12,6 +12,7 @@ export interface Stop {
 
 /** Starting time for a floor at this place in the run, counting from 1. */
 export function secondsAt(position: number, floor: FloorDef): number {
+  if (floor.final) return CONFIG.run.finalSeconds;
   return tierAt(position).seconds + (floor.timeBonus ?? 0);
 }
 
@@ -41,7 +42,7 @@ export function riddleFor({ floor, rules }: Pick<Stop, "floor" | "rules">): stri
  * A floor with `earliest` waits until then, unless so few floors exist that nothing else is left.
  */
 export function planRun(seed: string, floors: readonly FloorDef[], rules: readonly StackedRule[] = []): Stop[] {
-  const finished = floors.filter((floor) => !floor.debugOnly);
+  const finished = floors.filter((floor) => !floor.debugOnly && !floor.final);
   const left = finished.length ? [...finished] : [...floors];
   const rng = makeRng(`${seed}/order`);
   // Its own dice, so new rules never change the order of floors.
@@ -54,5 +55,7 @@ export function planRun(seed: string, floors: readonly FloorDef[], rules: readon
     left.splice(left.indexOf(floor), 1);
     stops.push({ floor, seconds: secondsAt(position, floor), rules: pickRules(ruleRng, position, floor, rules) });
   }
+  // Floor 13 always waits at the end.
+  for (const floor of floors) if (floor.final) stops.push({ floor, seconds: secondsAt(stops.length + 1, floor), rules: [] });
   return stops;
 }

@@ -1,6 +1,7 @@
 import type { Box } from "../core/physics";
 import { CONFIG } from "../config";
 import { buildFigure } from "../entities/figure";
+import { MotionSensor } from "../entities/motion-sensor";
 import { Stalker } from "../entities/stalker";
 import { buildShell } from "./kit";
 import type { FloorDef } from "./types";
@@ -93,10 +94,7 @@ const motionLights: FloorDef = {
       return { stalker, home };
     });
 
-    const trail: { time: number; x: number; z: number }[] = [];
-    let time = 0;
-    let light = 1;
-    let still = 0;
+    const sensor = new MotionSensor(ctx);
     const setDoor = (door: (typeof doors)[number], open: boolean): void => {
       door.open = open;
       if (open) world.solids.delete(door.box);
@@ -112,22 +110,15 @@ const motionLights: FloorDef = {
       doors,
       shapes,
       /** True while the lights are off. */
-      dark: false,
+      get dark() {
+        return sensor.dark;
+      },
       update(dt: number) {
-        time += dt;
+        sensor.update(dt);
         const { x, z } = player.pos;
-        trail.push({ time, x, z });
-        while (trail[1] && trail[1].time <= time - c.window) trail.shift();
-        // Everyone arrives moving, so the lights start on.
-        const moving = time < c.window || trail.some((at) => Math.hypot(x - at.x, z - at.z) > c.distance);
-        state.dark = !moving;
-        still = moving ? 0 : still + dt;
-        light = Math.max(c.dark, Math.min(1, light + (moving ? dt : -dt) / c.fadeSeconds));
-        ctx.setLight(light);
-
         for (const door of doors) {
           const away = Math.hypot(x - door.x, z - door.z);
-          if (!door.open && still >= c.doorWait && away < c.doorRange) setDoor(door, true);
+          if (!door.open && sensor.still >= c.doorWait && away < c.doorRange) setDoor(door, true);
           else if (door.open && away > c.doorRange) setDoor(door, false);
           const goal = door.open ? 1 : 0;
           door.lift += Math.max(-dt * c.doorSpeed, Math.min(dt * c.doorSpeed, goal - door.lift));
@@ -137,14 +128,13 @@ const motionLights: FloorDef = {
         if (!ctx.canBeHit()) return;
         // They only walk in the dark, but walking into one hurts either way.
         for (const { stalker } of shapes) {
-          if (state.dark) stalker.chase(dt);
+          if (sensor.dark) stalker.chase(dt);
           stalker.warn();
           if (stalker.touching() && ctx.hit()) return;
         }
       },
       onHit() {
-        trail.length = 0;
-        time = still = 0;
+        sensor.reset();
         for (const { stalker, home } of shapes) stalker.place(home.x, home.z);
       },
     };

@@ -69,3 +69,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #meter b { display: block; height: 100%; background: #e8b04a; transform-origin: left; }
 #meter.high b { background: #e0483a; }
 #line { position: absolute; bottom: 5.5rem; left: 50%; width: max-content; max-width: 80vw; margin: 0; padding: 0.4rem 1rem; transform: translateX(-50%); font-size: 1.15rem; text-align: center; background: rgb(20 17 15 / 0.8); border-radius: 4px; }
+#card-count { display: block; text-align: center; font-size: 1.05rem; text-shadow: 0 1px 4px #000; }
+#top:not(:has(:not([hidden], #clock, #pops))) { visibility: hidden; }

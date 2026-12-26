@@ -39,6 +39,8 @@ export const CONFIG = {
     floors: 12,
     /** Losing a floor sends you this many back. */
     floorsBack: 1,
+    /** Starting time on Floor 13. */
+    finalSeconds: 120,
     /** Starting time by place in the run. */
     tiers: [
       { upTo: 4, seconds: 75, rules: { least: 0, most: 0 } },
@@ -170,6 +172,8 @@ export const CONFIG = {
     fromDoor: 7,
     fromCards: 3,
     apart: 3.5,
+    /** When they turn up mid-floor, at least this far from the player. */
+    fromPlayer: 7,
     /** Narrowest way they may enter, so a frozen one can always be walked around. */
     passing: 1.4,
     /** And they stay this far from anywhere narrower. */
@@ -190,6 +194,18 @@ export const CONFIG = {
     mostFlickers: 3,
     /** With reduced motion the light changes no faster than this per second. */
     calmChange: 0.6,
+  },
+  /** Floor 13. */
+  finale: {
+    /** The rule changes this often, with this much warning. */
+    every: 20,
+    warning: 3,
+    cards: 3,
+  },
+  lobby: {
+    /** How far the front door is from the elevator, and how long the last look lasts. */
+    exit: 12,
+    lastLook: 1.8,
   },
   hud: { lineSeconds: 2.6 },
   hallway: {

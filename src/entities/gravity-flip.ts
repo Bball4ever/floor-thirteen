@@ -18,6 +18,18 @@ export class GravityFlip {
     this.ctx.pull.direction = way;
   }
 
+  /** Turns everything over now, then keeps to the beat. */
+  start(): void {
+    this.left = 0;
+    this.warned = true;
+  }
+
+  /** Puts everything back on the floor. */
+  stop(): void {
+    this.direction = 1;
+    this.ctx.player.setGravity(1);
+  }
+
   update(dt: number): void {
     const { player, sound } = this.ctx;
     const c = CONFIG.gravityFlip;
