@@ -68,6 +68,10 @@ describe("player", () => {
     expect(player.stamina).toBeLessThan(0.01);
     run(CONFIG.player.sprintRefillDelay + CONFIG.player.sprintRefillSeconds + 0.2, {});
     expect(player.stamina).toBe(1);
+    run(0.5, { forward: 1, sprint: true });
+    const start = player.pos.z;
+    run(1, { forward: 1, sprint: true });
+    expect(player.pos.z - start).toBeCloseTo(CONFIG.player.sprintSpeed, 1);
   });
 
   it("covers nearly the same ground at 20 and 60 frames a second", () => {

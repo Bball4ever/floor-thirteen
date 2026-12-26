@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# Merges to main run one at a time, start to finish, so an older one can't deploy over a newer one.
+# If several are waiting, GitHub keeps only the newest, which already contains the others.
+concurrency:
+  group: ${{ github.event_name == 'push' && 'main' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -39,10 +45,6 @@ jobs:
     if: github.event_name == 'push'
     needs: checks
     runs-on: ubuntu-latest
-    # Merges can land close together, so deploys queue and each one is checked live.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     permissions:
       contents: read
       pages: write
