@@ -212,6 +212,8 @@ export class Mannequins {
     for (const one of this.all) {
       this.place(one, one.home.x, one.home.z, one.mesh.rotation.y);
       one.unseen = 0;
+      // Arms down again. Nobody is close behind you now.
+      if (one.pose === 0) this.strike(one, 1);
     }
   }
 
@@ -318,7 +320,12 @@ export class Mannequins {
     const close = pos.z > 0 && Math.hypot(pos.x - one.x, pos.z - one.z) < reachWithin;
     if (close ? one.pose === 0 : one.walked < poseEvery) return;
     one.walked = 0;
-    one.pose = close ? 0 : 1 + (one.pose % (POSES.length - 1));
+    this.strike(one, close ? 0 : 1 + (one.pose % (POSES.length - 1)));
+  }
+
+  /** Swaps in the body that stands this way. */
+  private strike(one: Mannequin, pose: number): void {
+    one.pose = pose;
     const next = one.poses[one.pose]!;
     next.position.copyFrom(one.mesh.position);
     next.rotation.copyFrom(one.mesh.rotation);
