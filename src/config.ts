@@ -279,6 +279,18 @@ export const CONFIG = {
     mannequins: 9,
     shapes: 3,
   },
+  /** The ending from the second win on. */
+  nightShift: {
+    /** How far in each pair of staff stands, and how far from the middle of the carpet. */
+    rows: [2.8, 5, 7.2, 9.4],
+    aside: 1.7,
+    /** Once you are this far past one, it may step in this close to the middle. */
+    passedBy: 2.5,
+    closeIn: 0.45,
+    /** From the front door to the other elevator, and how far inside it the run ends. */
+    walk: 7,
+    stepIn: 1.2,
+  },
   practice: {
     /** Long enough to read everything twice. */
     seconds: 120,

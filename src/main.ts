@@ -14,7 +14,7 @@ import { Quality } from "./core/quality";
 import { SettingsStore, wantsReducedMotion } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
-import { LOBBY } from "./floors/lobby";
+import { LOBBY, NIGHT_LOBBY } from "./floors/lobby";
 import { PRACTICE } from "./floors/practice";
 import { RULES } from "./rules";
 import { needsPractice, ProgressStore } from "./game/perks";
@@ -67,7 +67,8 @@ const game = new Game({
       action: () => game.retry(),
       toTitle: "yes",
     }),
-  ending: LOBBY,
+  // Leaving works once.
+  ending: () => (progress.value.wins ? NIGHT_LOBBY : LOBBY),
   practice: PRACTICE,
   onPracticed: () => {
     progress.finishedPractice();
@@ -84,8 +85,7 @@ const game = new Game({
   onWon: () => {
     progress.won();
     shell.show({
-      title: "You checked out",
-      text: "Behind you, the elevator dings. It would like you back.",
+      ...game.floor.farewell!,
       details: runDetails(),
       button: "Go again",
       action: () => startRun(),

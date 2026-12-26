@@ -32,7 +32,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const game = new Game({
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
-    ending: options.ending,
+    ending: options.ending && (() => options.ending!),
     practice: options.practice,
     difficulty: () => options.difficulty ?? "normal",
     onPracticed: () => practiced++,
