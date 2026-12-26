@@ -66,7 +66,7 @@ export const CONFIG = {
     /** Same clocks, so it never asks for more than the hardest floors of a normal run already do. */
     hard: {
       name: "Hard",
-      effect: "Extra rules from the very first floor, and two at once much sooner.",
+      effect: "Extra rules much sooner, and more of them, wherever they fit.",
       extraSeconds: 0,
       keepsCard: false,
       rules: [{ least: 1, most: 1 }, { least: 2, most: 2 }, { least: 2, most: 2 }],
