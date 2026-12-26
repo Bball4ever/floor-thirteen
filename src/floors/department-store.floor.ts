@@ -33,7 +33,7 @@ const CARD_SPOTS = [
   [1.5, 26.4],
 ] as const;
 
-/** Spread along every way in, with one in plain view from the elevator. */
+/** Spread along every way in: one in plain view from the elevator, and two off to its sides, out of sight. */
 const HOMES = [
   { x: 2, z: 7 },
   { x: -6, z: 9 },
@@ -42,6 +42,8 @@ const HOMES = [
   { x: 9.8, z: 13.6 },
   { x: -3.6, z: 18 },
   { x: 4.6, z: 18.4 },
+  { x: -10.4, z: 4 },
+  { x: 10.4, z: 4 },
 ];
 
 const departmentStore: FloorDef = {

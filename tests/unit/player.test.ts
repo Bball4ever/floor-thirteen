@@ -82,6 +82,19 @@ describe("player", () => {
     expect(Math.abs(slow.player.pos.z - fast.player.pos.z)).toBeLessThan(0.1);
   });
 
+  it("can't sprint backward, but can sprint sideways", () => {
+    for (const [intent, speed] of [
+      [{ forward: -1 }, CONFIG.player.walkSpeed],
+      [{ strafe: 1 }, CONFIG.player.sprintSpeed],
+    ] as const) {
+      const { player, run } = setup();
+      run(1, { ...intent, sprint: true });
+      const { x, z } = { ...player.pos };
+      run(1, { ...intent, sprint: true });
+      expect(Math.hypot(player.pos.x - x, player.pos.z - z)).toBeCloseTo(speed, 1);
+    }
+  });
+
   it("can't be trapped by a box that lands on it", () => {
     const { player, run, world } = setup();
     world.movers.add(box(-0.5, 0.5, 0, 2, -0.5, 0.5));

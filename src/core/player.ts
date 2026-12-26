@@ -57,7 +57,8 @@ export class Player {
     const c = CONFIG.player;
     const length = Math.hypot(intent.forward, intent.strafe);
     const moving = length > 0.01;
-    const sprinting = this.updateSprint(dt, intent.sprint && moving);
+    // Nobody sprints backward, so keeping your eyes on something costs you speed.
+    const sprinting = this.updateSprint(dt, intent.sprint && moving && intent.forward > -0.01);
 
     const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) : 0;
     const scale = moving ? speed / Math.max(1, length) : 0;

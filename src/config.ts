@@ -55,7 +55,7 @@ export const CONFIG = {
   },
   mannequins: {
     /** Faster than walking, slower than sprinting. */
-    speed: 4.4,
+    speed: 4.8,
     /** How long one must be out of sight before it moves. A quick flick of the eyes is safe. */
     wakeDelay: 0.6,
     halfWidth: 0.28,
