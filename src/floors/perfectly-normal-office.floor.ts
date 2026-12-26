@@ -26,6 +26,7 @@ const office: FloorDef = {
   name: "Perfectly Normal Office",
   riddle: "You won't see it coming.",
   accent: "#d9a441",
+  allows: [],
   build(ctx) {
     const { scope, player, rng, sound } = ctx;
     const { flicker, shadow } = CONFIG.office;
@@ -92,6 +93,7 @@ const office: FloorDef = {
 
     const instance = {
       bounds,
+      height: 3,
       cardSpots,
       chairs,
       update(dt: number) {

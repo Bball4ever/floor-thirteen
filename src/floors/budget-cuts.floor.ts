@@ -52,6 +52,7 @@ const budgetCuts: FloorDef = {
   name: "Budget Cuts",
   riddle: "It's not that your problems are getting bigger.",
   accent: "#b8573a",
+  allows: ["mannequins", "bad-lights"],
   build(ctx) {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.budget;
@@ -157,6 +158,7 @@ const budgetCuts: FloorDef = {
 
     const instance = {
       bounds,
+      height: HEIGHT,
       cardSpots,
       chairs,
       cups,

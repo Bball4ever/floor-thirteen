@@ -1,43 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
-import longHallway from "../../src/floors/long-hallway.floor";
 import budgetCuts from "../../src/floors/budget-cuts.floor";
-import type { FloorInstance } from "../../src/floors/types";
-import { secondsAt } from "../../src/game/run";
-import { drive, tally, type Plan } from "./drive";
+import longHallway from "../../src/floors/long-hallway.floor";
+import { tally } from "./drive";
 import { makeGame, turnTo } from "./harness";
-
-type Instance = FloorInstance & {
-  chairs: { x: number; z: number; hunting: boolean; huntedFor: number }[];
-  cups: { x: number; z: number; gone: number }[];
-};
-const SECONDS = secondsAt(12, budgetCuts);
-const C = CONFIG.budget;
-
-/** `drinks` tops up along the way and keeps clear of chairs. Otherwise it only looks for a cup when it has to. */
-const play = (drinks: boolean) => (seed: string, spot: number) =>
-  drive<Instance>(budgetCuts, { seed, spot, seconds: SECONDS }, ({ h, floor, rng }) => {
-    const taste = 0.55 + rng() * 0.25;
-    return (): Plan => {
-      const { x, z } = h.player.pos;
-      const { size } = h.player;
-      const small = size < C.stepSize + 0.1;
-      const avoid = drinks && small ? (cx: number, cz: number) => floor.chairs.some((chair) => Math.hypot(chair.x - cx, chair.z - cz) < 1.5) : undefined;
-      const { cardSpot, hasCard } = h.game;
-      const near = (cup: { x: number; z: number }): number => Math.hypot(cup.x - x, cup.z - z);
-      const cup = floor.cups.filter((c) => c.gone === 0).sort((a, b) => near(a) - near(b))[0];
-      const needsCup = !hasCard && size < C.cardSize + 0.12 && Math.hypot(cardSpot.x - x, cardSpot.z - z) < 7;
-      const detour = drinks && size < taste && cup && near(cup) < 3.5;
-      if (cup && (needsCup || detour)) return { goal: cup, avoid, sprint: true, patient: true };
-      return { avoid, sprint: true, patient: true };
-    };
-  });
-
-function start() {
-  const h = makeGame([budgetCuts]);
-  h.open();
-  return { h, floor: h.game.instance as Instance };
-}
+import { C, play, start, type Instance } from "./players/budget-cuts";
 
 describe("Budget Cuts", () => {
   it("shrinks you to a quarter, and coffee makes you bigger again", () => {

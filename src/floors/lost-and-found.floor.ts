@@ -93,6 +93,7 @@ const lostAndFound: FloorDef = {
   name: "Lost and Found",
   riddle: "Fifty-nine liars and one honest card.",
   accent: "#4d7fa8",
+  allows: ["mannequins", "copycat"],
   build(ctx) {
     const { scope, rng, sound } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: 22 };
@@ -142,6 +143,7 @@ const lostAndFound: FloorDef = {
     const decoys = cards.filter((card) => card !== real);
     const instance = {
       bounds,
+      height: 3.2,
       cardSpots: [real.spot],
       drawsCard: true,
       decoys,

@@ -47,6 +47,7 @@ const chessClub: FloorDef = {
   name: "Chess Club",
   riddle: "You move, they move.\nNobody said you were the king.",
   accent: "#7b3f61",
+  allows: ["bad-lights"],
   build(ctx) {
     const { scope, player, sound, rng } = ctx;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };
@@ -186,6 +187,7 @@ const chessClub: FloorDef = {
     reset();
     const instance = {
       bounds,
+      height: 4,
       cardSpots,
       board,
       gates: [rope.box],

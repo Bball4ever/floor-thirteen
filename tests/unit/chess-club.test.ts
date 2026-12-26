@@ -2,40 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { makeRng } from "../../src/core/rng";
-import { chooseMove, legalMoves, same, type Move, type Piece, type Square } from "../../src/entities/chess";
-import chessClub from "../../src/floors/chess-club.floor";
-import type { FloorInstance } from "../../src/floors/types";
-import { secondsAt } from "../../src/game/run";
-import { drive, type Plan } from "./drive";
-import { makeGame } from "./harness";
-
-type Instance = FloorInstance & { board: { pieces: Piece[]; next: Move | null; shownFor: number; at: Square } };
-const SECONDS = secondsAt(12, chessClub);
-const at = ({ col, row }: Square) => ({ x: -10 + (col + 0.5) * 2.5, z: 2 + (row + 0.5) * 2.5 });
-const squareOf = (x: number, z: number): Square => ({ col: Math.floor((x + 10) / 2.5), row: Math.floor((z - 2) / 2.5) });
-
-function start(seed = "test") {
-  const h = makeGame([chessClub], { seed });
-  h.open();
-  return { h, board: (h.game.instance as Instance).board };
-}
-
-/** `watches` is the chance it notices each glowing square. */
-const play = (watches: number, sprint: boolean) => (seed: string, spot: number) =>
-  drive<Instance>(chessClub, { seed, spot, seconds: SECONDS }, ({ floor, rng }) => {
-    let seen: Move | null = null;
-    let noticed = false;
-    return (): Plan => {
-      const { next } = floor.board;
-      if (next !== seen) [seen, noticed] = [next, rng() < watches];
-      const glowing = noticed ? next : null;
-      return {
-        sprint,
-        avoid: (x, z) =>
-          glowing !== null && [-0.3, 0.3].some((dx) => [-0.3, 0.3].some((dz) => same(squareOf(x + dx, z + dz), glowing.to))),
-      };
-    };
-  });
+import { chooseMove, legalMoves, same, type Piece } from "../../src/entities/chess";
+import { at, play, start } from "./players/chess-club";
 
 describe("chess moves", () => {
   it("follow the real rules", () => {

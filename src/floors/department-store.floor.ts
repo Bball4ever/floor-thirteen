@@ -53,6 +53,7 @@ const departmentStore: FloorDef = {
   name: "Department Store",
   riddle: "It's rude to stare. Do it anyway.",
   accent: "#1fa79b",
+  allows: [],
   // The hardest floor, so it waits for the end and gets more time than its neighbors.
   earliest: 11,
   timeBonus: CONFIG.mannequins.timeBonus,
@@ -71,9 +72,10 @@ const departmentStore: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    const mannequins = new Mannequins(ctx, bounds, HOMES);
+    const mannequins = new Mannequins(ctx, bounds, HOMES, { height: 3.4 });
     return {
       bounds,
+      height: 3.4,
       cardSpots,
       update: (dt) => mannequins.update(dt),
       onHit: () => mannequins.sendHome(),

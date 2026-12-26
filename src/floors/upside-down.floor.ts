@@ -47,6 +47,7 @@ const upsideDown: FloorDef = {
   name: "Upside Down",
   riddle: "What goes up must come down.\nThen up. Then down.",
   accent: "#e07b39",
+  allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.gravityFlip.timeBonus,
   build(ctx) {
     const { scope, player } = ctx;
@@ -96,6 +97,7 @@ const upsideDown: FloorDef = {
     const flip = new GravityFlip(ctx);
     const instance = {
       bounds,
+      height: HEIGHT,
       cardSpots,
       gates: [barrier],
       flip,

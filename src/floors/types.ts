@@ -3,6 +3,7 @@ import type { Box, Vec3 } from "../core/physics";
 import type { Player } from "../core/player";
 import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
+import type { RuleId } from "../rules/types";
 
 /**
  * The shared floor interface. A floor is one `*.floor.ts` file in this folder whose
@@ -23,6 +24,8 @@ export interface FloorDef {
   earliest?: number;
   /** Extra seconds, if this floor needs them. */
   timeBonus?: number;
+  /** The stacked rules that may be added to this floor. */
+  allows: readonly RuleId[];
   build(ctx: FloorContext): FloorInstance;
 }
 
@@ -31,7 +34,11 @@ export interface FloorInstance {
   bounds: { minX: number; maxX: number; maxZ: number };
   /** Where the keycard may be. Put cards above whatever they rest on, between waist and eye height. */
   cardSpots: readonly Vec3[];
+  /** Floor to ceiling. */
+  height: number;
   update(dt: number): void;
+  /** Where added enemies may walk. Left out when they may go anywhere. */
+  roam?(x: number, z: number): boolean;
   /** Solids that only block some of the time. The floor's own test proves the way past them. */
   gates?: readonly Box[];
   /** False over a hole. Left out when the whole floor is solid ground. */
@@ -72,12 +79,14 @@ export interface FloorContext {
   warn(level: number, pan: number): void;
   /** A pulsing border around the screen: the whole floor is about to change. 0 to 1, every frame while true. */
   alert(level: number): void;
-  /** Overall brightness, 0 to 1. Goes back to 1 by itself when the floor ends. */
-  setLight(level: number): void;
+  /** Overall brightness, 0 to 1. Goes back to 1 by itself when the floor ends. `rule` means the light itself is telling the player something, so it must never lag. */
+  setLight(level: number, rule?: boolean): void;
   /** A labeled bar beside the sprint bar, 0 to 1. Goes away by itself when the floor ends. */
   meter(label: string, value: number): void;
   /** A line of writing near the bottom of the screen for a few seconds. Under 15 words. */
   say(line: string): void;
+  /** Which way things fall away from the doorway. Shared by everything on the floor. */
+  readonly pull: { direction: 1 | -1 };
   hasCard(): boolean;
   /** Costs 5 seconds. Call it once per mistake, not every frame. */
   mistake(): void;

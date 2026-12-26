@@ -52,6 +52,7 @@ const wetFloor: FloorDef = {
   name: "Wet Floor",
   riddle: "You'll never take the same step twice.",
   accent: "#3a8fb7",
+  allows: ["bad-lights"],
   build(ctx) {
     const { scope, player, rng, sound } = ctx;
     const { world } = scope;
@@ -100,6 +101,7 @@ const wetFloor: FloorDef = {
 
     return {
       bounds,
+      height: 3.6,
       cardSpots,
       ground: (x: number, z: number) =>
         z < NEAR || z > FAR || tiles.some(({ box }) => world.solids.has(box) && x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ),

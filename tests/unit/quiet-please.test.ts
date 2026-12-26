@@ -1,39 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
-import type { Box } from "../../src/core/physics";
-import type { Stalker } from "../../src/entities/stalker";
-import quietPlease from "../../src/floors/quiet-please.floor";
-import type { FloorInstance } from "../../src/floors/types";
-import { secondsAt } from "../../src/game/run";
-import { drive, tally, type Plan } from "./drive";
-import { makeGame } from "./harness";
-
-type Instance = FloorInstance & { noise: number; chasing: boolean; librarian: Stalker; piles: { box: Box; down: boolean }[] };
-const SECONDS = secondsAt(12, quietPlease);
-const C = CONFIG.library;
-
-/** Sprints until the meter reaches `limit`, and avoids piles unless `barges`. */
-const play = (limit: number, barges: boolean) => (seed: string, spot: number) =>
-  drive<Instance>(quietPlease, { seed, spot, seconds: SECONDS }, ({ floor, rng }) => {
-    // Everyone judges the meter a little differently.
-    const mine = limit * (0.8 + rng() * 0.4);
-    let resting = false;
-    return (): Plan => {
-      if (floor.noise > mine) resting = true;
-      if (floor.noise < mine / 2) resting = false;
-      return {
-        sprint: limit > 0 && (!resting || floor.chasing),
-        avoid: (x, z) =>
-          !barges && floor.piles.some(({ box, down }) => !down && Math.abs(x - (box.minX + box.maxX) / 2) < 0.8 && Math.abs(z - (box.minZ + box.maxZ) / 2) < 0.8),
-      };
-    };
-  });
-
-function start() {
-  const h = makeGame([quietPlease]);
-  h.open();
-  return { h, floor: h.game.instance as Instance };
-}
+import { tally } from "./drive";
+import { C, play, start } from "./players/quiet-please";
 
 describe("Quiet Please", () => {
   it("fills the meter by sprinting and jumping, never by walking, and drains it slowly", () => {

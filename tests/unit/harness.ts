@@ -9,11 +9,12 @@ import { NavGrid } from "../../src/core/nav";
 import { World } from "../../src/core/physics";
 import { IDLE, Player, type Intent } from "../../src/core/player";
 import type { FloorDef } from "../../src/floors/types";
+import type { StackedRule } from "../../src/rules/types";
 import { Game } from "../../src/game/game";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[] } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -32,6 +33,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     onWon: () => won++,
   });
   game.startRun(options.seed ?? "test");
+  if (options.rules?.length) game.jumpTo(floors[0]!.id, options.rules);
 
   const run = (seconds: number, intent: Partial<Intent> = {}, interact = false, fps = 60): void => {
     for (let i = 0; i < Math.round(seconds * fps); i++) {

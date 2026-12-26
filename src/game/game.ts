@@ -6,10 +6,11 @@ import { sightBlocked, type Vec3, type World } from "../core/physics";
 import type { Intent, Player } from "../core/player";
 import { makeRng, pick } from "../core/rng";
 import { Scope } from "../core/scope";
-import type { Decoy, FloorDef, FloorInstance } from "../floors/types";
+import type { Decoy, FloorContext, FloorDef, FloorInstance } from "../floors/types";
+import type { LiveRule, StackedRule } from "../rules/types";
 import type { HudPort } from "../ui/hud";
 import { Elevator } from "./elevator";
-import { planRun, secondsAt, type Stop } from "./run";
+import { planRun, riddleFor, secondsAt, type Stop } from "./run";
 import { FloorTimer } from "./timer";
 
 /** ride: doors shut between floors. lost: the doors closed without you. won: the last floor is cleared. */
@@ -32,6 +33,7 @@ export interface GameParts {
   hud: HudPort;
   sound: GameSound;
   floors: readonly FloorDef[];
+  rules?: readonly StackedRule[];
   /** Width of the view divided by its height. */
   aspect: () => number;
   onLost?: (floor: FloorDef) => void;
@@ -49,6 +51,10 @@ export class Game {
   phase: Phase = "ride";
   floor!: FloorDef;
   instance!: FloorInstance;
+  /** The rules added on top of this floor, running. */
+  live: LiveRule[] = [];
+  /** What the elevator and the screen say about this floor. */
+  riddle = "";
   hasCard = false;
   cardSpot!: Vec3;
   seed = "";
@@ -69,6 +75,8 @@ export class Game {
   private meter: { label: string; value: number } | null = null;
   /** Brightness the current floor asked for. */
   light = 1;
+  /** True when the light is part of the floor's rule, not just a flicker. */
+  lightMatters = false;
   private card!: Mesh;
 
   constructor(private readonly parts: GameParts) {
@@ -78,7 +86,7 @@ export class Game {
   startRun(seed: string): void {
     this.seed = seed;
     this.cleared = this.losses = 0;
-    this.run = planRun(seed, this.parts.floors);
+    this.run = planRun(seed, this.parts.floors, this.parts.rules);
     this.jumped = false;
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
@@ -99,10 +107,12 @@ export class Game {
   }
 
   /** Debug: go straight to a floor, skipping the ride. The planned floor comes after it. */
-  jumpTo(id: string): void {
+  jumpTo(id: string, rules: readonly StackedRule[] = []): void {
     const floor = this.parts.floors.find((f) => f.id === id);
     if (!floor) throw new Error(`No floor called ${id}`);
-    this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor) });
+    const refused = rules.find((rule) => !floor.allows.includes(rule.id));
+    if (refused) throw new Error(`${floor.name} doesn't allow ${refused.name}`);
+    this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor), rules });
     this.jumped = true;
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
@@ -132,6 +142,7 @@ export class Game {
     hud.blink();
     sound.hit();
     this.instance.onHit?.();
+    for (const rule of this.live) rule.onHit?.();
     return true;
   }
 
@@ -227,6 +238,7 @@ export class Game {
     this.line.left = Math.max(0, this.line.left - dt);
     if (this.phase !== "floor") {
       this.light = 1;
+      this.lightMatters = false;
       this.meter = null;
     }
     if (this.phase !== "lost" && this.phase !== "won") player.step(dt, intent, world);
@@ -235,7 +247,7 @@ export class Game {
       case "ride":
         if (this.phaseTime >= rideSeconds) {
           this.enter("opening");
-          this.elevator.sign.set(this.floor.riddle, "#3a2a1c");
+          this.elevator.sign.set(this.riddle, "#3a2a1c");
           sound.ding();
           sound.doors();
         }
@@ -251,6 +263,7 @@ export class Game {
         this.grabWait = Math.max(0, this.grabWait - dt);
         if (this.timer.tick(dt)) sound.tick();
         this.instance.update(dt);
+        for (const rule of this.live) rule.update(dt);
         this.card.rotation.y += dt;
         // Only a hole in a floor could cause this. Never let it end a run.
         if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);
@@ -304,7 +317,8 @@ export class Game {
 
   /** Doors shut, old floor gone, next floor built, and everything per-floor back to its start. */
   private board(): void {
-    const { floor, seconds } = this.run[this.cleared]!;
+    const stop = this.run[this.cleared]!;
+    const { floor, seconds, rules } = stop;
     const { scene, world, player, hud, sound } = this.parts;
     this.enter("ride");
     sound.silence();
@@ -312,6 +326,7 @@ export class Game {
     this.elevator.sign.set(RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
     this.scope?.dispose();
     this.floor = floor;
+    this.riddle = riddleFor(stop);
     this.hasCard = false;
     this.protection = this.grabWait = 0;
     this.warning.level = this.warning.alert = 0;
@@ -329,7 +344,7 @@ export class Game {
     // A floor that comes around again has its keycard and furniture moved.
     const again = this.losses ? `/${this.losses}` : "";
     const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}${again}`);
-    this.instance = floor.build({
+    const context: FloorContext = {
       scope, player, rng, sound,
       aspect: this.parts.aspect,
       canBeHit: () => this.canBeHit(),
@@ -340,11 +355,14 @@ export class Game {
         if (level > this.warning.level) Object.assign(this.warning, { level, pan: pan * player.gravity });
       },
       alert: (level) => void (this.warning.alert = Math.max(this.warning.alert, level)),
-      setLight: (level) => void (this.light = level),
+      setLight: (level, rule = false) => void ([this.light, this.lightMatters] = [level, rule]),
       meter: (label, value) => void (this.meter = { label, value }),
       say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
+      pull: { direction: 1 },
       hasCard: () => this.hasCard,
-    });
+    };
+    this.instance = floor.build(context);
+    this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}${again}`) }, this.instance));
     this.placeCard(pick(rng, this.instance.cardSpots), scope);
     this.show();
   }
@@ -376,7 +394,7 @@ export class Game {
       line: this.line.left > 0 ? this.line.text : "",
       time: text,
       urgent: !riding && this.timer.urgent,
-      riddle: riding || this.phase === "won" ? "" : this.floor.riddle,
+      riddle: riding || this.phase === "won" ? "" : this.riddle,
       place: riding ? `Floor ${this.cleared + 1}` : "",
       hasCard: this.hasCard,
       stamina: this.parts.player.stamina,

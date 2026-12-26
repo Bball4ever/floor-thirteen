@@ -35,6 +35,7 @@ const copycat: FloorDef = {
   name: "Copycat",
   riddle: "Your past is catching up with you.",
   accent: "#c2477f",
+  allows: ["mannequins", "gravity-flip", "bad-lights"],
   build(ctx) {
     const { scope } = ctx;
     const bounds = { minX: -8, maxX: 8, maxZ: 24 };
@@ -50,6 +51,7 @@ const copycat: FloorDef = {
     const copy = new Copycat(ctx, "#c2477f");
     const instance = {
       bounds,
+      height: HEIGHT,
       cardSpots,
       copy,
       update: (dt: number) => copy.update(dt),

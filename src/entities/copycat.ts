@@ -21,7 +21,7 @@ export class Copycat {
   private readonly mesh;
   private time = 0;
 
-  constructor(private readonly ctx: FloorContext, color: string) {
+  constructor(private readonly ctx: FloorContext, color: string, private readonly delay: number = CONFIG.copycat.delay) {
     this.mesh = buildFigure(ctx.scope, "copy", color, { glow: 0.35 });
     this.mesh.setEnabled(false);
   }
@@ -35,12 +35,14 @@ export class Copycat {
   update(dt: number): void {
     const { player } = this.ctx;
     const c = CONFIG.copycat;
+    // Someone being held can't get out of the way, so it waits for them.
+    if (player.heldFor > 0) return;
     const { x, y, z } = player.pos;
     this.time += dt;
     if (!this.path.length && Math.hypot(x, z) < c.doorRadius) return;
     this.path.push({ time: this.time, x, y, z, yaw: player.yaw, gravity: player.gravity });
 
-    const now = this.time - c.delay;
+    const now = this.time - this.delay;
     while (this.path.length > 1 && this.path[1]!.time <= now) this.path.shift();
     const at = this.path[0]!;
     if (at.time > now + c.appears) return;

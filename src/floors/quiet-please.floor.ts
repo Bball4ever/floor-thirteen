@@ -44,6 +44,7 @@ const quietPlease: FloorDef = {
   name: "Quiet Please",
   riddle: "Say my name and you break me.",
   accent: "#3f7d5a",
+  allows: ["copycat", "bad-lights"],
   build(ctx) {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.library;
@@ -95,6 +96,7 @@ const quietPlease: FloorDef = {
     let quietFor = 0;
     const state = {
       bounds,
+      height: 3.6,
       cardSpots,
       librarian,
       piles,
