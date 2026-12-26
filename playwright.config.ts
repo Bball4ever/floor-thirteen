@@ -1,0 +1,18 @@
+import { defineConfig } from "@playwright/test";
+
+// BASE_URL points the same tests at the live site after a deploy.
+const live = process.env.BASE_URL;
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  timeout: 90_000,
+  workers: 1,
+  use: {
+    baseURL: live ?? "http://localhost:4173/",
+    viewport: { width: 960, height: 540 },
+    launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+  },
+  webServer: live
+    ? undefined
+    : { command: "npm run preview", url: "http://localhost:4173/", reuseExistingServer: false },
+});
