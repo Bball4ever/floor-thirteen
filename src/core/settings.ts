@@ -27,7 +27,8 @@ export interface Settings {
   volume: number;
   /** Multiplies the size of the riddle on screen. */
   riddleSize: number;
-  reducedMotion: boolean;
+  /** Null follows the computer's own setting until the player chooses. */
+  reducedMotion: boolean | null;
 }
 
 const NAMES = Object.keys(ACTIONS) as Action[];
@@ -41,8 +42,12 @@ export function defaults(): Settings {
     sensitivity: sensitivity.start,
     volume: volume.start,
     riddleSize: riddleSize.start,
-    reducedMotion: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+    reducedMotion: null,
   };
+}
+
+export function wantsReducedMotion(settings: Settings): boolean {
+  return settings.reducedMotion ?? globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
 /** Left and right Shift count as one key. */

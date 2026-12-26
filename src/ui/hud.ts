@@ -1,4 +1,4 @@
-import { keyLabel, type Settings } from "../core/settings";
+import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
 import { byId } from "./shell";
 
 export interface HudState {
@@ -81,7 +81,7 @@ export class Hud implements HudPort {
   apply(settings: Settings): void {
     this.interactKey = keyLabel(settings.keys.interact);
     this.riddle.style.setProperty("--size", String(settings.riddleSize));
-    byId("hud").classList.toggle("reduced", settings.reducedMotion);
+    byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));
   }
 
   pop(text: string): void {

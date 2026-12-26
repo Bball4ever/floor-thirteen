@@ -14,14 +14,13 @@ export class Input {
 
   constructor() {
     window.addEventListener("keydown", (event) => {
-      const code = normalizeKey(event.code);
-      const action = this.keys.get(code);
+      const action = this.keys.get(normalizeKey(event.code));
       if (!this.enabled || !action || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       if (!event.repeat) this.pressed.add(action);
-      this.held.add(code);
+      this.held.add(event.code);
     });
-    window.addEventListener("keyup", (event) => this.held.delete(normalizeKey(event.code)));
+    window.addEventListener("keyup", (event) => this.held.delete(event.code));
     document.addEventListener("pointerlockchange", () => {
       this.ignoreMouseUntil = performance.now() + CONFIG.camera.lockSettleSeconds * 1000;
     });
@@ -73,7 +72,7 @@ export class Input {
   }
 
   private isHeld(action: Action): boolean {
-    for (const code of this.held) if (this.keys.get(code) === action) return true;
+    for (const code of this.held) if (this.keys.get(normalizeKey(code)) === action) return true;
     return false;
   }
 

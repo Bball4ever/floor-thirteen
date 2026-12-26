@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import {
-  ACTIONS, canUseKey, keyLabel, rebind,
+  ACTIONS, canUseKey, keyLabel, rebind, wantsReducedMotion,
   type Action, type SettingsStore,
 } from "../core/settings";
 
@@ -74,13 +74,18 @@ export class SettingsMenu {
   private onKey(event: KeyboardEvent): void {
     if (this.element.hidden) return;
     const action = this.waitingFor;
+    // A held key keeps repeating. Only its first press may choose, click or close anything.
+    if (event.repeat && (action || ["Enter", "Space", "Escape"].includes(event.code))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (!action) {
       if (event.code === "Escape") this.close();
       return;
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.repeat) return;
     if (event.code === "Escape") {
       this.stopWaiting();
       return;
@@ -183,7 +188,7 @@ export class SettingsMenu {
       input.value = String(settings[name]);
       output.textContent = `${Math.round(settings[name] * 100)}%`;
     }
-    this.motion.checked = settings.reducedMotion;
+    this.motion.checked = wantsReducedMotion(settings);
   }
 }
 

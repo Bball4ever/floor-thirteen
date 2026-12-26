@@ -113,3 +113,53 @@ test("settings fit on a small screen", async ({ page }) => {
   await page.locator("#settings-done").scrollIntoViewIfNeeded();
   await expect(page.locator("#settings-done")).toBeInViewport({ ratio: 1 });
 });
+
+test("holding a key down doesn't press the button again, close the page or confirm a reset", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("#settings-button").click();
+  // A second down with no up is what a held key sends.
+  await keyButton(page, "jump").click();
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(keyButton(page, "jump")).toHaveText("Enter");
+
+  await keyButton(page, "jump").click();
+  await page.keyboard.down("Escape");
+  await page.keyboard.down("Escape");
+  await page.keyboard.up("Escape");
+  await expect(page.locator("#settings")).toBeVisible();
+
+  await page.getByText("Reset settings").focus();
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(page.getByText("Really reset?")).toBeVisible();
+  await expect(keyButton(page, "jump")).toHaveText("Enter");
+});
+
+test("sprint keeps going while either Shift is still down", async ({ page }) => {
+  await page.goto("./?debug=1");
+  await play(page);
+  const stamina = () => page.evaluate(() => (window as any).__game.player.stamina);
+  // Walks into the closed doors, which still counts as sprinting.
+  await page.keyboard.down("KeyW");
+  await page.keyboard.down("ShiftLeft");
+  await page.keyboard.down("ShiftRight");
+  await page.keyboard.up("ShiftLeft");
+  const before = await stamina();
+  await expect.poll(stamina, { timeout: 3000 }).toBeLessThan(before - 0.2);
+});
+
+test("reduced motion follows the computer until the player chooses", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("#settings-button").click();
+  await page.locator('[name="volume"]').fill("0.5");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(page.locator("#hud")).toHaveClass("reduced");
+  await page.locator("#settings-button").click();
+  await page.locator('[name="reducedMotion"]').uncheck();
+  await page.reload();
+  await expect(page.locator("#hud")).not.toHaveClass("reduced");
+});
