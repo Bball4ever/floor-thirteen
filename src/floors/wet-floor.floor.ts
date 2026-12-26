@@ -117,10 +117,10 @@ const wetFloor: FloorDef = {
           if (tile.touched < 0) continue;
           tile.touched += dt;
           if (tile.touched < c.wobble) {
-            mesh.position.y = -0.1 - 0.03 * (1 + Math.sin(tile.touched * 40));
+            mesh.position.y = -0.1 - c.wobbleSize * (1 + Math.sin(tile.touched * c.wobbleSpeed));
           } else {
             world.solids.delete(box);
-            tile.fall += 14 * dt;
+            tile.fall += c.fallSpeed * dt;
             mesh.position.y -= tile.fall * dt;
             if (mesh.position.y < -c.depth) mesh.setEnabled(false);
           }

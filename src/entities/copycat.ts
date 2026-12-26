@@ -43,7 +43,7 @@ export class Copycat {
     const now = this.time - c.delay;
     while (this.path.length > 1 && this.path[1]!.time <= now) this.path.shift();
     const at = this.path[0]!;
-    if (at.time > now) return;
+    if (at.time > now + c.appears) return;
     if (!this.visible) {
       this.visible = true;
       this.mesh.setEnabled(true);
@@ -60,6 +60,8 @@ export class Copycat {
     if (distance < c.earshot) {
       this.ctx.warn(1 - distance / c.earshot, Math.sin(Math.atan2(at.x - x, at.z - z) - player.yaw));
     }
+    // Until its first step it only stands there, so nobody is hit by something they never saw.
+    if (at.time > now) return;
     // A hit sends the player home, and the floor then calls reset().
     if (overlaps(player.box(), body)) this.ctx.hit();
   }

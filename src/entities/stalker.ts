@@ -5,8 +5,6 @@ import { overlaps, type Box } from "../core/physics";
 import type { FloorContext, FloorInstance } from "../floors/types";
 import { FIGURE_LIFT } from "./figure";
 
-const REPLAN = 0.2;
-
 export interface StalkerOptions {
   speed: number;
   halfWidth: number;
@@ -46,8 +44,16 @@ export class Stalker {
   /** How far it is to walk from here to there. */
   distanceFrom(x: number, z: number): number {
     const { player } = this.ctx;
-    const steps = this.nav.fieldTo(player.pos.x, player.pos.z)[this.nav.cell(x, z)]!;
-    return steps < 0 ? 0 : steps / 2;
+    const field = this.nav.fieldTo(player.pos.x, player.pos.z);
+    if (field[this.nav.cell(x, z)]! < 0) return 0;
+    // Follow the same steps chase() takes, corners cut and all.
+    let walked = 0;
+    let at = { x, z };
+    for (let to = this.nav.next(field, x, z); to; to = this.nav.next(field, at.x, at.z)) {
+      walked += Math.hypot(to.x - at.x, to.z - at.z);
+      at = to;
+    }
+    return walked;
   }
 
   /** Takes a step toward the player and says how close it is. */
@@ -55,7 +61,7 @@ export class Stalker {
     const { pos } = this.ctx.player;
     this.untilReplan -= dt;
     if (this.untilReplan <= 0) {
-      this.untilReplan = REPLAN;
+      this.untilReplan = CONFIG.stalkerReplanSeconds;
       this.nav.fieldTo(pos.x, pos.z, this.field);
     }
     const near = Math.hypot(pos.x, pos.z) >= this.options.doorRadius;
@@ -70,7 +76,6 @@ export class Stalker {
       }
     }
     this.mesh.position.set(this.x, FIGURE_LIFT, this.z);
-    this.warn();
   }
 
   touching(): boolean {
@@ -79,7 +84,8 @@ export class Stalker {
     return overlaps(this.ctx.player.box(), body);
   }
 
-  private warn(): void {
+  /** Lets the player hear and see that it is close. */
+  warn(): void {
     const { player } = this.ctx;
     const [dx, dz] = [this.x - player.pos.x, this.z - player.pos.z];
     const distance = Math.hypot(dx, dz);

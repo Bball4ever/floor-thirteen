@@ -110,15 +110,21 @@ export const CONFIG = {
     /** How long it must be dark before a door trusts that nobody is there. */
     doorWait: 0.7,
     doorRange: 3,
+    /** Share of the way a door opens each second. */
+    doorSpeed: 5,
     speed: 2.4,
     halfWidth: 0.3,
     earshot: 9,
     doorRadius: 3,
   },
+  stalkerReplanSeconds: 0.2,
   library: {
     sprintFills: 3,
     jump: 0.35,
-    pile: 0.4,
+    /** Two in a row must overflow the meter, even at a walk. */
+    pile: 0.7,
+    /** Past this the meter turns red and she shushes. */
+    loud: 0.7,
     drains: 8,
     drainDelay: 0.5,
     speed: 4.8,
@@ -131,6 +137,9 @@ export const CONFIG = {
   wetFloor: {
     /** From the first touch until the tile drops. */
     wobble: 0.7,
+    wobbleSize: 0.03,
+    wobbleSpeed: 40,
+    fallSpeed: 14,
     /** Chance that a tile nobody needs is already gone. */
     missing: 0.25,
     depth: 8,
@@ -139,6 +148,8 @@ export const CONFIG = {
   },
   copycat: {
     delay: 5,
+    /** It fades in this long before its first step, and can't hurt anyone until then. */
+    appears: 1.5,
     /** It starts copying once you are this far from the doorway, and is harmless inside it. */
     doorRadius: 4,
     halfWidth: 0.28,

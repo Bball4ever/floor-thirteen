@@ -21,19 +21,20 @@ const play = (lingers: number) => (seed: string, spot: number) =>
     return (): Plan => {
       const { x, z } = h.player.pos;
       const target = h.game.hasCard ? { x: 0, z: 0.25 } : h.game.cardSpot;
+      const avoid = (cx: number, cz: number): boolean => floor.shapes.some(({ stalker }) => Math.hypot(stalker.x - cx, stalker.z - cz) < 1);
       const wall = [8.5, 16].filter((at) => (z < at) !== (target.z < at)).sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0];
-      if (wall === undefined) return {};
+      if (wall === undefined) return { avoid };
       const door = floor.doors
         .filter((d) => d.z === wall)
         .sort((a, b) => Math.hypot(a.x - x, wall - z) + Math.hypot(a.x - target.x, wall - target.z) - Math.hypot(b.x - x, wall - z) - Math.hypot(b.x - target.x, wall - target.z))[0]!;
       const side = z < wall ? -1 : 1;
       if (door.open) {
         if (!goAt) goAt = state.time + lingers * (0.5 + rng());
-        return state.time < goAt ? { wait: true } : { goal: { x: door.x, z: wall - side * 1.5 } };
+        return state.time < goAt ? { wait: true } : { goal: { x: door.x, z: wall - side * 1.5 }, avoid };
       }
       goAt = 0;
       const waitAt = { x: door.x, z: wall + side * 1 };
-      return Math.hypot(waitAt.x - x, waitAt.z - z) < 0.5 ? { wait: true } : { goal: waitAt };
+      return Math.hypot(waitAt.x - x, waitAt.z - z) < 0.5 ? { wait: true } : { goal: waitAt, avoid };
     };
   });
 
@@ -67,6 +68,26 @@ describe("Motion Lights", () => {
     h.player.place(-9.7, 0, 2, -Math.PI / 2);
     h.run(2, { forward: 1 });
     expect(floor.dark).toBe(true);
+  });
+
+  it("stays lit for someone who turns around without stopping", () => {
+    const { h, floor } = start();
+    h.player.place(-8, 0, 1.5, Math.PI / 2);
+    h.run(2, { forward: 1 });
+    for (let i = 0; i < 40; i++) {
+      h.run(1 / 60, { forward: -1 });
+      expect(floor.dark).toBe(false);
+    }
+  });
+
+  it("hurts to walk into a shape, even with the lights on", () => {
+    const { h, floor } = start();
+    h.run(CONFIG.floor.safeStart);
+    floor.shapes[0]!.stalker.place(-3, 1.6);
+    h.player.place(-8, 0, 1.6, Math.PI / 2);
+    h.run(1.9, { forward: 1 });
+    expect(floor.dark).toBe(false);
+    expect(h.pops).toEqual(["-10"]);
   });
 
   it("moves the shapes only in the dark, never on their own in the light", () => {
