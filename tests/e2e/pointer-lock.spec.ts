@@ -34,7 +34,7 @@ test("keeps trying when the browser refuses to lock again right after Esc", asyn
   expect(await page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
 });
 
-test("ignores the fake mouse jump some browsers send as the mouse locks", async ({ page }) => {
+for (const delay of [60, 400]) test(`ignores the fake mouse jump some browsers send as the mouse locks, delivered after ${delay} ms`, async ({ page }) => {
   await page.goto("./?debug=1");
   await play(page);
   // Moves the mouse, then reports how far the view turned once a frame has used it.
@@ -50,12 +50,21 @@ test("ignores the fake mouse jump some browsers send as the mouse locks", async 
   // Real movement turns the view: 100 px at 0.0022 radians each.
   expect(await turnAfter(100)).toBeCloseTo(0.22, 5);
 
-  await page.evaluate(() => (window as any).__game.shell.pause());
+  await page.evaluate((ms) => {
+    (window as any).__delay = ms;
+    (window as any).__game.shell.pause();
+  }, delay);
   await page.evaluate(() => {
     document.addEventListener("pointerlockchange", () => {
       (window as any).__yaw = (window as any).__game.player.yaw;
       document.dispatchEvent(new MouseEvent("mousemove", { movementX: -480 }));
-      setTimeout(() => document.dispatchEvent(new MouseEvent("mousemove", { movementX: -480 })), 60);
+      // A real one is stamped with when it happened, however late a busy computer delivers it.
+      const at = performance.now() + 60;
+      setTimeout(() => {
+        const late = new MouseEvent("mousemove", { movementX: -480 });
+        Object.defineProperty(late, "timeStamp", { value: at });
+        document.dispatchEvent(late);
+      }, (window as any).__delay);
     });
   });
   await play(page);
