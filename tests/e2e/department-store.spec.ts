@@ -4,8 +4,10 @@ import { play, watchErrors } from "./helpers";
 test("Department Store: a mannequin comes when you look away, and the screen warns you", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./?debug=1&seed=store");
-  // With a real floor finished, a run starts there and not in the test room.
-  expect(await page.evaluate(() => (window as any).__game.game.floor.id)).toBe("department-store");
+  // The test room is never part of a run, and the store never opens one.
+  const order: string[] = await page.evaluate(() => (window as any).__game.game.run.map((stop: any) => stop.floor.id));
+  expect(order).not.toContain("test-room");
+  expect(order.indexOf("department-store")).toBeGreaterThan(2);
   await page.evaluate(() => (window as any).__game.game.jumpTo("department-store"));
   await play(page);
   const phase = () => page.evaluate(() => (window as any).__game.game.phase);

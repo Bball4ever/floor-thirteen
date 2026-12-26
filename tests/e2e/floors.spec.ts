@@ -39,9 +39,9 @@ test("reduced motion replaces the gravity roll with a blink", async ({ page }) =
   const rolls = await page.evaluate(async () => {
     const { game, player, scene } = (window as any).__game;
     player.place(0, 0, 5, 0);
-    game.instance.flip.left = 0.05;
+    game.instance.flip.left = 0.5;
     const seen = new Set<number>();
-    for (let i = 0; i < 30; i++) {
+    for (const start = performance.now(); performance.now() - start < 1500; ) {
       await new Promise(requestAnimationFrame);
       seen.add(Math.round(scene.activeCamera.rotation.z * 1000));
     }
