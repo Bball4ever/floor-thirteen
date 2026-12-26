@@ -234,4 +234,4 @@ Used unless Zane says otherwise.
 - **Step 7, Floors, batch 3:** Budget Cuts (you shrink, coffee helps, chairs roll at small people), The Long Hallway, Lost and Found (60 cards, one real) and Small Talk (coworkers who stop you to chat). All 12 regular floors now exist.
 - **Step 8, Stacked rules:** Mannequins, Gravity Flip, Copycat and Bad Lights can be added to other floors, only as the table allows. None on floors 1 to 4, one on 5 to 8, one or two on 9 to 12.
 - **Step 9, Floor 13 and the ending:** a wrecked mix of the other floors with three keycards, one in each part, and a rule that changes every 20 seconds. Then a sunny lobby, and the front door.
-- **Step 10, Perks and saving:** the five perks, unlocked by total floors cleared and saved in the browser. Your first win opens a second slot. Settings has a reset that asks first.
+- **Step 10, Perks and saving:** the six perks, unlocked by total floors cleared and saved in the browser. Your first win opens a second slot. Settings has a reset that asks first.
