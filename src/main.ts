@@ -13,6 +13,7 @@ import { Player } from "./core/player";
 import { SettingsStore, wantsReducedMotion } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
+import { RULES } from "./rules";
 import { Game } from "./game/game";
 import { DebugMenu } from "./ui/debug";
 import { Hud } from "./ui/hud";
@@ -48,6 +49,7 @@ const game = new Game({
   scene, world, player, sound,
   hud,
   floors: FLOORS,
+  rules: RULES,
   aspect: () => engine.getAspectRatio(camera),
   onLost: (floor) =>
     shell.show({
@@ -84,7 +86,7 @@ startRun();
 
 let debug: DebugMenu | null = null;
 if (params.get("debug") === "1") {
-  debug = new DebugMenu(game, shell, FLOORS);
+  debug = new DebugMenu(game, shell, FLOORS, RULES);
   Object.assign(window, { __game: { game, player, scene, engine, shell, sound } });
 }
 
@@ -107,7 +109,9 @@ engine.runRenderLoop(() => {
   const tilt = still ? Number(player.gravity < 0) : player.tilt * player.tilt * (3 - 2 * player.tilt);
   camera.position.set(eye.x, eye.y + (still ? 0 : player.eyeLag), eye.z);
   camera.rotation.set(player.pitch, player.yaw, tilt * Math.PI);
-  light.intensity = game.light;
+  // Nothing may flicker with reduced motion on, so the light only drifts.
+  const change = CONFIG.badLights.calmChange * dt;
+  light.intensity = still ? light.intensity + Math.max(-change, Math.min(change, game.light - light.intensity)) : game.light;
   scene.render();
   debug?.update(engine.getFps(), now);
 });

@@ -46,6 +46,7 @@ const motionLights: FloorDef = {
   name: "Motion Lights",
   riddle: "Rest, and you'll be in the dark.",
   accent: "#e5c44c",
+  allows: ["mannequins", "copycat"],
   build(ctx) {
     const { scope, player, sound } = ctx;
     const { world } = scope;
@@ -105,6 +106,7 @@ const motionLights: FloorDef = {
     };
     const state = {
       bounds,
+      height: HEIGHT,
       cardSpots,
       gates: doors.map((door) => door.box),
       doors,

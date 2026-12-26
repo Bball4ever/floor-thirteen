@@ -2,7 +2,9 @@ import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { makeRng, type Rng } from "../../src/core/rng";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
+import type { StackedRule } from "../../src/rules/types";
 import { makeGame, turnTo, type Harness } from "./harness";
+import { watchFor, withInstincts } from "./instincts";
 
 /** What a bot decides to do next. */
 export interface Plan {
@@ -20,6 +22,8 @@ export interface Plan {
   through?: Iterable<object>;
   /** Stands still when everywhere it could go is a place to avoid. */
   patient?: boolean;
+  /** Walks there backward. */
+  backward?: boolean;
 }
 
 export interface Drive<T extends FloorInstance> {
@@ -38,6 +42,12 @@ export interface Result {
   took: number;
 }
 
+/** Anything a test wants on top of the floor itself. */
+export interface Extra {
+  rules?: readonly StackedRule[];
+  seconds?: number;
+}
+
 const DT = 1 / 30;
 /** Every decision is acted on this much later, like a person's would be. */
 const THINK = 0.25;
@@ -45,10 +55,10 @@ const THINK = 0.25;
 /** Plays one floor from the doors opening until it ends, with a brain that sees the floor's own state. */
 export function drive<T extends FloorInstance>(
   floor: FloorDef,
-  options: { seed: string; seconds: number; spot?: number },
+  options: { seed: string; seconds: number; spot?: number; rules?: readonly StackedRule[] },
   makeBrain: (drive: Drive<T>) => () => Plan,
 ): Result {
-  const h = makeGame([floor], { seed: options.seed });
+  const h = makeGame([floor], { seed: options.seed, rules: options.rules });
   const { game, player, world } = h;
   if (options.spot !== undefined) game.cardSpot = game.instance.cardSpots[options.spot]!;
   h.open();
@@ -67,7 +77,7 @@ export function drive<T extends FloorInstance>(
     if (state.time >= thinkAt) {
       thinkAt = state.time + THINK;
       plan = coming;
-      coming = brain();
+      coming = withInstincts(h, brain());
       const skip = new Set(plan.through);
       const solids = [...world.solids, ...world.movers].filter((solid) => !skip.has(solid));
       const avoid = plan.avoid ?? (() => false);
@@ -80,7 +90,7 @@ export function drive<T extends FloorInstance>(
     const near = !game.hasCard && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.7;
     const heading = Math.atan2(to.x - x, to.z - z);
     if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
-    else [player.yaw, player.pitch] = [heading, 0];
+    else [player.yaw, player.pitch] = [plan.backward ? heading + Math.PI : (watchFor(h, heading) ?? heading), 0];
     const relative = heading - player.yaw;
     // Boxed in by places it refuses to go: better to stand than to walk into one.
     const cutOff = plan.patient && plan.avoid && z > 0.5 && field[grid.cell(x, z)] === -1 && !plan.avoid(x, z);

@@ -2,29 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import lostAndFound from "../../src/floors/lost-and-found.floor";
-import type { Decoy, FloorInstance } from "../../src/floors/types";
-import { secondsAt } from "../../src/game/run";
-import { drive, type Plan } from "./drive";
-import { makeGame, turnTo } from "./harness";
-
-interface Card extends Decoy { color: number; symbol: number; stripes: number }
-type Instance = FloorInstance & { cards: Card[]; wanted: string };
-const SECONDS = secondsAt(12, lostAndFound);
-
-function start(seed = "test") {
-  const h = makeGame([lostAndFound], { seed });
-  h.open();
-  return { h, floor: h.game.instance as Instance };
-}
-
-/** Stands in front of a card, on the side it faces, and looks at it. */
-function faceCard(h: ReturnType<typeof makeGame>, card: Card): void {
-  const table = [5, 8.4, 11.8, 15.2, 18.6].sort((a, b) => Math.abs(a - card.spot.z) - Math.abs(b - card.spot.z))[0]!;
-  const side = Math.sign(card.spot.z - table);
-  h.player.place(card.spot.x, 0, table + side * 0.95, 0);
-  h.run(0.1);
-  turnTo(h.player, card.spot.x, card.spot.y, card.spot.z);
-}
+import { tally } from "./drive";
+import { makeGame } from "./harness";
+import { type Card, type Instance, faceCard, play, start } from "./players/lost-and-found";
 
 describe("Lost and Found", () => {
   it("has 60 different cards and one match for the poster, whatever the seed", () => {
@@ -81,39 +61,6 @@ describe("Lost and Found", () => {
   });
 
   it("can be searched in time by someone who reads the poster", () => {
-    let wins = 0;
-    const runs = 30;
-    for (let i = 0; i < runs; i++) {
-      wins += Number(
-        drive<Instance>(lostAndFound, { seed: `search-${i}`, seconds: SECONDS }, (state) => {
-          const { h, floor, rng } = state;
-          const real = floor.cards.find((card) => !floor.decoys!.includes(card))!;
-          const table = floor.cards.filter((card) => card.color === real.color);
-          const looked = new Set<Card>();
-          const middle = table.reduce((sum, card) => sum + card.spot.z, 0) / table.length;
-          const beside = (card: Card) => ({ x: card.spot.x, z: middle + Math.sign(card.spot.z - middle) * 1 });
-          const slow = 2 + rng() * 2;
-          let studied = 0;
-          return (): Plan => {
-            if (h.game.hasCard) return {};
-            if (state.time < slow) return { wait: true };
-            const { x, z } = h.player.pos;
-            const here = table.filter((card) => !looked.has(card) && Math.hypot(beside(card).x - x, beside(card).z - z) < 1);
-            if (here.length) {
-              // Half a second to make out each card.
-              if ((studied += 0.25) >= 0.5) {
-                studied = 0;
-                looked.add(here[0]!);
-              }
-              if (!looked.has(real)) return { wait: true };
-            }
-            if (looked.has(real)) return { goal: Math.hypot(beside(real).x - x, beside(real).z - z) < 0.6 ? undefined : beside(real) };
-            const next = table.filter((card) => !looked.has(card)).sort((a, b) => Math.hypot(beside(a).x - x, beside(a).z - z) - Math.hypot(beside(b).x - x, beside(b).z - z))[0]!;
-            return { goal: beside(next), sprint: true };
-          };
-        }).cleared,
-      );
-    }
-    expect(wins / runs).toBeGreaterThanOrEqual(0.7);
+    expect(tally(30, 0, play).cleared).toBeGreaterThanOrEqual(0.7);
   }, 60_000);
 });

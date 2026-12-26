@@ -21,7 +21,7 @@ function hall(homes: { x: number; z: number }[], wall?: { minX: number; maxX: nu
       ctx.scope.solid({ minX: -10, maxX: 10, minY: -1, maxY: 0, minZ: 0, maxZ: 30 });
       if (wall) ctx.scope.solid({ ...wall, minY: 0, maxY: 2.3 });
       crowd = new Mannequins(ctx, bounds, homes);
-      return { bounds, cardSpots: [{ x: 9, y: 1.3, z: 29 }], update: (dt) => crowd.update(dt), onHit: () => crowd.sendHome() };
+      return { bounds, height: 3.4, cardSpots: [{ x: 9, y: 1.3, z: 29 }], update: (dt) => crowd.update(dt), onHit: () => crowd.sendHome() };
     },
   };
   const h = makeGame([floor]);

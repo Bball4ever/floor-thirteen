@@ -76,6 +76,11 @@ export class Player {
     return CONFIG.player.height * this.size;
   }
 
+  /** How fast they go for their size. 1 is normal. */
+  get stride(): number {
+    return 1 - CONFIG.player.smallSlowdown * (1 - this.size);
+  }
+
   eye(): Vec3 {
     return { x: this.pos.x, y: this.pos.y + this.gravity * CONFIG.player.eyeHeight * this.size, z: this.pos.z };
   }
@@ -98,8 +103,7 @@ export class Player {
     // Nobody sprints backward, so keeping your eyes on something costs you speed.
     const sprinting = (this.sprinting = this.updateSprint(dt, intent.sprint && moving && intent.forward > -0.01));
 
-    const stride = 1 - c.smallSlowdown * (1 - this.size);
-    const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) * stride : 0;
+    const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) * this.stride : 0;
     const scale = moving ? speed / Math.max(1, length) : 0;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);

@@ -1,0 +1,48 @@
+import type { Copycat } from "../../../src/entities/copycat";
+import copycat from "../../../src/floors/copycat.floor";
+import type { FloorInstance } from "../../../src/floors/types";
+import { secondsAt } from "../../../src/game/run";
+import { drive, type Extra, type Plan } from "../drive";
+import { makeGame } from "../harness";
+
+export type Instance = FloorInstance & { copy: Copycat };
+export const SECONDS = secondsAt(12, copycat);
+
+/** `minds` keeps clear of where the copy is about to walk. Otherwise it just goes. */
+export const play = (minds: boolean, sprint = false) => (seed: string, spot: number, extra: Extra = {}) =>
+  drive<Instance>(copycat, { seed, spot, seconds: SECONDS, ...extra }, ({ h, floor, rng }) => {
+    const wait = rng() * 0.6;
+    let since = 0;
+    return (): Plan => {
+      since += 0.25;
+      if (!h.game.hasCard) since = 0;
+      if (since > 0 && since < wait) return { wait: true };
+      const { copy } = floor;
+      if (!minds || !copy.visible || !h.game.hasCard) return { sprint };
+      const { x, z } = h.player.pos;
+      const now = copy.path[0]!.time;
+      const soon = copy.path.filter((at, i) => i % 6 === 0 && at.time < now + 2.2);
+      const near = (px: number, pz: number, gap: number): boolean => soon.some((at) => Math.hypot(at.x - px, at.z - pz) < gap);
+      if (!near(x, z, 1)) return { avoid: (cx, cz) => near(cx, cz, 0.95), sprint };
+      // In its way: step to the nearest spot it won't walk through.
+      let best = { x, z };
+      let distance = Infinity;
+      for (let dx = -3; dx <= 3; dx += 0.5) {
+        for (let dz = -3; dz <= 3; dz += 0.5) {
+          const away = Math.hypot(dx, dz);
+          if (away >= distance || near(x + dx, z + dz, 1.1)) continue;
+          const body = { minX: x + dx - 0.35, maxX: x + dx + 0.35, minZ: z + dz - 0.35, maxZ: z + dz + 0.35 };
+          const clear = Math.abs(x + dx) < 7.6 && z + dz < 23.6 &&
+            ![...h.world.solids].some((s) => s.maxY > 0.1 && s.minY < 1.7 && s.minX < body.maxX && s.maxX > body.minX && s.minZ < body.maxZ && s.maxZ > body.minZ);
+          if (clear) [best, distance] = [{ x: x + dx, z: z + dz }, away];
+        }
+      }
+      return { goal: best, sprint: true };
+    };
+  });
+
+export function start() {
+  const h = makeGame([copycat]);
+  h.open();
+  return { h, copy: (h.game.instance as Instance).copy };
+}

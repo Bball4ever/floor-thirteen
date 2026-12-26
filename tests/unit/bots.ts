@@ -4,7 +4,9 @@ import { NavGrid } from "../../src/core/nav";
 import { sightBlocked } from "../../src/core/physics";
 import { makeRng } from "../../src/core/rng";
 import type { FloorDef } from "../../src/floors/types";
+import type { StackedRule } from "../../src/rules/types";
 import { makeGame } from "./harness";
+import { withInstincts } from "./instincts";
 
 export interface BotResult {
   cleared: boolean;
@@ -34,10 +36,10 @@ const DT = 1 / 30;
  * Plays one floor with a player's limits: it has to find the card, turns at a human speed,
  * reacts late, misses some warnings, and has a normal sprint bar.
  */
-export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?: number, seconds: number = SECONDS): BotResult {
+export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?: number, seconds: number = SECONDS, rules: readonly StackedRule[] = []): BotResult {
   const rng = makeRng(`bot/${seed}`);
   let warning = { level: 0, pan: 0 };
-  const h = makeGame([floor], { seed, sound: { ...SILENT, scrape: (level, pan) => (warning = { level, pan }) } });
+  const h = makeGame([floor], { seed, rules, sound: { ...SILENT, scrape: (level, pan) => (warning = { level, pan }) } });
   const { game, player, world } = h;
   if (spot !== undefined) game.cardSpot = game.instance.cardSpots[spot]!;
   h.open();
@@ -68,10 +70,13 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
 
     if (t >= replanAt) {
       replanAt = t + 0.3;
-      grid = new NavGrid(bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.04);
       if (game.hasCard) goal = { x: 0, y: 0, z: 0.25 };
       else if (found) goal = game.cardSpot;
       else goal = [...unsearched].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]!;
+      const wise = withInstincts(h, {});
+      if (wise.goal) goal = { ...wise.goal, y: 0 };
+      const avoid = wise.avoid ?? (() => false);
+      grid = new NavGrid(bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.04, (cx, cz) => !avoid(cx, cz));
       field = grid.fieldTo(goal.x, goal.z);
     }
 
@@ -99,7 +104,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
 
     // Keeps walking the same way in the world while looking somewhere else.
     const relative = heading - player.yaw;
-    const intent = { forward: Math.cos(relative), strafe: Math.sin(relative), sprint: true };
+    const intent = { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: true };
     h.run(DT, intent, game.canTakeCard(), 1 / DT);
   }
   const hits = h.pops.filter((pop) => pop === "-10").length;

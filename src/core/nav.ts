@@ -21,28 +21,32 @@ export class NavGrid {
     solids: Iterable<Box>,
     halfWidth: number,
     allowed: (x: number, z: number) => boolean = () => true,
+    /** Heights a walker takes up. On a ceiling, that's just under it. */
+    [minY, maxY]: readonly [number, number] = [0.1, 1.7],
+    /** Width of a grid cell. */
+    private readonly step: number = CELL,
   ) {
-    this.cols = Math.round((bounds.maxX - bounds.minX) / CELL);
-    this.rows = Math.round(bounds.maxZ / CELL);
+    this.cols = Math.round((bounds.maxX - bounds.minX) / this.step);
+    this.rows = Math.round(bounds.maxZ / this.step);
     this.free = new Uint8Array(this.cols * this.rows);
     const boxes = [...solids];
     for (let i = 0; i < this.free.length; i++) {
       const { x, z } = this.center(i);
-      const body = { minX: x - halfWidth, maxX: x + halfWidth, minY: 0.1, maxY: 1.7, minZ: z - halfWidth, maxZ: z + halfWidth };
+      const body = { minX: x - halfWidth, maxX: x + halfWidth, minY, maxY, minZ: z - halfWidth, maxZ: z + halfWidth };
       this.free[i] = Number(allowed(x, z) && !boxes.some((box) => overlaps(body, box)));
     }
   }
 
   cell(x: number, z: number): number {
-    const col = Math.max(0, Math.min(this.cols - 1, Math.floor((x - this.bounds.minX) / CELL)));
-    const row = Math.max(0, Math.min(this.rows - 1, Math.floor(z / CELL)));
+    const col = Math.max(0, Math.min(this.cols - 1, Math.floor((x - this.bounds.minX) / this.step)));
+    const row = Math.max(0, Math.min(this.rows - 1, Math.floor(z / this.step)));
     return row * this.cols + col;
   }
 
   center(cell: number): { x: number; z: number } {
     return {
-      x: this.bounds.minX + ((cell % this.cols) + 0.5) * CELL,
-      z: (Math.floor(cell / this.cols) + 0.5) * CELL,
+      x: this.bounds.minX + ((cell % this.cols) + 0.5) * this.step,
+      z: (Math.floor(cell / this.cols) + 0.5) * this.step,
     };
   }
 

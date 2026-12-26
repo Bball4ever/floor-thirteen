@@ -39,9 +39,9 @@ export const CONFIG = {
     floors: 12,
     /** Starting time by place in the run. */
     tiers: [
-      { upTo: 4, seconds: 75 },
-      { upTo: 8, seconds: 60 },
-      { upTo: 12, seconds: 45 },
+      { upTo: 4, seconds: 75, rules: { least: 0, most: 0 } },
+      { upTo: 8, seconds: 60, rules: { least: 1, most: 1 } },
+      { upTo: 12, seconds: 45, rules: { least: 1, most: 2 } },
     ],
   },
   floor: {
@@ -158,6 +158,34 @@ export const CONFIG = {
     doorRadius: 4,
     halfWidth: 0.28,
     earshot: 6,
+  },
+  /** Rules added on top of other floors. */
+  stacked: {
+    mannequins: 3,
+    /** Added mannequins start at least this far from the doorway, the keycard spots and each other. */
+    fromDoor: 7,
+    fromCards: 3,
+    apart: 3.5,
+    /** Narrowest way they may enter, so a frozen one can always be walked around. */
+    passing: 1.4,
+    /** And they stay this far from anywhere narrower. */
+    keepClear: 1,
+    /** Longer than on its own floor, since other rules can make you wait. */
+    copyDelay: 7,
+  },
+  badLights: {
+    /** Never fully dark. */
+    dimmest: 0.4,
+    dimmer: 0.6,
+    /** Seconds of good light between bursts, shortest and longest. */
+    steady: [2, 6],
+    dim: [0.6, 2.2],
+    /** One flicker and the light after it. Together at least a third of a second, which is safe for eyes. */
+    flicker: 0.14,
+    gap: 0.24,
+    mostFlickers: 3,
+    /** With reduced motion the light changes no faster than this per second. */
+    calmChange: 0.6,
   },
   hud: { lineSeconds: 2.6 },
   hallway: {

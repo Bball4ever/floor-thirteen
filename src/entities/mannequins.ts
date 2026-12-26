@@ -14,6 +14,17 @@ export interface Spot {
   z: number;
 }
 
+export interface MannequinOptions {
+  /** Floor to ceiling. Needed where gravity flips, since they flip too. */
+  height?: number;
+  /** Where they may walk. */
+  roam?: (x: number, z: number) => boolean;
+  /** Solids they walk straight through. */
+  ignores?: Iterable<Box>;
+  /** Keycard spots to keep a distance from when homes are picked for them. */
+  cards?: readonly Spot[];
+}
+
 interface Mannequin {
   home: Spot;
   homeField: Field;
@@ -30,19 +41,29 @@ interface Mannequin {
 /** They move only while you can't see them, and circle around to come from behind. Works on any floor, not just the store. */
 export class Mannequins {
   readonly all: Mannequin[];
-  private readonly nav: NavGrid;
+  private nav: NavGrid;
+  private readonly navs = new Map<1 | -1, NavGrid>();
+  /** The way they stand now. */
+  private direction: 1 | -1 = 1;
   private readonly chase: Field;
   private readonly cost: Uint8Array;
   private untilReplan = 0;
 
-  constructor(private readonly ctx: FloorContext, bounds: FloorInstance["bounds"], homes: readonly Spot[]) {
+  /** `homes` are where they start, or how many to spread around at random. */
+  constructor(
+    private readonly ctx: FloorContext,
+    private readonly bounds: FloorInstance["bounds"],
+    homes: readonly Spot[] | number,
+    private readonly options: MannequinOptions = {},
+  ) {
     const { scope } = ctx;
     const c = CONFIG.mannequins;
-    this.nav = new NavGrid(bounds, scope.world.solids, c.halfWidth + 0.04, (x, z) => Math.hypot(x, z) > c.doorRadius);
-    this.chase = this.nav.fieldTo(homes[0]!.x, homes[0]!.z);
+    this.nav = this.navFor(1);
+    const spots = typeof homes === "number" ? this.pickHomes(homes) : homes;
+    this.chase = this.nav.fieldTo(0, c.doorRadius + 1);
     this.cost = new Uint8Array(this.nav.size);
     const model = buildModel(scope);
-    this.all = homes.map((home, i) => {
+    this.all = spots.map((home, i) => {
       const mesh = model.createInstance(`mannequin-${i}`);
       const box: Box = { minX: 0, maxX: 0, minY: 0, maxY: c.height, minZ: 0, maxZ: 0 };
       scope.world.movers.add(box);
@@ -51,15 +72,87 @@ export class Mannequins {
         mesh.dispose();
       });
       const one = { home, homeField: this.nav.fieldTo(home.x, home.z), x: 0, z: 0, unseen: 0, box, mesh, side: i % 2 ? 1 : -1 };
-      place(one, home.x, home.z, ctx.rng() * Math.PI * 2);
+      this.place(one, home.x, home.z, ctx.rng() * Math.PI * 2);
       return one;
     });
+  }
+
+  /** Where they can walk while things fall this way. */
+  private navFor(direction: 1 | -1): NavGrid {
+    const known = this.navs.get(direction);
+    if (known) return known;
+    const c = CONFIG.mannequins;
+    const { height = 0, roam, ignores, cards } = this.options;
+    const skip = new Set(ignores);
+    const solids = [...this.ctx.scope.world.solids].filter((solid) => !skip.has(solid));
+    const body: [number, number] = direction > 0 ? [0.1, 1.7] : [height - 1.7, height - 0.1];
+    const tall = solids.filter((solid) => solid.maxY > body[0] && solid.minY < body[1]);
+    // Standing in or right beside a narrow gap would seal it off.
+    const { keepClear } = CONFIG.stacked;
+    const tight: Spot[] = [];
+    if (cards) {
+      const everywhere = new NavGrid(this.bounds, solids, CONFIG.player.halfWidth, undefined, body);
+      for (let cell = 0; cell < everywhere.size; cell++) {
+        const at = everywhere.center(cell);
+        if (everywhere.free[cell] && !roomFor(tall, at.x, at.z)) tight.push(at);
+      }
+    }
+    const allowed = (x: number, z: number): boolean =>
+      Math.hypot(x, z) > c.doorRadius && (!roam || roam(x, z)) && tight.every((at) => Math.hypot(at.x - x, at.z - z) > keepClear);
+    const nav = new NavGrid(this.bounds, solids, c.halfWidth + 0.04, allowed, body);
+    this.navs.set(direction, nav);
+    return nav;
+  }
+
+  /** Spread out, away from the doorway and the keycards, and only where they can reach the way in. */
+  private pickHomes(count: number): Spot[] {
+    const c = CONFIG.stacked;
+    const { rng } = this.ctx;
+    const cells: Spot[] = [];
+    for (let cell = 0; cell < this.nav.size; cell++) {
+      const at = this.nav.center(cell);
+      if (this.nav.free[cell] && Math.hypot(at.x, at.z) >= c.fromDoor) cells.push(at);
+    }
+    const homes: Spot[] = [];
+    // Small floors may not have room for the full distances.
+    for (const ease of [1, 0.6, 0.3]) {
+      const left = [...cells];
+      while (homes.length < count && left.length) {
+        const [at] = left.splice(Math.floor(rng() * left.length), 1);
+        const far = (spots: readonly Spot[], distance: number): boolean =>
+          spots.every((spot) => Math.hypot(spot.x - at!.x, spot.z - at!.z) >= distance * ease);
+        if (far(this.options.cards ?? [], c.fromCards) && far(homes, c.apart)) homes.push(at!);
+      }
+    }
+    return homes;
+  }
+
+  /** Everyone changes between the floor and the ceiling. */
+  private flip(): void {
+    this.direction = this.ctx.pull.direction;
+    this.nav = this.navFor(this.direction);
+    this.untilReplan = 0;
+    this.nav.fieldTo(this.ctx.player.pos.x, this.ctx.player.pos.z, this.chase);
+    for (const one of this.all) {
+      this.nav.fieldTo(one.home.x, one.home.z, one.homeField);
+      this.place(one, one.x, one.z, one.mesh.rotation.y);
+    }
+  }
+
+  private place(one: Mannequin, x: number, z: number, yaw: number): void {
+    const { halfWidth: w, height } = CONFIG.mannequins;
+    const up = this.direction > 0;
+    const ceiling = this.options.height ?? height;
+    Object.assign(one, { x, z });
+    Object.assign(one.box, { minX: x - w, maxX: x + w, minY: up ? 0 : ceiling - height, maxY: up ? height : ceiling, minZ: z - w, maxZ: z + w });
+    one.mesh.position.set(x, up ? 0 : ceiling, z);
+    one.mesh.rotation.set(0, yaw, up ? 0 : Math.PI);
   }
 
   /** Straight back to where they started. Used after a hit, while the screen is dark. */
   sendHome(): void {
     for (const one of this.all) {
-      place(one, one.home.x, one.home.z, one.mesh.rotation.y);
+      this.place(one, one.home.x, one.home.z, one.mesh.rotation.y);
       one.unseen = 0;
     }
   }
@@ -68,6 +161,7 @@ export class Mannequins {
     const { player, scope } = this.ctx;
     const c = CONFIG.mannequins;
     const aspect = this.ctx.aspect();
+    if (this.direction !== this.ctx.pull.direction) this.flip();
     const playerIsSafe = player.pos.z <= 0 || Math.hypot(player.pos.x, player.pos.z) < c.doorRadius;
     for (const one of this.all) one.unseen = canSee(player, one.box, aspect, scope.world) ? 0 : one.unseen + dt;
 
@@ -131,7 +225,11 @@ export class Mannequins {
     const { player, scope } = this.ctx;
     if (!overlaps(player.box(), one.box, CONFIG.mannequins.touchGap)) return false;
     const chest = { x: player.pos.x, y: player.pos.y + player.height * 0.57 * player.gravity, z: player.pos.z };
-    return !sightBlocked(chest, { x: one.x, y: 1, z: one.z }, scope.world);
+    return !sightBlocked(chest, { x: one.x, y: this.chest, z: one.z }, scope.world);
+  }
+
+  private get chest(): number {
+    return this.direction > 0 ? 1 : (this.options.height ?? 0) - 1;
   }
 
   private walk(one: Mannequin, field: Field, target: Spot, dt: number): void {
@@ -139,7 +237,7 @@ export class Mannequins {
     if (!to) return;
     const distance = Math.hypot(to.x - one.x, to.z - one.z);
     if (distance < 1e-3) return;
-    const step = Math.min(distance, CONFIG.mannequins.speed * dt);
+    const step = Math.min(distance, CONFIG.mannequins.speed * this.ctx.player.stride * dt);
     const heading = Math.atan2(to.x - one.x, to.z - one.z);
     // If the straight way is taken, slip around it. Each one prefers its own side.
     for (const turn of [0, 0.25, 0.5, -0.25, -0.5]) {
@@ -148,7 +246,7 @@ export class Mannequins {
       const z = one.z + Math.cos(angle) * step;
       if (this.crowded(one, x, z, target)) continue;
       if (turn !== 0 && !this.open(x, z)) continue;
-      place(one, x, z, heading);
+      this.place(one, x, z, heading);
       return;
     }
   }
@@ -170,31 +268,42 @@ export class Mannequins {
   }
 
   private open(x: number, z: number): boolean {
+    return this.nav.free[this.nav.cell(x, z)] === 1 && this.clear(x, z);
+  }
+
+  /** The exact spot, not just the middle of its grid cell. */
+  private clear(x: number, z: number): boolean {
     const w = CONFIG.mannequins.halfWidth;
-    const body = { minX: x - w, maxX: x + w, minY: 0.1, maxY: 1.7, minZ: z - w, maxZ: z + w };
-    if (Math.hypot(x, z) <= CONFIG.mannequins.doorRadius) return false;
-    for (const solid of this.ctx.scope.world.solids) if (overlaps(body, solid)) return false;
+    const from = this.direction > 0 ? 0.1 : (this.options.height ?? 0) - 1.7;
+    const body = { minX: x - w, maxX: x + w, minY: from, maxY: from + 1.6, minZ: z - w, maxZ: z + w };
+    const skip = new Set(this.options.ignores);
+    for (const solid of this.ctx.scope.world.solids) if (!skip.has(solid) && overlaps(body, solid)) return false;
     return true;
   }
 
   /** In the same grid cell as the target, or beside it: go straight there if the way is clear. */
   private lastStep(one: Mannequin, target: Spot): Spot | null {
     const near = Math.hypot(target.x - one.x, target.z - one.z) < 1.5;
-    const clear = !sightBlocked({ x: one.x, y: 1, z: one.z }, { x: target.x, y: 1, z: target.z }, this.ctx.scope.world);
+    const clear = !sightBlocked({ x: one.x, y: this.chest, z: one.z }, { x: target.x, y: this.chest, z: target.z }, this.ctx.scope.world);
     return near && clear ? target : null;
   }
 }
 
-function place(one: Mannequin, x: number, z: number, yaw: number): void {
+/** Is there room to walk around someone standing here, both ways? */
+function roomFor(solids: readonly Box[], x: number, z: number): boolean {
   const w = CONFIG.mannequins.halfWidth;
-  one.x = x;
-  one.z = z;
-  one.box.minX = x - w;
-  one.box.maxX = x + w;
-  one.box.minZ = z - w;
-  one.box.maxZ = z + w;
-  one.mesh.position.set(x, 0, z);
-  one.mesh.rotation.y = yaw;
+  let [left, right, near, far] = [Infinity, Infinity, Infinity, Infinity];
+  for (const box of solids) {
+    if (box.minZ < z + w && box.maxZ > z - w) {
+      if (box.maxX <= x) left = Math.min(left, x - box.maxX);
+      else if (box.minX >= x) right = Math.min(right, box.minX - x);
+    }
+    if (box.minX < x + w && box.maxX > x - w) {
+      if (box.maxZ <= z) near = Math.min(near, z - box.maxZ);
+      else if (box.minZ >= z) far = Math.min(far, box.minZ - z);
+    }
+  }
+  return Math.min(left + right, near + far) >= CONFIG.stacked.passing;
 }
 
 /** One gray figure made of boxes. Every mannequin is a cheap copy of it. */

@@ -3,13 +3,20 @@ import type { FloorContext } from "../floors/types";
 
 /** Turns the whole floor over on a fixed beat. The doorway always keeps normal gravity. */
 export class GravityFlip {
-  /** Which way things fall now, away from the doorway. */
-  direction: 1 | -1 = 1;
   /** Seconds until the next flip. */
   left: number = CONFIG.gravityFlip.every;
   private warned = false;
 
   constructor(private readonly ctx: FloorContext) {}
+
+  /** Which way things fall now, away from the doorway. */
+  get direction(): 1 | -1 {
+    return this.ctx.pull.direction;
+  }
+
+  set direction(way: 1 | -1) {
+    this.ctx.pull.direction = way;
+  }
 
   update(dt: number): void {
     const { player, sound } = this.ctx;

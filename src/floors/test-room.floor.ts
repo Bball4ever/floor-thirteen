@@ -9,6 +9,7 @@ const testRoom: FloorDef = {
   name: "Test Room",
   riddle: "Red is rude. Yellow is just annoying.",
   accent: "#d94f30",
+  allows: [],
   debugOnly: true,
   build(ctx) {
     const { scope, player } = ctx;
@@ -32,6 +33,7 @@ const testRoom: FloorDef = {
     let onYellow = false;
     return {
       bounds,
+      height: 3.2,
       cardSpots,
       update() {
         if (overlaps(player.box(), red)) ctx.hit();

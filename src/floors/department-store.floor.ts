@@ -52,6 +52,7 @@ const departmentStore: FloorDef = {
   name: "Department Store",
   riddle: "It's rude to stare. Do it anyway.",
   accent: "#1fa79b",
+  allows: ["gravity-flip", "copycat", "bad-lights"],
   earliest: 5,
   build(ctx) {
     const { scope } = ctx;
@@ -68,9 +69,10 @@ const departmentStore: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    const mannequins = new Mannequins(ctx, bounds, HOMES);
+    const mannequins = new Mannequins(ctx, bounds, HOMES, { height: 3.4 });
     return {
       bounds,
+      height: 3.4,
       cardSpots,
       update: (dt) => mannequins.update(dt),
       onHit: () => mannequins.sendHome(),

@@ -83,6 +83,7 @@ const smallTalk: FloorDef = {
   name: "Small Talk",
   riddle: 'The most dangerous word here is "hey."',
   accent: "#d9713c",
+  allows: ["copycat", "bad-lights"],
   build(ctx) {
     const { scope, player, rng, sound } = ctx;
     const c = CONFIG.smallTalk;
@@ -170,6 +171,7 @@ const smallTalk: FloorDef = {
     let untilDraw = 0;
     const instance = {
       bounds,
+      height: 3,
       cardSpots,
       coworkers,
       gates: [rope.box],

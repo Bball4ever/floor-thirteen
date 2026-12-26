@@ -20,6 +20,7 @@ const longHallway: FloorDef = {
   name: "The Long Hallway",
   riddle: "To get ahead, look where you've been.",
   accent: "#8c3f4f",
+  allows: ["mannequins", "bad-lights"],
   build(ctx) {
     const { scope, player } = ctx;
     const c = CONFIG.hallway;
@@ -90,7 +91,10 @@ const longHallway: FloorDef = {
     let slid = 0;
     return {
       bounds,
+      height: HEIGHT,
       cardSpots,
+      // Only in the far room. In the hall you can't look where you're going.
+      roam: (_x: number, z: number) => z > c.to + 3,
       update() {
         const { pos, yaw } = player;
         const moved = pos.z - lastZ;
