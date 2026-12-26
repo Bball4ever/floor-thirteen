@@ -1,3 +1,4 @@
+import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
 import { byId } from "./shell";
 
 export interface HudState {
@@ -32,6 +33,8 @@ export class Hud implements HudPort {
   private readonly shade: HTMLElement;
   private readonly left: HTMLElement;
   private readonly right: HTMLElement;
+
+  private interactKey = "";
 
   constructor() {
     byId("hud").innerHTML = `
@@ -68,11 +71,17 @@ export class Hud implements HudPort {
       this.card.classList.toggle("on", state.hasCard);
       this.card.setAttribute("aria-label", state.hasCard ? "Keycard found" : "Keycard not found");
     }
-    setText(this.prompt, state.prompt);
+    setText(this.prompt, state.prompt && `${this.interactKey}  ${state.prompt}`);
     this.left.style.opacity = state.shadowLeft.toFixed(2);
     this.right.style.opacity = state.shadowRight.toFixed(2);
     this.stamina.classList.toggle("on", state.stamina < 1);
     (this.stamina.firstElementChild as HTMLElement).style.transform = `scaleX(${state.stamina.toFixed(2)})`;
+  }
+
+  apply(settings: Settings): void {
+    this.interactKey = keyLabel(settings.keys.interact);
+    this.riddle.style.setProperty("--size", String(settings.riddleSize));
+    byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));
   }
 
   pop(text: string): void {

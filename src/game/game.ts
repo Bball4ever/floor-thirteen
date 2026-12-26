@@ -261,7 +261,7 @@ export class Game {
       riddle: riding ? "" : this.floor.riddle,
       hasCard: this.hasCard,
       stamina: this.parts.player.stamina,
-      prompt: this.canTakeCard() ? "E  Take keycard" : "",
+      prompt: this.canTakeCard() ? "Take keycard" : "",
     });
   }
 }

@@ -10,14 +10,14 @@
     <canvas id="view"></canvas>
     <div id="hud"></div>
     <div id="overlay">
-      <div class="card">
+      <div class="card" id="overlay-main">
         <h1 id="overlay-title">Floor Thirteen</h1>
         <p id="overlay-text"></p>
-        <button id="overlay-button" type="button">Play</button>
-        <p class="keys">
-          <b>WASD</b> move · <b>Mouse</b> or <b>arrow keys</b> look<br />
-          <b>Shift</b> sprint · <b>Space</b> jump · <b>E</b> interact · <b>Esc</b> pause
-        </p>
+        <div class="buttons">
+          <button id="overlay-button" type="button">Play</button>
+          <button id="settings-button" type="button" class="quiet">Settings</button>
+        </div>
+        <p id="overlay-keys"></p>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

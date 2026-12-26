@@ -6,10 +6,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgb(20 17 15 / 0.72); }
 #overlay .card { width: min(30rem, 90vw); padding: 2rem; text-align: center; background: #231f1c; border: 1px solid #6b5a43; border-radius: 6px; }
 #overlay h1 { margin: 0 0 0.5rem; font-weight: normal; letter-spacing: 0.04em; }
-#overlay button { margin: 0.75rem 0; padding: 0.6rem 2.2rem; font: inherit; font-size: 1.15rem; color: #231f1c; background: #e8b04a; border: 0; border-radius: 4px; cursor: pointer; }
+#overlay button { padding: 0.6rem 2.2rem; font: inherit; font-size: 1.15rem; color: #231f1c; background: #e8b04a; border: 0; border-radius: 4px; cursor: pointer; }
 #overlay button:hover { background: #f4c568; }
 #overlay button:focus-visible { outline: 3px solid #f4ecdc; outline-offset: 2px; }
-#overlay .keys { margin: 0.5rem 0 0; color: #c9bba2; font-size: 0.95rem; line-height: 1.6; }
+#overlay .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 1rem 0; }
+#overlay button.quiet { color: #f4ecdc; background: #4a3f34; }
+#overlay button.quiet:hover { background: #5d5042; }
+#overlay-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.1rem; margin: 0.5rem 0 0; color: #c9bba2; font-size: 0.95rem; }
+
+#overlay #settings { width: min(38rem, 94vw); max-height: 94vh; overflow-y: auto; padding: 1.25rem 1.75rem; }
+#settings h2 { margin: 1rem 0 0.25rem; font-size: 1.15rem; font-weight: normal; }
+#settings .options label { display: grid; grid-template-columns: 10rem 1fr 3.5rem; align-items: center; gap: 0.9rem; min-height: 2.1rem; text-align: left; }
+#settings input { accent-color: #e8b04a; }
+#settings input[type="checkbox"] { justify-self: start; width: 1.2rem; height: 1.2rem; }
+#settings output { text-align: right; font-variant-numeric: tabular-nums; }
+#key-note { min-height: 1.4em; margin: 0 0 0.6rem; color: #c9bba2; font-size: 0.95rem; }
+#settings .key-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.4rem 1.75rem; }
+#settings .key-list div { display: flex; align-items: center; justify-content: space-between; }
+#overlay .key-list button { min-width: 6.5rem; padding: 0.3rem 0.6rem; font-size: 1rem; color: #f4ecdc; background: #3a3129; border: 1px solid #6b5a43; }
+#overlay .key-list button:hover { background: #4a3f34; }
+#overlay .key-list button.waiting { color: #231f1c; background: #e8b04a; }
 
 #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 #stamina { position: absolute; bottom: 1.5rem; left: 50%; width: 10rem; height: 4px; transform: translateX(-50%); background: rgb(0 0 0 / 0.4); border-radius: 2px; opacity: 0; transition: opacity 0.3s; }
@@ -23,7 +39,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #pops { position: absolute; left: 100%; top: 0.3rem; padding-left: 0.7rem; }
 #pops b { position: absolute; color: #ff5a3c; font: 700 1.6rem/1 ui-monospace, Menlo, Consolas, monospace; animation: pop 1.6s ease-out forwards; }
 @keyframes pop { 60% { opacity: 1; } to { opacity: 0; transform: translateY(1.2rem); } }
-#riddle { margin: 0.25rem 0 0; font-size: clamp(0.95rem, 3.4vh, 1.25rem); line-height: 1.3; white-space: pre-line; }
+#riddle { margin: 0.25rem 0 0; font-size: calc(var(--size, 1) * clamp(0.95rem, 3.4vh, 1.25rem)); line-height: 1.3; white-space: pre-line; }
 #card { position: absolute; top: 1rem; right: 1.2rem; fill: rgb(0 0 0 / 0.35); stroke: #a89a84; stroke-width: 2.5; opacity: 0.6; }
 #card.on { fill: #e8b04a; stroke: #fff3d6; opacity: 1; }
 #dot { position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgb(255 255 255 / 0.7); }
@@ -38,3 +54,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #near-left, #near-right { position: absolute; top: 0; bottom: 0; width: 24vw; opacity: 0; transition: opacity 0.12s; }
 #near-left { left: 0; background: linear-gradient(to right, rgb(0 0 0 / 0.75), transparent); }
 #near-right { right: 0; background: linear-gradient(to left, rgb(0 0 0 / 0.75), transparent); }
+.reduced #shade.on { animation: soft-blink 1.2s ease-in-out; }
+@keyframes soft-blink { 35% { opacity: 0.75; } 100% { opacity: 0; } }
+.reduced #pops b { animation-name: pop-still; }
+@keyframes pop-still { 60% { opacity: 1; } to { opacity: 0; } }

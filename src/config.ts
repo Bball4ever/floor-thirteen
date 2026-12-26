@@ -73,6 +73,12 @@ export const CONFIG = {
     /** How far away a moving one can be heard. */
     earshot: 9,
   },
+  /** Ranges for the settings menu. All are shown as percentages. */
+  settings: {
+    sensitivity: { min: 0.2, max: 3, step: 0.1, start: 1 },
+    volume: { min: 0, max: 1, step: 0.05, start: 0.8 },
+    riddleSize: { min: 0.8, max: 1.5, step: 0.1, start: 1 },
+  },
   loop: {
     maxStep: 1 / 60,
     /** A longer gap than this is a hiccup, not play time. */

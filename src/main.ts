@@ -10,6 +10,7 @@ import { CONFIG } from "./config";
 import { Input } from "./core/input";
 import { World } from "./core/physics";
 import { Player } from "./core/player";
+import { SettingsStore } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
 import { Game } from "./game/game";
@@ -33,12 +34,19 @@ const params = new URLSearchParams(location.search);
 const fixedSeed = params.get("seed");
 const world = new World();
 const player = new Player();
+const settings = new SettingsStore();
 const input = new Input();
 const sound = new Sound();
-const shell = new Shell(canvas, input, (running) => sound.setRunning(running));
+const shell = new Shell(canvas, input, settings, (running) => sound.setRunning(running));
+const hud = new Hud();
+settings.watch((value) => {
+  input.apply(value);
+  hud.apply(value);
+  sound.setVolume(value.volume);
+});
 const game = new Game({
   scene, world, player, sound,
-  hud: new Hud(),
+  hud,
   floors: FLOORS,
   aspect: () => engine.getAspectRatio(camera),
   onLost: (floor) =>
@@ -53,7 +61,7 @@ startRun();
 let debug: DebugMenu | null = null;
 if (params.get("debug") === "1") {
   debug = new DebugMenu(game, shell, FLOORS);
-  Object.assign(window, { __game: { game, player, scene, engine, shell } });
+  Object.assign(window, { __game: { game, player, scene, engine, shell, sound } });
 }
 
 let last = performance.now();
