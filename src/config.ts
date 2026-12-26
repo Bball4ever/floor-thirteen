@@ -23,6 +23,8 @@ export const CONFIG = {
     mouseSensitivity: 0.0022,
     arrowTurnSpeed: 2.4,
     maxPitch: 1.5,
+    /** How long the view takes to roll over when gravity flips. */
+    flipSeconds: 0.5,
     /** Browsers sometimes report one huge mouse jump. Anything above this is trimmed. */
     maxMouseStep: 250,
     /** Mouse movement this soon after the mouse locks is the browser's doing, not the player's. */
@@ -61,6 +63,32 @@ export const CONFIG = {
     reach: 1.9,
     /** How far off center the card can be, in degrees. */
     aimDegrees: 25,
+  },
+  gravityFlip: {
+    every: 10,
+    /** Sound and pulsing border this long before each flip. */
+    warning: 2,
+    /** Closer to the elevator than this, down is always down. */
+    normalBelowZ: 1.5,
+    flippedAboveZ: 1.8,
+  },
+  spikes: {
+    height: 0.35,
+    /** How far inside the edge of a patch the danger starts. */
+    inset: 0.2,
+  },
+  chess: {
+    slideSeconds: 0.35,
+    /** Chance that a move goes for the squares around the player. The rest just wander closer. */
+    boldness: 0.45,
+    /** A square must have glowed this long before stepping on it counts. */
+    fairWarning: 0.3,
+    /** How far past a line you must be before it counts as a new square. */
+    lineSlack: 0.1,
+  },
+  office: {
+    firstNoise: 5,
+    noiseGap: [2.5, 5.5],
   },
   mannequins: {
     /** Faster than walking, slower than sprinting. */

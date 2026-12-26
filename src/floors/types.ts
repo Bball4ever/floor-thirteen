@@ -1,5 +1,5 @@
 import type { GameSound } from "../audio/sound";
-import type { Vec3 } from "../core/physics";
+import type { Box, Vec3 } from "../core/physics";
 import type { Player } from "../core/player";
 import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
@@ -32,6 +32,8 @@ export interface FloorInstance {
   /** Where the keycard may be. Put cards above whatever they rest on, between waist and eye height. */
   cardSpots: readonly Vec3[];
   update(dt: number): void;
+  /** Solids that only block some of the time. The floor's own test proves the way past them. */
+  gates?: readonly Box[];
   /** Runs after a hit lands and the player is back at the doorway. */
   onHit?(): void;
 }
@@ -53,6 +55,11 @@ export interface FloorContext {
    * Level is 0 to 1. Pan is -1 (left) to 1 (right). Call it every frame while it is true.
    */
   warn(level: number, pan: number): void;
+  /** A pulsing border around the screen: the whole floor is about to change. 0 to 1, every frame while true. */
+  alert(level: number): void;
+  /** Overall brightness, 0 to 1. Goes back to 1 by itself when the floor ends. */
+  setLight(level: number): void;
+  hasCard(): boolean;
   /** Costs 5 seconds. Call it once per mistake, not every frame. */
   mistake(): void;
 }

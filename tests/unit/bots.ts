@@ -34,14 +34,14 @@ const DT = 1 / 30;
  * Plays one floor with a player's limits: it has to find the card, turns at a human speed,
  * reacts late, misses some warnings, and has a normal sprint bar.
  */
-export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?: number): BotResult {
+export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?: number, seconds: number = SECONDS): BotResult {
   const rng = makeRng(`bot/${seed}`);
   let warning = { level: 0, pan: 0 };
   const h = makeGame([floor], { seed, sound: { ...SILENT, scrape: (level, pan) => (warning = { level, pan }) } });
   const { game, player, world } = h;
   if (spot !== undefined) game.cardSpot = game.instance.cardSpots[spot]!;
   h.open();
-  game.timer.reset(SECONDS);
+  game.timer.reset(seconds);
 
   const { bounds, cardSpots } = game.instance;
   const unsearched = new Set(cardSpots);

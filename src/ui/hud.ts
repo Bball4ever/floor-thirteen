@@ -13,6 +13,8 @@ export interface HudState {
   /** 0 to 1: something is closing in from this side. Both sides means behind. */
   shadowLeft: number;
   shadowRight: number;
+  /** 0 to 1: a glowing border around the whole screen. */
+  alert: number;
 }
 
 /** What the game needs from the screen. Tests use a stand-in. */
@@ -34,6 +36,7 @@ export class Hud implements HudPort {
   private readonly prompt: HTMLElement;
   private readonly stamina: HTMLElement;
   private readonly shade: HTMLElement;
+  private readonly alert: HTMLElement;
   private readonly left: HTMLElement;
   private readonly right: HTMLElement;
 
@@ -41,6 +44,7 @@ export class Hud implements HudPort {
 
   constructor() {
     byId("hud").innerHTML = `
+      <div id="alert"></div>
       <div id="near-left"></div>
       <div id="near-right"></div>
       <div id="shade"></div>
@@ -63,6 +67,7 @@ export class Hud implements HudPort {
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
     this.shade = byId("shade");
+    this.alert = byId("alert");
     this.left = byId("near-left");
     this.right = byId("near-right");
   }
@@ -79,6 +84,7 @@ export class Hud implements HudPort {
       this.card.setAttribute("aria-label", state.hasCard ? "Keycard found" : "Keycard not found");
     }
     setText(this.prompt, state.prompt && `${this.interactKey}  ${state.prompt}`);
+    this.alert.style.opacity = state.alert.toFixed(2);
     this.left.style.opacity = state.shadowLeft.toFixed(2);
     this.right.style.opacity = state.shadowRight.toFixed(2);
     this.stamina.classList.toggle("on", state.stamina < 1);

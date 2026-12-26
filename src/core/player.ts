@@ -12,11 +12,17 @@ export interface Intent {
 export const IDLE: Intent = { forward: 0, strafe: 0, sprint: false, jump: false };
 
 export class Player {
-  /** Position of the feet. */
+  /** Position of the feet, which are on the ceiling while gravity is flipped. */
   readonly pos: Vec3 = { x: 0, y: 0, z: 0 };
   yaw = 0;
   pitch = 0;
   grounded = false;
+  /** 1 is down. -1 is flipped. */
+  gravity: 1 | -1 = 1;
+  /** For the camera: 0 is upright, 1 is upside down. */
+  tilt = 0;
+  /** For the camera: how far the view still trails behind the eyes after a flip. */
+  eyeLag = 0;
   /** 1 is a full sprint bar. */
   stamina = 1;
   private readonly vel: Vec3 = { x: 0, y: 0, z: 0 };
@@ -29,6 +35,18 @@ export class Player {
     this.yaw = yaw;
     this.pitch = 0;
     this.grounded = false;
+    this.gravity = 1;
+    this.tilt = this.eyeLag = 0;
+  }
+
+  /** Turns the player over where they are. They then fall the new way. */
+  setGravity(gravity: 1 | -1): void {
+    if (gravity === this.gravity) return;
+    const before = this.eye().y;
+    this.pos.y += this.gravity * CONFIG.player.height;
+    this.gravity = gravity;
+    this.grounded = false;
+    this.eyeLag += before - this.eye().y;
   }
 
   restoreStamina(atLeast = 1): void {
@@ -37,24 +55,27 @@ export class Player {
     this.refillWait = 0;
   }
 
+  /** Turns as the player sees it, which is mirrored in the world while upside down. */
   look(dYaw: number, dPitch: number): void {
     const max = CONFIG.camera.maxPitch;
-    this.yaw = (this.yaw + dYaw) % (Math.PI * 2);
-    this.pitch = Math.max(-max, Math.min(max, this.pitch + dPitch));
+    this.yaw = (this.yaw + dYaw * this.gravity) % (Math.PI * 2);
+    this.pitch = Math.max(-max, Math.min(max, this.pitch + dPitch * this.gravity));
   }
 
   eye(): Vec3 {
-    return { x: this.pos.x, y: this.pos.y + CONFIG.player.eyeHeight, z: this.pos.z };
+    return { x: this.pos.x, y: this.pos.y + this.gravity * CONFIG.player.eyeHeight, z: this.pos.z };
   }
 
   box(): Box {
     const { halfWidth: w, height } = CONFIG.player;
     const { x, y, z } = this.pos;
-    return { minX: x - w, maxX: x + w, minY: y, maxY: y + height, minZ: z - w, maxZ: z + w };
+    const top = this.gravity > 0 ? y + height : y;
+    return { minX: x - w, maxX: x + w, minY: top - height, maxY: top, minZ: z - w, maxZ: z + w };
   }
 
   step(dt: number, intent: Intent, world: World): void {
     const c = CONFIG.player;
+    const strafe = intent.strafe * this.gravity;
     const length = Math.hypot(intent.forward, intent.strafe);
     const moving = length > 0.01;
     // Nobody sprints backward, so keeping your eyes on something costs you speed.
@@ -65,17 +86,23 @@ export class Player {
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
     const blend = 1 - Math.exp(-c.response * dt);
-    this.vel.x += ((intent.forward * sin + intent.strafe * cos) * scale - this.vel.x) * blend;
-    this.vel.z += ((intent.forward * cos - intent.strafe * sin) * scale - this.vel.z) * blend;
+    this.vel.x += ((intent.forward * sin + strafe * cos) * scale - this.vel.x) * blend;
+    this.vel.z += ((intent.forward * cos - strafe * sin) * scale - this.vel.z) * blend;
 
-    if (intent.jump && this.grounded) this.vel.y = Math.sqrt(2 * c.gravity * c.jumpHeight);
-    const fall = this.vel.y * dt - 0.5 * c.gravity * dt * dt;
-    this.vel.y -= c.gravity * dt;
+    if (intent.jump && this.grounded) this.vel.y = this.gravity * Math.sqrt(2 * c.gravity * c.jumpHeight);
+    const pull = c.gravity * this.gravity;
+    const fall = this.vel.y * dt - 0.5 * pull * dt * dt;
+    this.vel.y -= pull * dt;
 
     this.move("x", this.vel.x * dt, world);
     this.move("z", this.vel.z * dt, world);
     const fell = this.move("y", fall, world);
-    this.grounded = fall < 0 && fell > fall + 1e-6;
+    this.grounded = fall * this.gravity < 0 && Math.abs(fell) < Math.abs(fall) - 1e-6;
+
+    const turn = dt / CONFIG.camera.flipSeconds;
+    const goal = this.gravity > 0 ? 0 : 1;
+    this.tilt += Math.max(-turn, Math.min(turn, goal - this.tilt));
+    this.eyeLag *= Math.exp(-dt * 9);
   }
 
   private move(axis: "x" | "y" | "z", delta: number, world: World): number {

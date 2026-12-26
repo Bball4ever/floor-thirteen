@@ -3,6 +3,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
+import "@babylonjs/core/Meshes/thinInstanceMesh";
 import type { Box, World } from "./physics";
 
 /** Owns everything built for one place. Disposing the scope removes all of it. */
@@ -45,6 +46,32 @@ export class Scope {
     if (!options.moves) mesh.freezeWorldMatrix();
     this.onDispose(() => mesh.dispose());
     if (options.solid !== false) this.solid(box);
+    return mesh;
+  }
+
+  /** Take ownership of a mesh built some other way. */
+  own(mesh: Mesh, color: string, glow = 0): Mesh {
+    mesh.material = this.material(color, glow);
+    mesh.isPickable = false;
+    this.onDispose(() => mesh.dispose());
+    return mesh;
+  }
+
+  /** Many copies of one shape, drawn in one go. `flip` turns a copy upside down. */
+  copies(mesh: Mesh, color: string, places: readonly { x: number; y: number; z: number; flip?: boolean }[], glow = 0): Mesh {
+    this.own(mesh, color, glow);
+    if (!places.length) {
+      mesh.setEnabled(false);
+      return mesh;
+    }
+    const matrices = new Float32Array(places.length * 16);
+    places.forEach(({ x, y, z, flip }, i) => {
+      // Half a turn around x keeps the shape the right way out.
+      const s = flip ? -1 : 1;
+      matrices.set([1, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, x, y, z, 1], i * 16);
+    });
+    mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
+    mesh.freezeWorldMatrix();
     return mesh;
   }
 

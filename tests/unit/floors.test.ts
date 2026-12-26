@@ -36,6 +36,7 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
       h.game.jumpTo(floor.id);
       h.game.cardSpot = h.game.instance.cardSpots[i]!;
       h.game.instance.update = () => {};
+      for (const gate of h.game.instance.gates ?? []) h.world.solids.delete(gate);
       h.open();
       let left = 0;
       const done = walkForCard(h, () => (left = h.game.timer.left));

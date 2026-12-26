@@ -6,6 +6,16 @@ export interface GameSound {
   pickup(): void;
   hit(): void;
   mistake(): void;
+  /** Something is about to happen to the whole floor. */
+  warning(): void;
+  /** Gravity turned over. */
+  flip(): void;
+  /** A heavy piece sliding into place. */
+  slide(): void;
+  /** Harmless office noises. */
+  phone(): void;
+  knock(): void;
+  creak(): void;
   /** A dragging sound that follows whatever is closing in. Level 0 is silent. */
   scrape(level: number, pan: number): void;
 }
@@ -17,6 +27,12 @@ export const SILENT: GameSound = {
   pickup() {},
   hit() {},
   mistake() {},
+  warning() {},
+  flip() {},
+  slide() {},
+  phone() {},
+  knock() {},
+  creak() {},
   scrape() {},
 };
 
@@ -71,6 +87,31 @@ export class Sound implements GameSound {
 
   mistake(): void {
     this.tone(220, 0.25, 0.15, 0, "square", 160);
+  }
+
+  warning(): void {
+    for (let i = 0; i < 4; i++) this.tone(i % 2 ? 520 : 780, 0.22, 0.16, i * 0.5, "triangle");
+  }
+
+  flip(): void {
+    this.tone(90, 0.7, 0.25, 0, "sine", 260);
+  }
+
+  slide(): void {
+    this.tone(130, 0.3, 0.16, 0, "triangle", 85);
+    this.tone(210, 0.07, 0.2, 0.3, "square", 120);
+  }
+
+  phone(): void {
+    for (const at of [0, 0.35]) for (let i = 0; i < 6; i++) this.tone(i % 2 ? 1320 : 1050, 0.05, 0.05, at + i * 0.045, "square");
+  }
+
+  knock(): void {
+    for (const at of [0, 0.22, 0.44]) this.tone(170, 0.09, 0.25, at, "triangle", 70);
+  }
+
+  creak(): void {
+    this.tone(240, 0.8, 0.05, 0, "sawtooth", 330);
   }
 
   scrape(level: number, pan: number): void {
