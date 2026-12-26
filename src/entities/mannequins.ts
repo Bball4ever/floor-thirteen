@@ -27,18 +27,20 @@ interface Mannequin {
   side: number;
 }
 
-/** They move only while you can't see them. Works on any floor, not just the store. */
+/** They move only while you can't see them, and circle around to come from behind. Works on any floor, not just the store. */
 export class Mannequins {
   readonly all: Mannequin[];
   private readonly nav: NavGrid;
   private readonly chase: Field;
-  private chaseCell = -1;
+  private readonly cost: Uint8Array;
+  private untilReplan = 0;
 
   constructor(private readonly ctx: FloorContext, bounds: FloorInstance["bounds"], homes: readonly Spot[]) {
     const { scope } = ctx;
     const c = CONFIG.mannequins;
     this.nav = new NavGrid(bounds, scope.world.solids, c.halfWidth + 0.04, (x, z) => Math.hypot(x, z) > c.doorRadius);
     this.chase = this.nav.fieldTo(homes[0]!.x, homes[0]!.z);
+    this.cost = new Uint8Array(this.nav.size);
     const model = buildModel(scope);
     this.all = homes.map((home, i) => {
       const mesh = model.createInstance(`mannequin-${i}`);
@@ -80,10 +82,10 @@ export class Mannequins {
       return;
     }
 
-    const cell = this.nav.cell(player.pos.x, player.pos.z);
-    if (cell !== this.chaseCell) {
-      this.nav.fieldTo(player.pos.x, player.pos.z, this.chase);
-      this.chaseCell = cell;
+    this.untilReplan -= dt;
+    if (this.untilReplan <= 0) {
+      this.untilReplan = c.replanSeconds;
+      this.planAmbush(aspect);
     }
     let nearest: Mannequin | null = null;
     let nearestDistance = Infinity;
@@ -104,6 +106,25 @@ export class Mannequins {
       const angle = Math.atan2(nearest.x - player.pos.x, nearest.z - player.pos.z) - player.yaw;
       this.ctx.warn(1 - nearestDistance / c.earshot, Math.sin(angle));
     }
+  }
+
+  /** Paths to the player that go the long way around whatever they are looking at. */
+  private planAmbush(aspect: number): void {
+    const { player, scope } = this.ctx;
+    const { sneakCost } = CONFIG.mannequins;
+    const eye = player.eye();
+    const sin = Math.sin(player.yaw);
+    const cos = Math.cos(player.yaw);
+    const tan = Math.tan(CONFIG.camera.fov / 2) * aspect;
+    for (let cell = 0; cell < this.cost.length; cell++) {
+      this.cost[cell] = 1;
+      if (!this.nav.free[cell]) continue;
+      const { x, z } = this.nav.center(cell);
+      const ahead = (x - eye.x) * sin + (z - eye.z) * cos;
+      const across = Math.abs((x - eye.x) * cos - (z - eye.z) * sin);
+      if (ahead > 0 && across < ahead * tan && !sightBlocked(eye, { x, y: eye.y, z }, scope.world)) this.cost[cell] = sneakCost;
+    }
+    this.nav.fieldTo(player.pos.x, player.pos.z, this.chase, this.cost);
   }
 
   private touching(one: Mannequin): boolean {

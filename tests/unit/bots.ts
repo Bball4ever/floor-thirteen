@@ -9,6 +9,8 @@ import { makeGame } from "./harness";
 export interface BotResult {
   cleared: boolean;
   hits: number;
+  /** Hits taken while carrying the card home. */
+  hitsGoingHome: number;
   secondsLeft: number;
 }
 
@@ -17,7 +19,12 @@ export interface BotStyle {
   knowsSpot: boolean;
   /** Chance of turning around when it notices a warning. 0 never looks back. */
   looksBack: number;
+  /** Carries the card home walking backward, so everything ahead stays in view. */
+  backsOut?: boolean;
 }
+
+/** The Department Store shows up from floor 5 on, where the clock starts at 60. */
+const SECONDS = 60;
 
 const REACTION = 0.25;
 const TURN_SPEED = 5;
@@ -34,6 +41,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   const { game, player, world } = h;
   if (spot !== undefined) game.cardSpot = game.instance.cardSpots[spot]!;
   h.open();
+  game.timer.reset(SECONDS);
 
   const { bounds, cardSpots } = game.instance;
   const unsearched = new Set(cardSpots);
@@ -45,8 +53,10 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   let grid!: NavGrid;
   let field!: Int16Array;
   let goal = cardSpots[0]!;
+  let hitsBefore = 0;
 
   for (let t = 0; game.phase === "floor"; t += DT) {
+    if (!game.hasCard) hitsBefore = h.pops.length;
     const { x, z } = player.pos;
     const eye = player.eye();
     const inView = (p: { x: number; y: number; z: number }): boolean => {
@@ -81,6 +91,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
 
     const nearCard = !game.hasCard && found && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.7;
     let wantYaw = nearCard ? Math.atan2(game.cardSpot.x - x, game.cardSpot.z - z) : heading;
+    if (style.backsOut && game.hasCard) wantYaw = heading + Math.PI;
     if (t < glance.until) wantYaw = glance.yaw;
     const turn = TURN_SPEED * DT;
     player.yaw += Math.max(-turn, Math.min(turn, wrap(wantYaw - player.yaw)));
@@ -92,7 +103,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
     h.run(DT, intent, game.canTakeCard(), 1 / DT);
   }
   const hits = h.pops.filter((pop) => pop === "-10").length;
-  return { cleared: (game.phase as string) === "closing", hits, secondsLeft: game.timer.left };
+  return { cleared: (game.phase as string) === "closing", hits, hitsGoingHome: h.pops.length - hitsBefore, secondsLeft: game.timer.left };
 }
 
 function wrap(angle: number): number {

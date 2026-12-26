@@ -206,6 +206,9 @@ Used unless Zane says otherwise.
 - **Leftover time:** does not carry over to the next floor.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
+- **Department Store is a later floor:** it never appears in the first four floors of a run. It is balanced for 60 seconds.
+- **Sneaking:** mannequins circle around out of sight and come from behind, so walking backward is no longer safe.
+- **Sprinting:** you can't sprint backward.
 - **Mannequin speed:** slower than sprinting and faster than walking. They wait 0.6 seconds after you look away. Both are tunable in the config file.
 - **Seed:** `?seed=` in the address replays a run.
 - **Step 2 test room:** a plain debug-only room, used to win, lose and get hit. It is not one of the 12 floors.
@@ -222,5 +225,5 @@ Used unless Zane says otherwise.
 ## Done so far
 - **Step 1, Setup:** project, checks, deployment and an empty room to walk around in.
 - **Step 2, Elevator:** doors, timer, riddle, keycard, hits, winning, losing and the debug menu, tried out in a plain test room.
-- **Step 3, Department Store:** seven mannequins, tall shelves to hide behind, five keycard spots. Waiting for Zane to play it and say go.
+- **Step 3, Department Store:** seven mannequins, tall shelves to hide behind, five keycard spots. After Zane played it, the mannequins learned to sneak up from behind and there are nine of them.
 - **Settings menu (from step 12):** change any key, look sensitivity, volume, riddle text size and reduced motion, saved in the browser.
