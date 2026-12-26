@@ -6,7 +6,8 @@ const live = process.env.BASE_URL;
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 90_000,
-  workers: 1,
+  workers: 2,
+  fullyParallel: true,
   use: {
     baseURL: live ?? "http://localhost:4173/",
     viewport: { width: 960, height: 540 },

@@ -1,0 +1,88 @@
+import { byId } from "./shell";
+
+export interface HudState {
+  time: string;
+  urgent: boolean;
+  riddle: string;
+  hasCard: boolean;
+  stamina: number;
+  prompt: string;
+}
+
+/** What the game needs from the screen. Tests use a stand-in. */
+export interface HudPort {
+  update(state: HudState): void;
+  /** Lost time, shown next to the timer. */
+  pop(text: string): void;
+  /** A quick dark blink after a hit. */
+  blink(): void;
+  reset(): void;
+}
+
+export class Hud implements HudPort {
+  private readonly timer: HTMLElement;
+  private readonly pops: HTMLElement;
+  private readonly riddle: HTMLElement;
+  private readonly card: HTMLElement;
+  private readonly prompt: HTMLElement;
+  private readonly stamina: HTMLElement;
+  private readonly shade: HTMLElement;
+
+  constructor() {
+    byId("hud").innerHTML = `
+      <div id="shade"></div>
+      <div id="top">
+        <div id="clock"><span id="timer" role="timer"></span><span id="pops"></span></div>
+        <p id="riddle"></p>
+      </div>
+      <div id="card" aria-label="Keycard not found">
+        <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg>
+      </div>
+      <div id="dot"></div>
+      <div id="prompt"></div>
+      <div id="stamina"><i></i></div>`;
+    this.timer = byId("timer");
+    this.pops = byId("pops");
+    this.riddle = byId("riddle");
+    this.card = byId("card");
+    this.prompt = byId("prompt");
+    this.stamina = byId("stamina");
+    this.shade = byId("shade");
+  }
+
+  update(state: HudState): void {
+    setText(this.timer, state.time);
+    this.timer.classList.toggle("urgent", state.urgent);
+    setText(this.riddle, state.riddle);
+    this.riddle.hidden = !state.riddle;
+    if (this.card.classList.contains("on") !== state.hasCard) {
+      this.card.classList.toggle("on", state.hasCard);
+      this.card.setAttribute("aria-label", state.hasCard ? "Keycard found" : "Keycard not found");
+    }
+    setText(this.prompt, state.prompt);
+    this.stamina.classList.toggle("on", state.stamina < 1);
+    (this.stamina.firstElementChild as HTMLElement).style.transform = `scaleX(${state.stamina.toFixed(2)})`;
+  }
+
+  pop(text: string): void {
+    const pop = document.createElement("b");
+    pop.textContent = text;
+    pop.addEventListener("animationend", () => pop.remove());
+    this.pops.append(pop);
+  }
+
+  blink(): void {
+    this.shade.classList.remove("on");
+    void this.shade.offsetWidth;
+    this.shade.classList.add("on");
+  }
+
+  reset(): void {
+    this.pops.replaceChildren();
+    this.shade.classList.remove("on");
+  }
+}
+
+function setText(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) element.textContent = text;
+}

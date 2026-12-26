@@ -32,8 +32,8 @@ export class Scope {
     return material;
   }
 
-  /** A box you can see. It is also solid unless `solid` is false. */
-  box(name: string, box: Box, color: string, options: { solid?: boolean; glow?: number } = {}): Mesh {
+  /** A box you can see. It is also solid unless `solid` is false. Set `moves` if it will be moved later. */
+  box(name: string, box: Box, color: string, options: { solid?: boolean; glow?: number; moves?: boolean } = {}): Mesh {
     const mesh = CreateBox(
       name,
       { width: box.maxX - box.minX, height: box.maxY - box.minY, depth: box.maxZ - box.minZ },
@@ -42,6 +42,7 @@ export class Scope {
     mesh.position.set((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2);
     mesh.material = this.material(color, options.glow);
     mesh.isPickable = false;
+    if (!options.moves) mesh.freezeWorldMatrix();
     this.onDispose(() => mesh.dispose());
     if (options.solid !== false) this.solid(box);
     return mesh;

@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest";
+import { SILENT } from "../../src/audio/sound";
+import { CONFIG } from "../../src/config";
+import testRoom from "../../src/floors/test-room.floor";
+import { FloorTimer } from "../../src/game/timer";
+import { makeGame, turnTo } from "./harness";
+
+const F = CONFIG.floor;
+const make = (options = {}) => makeGame([testRoom], options);
+
+describe("timer", () => {
+  it("never goes below zero and ticks once per second at the end", () => {
+    const timer = new FloorTimer();
+    timer.reset(12);
+    let ticks = 0;
+    for (let i = 0; i < 60 * 13; i++) if (timer.tick(1 / 60)) ticks++;
+    expect(timer.left).toBe(0);
+    // Ticks as the display changes to 10, 9, ... 1.
+    expect(ticks).toBe(10);
+  });
+});
+
+describe("floor flow", () => {
+  it("rides, opens, then starts the clock with the riddle showing", () => {
+    const h = make();
+    expect(h.game.phase).toBe("ride");
+    h.run(CONFIG.elevator.rideSeconds - 0.1);
+    expect(h.game.timer.left).toBe(F.seconds);
+    expect(h.hud().riddle).toBe("");
+    h.open();
+    expect(h.hud().riddle).toBe(testRoom.riddle);
+    expect(h.game.elevator.sign.text).toBe(testRoom.riddle);
+    expect(h.game.timer.left).toBeCloseTo(F.seconds, 1);
+    h.run(3);
+    expect(h.game.timer.left).toBeCloseTo(F.seconds - 3, 1);
+    expect(h.hud().time).toBe(h.game.elevator.displays[0]!.text);
+  });
+
+  it("keeps the player in until the doors are fully open", () => {
+    const h = make();
+    h.run(CONFIG.elevator.rideSeconds + 0.9, { forward: 1, sprint: true });
+    expect(h.player.pos.z).toBeLessThan(-0.2 - CONFIG.player.halfWidth + 0.01);
+  });
+
+  it("clears only with the card and fully inside", () => {
+    const h = make();
+    h.open();
+    h.run(1);
+    expect(h.game.phase).toBe("floor");
+    h.game.takeCard();
+    h.player.place(0, 0, -0.1, 0);
+    h.run(0.1);
+    expect(h.game.phase).toBe("floor");
+    h.run(0.5, { forward: -1 });
+    expect(h.game.phase).toBe("closing");
+    h.run(1);
+    expect(h.game.cleared).toBe(1);
+    expect(h.game.hasCard).toBe(false);
+    expect(h.game.timer.left).toBe(F.seconds);
+  });
+
+  it("loses once when time runs out, and starts over", () => {
+    const h = make();
+    h.open();
+    h.run(F.seconds + 5);
+    expect(h.lost).toEqual(["test-room"]);
+    h.game.startRun("again");
+    expect(h.game.phase).toBe("ride");
+    expect(h.game.cleared).toBe(0);
+    h.open();
+    h.run(1);
+    expect(h.game.phase).toBe("floor");
+  });
+
+  it("lets a win on the last instant count", () => {
+    const h = make();
+    h.open();
+    h.game.takeCard();
+    h.game.timer.reset(0.001);
+    h.run(1 / 60);
+    expect(h.game.phase).toBe("closing");
+  });
+
+  it("is the same length at 5 and 60 frames a second", () => {
+    for (const fps of [5, 60]) {
+      const h = make();
+      h.open();
+      const before = h.game.timer.left;
+      h.run(10, {}, false, fps);
+      expect(before - h.game.timer.left).toBeCloseTo(10, 3);
+    }
+  });
+});
+
+describe("hits", () => {
+  const ready = () => {
+    const h = make();
+    h.open();
+    h.player.place(0, 0, 9, 1);
+    h.run(F.safeStart + 0.1);
+    return h;
+  };
+
+  it("cost 10 seconds, return you to the doorway and keep the card", () => {
+    const h = ready();
+    h.game.takeCard();
+    const before = h.game.timer.left;
+    expect(h.game.hit()).toBe(true);
+    expect(h.game.timer.left).toBeCloseTo(before - 10, 5);
+    expect(h.player.pos).toEqual({ x: 0, y: 0, z: -0.1 });
+    expect(h.game.hasCard).toBe(true);
+    expect(h.pops).toEqual(["-10"]);
+  });
+
+  it("can't happen again for 2 seconds", () => {
+    const h = ready();
+    h.game.hit();
+    h.player.place(0, 0, 9, 0);
+    h.run(F.hitProtection - 0.1);
+    expect(h.game.hit()).toBe(false);
+    h.run(0.2);
+    expect(h.game.hit()).toBe(true);
+    expect(h.pops).toEqual(["-10", "-10"]);
+  });
+
+  it("can't happen in the safe start, in the elevator or on the ride", () => {
+    const h = make();
+    expect(h.game.hit()).toBe(false);
+    h.open();
+    h.player.place(0, 0, 9, 0);
+    h.run(F.safeStart - 0.2);
+    expect(h.game.hit()).toBe(false);
+    h.player.place(0, 0, -1, 0);
+    h.run(1);
+    expect(h.game.hit()).toBe(false);
+    expect(h.pops).toEqual([]);
+  });
+
+  it("end the run if they use up the time", () => {
+    const h = ready();
+    h.game.timer.reset(9);
+    h.game.hit();
+    h.run(0.1);
+    expect(h.game.phase).toBe("lost");
+  });
+
+  it("mistakes cost 5 seconds once, without moving you", () => {
+    const h = make();
+    h.open();
+    h.player.place(1.75, 0, 5.75, 0);
+    h.run(2);
+    expect(h.pops).toEqual(["-5"]);
+    expect(h.player.pos.z).toBeCloseTo(5.75, 1);
+  });
+});
+
+describe("keycard", () => {
+  it("needs you close, aiming at it, and nothing in the way", () => {
+    const h = make();
+    h.open();
+    const { cardSpot, instance } = h.game;
+    h.player.place(cardSpot.x, 0, cardSpot.z - 1.2, 0);
+    turnTo(h.player, cardSpot.x, cardSpot.y, cardSpot.z);
+    expect(h.game.canTakeCard()).toBe(true);
+    h.player.yaw += Math.PI / 2;
+    expect(h.game.canTakeCard()).toBe(false);
+    h.player.place(cardSpot.x, 0, cardSpot.z - 3, 0);
+    expect(h.game.canTakeCard()).toBe(false);
+    h.player.place(cardSpot.x, 0, cardSpot.z - 1.2, 0);
+    h.world.solids.add({ minX: -6, maxX: 6, minY: 0, maxY: 3, minZ: cardSpot.z - 0.7, maxZ: cardSpot.z - 0.6 });
+    expect(h.game.canTakeCard()).toBe(false);
+    expect(instance.cardSpots).toContain(cardSpot);
+  });
+
+  it("is in the same place for the same seed, and moves between seeds", () => {
+    const spot = (seed: string) => JSON.stringify(make({ seed }).game.cardSpot);
+    expect(spot("abc")).toBe(spot("abc"));
+    expect(new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map(spot)).size).toBe(3);
+  });
+});
+
+it("ticks out loud for the last 10 seconds only", () => {
+  let ticks = 0;
+  const h = make({ sound: { ...SILENT, tick: () => ticks++ } });
+  h.open();
+  h.run(F.seconds - 11);
+  expect(ticks).toBe(0);
+  h.run(12);
+  expect(ticks).toBe(10);
+});
