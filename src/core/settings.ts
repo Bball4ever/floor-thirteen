@@ -51,6 +51,7 @@ export function wantsReducedMotion(settings: Settings): boolean {
   return settings.reducedMotion ?? globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+
 /** Left and right Shift count as one key. */
 export function normalizeKey(code: string): string {
   return code === "ShiftRight" ? "ShiftLeft" : code;
@@ -71,7 +72,8 @@ export function rebind(keys: Keys, action: Action, code: string): { keys: Keys; 
   if (swapped) {
     // Only pause may have Esc, so the other one goes back to a normal key that nobody is using.
     const used = new Set(NAMES.filter((name) => name !== swapped).map((name) => next[name]));
-    const spare = [swapped, ...NAMES].map((name) => ACTIONS[name].key).find((normal) => !used.has(normal))!;
+    const normals = [swapped, ...NAMES].map((name): string => ACTIONS[name].key);
+    const spare = [...normals, ...SPARES].find((normal) => canUseKey(normal, swapped) && !used.has(normal))!;
     next[swapped] = canUseKey(keys[action], swapped) ? keys[action] : spare;
   }
   return { keys: next, swapped };
@@ -108,7 +110,7 @@ export function parse(text: string | null): Settings {
     if (typeof key === "string" && canUseKey(key, name)) keys[name] = normalizeKey(key);
   }
   // P was the old starting key for pause. Saves from then also list keys for looking around.
-  if (saved.keys && "lookLeft" in saved.keys && keys.pause === "KeyP") keys.pause = ACTIONS.pause.key;
+  if (typeof saved.keys === "object" && saved.keys && "lookLeft" in saved.keys && keys.pause === "KeyP") keys.pause = ACTIONS.pause.key;
   // Saved before this action existed. If its usual key is taken, it gets a free one, and their choices stay.
   for (const name of ADDED_LATER) {
     if (saved.keys?.[name] !== undefined) continue;

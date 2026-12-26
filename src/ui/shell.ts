@@ -72,7 +72,7 @@ export class Shell {
     byId("settings-button").addEventListener("click", () => {
       if (this.starting) return;
       this.main.hidden = true;
-      this.settings.open();
+      this.settings.open(!this.perksButton.hidden);
     });
     store.watch(({ keys }) => {
       this.pauseKey = keys.pause;

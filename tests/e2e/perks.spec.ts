@@ -41,6 +41,10 @@ test("unlock a perk by playing, wear it, keep it after a reload, and reset the s
 
   // Resetting asks first, and leaves the settings alone.
   await page.keyboard.press("Escape");
+  // Not in the middle of a run, though.
+  await page.locator("#settings-button").click();
+  await expect(page.locator("#erase-save")).toBeHidden();
+  await page.locator("#settings-done").click();
   await page.locator("#overlay-second").click();
   await page.locator("#overlay-second").click();
   await page.locator("#settings-button").click();
@@ -67,4 +71,14 @@ test("skip a floor with the key", async ({ page }) => {
   await expect(page.locator("#place")).toHaveText("Floor 2", { timeout: 20_000 });
   expect(await saved(page)).toMatchObject({ floors: 70 });
   expect(errors).toEqual([]);
+});
+
+test("a second tab adds to the same total instead of overwriting it", async ({ context }) => {
+  const [first, second] = [await context.newPage(), await context.newPage()];
+  for (const page of [first, second]) await page.goto("./?debug=1");
+  for (const page of [first, second]) {
+    await page.locator("#debug button", { hasText: "Add 10 floors to save" }).dispatchEvent("click");
+  }
+  const saved = await second.evaluate(() => JSON.parse(localStorage.getItem("floor-thirteen/progress")!).floors);
+  expect(saved).toBe(20);
 });

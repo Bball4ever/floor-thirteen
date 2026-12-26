@@ -60,9 +60,10 @@ export function parseProgress(text: string | null): Progress {
   if (!saved || typeof saved !== "object") return FRESH;
   const count = (value: unknown): number => (Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0);
   const progress: Progress = { floors: count(saved.floors), wins: count(saved.wins), equipped: [] };
+  // Put on again in the order they were worn, so the one worn longest still makes room first.
+  const worn: unknown[] = Array.isArray(saved.equipped) ? saved.equipped : [];
   const owned = unlocked(progress).map((perk) => perk.id);
-  const worn = Array.isArray(saved.equipped) ? saved.equipped : [];
-  progress.equipped = owned.filter((id) => worn.includes(id)).slice(0, slots(progress));
+  progress.equipped = owned.filter((id) => worn.includes(id)).sort((a, b) => worn.indexOf(a) - worn.indexOf(b)).slice(0, slots(progress));
   return progress;
 }
 
@@ -84,20 +85,29 @@ export class ProgressStore {
 
   /** Counts a cleared floor. Returns the perk it unlocked, if any. */
   clearedFloor(): Perk | undefined {
+    this.catchUp();
     this.set({ ...this.current, floors: this.current.floors + 1 });
     return PERKS.find((perk) => perk.floors === this.current.floors);
   }
 
   won(): void {
+    this.catchUp();
     this.set({ ...this.current, wins: this.current.wins + 1 });
   }
 
   toggle(id: PerkId): void {
+    this.catchUp();
     this.set(toggle(this.current, id));
   }
 
   reset(): void {
     this.set(FRESH);
+  }
+
+  /** Another tab may have saved something since. */
+  private catchUp(): void {
+    const text = read();
+    if (text !== null) this.current = parseProgress(text);
   }
 
   private set(progress: Progress): void {

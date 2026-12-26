@@ -127,6 +127,8 @@ export class Hud implements HudPort {
   pop(text: string): void {
     const pop = document.createElement("b");
     pop.textContent = text;
+    // Time given back isn't bad news.
+    if (!text.startsWith("-")) pop.className = "gain";
     pop.addEventListener("animationend", () => pop.remove());
     this.pops.append(pop);
   }
