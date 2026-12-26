@@ -34,7 +34,7 @@ describe("mannequin poses", () => {
         const bounds = { minX: -10, maxX: 10, maxZ: 30 };
         ctx.scope.solid({ minX: -10, maxX: 10, minY: -1, maxY: 0, minZ: 0, maxZ: 30 });
         crowd = new Mannequins(ctx, bounds, Array.from({ length: count }, (_, i) => ({ x: i * 2 - count + 1, z: 25 })));
-        return { bounds, height: 3.4, cardSpots: [{ x: 9, y: 1.3, z: 29 }], update: (dt) => crowd.update(dt) };
+        return { bounds, height: 3.4, cardSpots: [{ x: 9, y: 1.3, z: 29 }], update: (dt) => crowd.update(dt), onHit: () => crowd.sendHome() };
       },
     };
     const h = makeGame([floor]);
@@ -77,5 +77,8 @@ describe("mannequin poses", () => {
       if (closest > CONFIG.mannequins.reachWithin + 0.1) expect(POSES[one!.pose]!.name).not.toBe("reaching");
     }
     expect(closest).toBeLessThan(CONFIG.mannequins.reachWithin);
+    // Once it has caught you and gone home, its arms are down.
+    expect(h.pops).toEqual(["-10"]);
+    expect(POSES[one!.pose]!.name).not.toBe("reaching");
   });
 });
