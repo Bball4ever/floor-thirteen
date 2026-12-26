@@ -9,6 +9,7 @@ export const ACTIONS = {
   sprint: { label: "Sprint", key: "ShiftLeft" },
   jump: { label: "Jump", key: "Space" },
   interact: { label: "Interact", key: "KeyE" },
+  skip: { label: "Skip floor (perk)", key: "KeyQ" },
   pause: { label: "Pause", key: "Escape" },
 } as const;
 
@@ -28,6 +29,10 @@ export interface Settings {
 }
 
 const NAMES = Object.keys(ACTIONS) as Action[];
+/** Actions that older saves don't have. */
+const ADDED_LATER: readonly Action[] = ["skip"];
+/** Keys to try when an action's usual one is taken. */
+const SPARES = ["KeyR", "KeyF", "KeyG", "KeyT", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyY", "KeyH", "KeyN", "KeyM"];
 const STORAGE_KEY = "floor-thirteen/settings";
 
 export function defaults(): Settings {
@@ -46,8 +51,6 @@ export function wantsReducedMotion(settings: Settings): boolean {
   return settings.reducedMotion ?? globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
-/** For an action whose usual key is taken. There are more of these than actions, so one is always free. */
-const SPARES = ["KeyR", "KeyF", "KeyG", "KeyT", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyY", "KeyH", "KeyN", "KeyM"];
 
 /** Left and right Shift count as one key. */
 export function normalizeKey(code: string): string {
@@ -108,6 +111,12 @@ export function parse(text: string | null): Settings {
   }
   // P was the old starting key for pause. Saves from then also list keys for looking around.
   if (typeof saved.keys === "object" && saved.keys && "lookLeft" in saved.keys && keys.pause === "KeyP") keys.pause = ACTIONS.pause.key;
+  // Saved before this action existed. If its usual key is taken, it gets a free one, and their choices stay.
+  for (const name of ADDED_LATER) {
+    if (saved.keys?.[name] !== undefined) continue;
+    const used = NAMES.filter((other) => other !== name).map((other) => keys[other]);
+    if (used.includes(keys[name])) keys[name] = SPARES.find((key) => !used.includes(key)) ?? keys[name];
+  }
   // Two actions on one key would leave one of them dead.
   if (new Set(Object.values(keys)).size === NAMES.length) settings.keys = keys;
   return settings;

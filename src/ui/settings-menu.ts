@@ -4,6 +4,7 @@ import {
   type Action, type SettingsStore,
 } from "../core/settings";
 
+const ERASE = "Reset save";
 type Range = "sensitivity" | "volume" | "riddleSize";
 
 /** The settings page. It takes the place of the overlay's main page while open. */
@@ -15,9 +16,11 @@ export class SettingsMenu {
   private readonly note = document.createElement("p");
   private readonly resetButton: HTMLButtonElement;
   private waitingFor: Action | null = null;
+  private readonly eraseButton: HTMLButtonElement;
   private confirmingReset = false;
+  private confirmingErase = false;
 
-  constructor(private readonly store: SettingsStore, private readonly onClose: () => void) {
+  constructor(private readonly store: SettingsStore, private readonly onErase: () => void, private readonly onClose: () => void) {
     this.element.id = "settings";
     this.element.className = "card";
     this.element.hidden = true;
@@ -44,11 +47,14 @@ export class SettingsMenu {
 
     this.resetButton = button("Reset settings", () => this.reset());
     this.resetButton.className = "quiet";
+    this.eraseButton = button(ERASE, () => this.erase());
+    this.eraseButton.id = "erase-save";
+    this.eraseButton.className = "quiet";
     const done = button("Done", () => this.close());
     done.id = "settings-done";
     const footer = document.createElement("div");
     footer.className = "buttons";
-    footer.append(this.resetButton, done);
+    footer.append(this.resetButton, this.eraseButton, done);
     this.element.append(title, options, heading, this.note, keys, footer);
 
     store.watch(() => this.refresh());
@@ -57,7 +63,9 @@ export class SettingsMenu {
     window.addEventListener("blur", () => this.stopWaiting());
   }
 
-  open(): void {
+  /** Erasing the save is only offered between runs, so perks never change in the middle of one. */
+  open(betweenRuns: boolean): void {
+    this.eraseButton.hidden = !betweenRuns;
     this.element.hidden = false;
     this.element.scrollTop = 0;
     this.stopWaiting();
@@ -155,6 +163,7 @@ export class SettingsMenu {
   private reset(): void {
     if (!this.confirmingReset) {
       this.stopWaiting();
+      this.disarmReset();
       this.confirmingReset = true;
       this.resetButton.textContent = "Really reset?";
       return;
@@ -164,7 +173,24 @@ export class SettingsMenu {
     this.note.textContent = "Everything is back to normal. Relatively.";
   }
 
+  /** Floors cleared, wins and perks. Settings stay as they are. */
+  private erase(): void {
+    if (!this.confirmingErase) {
+      this.stopWaiting();
+      this.disarmReset();
+      this.confirmingErase = true;
+      this.eraseButton.textContent = "Erase everything?";
+      this.note.textContent = "This erases your floors, wins and perks for good.";
+      return;
+    }
+    this.disarmReset();
+    this.onErase();
+    this.note.textContent = "Erased. The building has never met you.";
+  }
+
   private disarmReset(): void {
+    this.confirmingErase = false;
+    this.eraseButton.textContent = ERASE;
     this.confirmingReset = false;
     this.resetButton.textContent = "Reset settings";
   }

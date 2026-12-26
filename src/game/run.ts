@@ -8,6 +8,8 @@ export interface Stop {
   seconds: number;
   /** Added on top of the floor. */
   rules: readonly StackedRule[];
+  /** The player used a perk to go past it. It stays skipped for the rest of the run. */
+  skipped?: boolean;
 }
 
 /** Starting time for a floor at this place in the run, counting from 1. */

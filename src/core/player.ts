@@ -25,6 +25,9 @@ export class Player {
   gravity: 1 | -1 = 1;
   /** How big they are. 1 is normal. Width never changes, so growing can't push them into a wall. */
   size = 1;
+  /** From perks: multiplies speed, and how fast sprint refills. */
+  haste = 1;
+  recovery = 1;
   /** Seconds left of being stuck in place. Looking around still works. */
   heldFor = 0;
   /** For the camera: 0 is upright, 1 is upside down. */
@@ -103,7 +106,7 @@ export class Player {
     // Nobody sprints backward, so keeping your eyes on something costs you speed.
     const sprinting = (this.sprinting = this.updateSprint(dt, intent.sprint && moving && intent.forward > -0.01));
 
-    const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) * this.stride : 0;
+    const speed = moving ? (sprinting ? c.sprintSpeed : c.walkSpeed) * this.stride * this.haste : 0;
     const scale = moving ? speed / Math.max(1, length) : 0;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
@@ -145,7 +148,7 @@ export class Player {
     } else if (this.refillWait > 0) {
       this.refillWait -= dt;
     } else {
-      this.stamina = Math.min(1, this.stamina + dt / c.sprintRefillSeconds);
+      this.stamina = Math.min(1, this.stamina + (dt * this.recovery) / c.sprintRefillSeconds);
       if (this.stamina >= c.sprintRestartAt) this.winded = false;
     }
     return sprinting;

@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
+import { SKIP_PROMPT, TAKE_PROMPT } from "../game/prompts";
 import { byId } from "./shell";
 
 export interface HudState {
@@ -48,7 +49,7 @@ export class Hud implements HudPort {
   private readonly left: HTMLElement;
   private readonly right: HTMLElement;
 
-  private interactKey = "";
+  private keys: Record<string, string> = {};
 
   constructor() {
     byId("hud").innerHTML = `
@@ -100,7 +101,8 @@ export class Hud implements HudPort {
     if (this.card.getAttribute("aria-label") !== label) this.card.setAttribute("aria-label", label);
     setText(this.cardCount, many);
     this.timer.hidden = !state.time;
-    setText(this.prompt, state.prompt === "Take keycard" ? `${this.interactKey}  ${state.prompt}` : state.prompt);
+    const key = this.keys[state.prompt];
+    setText(this.prompt, key ? `${key}  ${state.prompt}` : state.prompt);
     setText(this.line, state.line);
     this.line.hidden = !state.line;
     this.meter.hidden = !state.meter;
@@ -117,7 +119,7 @@ export class Hud implements HudPort {
   }
 
   apply(settings: Settings): void {
-    this.interactKey = keyLabel(settings.keys.interact);
+    this.keys = { [TAKE_PROMPT]: keyLabel(settings.keys.interact), [SKIP_PROMPT]: keyLabel(settings.keys.skip) };
     this.riddle.style.setProperty("--size", String(settings.riddleSize));
     byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));
   }
@@ -125,6 +127,8 @@ export class Hud implements HudPort {
   pop(text: string): void {
     const pop = document.createElement("b");
     pop.textContent = text;
+    // Time given back isn't bad news.
+    if (!text.startsWith("-")) pop.className = "gain";
     pop.addEventListener("animationend", () => pop.remove());
     this.pops.append(pop);
   }

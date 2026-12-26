@@ -77,6 +77,15 @@ describe("changing keys", () => {
 });
 
 describe("saved settings", () => {
+  it("from before a new control existed keep every choice, and the new control gets a free key", () => {
+    const { skip: _, ...old } = { ...defaults().keys, jump: "KeyQ" };
+    const { keys } = parse(JSON.stringify({ keys: old }));
+    expect(keys).toMatchObject(old);
+    expect(new Set(Object.values(keys)).size).toBe(Object.keys(ACTIONS).length);
+    const { skip: __, ...plain } = defaults().keys;
+    expect(parse(JSON.stringify({ keys: plain })).keys).toEqual(defaults().keys);
+  });
+
   it("come back as they were", () => {
     const saved = { ...defaults(), volume: 0.25, reducedMotion: true, keys: rebind(defaults().keys, "forward", "KeyI").keys };
     expect(parse(JSON.stringify(saved))).toEqual(saved);

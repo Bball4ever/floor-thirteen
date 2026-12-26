@@ -15,6 +15,7 @@ import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
 import { LOBBY } from "./floors/lobby";
 import { RULES } from "./rules";
+import { ProgressStore } from "./game/perks";
 import { Game } from "./game/game";
 import { DebugMenu } from "./ui/debug";
 import { Hud } from "./ui/hud";
@@ -37,15 +38,18 @@ const fixedSeed = params.get("seed");
 const world = new World();
 const player = new Player();
 const settings = new SettingsStore();
+const progress = new ProgressStore();
 const input = new Input();
 const sound = new Sound();
-const shell = new Shell(canvas, input, settings, (running) => sound.setRunning(running), startRun);
+const shell = new Shell(canvas, input, settings, progress, (running) => sound.setRunning(running), startRun);
 const hud = new Hud();
 settings.watch((value) => {
   input.apply(value);
   hud.apply(value);
   sound.setVolume(value.volume);
 });
+/** Perks unlocked this run, for the end screens. */
+const unlockedNow: string[] = [];
 const game = new Game({
   scene, world, player, sound,
   hud,
@@ -62,7 +66,15 @@ const game = new Game({
       toTitle: "yes",
     }),
   ending: LOBBY,
-  onWon: () =>
+  perks: () => progress.value.equipped,
+  onCleared: () => {
+    const perk = progress.clearedFloor();
+    if (!perk) return;
+    unlockedNow.push(perk.name);
+    game.announce(`New perk: ${perk.name}. Wear it next run.`);
+  },
+  onWon: () => {
+    progress.won();
     shell.show({
       title: "You checked out",
       text: "Behind you, the elevator dings. It would like you back.",
@@ -70,24 +82,30 @@ const game = new Game({
       button: "Go again",
       action: startRun,
       toTitle: "yes",
-    }),
+      perks: true,
+    });
+  },
 });
 
 function runDetails(): [string, string][] {
   return [
-    ["Floors cleared", `${Math.min(game.cleared, game.run.length)} of ${game.run.length}`],
+    ["Floors cleared", `${game.done} of ${game.run.length}`],
+    ...(unlockedNow.length ? [["New perks", unlockedNow.join(", ")] as [string, string]] : []),
     ["Run seed", game.seed],
   ];
 }
 
 function startRun(): void {
+  unlockedNow.length = 0;
   game.startRun(fixedSeed || newSeed());
 }
 startRun();
 
 let debug: DebugMenu | null = null;
 if (params.get("debug") === "1") {
-  debug = new DebugMenu(game, shell, FLOORS, RULES);
+  debug = new DebugMenu(game, shell, FLOORS, RULES, () => {
+    for (let i = 0; i < 10; i++) progress.clearedFloor();
+  });
   Object.assign(window, { __game: { game, player, scene, engine, shell, sound } });
 }
 
@@ -100,7 +118,7 @@ engine.runRenderLoop(() => {
   if (shell.running && dt > 0) {
     const look = input.takeLook();
     player.look(look.yaw, look.pitch);
-    game.tick(dt, { intent: input.intent(), interact: input.take("interact") });
+    game.tick(dt, { intent: input.intent(), interact: input.take("interact"), skip: input.take("skip") });
   }
   const eye = player.eye();
   // Reduced motion skips the roll. The screen goes dark for the moment of the flip instead.
