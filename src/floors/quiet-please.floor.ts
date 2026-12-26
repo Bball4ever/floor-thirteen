@@ -119,7 +119,7 @@ const quietPlease: FloorDef = {
         if (before <= 0.7 && state.noise > 0.7) sound.hush();
         ctx.meter("Noise", state.noise);
 
-        if (!state.chasing && state.noise >= 1 && ctx.canBeHit()) {
+        if (!state.chasing && state.noise >= 1) {
           state.chasing = true;
           sound.hush();
           const far = DESKS.map((desk) => ({ desk, away: librarian.distanceFrom(desk.x, desk.z) }));

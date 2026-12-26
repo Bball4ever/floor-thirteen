@@ -162,7 +162,7 @@ One pull request per step. Each step must be playable on the live site before th
 
 4. **Run system (done):** random floor order, seeds, time tiers, title, pause and game over screens. Until all 12 floors exist, a run uses the floors that are finished.
 5. **Floors, batch 1 (done):** Upside Down, Chess Club, Perfectly Normal Office.
-6. **Floors, batch 2:** Motion Lights, Quiet Please, Wet Floor, Copycat.
+6. **Floors, batch 2 (done):** Motion Lights, Quiet Please, Wet Floor, Copycat.
 7. **Floors, batch 3:** Budget Cuts, The Long Hallway, Lost and Found, Small Talk.
 8. **Stacked rules:** all four, using the allowed table.
 9. **Floor 13 and the ending.**
@@ -229,3 +229,4 @@ Used unless Zane says otherwise.
 - **Settings menu (from step 12):** change any key, look sensitivity, volume, riddle text size and reduced motion, saved in the browser.
 - **Step 4, Run system:** seeded random order with no repeats, shorter times on later floors, and title, pause, game over and end screens. The Department Store waits until floor 5 or later.
 - **Step 5, Floors, batch 1:** Upside Down (gravity flips, spikes and a barrier you can only cross on the ceiling), Chess Club (eight pieces with real chess moves) and Perfectly Normal Office.
+- **Step 6, Floors, batch 2:** Motion Lights (doors that only open when you stand still in the dark), Quiet Please (a noise meter and the Librarian), Wet Floor (two routes across, each good for one trip) and Copycat.

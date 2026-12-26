@@ -11,9 +11,11 @@ const WALLS = [
   // One narrow way past the second. Two people don't fit.
   [-8, -0.3, 13, 13.4],
   [0.8, 8, 13, 13.4],
-  // Room to step aside on the far side.
-  [-4.6, -4.2, 13.4, 17],
-  [4.4, 4.8, 13.4, 17],
+  [-0.7, -0.3, 13.4, 15.4],
+  [0.8, 1.2, 13.4, 15.4],
+  // Room to step aside on the far side. Open at both ends, so nobody gets cornered.
+  [-4.6, -4.2, 15.6, 18],
+  [4.4, 4.8, 15.6, 18],
   [-2, 2.2, 19, 19.4],
   [-5.5, -5.1, 20, 23],
   [5.1, 5.5, 20, 23],
@@ -21,9 +23,9 @@ const WALLS = [
 
 const CARD_SPOTS = [
   [-6.8, 21.5],
-  [-6.8, 15],
+  [-6.8, 17.5],
   [0.1, 22],
-  [6.8, 15],
+  [6.8, 17.5],
   [6.8, 21.5],
 ] as const;
 

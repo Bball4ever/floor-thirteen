@@ -106,11 +106,11 @@ export const CONFIG = {
     distance: 0.8,
     window: 1,
     fadeSeconds: 0.4,
-    dark: 0.05,
+    dark: 0.14,
     /** How long it must be dark before a door trusts that nobody is there. */
     doorWait: 0.7,
     doorRange: 3,
-    speed: 3,
+    speed: 2.4,
     halfWidth: 0.3,
     earshot: 9,
     doorRadius: 3,

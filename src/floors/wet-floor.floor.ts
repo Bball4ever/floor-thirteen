@@ -12,7 +12,7 @@ const ROWS = 12;
 const NEAR = 3;
 const FAR = NEAR + ROWS * TILE;
 const LEFT = (-COLS / 2) * TILE;
-/** Rows with only three tiles, far enough apart that you have to choose. */
+/** Rows with only two tiles, so each crossing uses one of them up. */
 const CHOKES = [3, 7, 10];
 
 /**

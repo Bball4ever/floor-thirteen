@@ -36,8 +36,8 @@ const CARD_SPOTS = [
 ] as const;
 
 const HOMES = [
-  { x: 8.5, z: 14.5 },
-  { x: -1, z: 18.5 },
+  { x: 9, z: 15 },
+  { x: 9.3, z: 25.3 },
 ];
 
 const motionLights: FloorDef = {
