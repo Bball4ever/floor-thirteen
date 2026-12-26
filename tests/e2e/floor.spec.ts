@@ -75,3 +75,46 @@ test("debug menu jumps, freezes the timer and takes hits", async ({ page }) => {
   expect(await read(page, "game.timer.left")).toBe(75);
   await expect(page.locator("#debug")).toContainText("FPS");
 });
+
+test("debug hit and keycard buttons work, and the lost time shows", async ({ page }) => {
+  await page.goto("./?debug=1");
+  await play(page);
+  await openFloor(page);
+  // The first 4 seconds are safe, so wait them out away from the doorway.
+  await page.evaluate(() => (window as any).__game.player.place(0, 0, 9, 0));
+  await expect.poll(() => read(page, "game.timer.left"), { timeout: 30_000 }).toBeLessThan(70);
+  const before = await read(page, "game.timer.left");
+  await page.evaluate(() => {
+    for (const button of document.querySelectorAll<HTMLElement>("#debug button")) {
+      if (button.textContent === "Hit me" || button.textContent === "Give keycard") button.click();
+    }
+  });
+  await expect(page.locator("#pops")).toContainText("-10");
+  await expect(page.locator("#card")).toHaveClass("on");
+  expect(await read(page, "game.timer.left")).toBeLessThanOrEqual(before - 10);
+  expect(await read(page, "player.pos.z")).toBeCloseTo(-0.1, 1);
+});
+
+test("jumping between floors leaves no textures, materials or page listeners behind", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__listeners = 0;
+    for (const target of [window, document]) {
+      const add = target.addEventListener.bind(target);
+      const remove = target.removeEventListener.bind(target);
+      target.addEventListener = (...args: any[]) => ((window as any).__listeners++, (add as any)(...args));
+      target.removeEventListener = (...args: any[]) => ((window as any).__listeners--, (remove as any)(...args));
+    }
+  });
+  await page.goto("./?debug=1");
+  const counts = await page.evaluate(async () => {
+    const { game, scene } = (window as any).__game;
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      game.jumpTo(game.floor.id);
+      await new Promise((done) => setTimeout(done, 200));
+      seen.push([scene.textures.length, scene.materials.length, scene.meshes.length, (window as any).__listeners].join());
+    }
+    return seen;
+  });
+  expect(new Set(counts).size).toBe(1);
+});

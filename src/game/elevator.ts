@@ -24,10 +24,10 @@ export class Elevator {
   constructor(private readonly scope: Scope) {
     const s = scope;
     s.box("lift-floor", { minX: -WIDE, maxX: WIDE, minY: -0.2, maxY: 0, minZ: BACK, maxZ: 0 }, "#7b2f35");
-    s.box("lift-ceiling", { minX: -WIDE, maxX: WIDE, minY: TALL, maxY: TALL + 0.2, minZ: BACK, maxZ: 0 }, "#fff1cf", { glow: 0.45 });
+    s.box("lift-ceiling", { minX: -WIDE, maxX: WIDE, minY: TALL, maxY: TALL + 0.2, minZ: BACK, maxZ: -0.2 }, "#fff1cf", { glow: 0.45 });
     s.box("lift-back", { minX: -WIDE, maxX: WIDE, minY: 0, maxY: TALL, minZ: BACK - 0.2, maxZ: BACK }, CREAM);
-    s.box("lift-left", { minX: -WIDE - 0.2, maxX: -WIDE, minY: 0, maxY: TALL, minZ: BACK, maxZ: 0 }, CREAM);
-    s.box("lift-right", { minX: WIDE, maxX: WIDE + 0.2, minY: 0, maxY: TALL, minZ: BACK, maxZ: 0 }, CREAM);
+    s.box("lift-left", { minX: -WIDE - 0.2, maxX: -WIDE, minY: 0, maxY: TALL, minZ: BACK, maxZ: -0.2 }, CREAM);
+    s.box("lift-right", { minX: WIDE, maxX: WIDE + 0.2, minY: 0, maxY: TALL, minZ: BACK, maxZ: -0.2 }, CREAM);
     const lower = { minY: 0, maxY: 0.9 };
     s.box("trim-back", { minX: -WIDE, maxX: WIDE, ...lower, minZ: BACK, maxZ: BACK + 0.03 }, WOOD, { solid: false });
     s.box("trim-left", { minX: -WIDE, maxX: -WIDE + 0.03, ...lower, minZ: BACK, maxZ: -0.2 }, WOOD, { solid: false });

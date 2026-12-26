@@ -1,6 +1,7 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Observable } from "@babylonjs/core/Misc/observable";
 import { Scene } from "@babylonjs/core/scene";
 import { SILENT, type GameSound } from "../../src/audio/sound";
 import { CONFIG } from "../../src/config";
@@ -50,7 +51,9 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     geometries: scene.geometries.length,
     solids: world.solids.size,
     movers: world.movers.size,
-    observers: scene.onBeforeRenderObservable.observers.length,
+    lights: scene.lights.length,
+    observers: Object.values(scene).reduce(
+      (sum: number, value) => sum + (value instanceof Observable ? value.observers.length : 0), 0),
   });
   return { game, player, world, scene, pops, lost, run, open, census, hud: () => hudState };
 }
