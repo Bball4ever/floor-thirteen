@@ -123,7 +123,7 @@ const motionLights: FloorDef = {
         state.dark = !moving;
         still = moving ? 0 : still + dt;
         light = Math.max(c.dark, Math.min(1, light + (moving ? dt : -dt) / c.fadeSeconds));
-        ctx.setLight(light);
+        ctx.setLight(light, true);
 
         for (const door of doors) {
           const away = Math.hypot(x - door.x, z - door.z);

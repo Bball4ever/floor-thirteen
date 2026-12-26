@@ -170,10 +170,14 @@ export const CONFIG = {
     fromDoor: 7,
     fromCards: 3,
     apart: 3.5,
-    /** Narrowest way they may enter, so a frozen one can always be walked around. */
-    passing: 1.4,
+    /** Small floors can't fit those distances, so each try eases them this much. */
+    easing: [1, 0.6, 0.3],
+    /** Narrowest way they may enter: one of them, with room for a person on both sides. */
+    passing: 1.9,
     /** And they stay this far from anywhere narrower. */
     keepClear: 1,
+    /** When gravity flips, they land at least this far from the player. */
+    landing: 1.5,
     /** Longer than on its own floor, since other rules can make you wait. */
     copyDelay: 7,
   },
@@ -269,6 +273,8 @@ export const CONFIG = {
     minSpacing: 0.62,
     /** This close to the player they stop hanging back. */
     closeIn: 2.2,
+    /** This close, with a clear line, they walk straight at you. */
+    lastStep: 1.5,
     /** They never come this close to the doorway. */
     doorRadius: 3,
     /** How much longer a step through the player's view feels to them. 1 would walk straight in. */

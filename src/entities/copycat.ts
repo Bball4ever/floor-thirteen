@@ -35,6 +35,8 @@ export class Copycat {
   update(dt: number): void {
     const { player } = this.ctx;
     const c = CONFIG.copycat;
+    // Someone being held can't get out of the way, so it waits for them.
+    if (player.heldFor > 0) return;
     const { x, y, z } = player.pos;
     this.time += dt;
     if (!this.path.length && Math.hypot(x, z) < c.doorRadius) return;
