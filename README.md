@@ -19,3 +19,12 @@ Needs Node 22 or newer.
 | `npm run build` then `npm run e2e` | Browser tests against the built game |
 
 Every pull request runs all of these. Merging to `main` deploys the live site and then checks it.
+
+## Handy addresses
+
+- `?debug=1` opens the debug menu. Press Esc to get the mouse back and use it.
+- `?seed=anything` replays the same run every time.
+
+## Adding a floor
+
+Add one `src/floors/<name>.floor.ts` file that follows `src/floors/types.ts`. It is picked up on its own, and `tests/unit/floors.test.ts` checks it. Deleting the file removes the floor.

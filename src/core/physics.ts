@@ -60,12 +60,11 @@ export function sweep(body: Box, axis: "x" | "y" | "z", delta: number, world: Wo
 }
 
 /** True if a wall or piece of furniture sits between two points. */
-export function sightBlocked(from: Vec3, to: Vec3, world: World, ignore?: Box): boolean {
+export function sightBlocked(from: Vec3, to: Vec3, world: World): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dz = to.z - from.z;
   for (const box of world.solids) {
-    if (box === ignore) continue;
     let near = 0;
     let far = 1;
     const slab = (origin: number, dir: number, min: number, max: number): boolean => {

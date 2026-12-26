@@ -5,12 +5,16 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
+import { Sound } from "./audio/sound";
 import { CONFIG } from "./config";
 import { Input } from "./core/input";
 import { World } from "./core/physics";
 import { Player } from "./core/player";
-import { Scope } from "./core/scope";
-import { buildRoom } from "./room";
+import { newSeed } from "./core/rng";
+import { FLOORS } from "./floors";
+import { Game } from "./game/game";
+import { DebugMenu } from "./ui/debug";
+import { Hud } from "./ui/hud";
 import { byId, Shell } from "./ui/shell";
 
 document.documentElement.dataset.build = __BUILD_ID__;
@@ -24,16 +28,32 @@ const camera = new FreeCamera("eyes", Vector3.Zero(), scene);
 camera.fov = CONFIG.camera.fov;
 camera.minZ = 0.05;
 
+const params = new URLSearchParams(location.search);
+/** A seed in the address replays the same run every time. */
+const fixedSeed = params.get("seed");
 const world = new World();
 const player = new Player();
-player.place(0, 0, -5, 0);
-buildRoom(new Scope(scene, world));
-
 const input = new Input();
-const shell = new Shell(canvas, input);
-const hud = byId("hud");
-hud.innerHTML = `<div id="stamina"><i></i></div>`;
-const staminaBar = byId("stamina");
+const sound = new Sound();
+const shell = new Shell(canvas, input, (running) => sound.setRunning(running));
+const game = new Game({
+  scene, world, player, sound,
+  hud: new Hud(),
+  floors: FLOORS,
+  onLost: (floor) =>
+    shell.show("The doors closed", `They waited as long as they could. Enjoy ${floor.name}.`, "Try again", startRun),
+});
+
+function startRun(): void {
+  game.startRun(fixedSeed || newSeed());
+}
+startRun();
+
+let debug: DebugMenu | null = null;
+if (params.get("debug") === "1") {
+  debug = new DebugMenu(game, shell, FLOORS);
+  Object.assign(window, { __game: { game, player, scene, engine, shell } });
+}
 
 let last = performance.now();
 engine.runRenderLoop(() => {
@@ -43,22 +63,12 @@ engine.runRenderLoop(() => {
   if (shell.running && dt > 0) {
     const look = input.takeLook(dt);
     player.look(look.yaw, look.pitch);
-    const intent = input.intent();
-    const steps = Math.ceil(dt / CONFIG.loop.maxStep);
-    for (let i = 0; i < steps; i++) {
-      player.step(dt / steps, intent, world);
-      intent.jump = false;
-    }
-    staminaBar.classList.toggle("on", player.stamina < 1);
-    (staminaBar.firstElementChild as HTMLElement).style.transform = `scaleX(${player.stamina})`;
+    game.tick(dt, { intent: input.intent(), interact: input.take("interact") });
   }
   const eye = player.eye();
   camera.position.set(eye.x, eye.y, eye.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   scene.render();
+  debug?.update(engine.getFps(), now);
 });
 window.addEventListener("resize", () => engine.resize());
-
-if (new URLSearchParams(location.search).get("debug") === "1") {
-  Object.assign(window, { __game: { player, scene, engine, shell } });
-}

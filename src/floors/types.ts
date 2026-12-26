@@ -1,0 +1,49 @@
+import type { GameSound } from "../audio/sound";
+import type { Vec3 } from "../core/physics";
+import type { Player } from "../core/player";
+import type { Rng } from "../core/rng";
+import type { Scope } from "../core/scope";
+
+/**
+ * The shared floor interface. A floor is one `*.floor.ts` file in this folder whose
+ * default export is a FloorDef. Adding or deleting that file is the only change needed.
+ *
+ * The elevator doorway is at z = 0 and floors extend toward +z.
+ */
+export interface FloorDef {
+  id: string;
+  /** Its number in the plan's table. */
+  number: number;
+  name: string;
+  riddle: string;
+  accent: string;
+  /** Never part of a run once a real floor exists. */
+  debugOnly?: boolean;
+  /** Extra seconds, if this floor needs them. */
+  timeBonus?: number;
+  build(ctx: FloorContext): FloorInstance;
+}
+
+export interface FloorInstance {
+  /** Walkable area. */
+  bounds: { minX: number; maxX: number; maxZ: number };
+  /** Where the keycard may be. Put cards above whatever they rest on, between waist and eye height. */
+  cardSpots: readonly Vec3[];
+  update(dt: number): void;
+  /** Runs after a hit lands and the player is back at the doorway. */
+  onHit?(): void;
+}
+
+export interface FloorContext {
+  /** Build everything through this and it is cleaned up for you. */
+  readonly scope: Scope;
+  readonly player: Player;
+  readonly rng: Rng;
+  readonly sound: GameSound;
+  /** False during the safe start, after a hit, in the elevator, and whenever the timer isn't running. */
+  canBeHit(): boolean;
+  /** Costs 10 seconds and returns the player to the doorway. Does nothing if they can't be hit. */
+  hit(): boolean;
+  /** Costs 5 seconds. Call it once per mistake, not every frame. */
+  mistake(): void;
+}

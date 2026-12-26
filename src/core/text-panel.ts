@@ -1,0 +1,90 @@
+import "@babylonjs/core/Engines/Extensions/engine.dynamicTexture";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
+import type { Vec3 } from "./physics";
+import type { Scope } from "./scope";
+
+export interface PanelOptions {
+  width: number;
+  height: number;
+  at: Vec3;
+  /** Which way someone looks to read it: 0 is toward +z. */
+  facing: number;
+  /** Letter height as a share of the panel height. */
+  size: number;
+  background: string;
+  font?: string;
+}
+
+/** A flat sign with writing on it. */
+export class TextPanel {
+  /** What the sign says now. */
+  text = "";
+  private color = "";
+  private readonly texture: DynamicTexture | null = null;
+
+  constructor(scope: Scope, name: string, private readonly options: PanelOptions) {
+    const { width, height, at, facing } = options;
+    const plane = CreatePlane(name, { width, height }, scope.scene);
+    plane.position.set(at.x, at.y, at.z);
+    plane.rotation.y = facing;
+    plane.isPickable = false;
+    plane.freezeWorldMatrix();
+    const material = new StandardMaterial(name, scope.scene);
+    material.disableLighting = true;
+    material.emissiveColor = Color3.White();
+    plane.material = material;
+    // Logic tests run without a page to draw on.
+    if (typeof document !== "undefined") {
+      const pixels = 256 / height;
+      this.texture = new DynamicTexture(name, { width: Math.round(width * pixels), height: 256 }, scope.scene, true);
+      material.diffuseTexture = this.texture;
+      material.emissiveTexture = this.texture;
+    }
+    scope.onDispose(() => {
+      plane.dispose();
+      material.dispose(true, true);
+    });
+  }
+
+  set(text: string, color: string): void {
+    if (text === this.text && color === this.color) return;
+    this.text = text;
+    this.color = color;
+    if (!this.texture) return;
+    const context = this.texture.getContext() as CanvasRenderingContext2D;
+    const { width, height } = this.texture.getSize();
+    const size = Math.round(height * this.options.size);
+    context.fillStyle = this.options.background;
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = color;
+    context.font = `${size}px ${this.options.font ?? "Georgia, serif"}`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    const lines = wrap(context, text, width * 0.88);
+    lines.forEach((line, i) => {
+      context.fillText(line, width / 2, height / 2 + (i - (lines.length - 1) / 2) * size * 1.25);
+    });
+    this.texture.update();
+  }
+}
+
+function wrap(context: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      const longer = line ? `${line} ${word}` : word;
+      if (line && context.measureText(longer).width > width) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = longer;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}

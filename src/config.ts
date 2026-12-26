@@ -28,6 +28,31 @@ export const CONFIG = {
     /** Mouse movement this soon after the mouse locks is the browser's doing, not the player's. */
     lockSettleSeconds: 0.25,
   },
+  floor: {
+    seconds: 75,
+    /** The timer turns red and ticks from here down. */
+    urgentAt: 10,
+    hitCost: 10,
+    mistakeCost: 5,
+    /** Nothing can hit the player this long after the timer starts. */
+    safeStart: 4,
+    /** Protection after a hit. */
+    hitProtection: 2,
+    /** Sprint handed back on a hit, so nobody respawns unable to run. */
+    hitStamina: 0.5,
+  },
+  elevator: {
+    rideSeconds: 5,
+    doorSeconds: 1,
+    /** With the keycard, being this far in clears the floor. Clear of the doors by a few centimeters. */
+    insideZ: -0.6,
+  },
+  keycard: {
+    /** Measured from the eyes. */
+    reach: 1.9,
+    /** How far off center the card can be, in degrees. */
+    aimDegrees: 25,
+  },
   loop: {
     maxStep: 1 / 60,
     /** A longer gap than this is a hiccup, not play time. */

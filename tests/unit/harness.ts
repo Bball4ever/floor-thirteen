@@ -1,0 +1,92 @@
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Observable } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
+import { SILENT, type GameSound } from "../../src/audio/sound";
+import { CONFIG } from "../../src/config";
+import { NavGrid } from "../../src/core/nav";
+import { World } from "../../src/core/physics";
+import { IDLE, Player, type Intent } from "../../src/core/player";
+import type { FloorDef } from "../../src/floors/types";
+import { Game } from "../../src/game/game";
+import type { HudPort, HudState } from "../../src/ui/hud";
+
+/** The real game, with no window, screen or speakers. */
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound } = {}) {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  new FreeCamera("eyes", Vector3.Zero(), scene);
+  const world = new World();
+  const player = new Player();
+  const pops: string[] = [];
+  const lost: string[] = [];
+  let hudState!: HudState;
+  const hud: HudPort = { update: (state) => (hudState = state), pop: (text) => pops.push(text), blink() {}, reset() {} };
+  const game = new Game({
+    scene, world, player, hud, floors,
+    sound: options.sound ?? SILENT,
+    onLost: (floor) => lost.push(floor.id),
+  });
+  game.startRun(options.seed ?? "test");
+
+  const run = (seconds: number, intent: Partial<Intent> = {}, interact = false, fps = 60): void => {
+    for (let i = 0; i < Math.round(seconds * fps); i++) {
+      game.tick(1 / fps, { intent: { ...IDLE, ...intent }, interact });
+    }
+  };
+  /** Rides until the doors have just opened. */
+  const open = (): void => {
+    for (let i = 0; game.phase !== "floor"; i++) {
+      if (i > 60 * 20) throw new Error(`The doors never opened (stuck in ${game.phase})`);
+      run(1 / 60);
+    }
+  };
+  /** Everything a floor could leave behind. */
+  const census = () => ({
+    meshes: scene.meshes.length,
+    materials: scene.materials.length,
+    textures: scene.textures.length,
+    nodes: scene.transformNodes.length,
+    geometries: scene.geometries.length,
+    solids: world.solids.size,
+    movers: world.movers.size,
+    lights: scene.lights.length,
+    observers: Object.values(scene).reduce(
+      (sum: number, value) => sum + (value instanceof Observable ? value.observers.length : 0), 0),
+  });
+  return { game, player, world, scene, pops, lost, run, open, census, hud: () => hudState };
+}
+
+export type Harness = ReturnType<typeof makeGame>;
+
+export function turnTo(player: Player, x: number, y: number, z: number): void {
+  const eye = player.eye();
+  player.yaw = Math.atan2(x - eye.x, z - eye.z);
+  player.pitch = -Math.atan2(y - eye.y, Math.hypot(x - eye.x, z - eye.z));
+}
+
+/**
+ * Walks to the card and back by the shortest path, always facing forward.
+ * Returns true if the floor was cleared.
+ */
+export function walkForCard(h: Harness, options: { sprint?: boolean } = {}): boolean {
+  const { game, player, world } = h;
+  const grid = new NavGrid(game.instance.bounds, world.solids, CONFIG.player.halfWidth + 0.05);
+  const card = grid.fieldTo(game.cardSpot.x, game.cardSpot.z);
+  const door = grid.fieldTo(0, 0.25);
+  const cleared = game.cleared;
+  while (game.phase === "floor") {
+    const { x, z } = player.pos;
+    if (!game.hasCard && game.canTakeCard()) h.run(1 / 60, {}, true);
+    const home = game.hasCard && Math.abs(x) < 0.4 && z < 0.8;
+    let to = home ? { x: 0, z: -2 } : z < 0.1 ? { x: 0, z: 0.75 } : grid.next(game.hasCard ? door : card, x, z);
+    to ??= game.hasCard ? { x: 0, z: 0 } : game.cardSpot;
+    const near = !game.hasCard && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.6;
+    if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
+    else turnTo(player, to.x, player.eye().y, to.z);
+    h.run(1 / 60, { forward: 1, sprint: options.sprint });
+  }
+  h.run(CONFIG.elevator.doorSeconds + 0.05);
+  return game.cleared === cleared + 1;
+}
