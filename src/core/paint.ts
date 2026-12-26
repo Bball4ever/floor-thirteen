@@ -100,7 +100,8 @@ export function drawPaint(scene: Scene, base: string, { pattern, accent, height 
   if (typeof document === "undefined") return null;
   const pixels = CONFIG.look.patternPixels;
   const size = { width: pixels, height: height ? pixels * 2 : pixels };
-  const texture = new DynamicTexture(pattern, size, scene, true);
+  // The cheapest filter that doesn't shimmer. Sharper ones doubled the cost of a frame on slow computers.
+  const texture = new DynamicTexture(pattern, size, scene, true, Texture.BILINEAR_SAMPLINGMODE);
   const pen = texture.getContext() as CanvasRenderingContext2D;
   pen.fillStyle = base;
   pen.fillRect(0, 0, size.width, size.height);
@@ -108,7 +109,7 @@ export function drawPaint(scene: Scene, base: string, { pattern, accent, height 
   // Under the floor line of a pit, wallpaper just carries on as baseboard.
   texture.wrapU = Texture.WRAP_ADDRESSMODE;
   texture.wrapV = height ? Texture.CLAMP_ADDRESSMODE : Texture.WRAP_ADDRESSMODE;
-  texture.anisotropicFilteringLevel = 4;
+  texture.anisotropicFilteringLevel = 1;
   texture.update();
   return texture;
 }
