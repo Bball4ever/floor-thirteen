@@ -33,6 +33,25 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
   await expect(page.locator("#overlay-details")).toBeHidden();
 
+  // Losing the third floor goes back to the second, in the same run.
+  await play(page);
+  const order = () => page.evaluate(() => (window as any).__game.game.run.map((stop: any) => stop.floor.id).join());
+  const before = await order();
+  await page.evaluate(() => {
+    const { game } = (window as any).__game;
+    game.cleared = 2;
+    game.board();
+  });
+  await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
+  await page.evaluate(() => (window as any).__game.game.timer.reset(0.1));
+  await expect(page.locator("#overlay-button")).toHaveText("Go back to floor 2", { timeout: 20_000 });
+  await play(page);
+  await expect(page.locator("#place")).toHaveText("Floor 2");
+  expect(await order()).toBe(before);
+  await page.keyboard.press("KeyP");
+  await second.click();
+  await second.click();
+
   // Clear the last floor of a run.
   await play(page);
   await page.evaluate(() => {

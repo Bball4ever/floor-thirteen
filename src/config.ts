@@ -37,6 +37,8 @@ export const CONFIG = {
   run: {
     /** Floors to clear in a full run. */
     floors: 12,
+    /** Losing a floor sends you this many back. */
+    floorsBack: 1,
     /** Starting time by place in the run. */
     tiers: [
       { upTo: 4, seconds: 75 },
