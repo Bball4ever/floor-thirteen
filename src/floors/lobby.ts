@@ -96,7 +96,7 @@ export const NIGHT_LOBBY: FloorDef = {
     const { exit } = CONFIG.lobby;
     const bounds = buildLobby(ctx.scope, NIGHT);
     const lift = exit + CONFIG.nightShift.walk;
-    buildWayBack(ctx.scope, lift);
+    buildWayBack(ctx.scope, lift, { halfWidth: bounds.maxX, hedge: NIGHT.leaves });
     const staff = new Staff(ctx);
     return { bounds, height: HEIGHT, cardSpots: [], exit: lift + CONFIG.nightShift.stepIn, update: () => staff.update(), staff } as FloorInstance;
   },

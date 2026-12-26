@@ -73,6 +73,39 @@ describe("the second ending", () => {
     expect(staff.every((one) => Math.abs(one.x) === N.closeIn)).toBe(true);
   });
 
+  it("never pops into view when you back out and then turn around slowly", () => {
+    const nothing = new World();
+    let moves = 0;
+    for (const way of [1, -1]) {
+      for (const z of [6, 8, 10, 11.5, 13]) {
+        const again = finish();
+        again.h.player.place(0, 0, z, Math.PI);
+        again.h.run(0.1);
+        for (let degree = 0; degree < 360; degree++) {
+          const before = again.staff.map((one) => one.x);
+          again.h.player.yaw = Math.PI + (way * degree * Math.PI) / 180;
+          again.h.run(1 / 60);
+          again.staff.forEach((one, n) => {
+            if (one.x === before[n]) return;
+            moves++;
+            expect(canSee(again.h.player, one.box, 16 / 9, nothing), `z ${z}, ${degree}`).toBe(false);
+          });
+        }
+      }
+    }
+    expect(moves).toBeGreaterThan(10);
+  });
+
+  it("only ends inside the elevator, never beside it", () => {
+    for (const x of [-6, -3.5, -2, 2, 3.5, 6]) {
+      const { h } = finish();
+      h.player.place(x, 0, CONFIG.lobby.exit + 4, 0);
+      h.run(8, { forward: 1, sprint: true });
+      expect(h.game.phase, String(x)).toBe("floor");
+      expect(h.player.pos.z).toBeLessThan(CONFIG.lobby.exit + N.walk);
+    }
+  });
+
   it("never steps into the player", () => {
     expect(N.passedBy).toBeGreaterThan(CONFIG.mannequins.halfWidth + CONFIG.player.halfWidth);
   });
