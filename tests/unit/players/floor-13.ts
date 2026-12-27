@@ -3,16 +3,19 @@ import { sightBlocked } from "../../../src/core/physics";
 import type { Copycat } from "../../../src/entities/copycat";
 import type { GravityFlip } from "../../../src/entities/gravity-flip";
 import type { Mannequins } from "../../../src/entities/mannequins";
+import type { Librarian } from "../../../src/entities/librarian";
 import type { MotionSensor } from "../../../src/entities/motion-sensor";
+import type { Shrinking } from "../../../src/entities/shrinking";
 import type { Shutter } from "../../../src/entities/shutters";
 import type { Stalker } from "../../../src/entities/stalker";
 import floor13 from "../../../src/floors/floor-13.floor";
 import type { FloorInstance } from "../../../src/floors/types";
 import { drive, type Plan } from "../drive";
 
+type Pair = { name: string; rules: { line: string }[] };
 export type Instance = FloorInstance & {
   crowd: Mannequins; copy: Copycat; flip: GravityFlip; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
-  now: { line: string } | undefined; next: { line: string } | undefined; left: number;
+  librarian: Librarian; shrinking: Shrinking; pairs: Pair[]; stage: number; now: Pair | undefined; wait: number;
 };
 const WALLS = [12.6, 26.2];
 
@@ -48,6 +51,11 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
 
       const shapes = floor.shapes.filter((shape) => shape.mesh.isEnabled());
       const avoid = minds && shapes.length ? (cx: number, cz: number): boolean => shapes.some((shape) => Math.hypot(shape.x - cx, shape.z - cz) < 1.1) : undefined;
+      // Small people are slow and can't reach the cards. Coffee fixes both.
+      const drinks = minds && floor.now?.name.includes("shrinking") && player.size < (away(target) < 6 && !game.hasCard ? 0.75 : 0.6);
+      const cup = drinks ? floor.shrinking.cups.filter((one) => one.gone === 0).sort((a, b) => away(a) - away(b))[0] : undefined;
+      if (cup && away(cup) < 14) return { goal: cup, avoid, sprint };
+
       // Cards are out of reach from the ceiling, so wait under one for the floor to come back.
       if (player.gravity < 0 && away(target) < 1.5) return { wait: true };
 

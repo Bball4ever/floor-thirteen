@@ -1,8 +1,7 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import { overlaps, type Box } from "../core/physics";
-import { buildFigure } from "../entities/figure";
-import { Stalker } from "../entities/stalker";
+import { Librarian } from "../entities/librarian";
 import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
@@ -83,9 +82,7 @@ const quietPlease: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    const mesh = buildFigure(scope, "librarian", "#2f2a35", { eyes: "#e8b04a" });
-    mesh.scaling.setAll(1.12);
-    const librarian = new Stalker(ctx, bounds, mesh, c);
+    const librarian = new Librarian(ctx, bounds, DESKS);
 
     const setPile = (pile: (typeof piles)[number], down: boolean): void => {
       pile.down = down;
@@ -98,58 +95,34 @@ const quietPlease: FloorDef = {
       });
     };
 
-    let quietFor = 0;
     const state = {
       bounds,
       height: 3.6,
       cardSpots,
-      librarian,
+      librarian: librarian.stalker,
       piles,
-      /** 0 is silent. At 1 she comes, and she only gives up at 0. */
-      noise: 0,
-      chasing: false,
+      get noise() {
+        return librarian.noise;
+      },
+      set noise(value) {
+        librarian.noise = value;
+      },
+      get chasing() {
+        return librarian.chasing;
+      },
       update(dt: number) {
         const body = player.box();
         let made = 0;
-        if (player.sprinting) made += dt / c.sprintFills;
-        if (player.jumped) made += c.jump;
         for (const pile of piles) {
           if (pile.down || !overlaps(body, pile.box)) continue;
           setPile(pile, true);
           sound.thud();
           made += c.pile;
         }
-        quietFor = made > 0 ? 0 : quietFor + dt;
-        const before = state.noise;
-        if (made > 0) state.noise = Math.min(1, state.noise + made);
-        else if (quietFor > c.drainDelay) state.noise = Math.max(0, state.noise - dt / c.drains);
-        if (before <= c.loud && state.noise > c.loud) sound.hush();
-        ctx.meter("Noise", state.noise);
-
-        if (!state.chasing && state.noise >= 1) {
-          state.chasing = true;
-          sound.hush();
-          const far = DESKS.map((desk) => ({ desk, away: librarian.distanceFrom(desk.x, desk.z) }));
-          const fair = far.filter(({ away }) => away >= c.startsAway).sort((a, b) => a.away - b.away)[0];
-          const { desk } = fair ?? far.sort((a, b) => b.away - a.away)[0]!;
-          librarian.place(desk.x, desk.z);
-          mesh.setEnabled(true);
-        }
-        if (!state.chasing) return;
-        if (state.noise === 0) {
-          state.chasing = false;
-          mesh.setEnabled(false);
-          return;
-        }
-        if (!ctx.canBeHit()) return;
-        librarian.chase(dt);
-        librarian.warn();
-        if (librarian.touching()) ctx.hit();
+        librarian.update(dt, made);
       },
       onHit() {
-        state.noise = 0;
-        state.chasing = false;
-        mesh.setEnabled(false);
+        librarian.reset();
         for (const pile of piles) setPile(pile, false);
       },
     };

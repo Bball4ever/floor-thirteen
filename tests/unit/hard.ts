@@ -25,5 +25,6 @@ export function checkHard(part: number, parts: number): void {
     let wins = 0;
     for (let i = 0; i < RUNS; i++) wins += Number(play(`hard-${i}`, i % spots, seconds).cleared);
     expect(wins / RUNS).toBeGreaterThanOrEqual(0.5);
-  }, 60_000);
+    // Floor 13 takes most of a minute to play this often, and longer on a slow computer.
+  }, 180_000);
 }
