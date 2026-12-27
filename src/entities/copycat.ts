@@ -21,7 +21,7 @@ export class Copycat {
   private readonly mesh;
   private time = 0;
 
-  constructor(private readonly ctx: FloorContext, color: string, private readonly delay: number = CONFIG.copycat.delay) {
+  constructor(private readonly ctx: FloorContext, color: string, /** How far behind it walks. Only change it right before a reset. */ public delay: number = CONFIG.copycat.delay) {
     this.mesh = buildFigure(ctx.scope, "copy", color, { glow: 0.35 });
     this.mesh.setEnabled(false);
   }

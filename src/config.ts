@@ -268,9 +268,10 @@ export const CONFIG = {
   },
   /** Floor 13. */
   finale: {
-    /** The rule changes this often, with this much warning. */
-    every: 20,
+    /** A calm moment after each keycard, before the next pair of rules begins. */
     warning: 3,
+    /** The copy follows closer here than on its own floor, except while doors make you stand still. */
+    copyDelay: 3,
     mannequins: 9,
     shapes: 3,
   },

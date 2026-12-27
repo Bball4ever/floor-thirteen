@@ -1,9 +1,9 @@
-import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
 import { NavGrid, type Field } from "../core/nav";
 import { overlaps, sightBlocked, type Box } from "../core/physics";
+import { Shrinking } from "../entities/shrinking";
 import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
@@ -61,7 +61,7 @@ const budgetCuts: FloorDef = {
   allows: ["mannequins", "bad-lights"],
   timeBonus: CONFIG.budget.timeBonus,
   build(ctx) {
-    const { scope, player, rng, sound } = ctx;
+    const { scope, player, rng } = ctx;
     const c = CONFIG.budget;
     const bounds = { minX: -10, maxX: 10, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf", accent: "#b8573a", ground: "tiles" });
@@ -93,14 +93,7 @@ const budgetCuts: FloorDef = {
       return { x, y: 1.35, z };
     });
 
-    const cups = CUPS.map(([x, z]) => {
-      const mesh = scope.own(CreateCylinder("cup", { diameterTop: 0.3, diameterBottom: 0.22, height: 0.36, tessellation: 12 }, scope.scene), "#f4ecdc", 0.25);
-      mesh.position.set(x, 0.18, z);
-      const band = scope.own(CreateCylinder("band", { diameterTop: 0.31, diameterBottom: 0.27, height: 0.14, tessellation: 12 }, scope.scene), "#b8573a", 0.3);
-      band.parent = mesh;
-      band.position.y = 0.03;
-      return { x, z, mesh, gone: 0 };
-    });
+    const shrinking = new Shrinking(ctx, CUPS);
 
     const nav = new NavGrid(bounds, scope.world.solids, CHAIR_HALF, (x, z) => Math.hypot(x, z) >= c.doorRadius);
     const chairs: Chair[] = CHAIRS.map((home) => {
@@ -111,25 +104,6 @@ const budgetCuts: FloorDef = {
       }
       return { x: home[0], z: home[1], home, mesh, field: nav.fieldTo(home[0], home[1]), untilPlan: 0, hunting: false, huntedFor: 0, goal: home };
     });
-
-    let goal = 1;
-    const grow = (dt: number): void => {
-      if (goal < player.size) {
-        player.size = goal;
-        return;
-      }
-      const size = Math.min(goal, player.size + c.growPerSecond * dt);
-      const now = player.size;
-      player.size = size;
-      const body = player.box();
-      // No room to grow under a desk or in a crawl gap. It happens once they're out.
-      for (const solid of scope.world.solids) {
-        if (overlaps(body, solid)) {
-          player.size = now;
-          return;
-        }
-      }
-    };
 
     const bodyAt = (x: number, z: number): Box => ({ minX: x - CHAIR_HALF, maxX: x + CHAIR_HALF, minY: 0.05, maxY: 1, minZ: z - CHAIR_HALF, maxZ: z + CHAIR_HALF });
 
@@ -172,26 +146,15 @@ const budgetCuts: FloorDef = {
       height: HEIGHT,
       cardSpots,
       chairs,
-      cups,
-      outOfReach: () => (player.size < c.cardSize ? "Too high up" : ""),
+      cups: shrinking.cups,
+      outOfReach: () => shrinking.outOfReach(),
       update(dt: number) {
-        goal = Math.max(c.smallest, goal - ((1 - c.smallest) / c.shrinkSeconds) * dt);
-        for (const cup of cups) {
-          cup.gone = Math.max(0, cup.gone - dt);
-          cup.mesh.setEnabled(cup.gone === 0);
-          if (cup.gone > 0 || goal > c.full || player.pos.y > c.cupReach) continue;
-          if (Math.hypot(player.pos.x - cup.x, player.pos.z - cup.z) > c.cupRange) continue;
-          cup.gone = c.cupReturns;
-          goal = Math.min(1, goal + c.cup);
-          sound.pickup();
-        }
-        grow(dt);
+        shrinking.update(dt);
         for (const chair of chairs) roll(chair, dt);
       },
       onHit() {
-        goal = 1;
+        shrinking.reset();
         for (const chair of chairs) Object.assign(chair, { x: chair.home[0], z: chair.home[1], hunting: false, huntedFor: 0, untilPlan: 0 });
-        for (const cup of cups) cup.gone = 0;
       },
     };
     return instance;

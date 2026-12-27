@@ -65,6 +65,8 @@ export interface FloorInstance {
   onDecoy?(decoy: Decoy): void;
   /** True if the floor draws the real card itself. */
   drawsCard?: boolean;
+  /** Runs when a real keycard is picked up, with how many the player holds now. */
+  onCard?(found: number): void;
   /** Runs after a hit lands and the player is back at the doorway. */
   onHit?(): void;
 }
@@ -95,11 +97,11 @@ export interface FloorContext {
   alert(level: number): void;
   /** Overall brightness, 0 to 1. Goes back to 1 by itself when the floor ends. `rule` means the light itself is telling the player something, so it must never lag. */
   setLight(level: number, rule?: boolean): void;
-  /** A labeled bar beside the sprint bar, 0 to 1. Goes away by itself when the floor ends. */
+  /** A labeled bar beside the sprint bar, 0 to 1. Call it every frame while it is true. */
   meter(label: string, value: number): void;
   /** A line of writing near the bottom of the screen for a few seconds. Under 15 words. */
   say(line: string): void;
-  /** Changes the line under the riddle. */
+  /** Changes what is written under the riddle. */
   hint(line: string): void;
   /** Which way things fall away from the doorway. Shared by everything on the floor. */
   readonly pull: { direction: 1 | -1 };

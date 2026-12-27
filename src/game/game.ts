@@ -350,6 +350,7 @@ export class Game {
     card.mesh.setEnabled(false);
     this.held.push(card);
     this.parts.sound.pickup();
+    this.instance.onCard?.(this.held.length);
   }
 
   /** Only the newest one, for floors that need several. */
@@ -407,6 +408,7 @@ export class Game {
         this.protection = Math.max(0, this.protection - dt);
         this.grabWait = Math.max(0, this.grabWait - dt);
         if (this.timer.tick(dt)) sound.tick();
+        this.meter = null;
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
         for (const card of this.cards) card.mesh.rotation.y += dt;

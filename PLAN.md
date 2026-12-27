@@ -130,7 +130,18 @@ When gravity flips, enemies flip too.
 ## Floor 13
 - Looks like a wrecked mix of the floors you just cleared.
 - Needs 3 keycards instead of 1.
-- The active rule changes every 20 seconds, with a 3 second warning. Rules come from Mannequins, Gravity Flip, Copycat and Motion Lights.
+- Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, so a visit gets 4 of these 6 and never the same one twice. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
+
+| Pair | Why it's trouble |
+|---|---|
+| Mannequins + Quiet Please | Sprinting gets you away, but the noise brings the Librarian. |
+| Mannequins + Gravity Flip | They turn over with you, and you lose track of them. |
+| Mannequins + Budget Cuts | The smaller you get, the harder they are to outrun. Coffee helps. |
+| Mannequins + Copycat | You want to look behind you and keep moving. |
+| Copycat + Gravity Flip | Your copy repeats your path on the ceiling too. |
+| Copycat + Motion Lights | Doors only open if you stand still in the dark. |
+
+- There are never any spikes. Losing a keycard doesn't bring an old pair back.
 - **Ending:** the doors open on a sunny, normal lobby. You walk out the front door. Behind you, the elevator dings.
 - **Ending from the second win on:** the same lobby at night. Mannequins line the carpet and turn to face you whenever you look away. They never hurt you. Outside the front door is another elevator, and you got the job.
 
@@ -263,7 +274,7 @@ Used unless Zane says otherwise.
 - **Step 6, Floors, batch 2:** Motion Lights (doors that only open when you stand still in the dark), Quiet Please (a noise meter and the Librarian), Wet Floor (two routes across, each good for one trip) and Copycat.
 - **Step 7, Floors, batch 3:** Budget Cuts (you shrink, coffee helps, chairs roll at small people), The Long Hallway, Lost and Found (60 cards, one real) and Small Talk (coworkers who stop you to chat). All 12 regular floors now exist.
 - **Step 8, Stacked rules:** Mannequins, Gravity Flip, Copycat and Bad Lights can be added to other floors, only as the table allows. After playing, Zane took them out of runs, so rules are only combined on Floor 13.
-- **Step 9, Floor 13 and the ending:** a wrecked mix of the other floors with three keycards, one in each part, and a rule that changes every 20 seconds. Then a sunny lobby, and the front door.
+- **Step 9, Floor 13 and the ending:** a wrecked mix of the other floors with three keycards, one in each part. After playing it, Zane asked for pairs of rules, with a new pair after every keycard. Then a sunny lobby, and the front door.
 - **Step 10, Perks and saving:** the six perks, unlocked by total floors cleared and saved in the browser. Your first win opens a second slot. Settings has a reset that asks first.
 - **Step 11, Look, sound, signs and jokes:** carpets, wallpaper, floorboards and ceiling lamps drawn in code, with each floor's own accent color. Footsteps, landings, elevator music and a quiet hum. Posters on the walls, and new lines in the elevator and on the game over screen.
 - **Step 12, Settings, balance and speed:** every floor was measured on every clock. Careful test players clear each one at least 85% of the time without added rules, except the Department Store, at about 70%. Slow computers get a softer picture on their own, so the game stays smooth.

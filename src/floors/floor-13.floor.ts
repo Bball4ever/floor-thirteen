@@ -4,8 +4,10 @@ import { TextPanel } from "../core/text-panel";
 import { Copycat } from "../entities/copycat";
 import { buildFigure } from "../entities/figure";
 import { GravityFlip } from "../entities/gravity-flip";
+import { Librarian } from "../entities/librarian";
 import { Mannequins } from "../entities/mannequins";
 import { MotionSensor } from "../entities/motion-sensor";
+import { Shrinking } from "../entities/shrinking";
 import { Shutters } from "../entities/shutters";
 import { Stalker } from "../entities/stalker";
 import copycatRule from "../rules/copycat.rule";
@@ -47,7 +49,22 @@ const GAPS = [
 /** Where the shapes may wait for the dark. */
 const CORNERS = [[-13.5, 13.9], [13.5, 24.5], [13.5, 28], [-13.5, 28], [-8, 3], [8, 3]] as const;
 
-interface Turn {
+/** Coffee, for whenever people are shrinking. All of it stands clear of the wreckage. */
+const CUPS = [
+  [-11, 6], [3.5, 3], [11, 10], [-3.5, 14.2], [6, 14.5], [-12.5, 20], [12.5, 21], [0.5, 24], [-9, 28], [3.5, 28.5], [12, 34], [-8.5, 33], [3, 37.5],
+] as const;
+
+/** Rules that make each other worse. Each visit gets some of these, never the same one twice. */
+const PAIRS = [
+  ["staff", "quiet"],
+  ["staff", "gravity"],
+  ["staff", "shrinking"],
+  ["staff", "copy"],
+  ["copy", "gravity"],
+  ["copy", "lights"],
+] as const;
+
+interface Rule {
   line: string;
   start(): void;
   update(dt: number): void;
@@ -106,10 +123,12 @@ const floor13: FloorDef = {
 
     const shutters = new Shutters(ctx, GAPS, HEIGHT);
     shutters.openAll();
-    const crowd = new Mannequins(ctx, bounds, c.mannequins, { height: HEIGHT, cards: cardSpots });
+    const crowd = new Mannequins(ctx, bounds, c.mannequins, { height: HEIGHT, cards: cardSpots, tireless: true });
     const flip = new GravityFlip(ctx);
     const copy = new Copycat(ctx, "#c2477f");
     const sensor = new MotionSensor(ctx);
+    const librarian = new Librarian(ctx, bounds, CORNERS.map(([x, z]) => ({ x, z })));
+    const shrinking = new Shrinking(ctx, CUPS);
     const shapes = Array.from({ length: c.shapes }, () => new Stalker(ctx, bounds, buildFigure(scope, "shape", "#1a1714", { eyes: "#d8d2a0" }), CONFIG.motionLights));
     /** Puts the shapes in the corners furthest from the player. */
     const scatter = (): void => {
@@ -118,17 +137,40 @@ const floor13: FloorDef = {
     };
     const showShapes = (on: boolean): void => shapes.forEach((shape) => shape.mesh.setEnabled(on));
 
-    const turns: Turn[] = [
-      {
+    const rules: Record<(typeof PAIRS)[number][number], Rule> = {
+      staff: {
         line: mannequinRule.line,
         start: () => crowd.appear(),
         update: (dt) => crowd.update(dt),
         stop: () => crowd.vanish(),
         onHit: () => crowd.sendHome(),
       },
-      { line: gravityRule.line, start: () => flip.start(c.every), update: (dt) => flip.update(dt), stop: () => flip.stop(), onHit() {} },
-      { line: copycatRule.line, start: () => copy.reset(), update: (dt) => copy.update(dt), stop: () => copy.reset(), onHit: () => copy.reset() },
-      {
+      gravity: { line: gravityRule.line, start: () => flip.start(), update: (dt) => flip.update(dt), stop: () => flip.stop(), onHit() {} },
+      copy: {
+        line: copycatRule.line,
+        start() {
+          copy.delay = state.now?.rules.includes(rules.lights) ? CONFIG.copycat.delay : c.copyDelay;
+          copy.reset();
+        },
+        update: (dt) => copy.update(dt),
+        stop: () => copy.reset(),
+        onHit: () => copy.reset(),
+      },
+      quiet: {
+        line: "Say my name and you break me.",
+        start: () => librarian.reset(),
+        update: (dt) => librarian.update(dt),
+        stop: () => librarian.reset(),
+        onHit: () => librarian.reset(),
+      },
+      shrinking: {
+        line: "It's not that your problems are getting bigger.",
+        start: () => shrinking.reset(),
+        update: (dt) => shrinking.update(dt),
+        stop: () => shrinking.stop(),
+        onHit: () => shrinking.reset(),
+      },
+      lights: {
         line: "Rest, and you'll be in the dark.",
         start() {
           sensor.start();
@@ -155,21 +197,15 @@ const floor13: FloorDef = {
           scatter();
         },
       },
-    ];
-    for (const turn of turns) turn.stop();
+    };
+    for (const rule of Object.values(rules)) rule.stop();
 
-    /** Every rule comes up once before any comes back, and never twice in a row. */
-    const order: Turn[] = [];
     // Its own dice, so where the player stands never changes what comes next.
     const orderRng = makeRng(`rules/${rng()}`);
-    const draw = (): Turn => {
-      if (!order.length) {
-        const left = [...turns];
-        while (left.length) order.push(...left.splice(Math.floor(orderRng() * left.length), 1));
-        if (order[0] === state.now) order.push(order.shift()!);
-      }
-      return order.shift()!;
-    };
+    const left = PAIRS.map((names) => ({ name: names.join("+"), rules: names.map((name) => rules[name]) }));
+    // One to start with, and one for every keycard.
+    const pairs = Array.from({ length: groups.length + 1 }, () => left.splice(Math.floor(orderRng() * left.length), 1)[0]!);
+
     const state = {
       bounds,
       height: HEIGHT,
@@ -181,35 +217,46 @@ const floor13: FloorDef = {
       flip,
       sensor,
       shapes,
-      now: undefined as Turn | undefined,
-      next: undefined as Turn | undefined,
-      /** Seconds until the rule changes. */
-      left: 0,
+      librarian,
+      shrinking,
+      /** The ones this visit gets, in order. */
+      pairs,
+      /** The most keycards held at once. Losing one doesn't bring an old pair back. */
+      stage: 0,
+      /** What is going on now. Nothing, in the moments between two pairs. */
+      now: undefined as (typeof pairs)[number] | undefined,
+      /** Seconds until the next pair begins. */
+      wait: 0,
+      outOfReach: () => shrinking.outOfReach(),
       update(dt: number) {
-        if (!state.now) begin(draw());
-        state.left -= dt;
-        if (state.left <= c.warning) {
-          if (!state.next) {
-            state.next = draw();
-            sound.warning();
-            ctx.hint(state.next.line);
+        if (!state.now) {
+          state.wait -= dt;
+          if (state.wait > 0) ctx.alert(0.55 + 0.45 * Math.cos(state.wait * Math.PI * 2));
+          else {
+            state.now = pairs[state.stage]!;
+            announce();
+            for (const rule of state.now.rules) rule.start();
           }
-          ctx.alert(0.55 + 0.45 * Math.cos(state.left * Math.PI * 2));
         }
-        if (state.left <= 0) begin(state.next!);
-        state.now!.update(dt);
+        for (const rule of state.now?.rules ?? []) rule.update(dt);
+        // Whoever was small when it ended still has some growing to do.
+        if (!state.now?.rules.includes(rules.shrinking)) shrinking.grow(dt);
         shutters.slide(dt);
       },
-      onHit: () => state.now?.onHit(),
+      onCard(found: number) {
+        if (found <= state.stage) return;
+        state.stage = found;
+        for (const rule of state.now?.rules ?? []) rule.stop();
+        state.now = undefined;
+        state.wait = c.warning;
+        sound.warning();
+        announce();
+      },
+      onHit() {
+        for (const rule of state.now?.rules ?? []) rule.onHit();
+      },
     };
-    const begin = (turn: Turn): void => {
-      state.now?.stop();
-      state.now = turn;
-      state.next = undefined;
-      state.left += c.every;
-      ctx.hint(turn.line);
-      turn.start();
-    };
+    const announce = (): void => ctx.hint(pairs[state.stage]!.rules.map((rule) => rule.line).join("\n"));
     return state;
   },
 };

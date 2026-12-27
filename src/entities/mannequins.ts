@@ -19,6 +19,8 @@ export interface MannequinOptions {
   roam?: (x: number, z: number) => boolean;
   /** Doors that open and shut. They never stand in one, open or not. */
   gates?: Iterable<Box>;
+  /** They keep their speed while the player is small and slow. */
+  tireless?: boolean;
   /** Keycard spots to keep a distance from when homes are picked for them. */
   cards?: readonly Spot[];
 }
@@ -297,7 +299,7 @@ export class Mannequins {
     if (!to) return;
     const distance = Math.hypot(to.x - one.x, to.z - one.z);
     if (distance < 1e-3) return;
-    const step = Math.min(distance, CONFIG.mannequins.speed * this.ctx.player.stride * dt);
+    const step = Math.min(distance, CONFIG.mannequins.speed * (this.options.tireless ? 1 : this.ctx.player.stride) * dt);
     const heading = Math.atan2(to.x - one.x, to.z - one.z);
     // If the straight way is taken, slip around it. Each one prefers its own side.
     for (const turn of [0, 0.25, 0.5, -0.25, -0.5]) {
