@@ -4,7 +4,6 @@ import { FLOORS } from "../../src/floors";
 import testRoom from "../../src/floors/test-room.floor";
 import { parseProgress } from "../../src/game/perks";
 import { planRun } from "../../src/game/run";
-import { RULES } from "../../src/rules";
 import { makeGame } from "./harness";
 
 const { easy, normal, hard } = CONFIG.difficulty;
@@ -13,34 +12,22 @@ const seeds = Array.from({ length: 100 }, (_, i) => `mode-${i}`);
 describe("difficulty", () => {
   it("keeps the same floors in the same order for the same seed", () => {
     for (const seed of seeds) {
-      const ids = [easy, normal, hard].map((mode) => planRun(seed, FLOORS, RULES, mode).map((stop) => stop.floor.id).join());
+      const ids = [easy, normal, hard].map((mode) => planRun(seed, FLOORS, mode).map((stop) => stop.floor.id).join());
       expect(new Set(ids).size).toBe(1);
     }
   });
 
   it("Easy is a normal run with 30 more seconds everywhere, Floor 13 too", () => {
     for (const seed of seeds) {
-      const plain = planRun(seed, FLOORS, RULES);
-      expect(planRun(seed, FLOORS, RULES, easy)).toEqual(plain.map((stop) => ({ ...stop, seconds: stop.seconds + 30 })));
+      const plain = planRun(seed, FLOORS);
+      expect(planRun(seed, FLOORS, easy)).toEqual(plain.map((stop) => ({ ...stop, seconds: stop.seconds + 30 })));
     }
   });
 
-  it("Hard adds rules sooner: one on floors 1 to 4 and two after that, wherever the floor allows", () => {
+  it("Hard is a normal run with 10 fewer seconds everywhere, Floor 13 too", () => {
     for (const seed of seeds) {
-      planRun(seed, FLOORS, RULES, hard).forEach(({ floor, rules }, i) => {
-        const wanted = floor.final ? 0 : i < 4 ? 1 : 2;
-        expect(rules.length).toBe(Math.min(wanted, floor.allows.length));
-        expect(new Set(rules).size).toBe(rules.length);
-        for (const rule of rules) expect(floor.allows).toContain(rule.id);
-      });
-    }
-  });
-
-  // The balance tests play every allowed pair on the shortest clock, so nothing here is new to them.
-  it("Hard never gives a floor less time than the shortest normal clock", () => {
-    for (const seed of seeds) {
-      const plain = planRun(seed, FLOORS, RULES);
-      planRun(seed, FLOORS, RULES, hard).forEach((stop, i) => expect(stop.seconds).toBeGreaterThanOrEqual(plain[i]!.seconds));
+      const plain = planRun(seed, FLOORS);
+      expect(planRun(seed, FLOORS, hard)).toEqual(plain.map((stop) => ({ ...stop, seconds: stop.seconds - 10 })));
     }
   });
 

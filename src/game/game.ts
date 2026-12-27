@@ -156,7 +156,7 @@ export class Game {
     this.practicing = practice && !!this.parts.practice;
     this.cleared = this.losses = 0;
     this.mode = CONFIG.difficulty[this.parts.difficulty?.() ?? "normal"];
-    this.run = planRun(seed, this.parts.floors, this.parts.rules, this.mode);
+    this.run = planRun(seed, this.parts.floors, this.mode);
     this.jumped = false;
     this.spent.clear();
     this.board();

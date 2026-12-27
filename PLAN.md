@@ -33,12 +33,14 @@ Treat these as settled. Don't ask about them again.
 - Smaller mistakes cost 5 seconds and don't move you.
 
 ### Time per floor
-| Floors | Starting time | Stacked rules |
-|---|---|---|
-| 1 to 4 | 75 seconds | None |
-| 5 to 8 | 60 seconds | One extra rule |
-| 9 to 12 | 45 seconds | Up to two extra rules |
-| 13 | 120 seconds | See Floor 13 |
+| Floors | Starting time |
+|---|---|
+| 1 to 4 | 75 seconds |
+| 5 to 8 | 60 seconds |
+| 9 to 12 | 45 seconds |
+| 13 | 120 seconds |
+
+Floors 1 to 12 each have only their own rule, in every mode. Rules first meet on Floor 13. (Zane's change: later floors used to get extra rules on top.)
 
 These are starting numbers. Keep them in one config file so they're easy to tune. Any floor can have its own time bonus if it needs one.
 
@@ -47,7 +49,7 @@ These are starting numbers. Keep them in one config file so they're easy to tune
 |---|---|
 | Easy | 30 more seconds on every floor |
 | Normal | Nothing. The tables above. |
-| Hard | One extra rule on floors 1 to 4, and two on floors 5 to 12, where the floor allows it. Same clocks. |
+| Hard | 10 fewer seconds on every floor |
 
 A hit costs 10 seconds and the keycard in every mode. (Zane's change: Easy used to let you keep the card.)
 
@@ -102,6 +104,8 @@ Each stacked rule adds its own line under the floor's riddle:
 With two stacked rules, the riddle can take three lines.
 
 ### Stacked rules
+**Not used in runs anymore.** Zane wants no combinations before Floor 13. They stay in the debug menu, and Floor 13 uses the same four lines and enemies.
+
 Four floor rules can be added on top of other floors: **Mannequins**, **Gravity Flip**, **Copycat** and **Bad Lights** (flickering, but never fully dark).
 
 Only use the combinations below. Anything else risks an unfair or impossible floor.
@@ -202,7 +206,7 @@ Zane said no to: a line telling you what hit you, a best times page, hidden secr
 - The keycard is always reachable, including with every allowed stacked rule.
 - The timer, hits and door closing behave correctly.
 - The timer and the correct riddle lines stay visible for the whole floor.
-- From step 4 on, 100 seeded runs never repeat a floor or use a combination that isn't allowed.
+- From step 4 on, 100 seeded runs never repeat a floor or put an extra rule on a floor.
 
 ## Done means
 - A full run from floor 1 to the ending works on the live site.
@@ -258,12 +262,12 @@ Used unless Zane says otherwise.
 - **Step 5, Floors, batch 1:** Upside Down (gravity flips, spikes and a barrier you can only cross on the ceiling), Chess Club (eight pieces with real chess moves) and Perfectly Normal Office.
 - **Step 6, Floors, batch 2:** Motion Lights (doors that only open when you stand still in the dark), Quiet Please (a noise meter and the Librarian), Wet Floor (two routes across, each good for one trip) and Copycat.
 - **Step 7, Floors, batch 3:** Budget Cuts (you shrink, coffee helps, chairs roll at small people), The Long Hallway, Lost and Found (60 cards, one real) and Small Talk (coworkers who stop you to chat). All 12 regular floors now exist.
-- **Step 8, Stacked rules:** Mannequins, Gravity Flip, Copycat and Bad Lights can be added to other floors, only as the table allows. None on floors 1 to 4, one on 5 to 8, one or two on 9 to 12.
+- **Step 8, Stacked rules:** Mannequins, Gravity Flip, Copycat and Bad Lights can be added to other floors, only as the table allows. After playing, Zane took them out of runs, so rules are only combined on Floor 13.
 - **Step 9, Floor 13 and the ending:** a wrecked mix of the other floors with three keycards, one in each part, and a rule that changes every 20 seconds. Then a sunny lobby, and the front door.
 - **Step 10, Perks and saving:** the six perks, unlocked by total floors cleared and saved in the browser. Your first win opens a second slot. Settings has a reset that asks first.
 - **Step 11, Look, sound, signs and jokes:** carpets, wallpaper, floorboards and ceiling lamps drawn in code, with each floor's own accent color. Footsteps, landings, elevator music and a quiet hum. Posters on the walls, and new lines in the elevator and on the game over screen.
 - **Step 12, Settings, balance and speed:** every floor was measured on every clock. Careful test players clear each one at least 85% of the time without added rules, except the Department Store, at about 70%. Slow computers get a softer picture on their own, so the game stays smooth.
 - **Step 13, Creepy poses:** seven poses for the mannequins, like a broken neck, hands over the face and a head on backwards. They change only while you aren't looking, and one close behind you has its arms out.
 - **Step 14, Gentle first floor:** a safe room before Floor 1 for new players. It teaches jumping, looking around, the keycard, the clock and getting back, using only signs. There's a Practice button on the title screen.
-- **Step 15, Easy, Normal and Hard:** three buttons on the title and end screens, saved in the browser. Hard keeps the same clocks, so it never asks for more than the last floors of a normal run.
+- **Step 15, Easy, Normal and Hard:** three buttons on the title and end screens, saved in the browser. Hard first added extra rules. Now it takes 10 seconds off every floor instead.
 - **Step 16, A different ending:** from the second win on, the lobby comes back at night, with staff who move only when you look away, and a new end screen. The first win is the same as before.

@@ -7,10 +7,8 @@ export interface Mode {
   name: string;
   /** What it changes, in a few plain words. */
   effect: string;
-  /** Added to every floor's clock. */
+  /** Added to every floor's clock. Below zero takes time away. */
   extraSeconds: number;
-  /** Extra rules on each stretch of the run, in the same order as the time tiers. */
-  rules: readonly { least: number; most: number }[];
 }
 
 export function isDifficulty(value: unknown): value is Difficulty {

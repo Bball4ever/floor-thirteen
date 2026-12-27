@@ -21,8 +21,11 @@ test("pick a difficulty on the title, play it, and keep it after a reload", asyn
   await page.locator("#overlay-second").click();
   await page.locator("#overlay-second").click();
   await page.locator('[data-difficulty="hard"]').click();
+  await expect(page.locator("#difficulty-effect")).toContainText("10 fewer seconds");
   await play(page);
   expect(await page.evaluate(() => (window as any).__game.game.mode.name)).toBe("Hard");
+  // No floor in a run ever gets a second rule.
+  expect(await page.evaluate(() => (window as any).__game.game.run.map((stop: any) => stop.rules.length))).toEqual(Array(13).fill(0));
   expect(errors).toEqual([]);
 });
 
