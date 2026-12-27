@@ -9,8 +9,6 @@ export interface Mode {
   effect: string;
   /** Added to every floor's clock. */
   extraSeconds: number;
-  /** A hit doesn't cost you the keycard. */
-  keepsCard: boolean;
   /** Extra rules on each stretch of the run, in the same order as the time tiers. */
   rules: readonly { least: number; most: number }[];
 }
