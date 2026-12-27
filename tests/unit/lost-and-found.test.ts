@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
-import lostAndFound from "../../src/floors/lost-and-found.floor";
+import lostAndFound, { RIDDLES } from "../../src/floors/lost-and-found.floor";
 import { tally } from "./drive";
 import { makeGame, turnTo } from "./harness";
-import { type Card, type Instance, faceCard, play, start } from "./players/lost-and-found";
+import { type Card, type Instance, beside, faceCard, play, start } from "./players/lost-and-found";
 
 describe("Lost and Found", () => {
-  it("has 60 different cards and one match for the poster, whatever the seed", () => {
+  it("has 60 different cards, and its three posters fit exactly one, whatever the seed", () => {
     const wanted = new Set<string>();
-    for (let i = 0; i < 100; i++) {
+    const has = (lines: readonly string[], posters: string[]): boolean => lines.some((line) => posters.includes(line));
+    for (let i = 0; i < 200; i++) {
       const h = makeGame([lostAndFound], { seed: `lost-${i}` });
       const floor = h.game.instance as Instance;
       expect(floor.cards.length).toBe(60);
@@ -17,12 +18,37 @@ describe("Lost and Found", () => {
       const real = floor.cards.filter((card) => !floor.decoys!.includes(card));
       expect(real.length).toBe(1);
       expect(h.game.cardSpot).toEqual(real[0]!.spot);
-      expect(floor.wanted).toContain(["red", "blue", "green", "yellow", "purple"][real[0]!.color]);
-      expect(floor.wanted).toContain(["circle", "square", "triangle", "star"][real[0]!.symbol]);
-      expect(floor.wanted).toContain(["one", "two", "three"][real[0]!.stripes - 1]);
-      wanted.add(floor.wanted);
+      // Only from what is written on the posters.
+      const fits = floor.cards.filter((card) =>
+        has(Object.values(RIDDLES.color)[card.color]!, floor.wanted) &&
+        has(Object.values(RIDDLES.symbol)[card.symbol]!, floor.wanted) &&
+        has(RIDDLES.stripes[card.stripes - 1]!, floor.wanted));
+      expect(fits).toEqual(real);
+      wanted.add(floor.wanted.join());
     }
-    expect(wanted.size).toBeGreaterThan(30);
+    expect(wanted.size).toBeGreaterThan(150);
+  });
+
+  it("never says a color, a shape or a number outright, and keeps riddles short", () => {
+    const groups = [RIDDLES.color, RIDDLES.symbol].flatMap((group) => Object.entries(group));
+    for (const [name, lines] of groups) for (const line of lines) expect(line.toLowerCase()).not.toMatch(new RegExp(`\\b${name}s?\\b`));
+    const all = [...groups.flatMap(([, lines]) => lines), ...RIDDLES.stripes.flat()];
+    expect(new Set(all).size).toBe(all.length);
+    for (const line of RIDDLES.stripes.flat()) expect(line).not.toMatch(/\b(one|two|three)\b/);
+    for (const line of all) expect(line.split(" ").length, line).toBeLessThan(15);
+  });
+
+  it("scatters the cards: every color is spread over many tables, and no two visits match", () => {
+    const layouts = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      const { floor } = start(`scatter-${i}`);
+      const table = (card: Card): number => floor.tables.findIndex(({ x, z }) => Math.abs(card.spot.x - x) < 1 && Math.abs(card.spot.z - z) < 0.5);
+      for (let color = 0; color < 5; color++) {
+        expect(new Set(floor.cards.filter((card) => card.color === color).map(table)).size).toBeGreaterThanOrEqual(5);
+      }
+      layouts.add(floor.cards.map(({ spot }) => `${spot.x.toFixed(1)},${spot.z.toFixed(1)}`).join());
+    }
+    expect(layouts.size).toBe(30);
   });
 
   it("lets you take exactly the card you look at, real or fake, with the same prompt", () => {
@@ -50,8 +76,8 @@ describe("Lost and Found", () => {
     for (const up of [-0.12, 0, 0.12]) {
       for (const back of [0.7, 1, 1.2]) {
         const { h, floor } = start();
-        // The front row faces the elevator, at 0.3 m before the middle of its table.
-        const front = (floor.decoys as Card[]).find((card) => Math.abs(card.spot.z - 4.7) < 0.01)!;
+        // One with another card straight behind it.
+        const front = (floor.decoys as Card[]).find((card) => card.side < 0 && floor.cards.some((other) => other.side > 0 && other.spot.x === card.spot.x && other.spot.z - card.spot.z < 1))!;
         h.player.place(front.spot.x, 0, front.spot.z - back, 0);
         h.run(0.1);
         turnTo(h.player, front.spot.x, front.spot.y + up, front.spot.z);
@@ -76,14 +102,18 @@ describe("Lost and Found", () => {
     expect(h.pops).toEqual(["-5"]);
   });
 
-  it("leaves room to walk all the way around every table", () => {
-    const { h, floor } = start();
-    const grid = new NavGrid(floor.bounds, h.world.solids, 0.6);
-    const field = grid.fieldTo(0, 0.7);
-    for (const z of [3.7, 6.7, 10.1, 13.5, 16.9, 20.3]) for (const x of [-3.5, 0, 3.5]) expect(field[grid.cell(x, z)], `${x},${z}`).toBeGreaterThanOrEqual(0);
+  it("leaves room to stand in front of every card and every poster", () => {
+    for (let i = 0; i < 15; i++) {
+      const { h, floor } = start(`room-${i}`);
+      const grid = new NavGrid(floor.bounds, h.world.solids, 0.32, undefined, undefined, 0.1);
+      const field = grid.fieldTo(0, 0.7);
+      const open = (x: number, z: number): void => expect(field[grid.cell(x, z)], `${i}: ${x},${z}`).toBeGreaterThanOrEqual(0);
+      for (const card of floor.cards) open(beside(card).x, beside(card).z);
+      for (const { x, z } of floor.posters) open(Math.max(-7, Math.min(7, x)), z - 1);
+    }
   });
 
-  it("can be searched in time by someone who reads the poster", () => {
+  it("can be searched in time by someone who reads all three posters", () => {
     expect(tally(30, 0, play).cleared).toBeGreaterThanOrEqual(0.7);
   }, 60_000);
 });

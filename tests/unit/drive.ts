@@ -25,8 +25,10 @@ export interface Plan {
   patient?: boolean;
   /** Doesn't look out for mannequins or copies. */
   oblivious?: boolean;
-  /** Walks there backward. */
-  backward?: boolean;
+  /** Looks this far to one side of where it walks, in radians. Pi is backward. */
+  turn?: number;
+  /** Looks up (below 0) or down. */
+  pitch?: number;
 }
 
 export interface Drive<T extends FloorInstance> {
@@ -96,7 +98,7 @@ export function drive<T extends FloorInstance>(
     const near = !game.hasCard && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.7;
     const heading = Math.atan2(to.x - x, to.z - z);
     if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
-    else [player.yaw, player.pitch] = [plan.backward ? heading + Math.PI : ((plan.oblivious ? null : watchFor(h, heading)) ?? heading), 0];
+    else [player.yaw, player.pitch] = [plan.turn !== undefined ? heading + plan.turn : ((plan.oblivious ? null : watchFor(h, heading)) ?? heading), plan.pitch ?? 0];
     const relative = heading - player.yaw;
     // Boxed in by places it refuses to go: better to stand than to walk into one.
     const cutOff = plan.patient && plan.avoid && z > 0.5 && field[grid.cell(x, z)] === -1 && !plan.avoid(x, z);

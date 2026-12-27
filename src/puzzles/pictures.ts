@@ -1,3 +1,4 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -62,7 +63,9 @@ export class PictureSheet {
 
   /** Flat on a wall. `facing` is which way someone looks to see it: 0 is toward +z. */
   flat(i: number, at: Vec3, facing: number, size: number): Mesh {
-    const mesh = this.add(CreatePlane("picture", { size, frontUVs: this.part(i) }, this.scope.scene), at);
+    const mesh = this.add(CreatePlane("picture", { size }, this.scope.scene), at);
+    const { x: left, z: right } = this.part(i);
+    mesh.setVerticesData(VertexBuffer.UVKind, [left, 0, right, 0, right, 1, left, 1]);
     mesh.rotation.y = facing;
     return mesh;
   }

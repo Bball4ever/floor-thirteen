@@ -1,7 +1,11 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
+import type { Player } from "../core/player";
 import { TextPanel } from "../core/text-panel";
+import type { Picture } from "../puzzles/art";
+import { shuffled } from "../puzzles/card-choice";
+import { PictureSheet } from "../puzzles/pictures";
 import { ELEVATOR_FRONT } from "./kit";
 import type { FloorDef } from "./types";
 
@@ -12,20 +16,60 @@ const HEIGHT = 2.8;
 const END = 32;
 const ROOM = { halfWidth: 4, to: 38 };
 /** The pattern on the walls repeats this often, so it can slide by without anyone noticing. */
-const REPEAT = 4;
+const REPEAT = 2;
+/** Half the width of the way through each gate. The pictures hang on both sides of it. */
+const GATE = 0.75;
 
-const SIGNS = ["ALMOST THERE", "KEEP YOUR EYES\nON THE ELEVATOR", "YOU'VE COME SO FAR.\nLOOK HOW FAR.", "THE END IS\nBEHIND YOU"] as const;
+interface Walk {
+  picture: Picture;
+  caption: string;
+  /** Is this step being taken the right way? `facing` is 1 looking where you go, and -1 looking back. */
+  fits(facing: number, player: Player): boolean;
+}
+
+const c = CONFIG.hallway;
+const level = (player: Player): boolean => Math.abs(player.pitch) < c.level;
+
+/** No step fits two of these, so nobody gets through by doing everything at once. */
+export const WALKS = {
+  rower: {
+    picture: "rower",
+    caption: "I only ever see where I've been.",
+    fits: (facing, player) => facing < -c.backward && level(player) && player.grounded,
+  },
+  crab: {
+    picture: "crab",
+    caption: "I never go straight at anything.",
+    fits: (facing, player) => Math.abs(facing) < c.sideways && level(player) && player.grounded,
+  },
+  frog: {
+    picture: "frog",
+    caption: "My feet hardly ever touch the ground.",
+    fits: (facing, player) => facing > c.ahead && level(player) && !player.grounded,
+  },
+  giraffe: {
+    picture: "giraffe",
+    caption: "The best leaves are never at eye level.",
+    fits: (facing, player) => facing > c.ahead && player.pitch < -c.steep && player.grounded,
+  },
+  ostrich: {
+    picture: "ostrich",
+    caption: "If I can't see you, you can't see me.",
+    fits: (facing, player) => facing > c.ahead && player.pitch > c.steep && player.grounded,
+  },
+} satisfies Record<string, Walk>;
+export type WalkName = keyof typeof WALKS;
 
 const longHallway: FloorDef = {
   id: "long-hallway",
   number: 10,
   name: "The Long Hallway",
-  riddle: "To get ahead, look where you've been.",
+  riddle: "It's not how far you go.\nIt's how you go.",
   accent: "#8c3f4f",
   allows: ["mannequins", "bad-lights"],
+  timeBonus: c.timeBonus,
   build(ctx) {
-    const { scope, player } = ctx;
-    const c = CONFIG.hallway;
+    const { scope, player, riddleRng } = ctx;
     const bounds = { minX: -ROOM.halfWidth, maxX: ROOM.halfWidth, maxZ: ROOM.to };
     const colors = { floor: "#7a3b3f", wall: "#d8c39a", ceiling: "#e9dfc6", trim: "#5b2e2a" };
     const T = 0.2;
@@ -46,46 +90,49 @@ const longHallway: FloorDef = {
     wall(-ELEVATOR_FRONT.halfWidth, ELEVATOR_FRONT.halfWidth, -T, 0, ELEVATOR_FRONT.height);
     wall(-ROOM.halfWidth, ROOM.halfWidth, ROOM.to, ROOM.to + T);
 
-    // Everything that slides: hotel doors, lamps and stripes on the carpet.
-    const sliding: { mesh: Mesh; z: number }[] = [];
-    const slide = (name: string, minX: number, maxX: number, minY: number, maxY: number, z: number, depth: number, color: string, glow = 0): void => {
-      const mesh = scope.box(name, { minX, maxX, minY, maxY, minZ: z - depth / 2, maxZ: z + depth / 2 }, color, { solid: false, glow, moves: true });
-      sliding.push({ mesh, z });
-    };
-    // One extra at the far end, so there is never a gap.
-    for (let z = c.from; z < c.to; z += REPEAT) {
-      for (const side of [-1, 1]) {
-        const face = side * HALF;
-        const near = (depth: number): [number, number] => (side < 0 ? [face, face + depth] : [face - depth, face]);
-        slide("hall-door", ...near(0.04), 0, 2.1, z + 1, 1, "#6e3a2a");
-        slide("knob", ...near(0.1), 0.95, 1.05, z + 1.35, 0.08, "#d9a441");
-        slide("lamp", ...near(0.14), 1.75, 2.05, z + 3, 0.2, LAMP, 0.8);
-      }
-      slide("stripe", -HALF, HALF, 0, 0.01, z + 2, 0.5, "#a35a4c");
-    }
-    scope.dimWithRoom(LAMP, 0.8);
-    // Plain frames at both ends hide where the sliding part meets the rest.
-    for (const z of [c.from, c.to]) {
-      for (const side of [-1, 1]) {
-        const x = side * (HALF - 0.08);
-        scope.box("frame", { minX: x - 0.08, maxX: x + 0.08, minY: 0, maxY: HEIGHT, minZ: z - 0.55, maxZ: z + 0.55 }, colors.trim, { solid: false });
-      }
-      scope.box("frame", { minX: -HALF, maxX: HALF, minY: HEIGHT - 0.2, maxY: HEIGHT, minZ: z - 0.55, maxZ: z + 0.55 }, colors.trim, { solid: false });
-    }
-    const span = Math.ceil((c.to - c.from) / REPEAT) * REPEAT;
+    // The rower is always one of the three.
+    const others = shuffled(riddleRng, (Object.keys(WALKS) as WalkName[]).filter((name) => name !== "rower"));
+    const walks = shuffled(riddleRng, ["rower", ...others.slice(0, c.stretches.length - 1)] as WalkName[]);
+    const sheet = new PictureSheet(scope, walks.map((name) => ({ picture: WALKS[name].picture })), "#8c3f4f");
 
-    // Signs stand still at both ends of the stretch, where they can be read.
-    const signs: [number, number, number, string][] = [
-      [-1, 3.2, 0, SIGNS[0]],
-      [1, 5, 0, SIGNS[1]],
-      [-1, 28.5, 0, SIGNS[2]],
-      [1, 30, 0, SIGNS[3]],
-    ];
-    signs.forEach(([side, z, , text], i) => {
-      new TextPanel(scope, `sign-${i}`, {
-        width: 1.5, height: 0.7, at: { x: side * (HALF - 0.02), y: 1.6, z }, facing: (side * Math.PI) / 2, size: 0.17, background: "#f2ead2",
-      }).set(text, "#4a2a2a");
+    const stretches = c.stretches.map(({ from, to }, i) => {
+      // Everything that slides: hotel doors, lamps and stripes on the carpet.
+      const sliding: { mesh: Mesh; z: number }[] = [];
+      const slide = (name: string, minX: number, maxX: number, minY: number, maxY: number, z: number, depth: number, color: string, glow = 0): void => {
+        const mesh = scope.box(name, { minX, maxX, minY, maxY, minZ: z - depth / 2, maxZ: z + depth / 2 }, color, { solid: false, glow, moves: true });
+        sliding.push({ mesh, z });
+      };
+      for (let z = from; z < to; z += REPEAT) {
+        for (const side of [-1, 1]) {
+          const face = side * HALF;
+          const near = (depth: number): [number, number] => (side < 0 ? [face, face + depth] : [face - depth, face]);
+          slide("hall-door", ...near(0.04), 0, 2.1, z + 0.6, 0.9, "#6e3a2a");
+          slide("knob", ...near(0.1), 0.95, 1.05, z + 0.9, 0.08, "#d9a441");
+          slide("lamp", ...near(0.14), 1.75, 2.05, z + 1.6, 0.2, LAMP, 0.8);
+        }
+        slide("stripe", -HALF, HALF, 0, 0.01, z + 1.6, 0.5, "#a35a4c");
+      }
+      // A gate at each end hides where the sliding part begins, and shows whoever is coming how to walk.
+      const name = walks[i]!;
+      for (const [z, out] of [[from, -1], [to, 1]] as const) {
+        for (const side of [-1, 1]) {
+          const x = side * (HALF - 0.08);
+          // Deep enough inside to hide a whole door as it appears, and no deeper than the gate outside.
+          scope.box("frame", { minX: x - 0.08, maxX: x + 0.08, minY: 0, maxY: HEIGHT, minZ: Math.min(z - out * 0.55, z + out * 0.3), maxZ: Math.max(z - out * 0.55, z + out * 0.3) }, colors.trim, { solid: false });
+          const [near, far] = [z + out * 0.15, z + out * 0.35];
+          const wing = { minX: Math.min(side * GATE, side * HALF), maxX: Math.max(side * GATE, side * HALF), minY: 0, maxY: HEIGHT, minZ: Math.min(near, far), maxZ: Math.max(near, far) };
+          scope.box("gate", wing, colors.trim);
+          const at = { x: (side * (GATE + HALF)) / 2, y: 1.6, z: far + out * 0.02 };
+          const facing = out < 0 ? 0 : Math.PI;
+          // The picture is on the left and its riddle is on the right, whichever way someone comes.
+          if (side === out) sheet.flat(i, at, facing, 0.9);
+          else new TextPanel(scope, `caption-${i}`, { width: 0.9, height: 0.9, size: 0.12, background: "#f2ead2", frame: "#8c3f4f", at, facing }).set(WALKS[name].caption, "#4a2a2a");
+        }
+        scope.box("frame", { minX: -HALF, maxX: HALF, minY: HEIGHT - 0.2, maxY: HEIGHT, minZ: z - 0.55, maxZ: z + 0.55 }, colors.trim, { solid: false });
+      }
+      return { from, to, name, sliding, slid: 0 };
     });
+    scope.dimWithRoom(LAMP, 0.8);
 
     const cardSpots = [[-2.8, 36.5], [0, 37], [2.8, 36.5], [2.8, 33.5]].map(([x, z]) => {
       scope.box("table", { minX: x! - 0.35, maxX: x! + 0.35, minY: 0, maxY: 1.05, minZ: z! - 0.35, maxZ: z! + 0.35 }, "#6e3a2a");
@@ -93,27 +140,27 @@ const longHallway: FloorDef = {
     });
 
     let lastZ = player.pos.z;
-    let slid = 0;
-    return {
+    const instance = {
       bounds,
       height: HEIGHT,
       cardSpots,
+      stretches,
       // Only in the far room. In the hall you can't look where you're going.
-      roam: (_x: number, z: number) => z > c.to + 3,
+      roam: (_x: number, z: number) => z > END,
       update() {
         const { pos, yaw } = player;
         const moved = pos.z - lastZ;
-        const inside = (z: number): boolean => z > c.from && z < c.to;
-        if (moved !== 0 && Math.abs(moved) < 1 && inside(pos.z) && inside(lastZ)) {
-          // How much of this step went the way they're looking.
+        const stretch = stretches.find(({ from, to }) => [pos.z, lastZ].every((z) => z > from && z < to));
+        if (stretch && moved !== 0 && Math.abs(moved) < 1) {
+          const { from, to, name, sliding } = stretch;
           const facing = Math.cos(yaw) * Math.sign(moved);
-          const leaving = moved > 0 ? pos.z > c.to - c.edge : pos.z < c.from + c.edge;
-          if (facing > -c.backward && !leaving) {
+          const leaving = moved > 0 ? pos.z > to - c.edge : pos.z < from + c.edge;
+          if (!leaving && !WALKS[name].fits(facing, player)) {
             pos.z = lastZ;
-            slid = (((slid - moved) % REPEAT) + REPEAT) % REPEAT;
+            stretch.slid = (((stretch.slid - moved) % REPEAT) + REPEAT) % REPEAT;
             for (const { mesh, z } of sliding) {
-              const at = z + slid;
-              mesh.position.z = at >= c.from + span ? at - span : at;
+              const at = z + stretch.slid;
+              mesh.position.z = at >= to ? at - (to - from) : at;
             }
           }
         }
@@ -123,6 +170,7 @@ const longHallway: FloorDef = {
         lastZ = player.pos.z;
       },
     };
+    return instance;
   },
 };
 
