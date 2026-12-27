@@ -76,6 +76,8 @@ export interface FloorInstance {
   onDecoy?(decoy: Decoy): void;
   /** True if the floor draws the real card itself. */
   drawsCard?: boolean;
+  /** Tells the floor that a real card was picked up, or fell and is back on its stand. */
+  cardMoved?(spot: Vec3, taken: boolean): void;
   /** Runs when a real keycard is picked up, with how many the player holds now. */
   onCard?(found: number): void;
   /** Runs after a hit lands and the player is back at the doorway. */

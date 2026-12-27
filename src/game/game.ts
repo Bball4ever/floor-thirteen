@@ -366,6 +366,7 @@ export class Game {
     card.taken = true;
     card.mesh.setEnabled(false);
     this.held.push(card);
+    this.instance.cardMoved?.(card.spot, true);
     this.parts.sound.pickup();
     this.instance.onCard?.(this.held.length);
   }
@@ -375,6 +376,7 @@ export class Game {
     const card = this.held.pop();
     if (!card) return;
     card.taken = false;
+    this.instance.cardMoved?.(card.spot, false);
     card.mesh.setEnabled(!this.instance.drawsCard);
     this.line = { text: CONFIG.hud.droppedCard, left: CONFIG.hud.lineSeconds };
   }

@@ -7,8 +7,13 @@ import { LOBBY } from "../../src/floors/lobby";
 import testRoom from "../../src/floors/test-room.floor";
 import { overlaps } from "../../src/core/physics";
 import { planRun } from "../../src/game/run";
-import { makeGame } from "./harness";
-import type { Instance } from "./players/floor-13";
+import { OBJECT_NAMES, OBJECTS } from "../../src/puzzles/riddles";
+import type { CardChoice } from "../../src/puzzles/card-choice";
+import type { Picture } from "../../src/puzzles/art";
+import { makeGame, turnTo } from "./harness";
+import type { Instance as Building } from "./players/floor-13";
+
+type Instance = Building & { choices: CardChoice<Picture>[] };
 
 const C = CONFIG.finale;
 
@@ -36,12 +41,12 @@ function during(name: string, sound = SILENT) {
 }
 
 describe("Floor 13's place in a run", () => {
-  it("is always last, after 12 other floors, with 120 seconds and no stacked rules", () => {
+  it("is always last, after 12 other floors, with 150 seconds and no stacked rules", () => {
     for (let i = 0; i < 50; i++) {
       const run = planRun(`last-${i}`, FLOORS);
       expect(run.length).toBe(13);
       expect(run.findIndex((stop) => stop.floor.final)).toBe(12);
-      expect(run[12]).toMatchObject({ seconds: 120, rules: [] });
+      expect(run[12]).toMatchObject({ seconds: 150, rules: [] });
     }
   });
 
@@ -95,6 +100,58 @@ describe("Floor 13's keycards", () => {
   });
 });
 
+describe("Floor 13's riddles", () => {
+  const answers = (riddle: string) => OBJECT_NAMES.filter((name) => OBJECTS[name]!.includes(riddle));
+
+  it("fit one stand in the whole building, and that one has a real keycard, on every seed", () => {
+    for (let i = 0; i < 60; i++) {
+      const { h, floor } = start(`riddle-${i}`);
+      const stands = floor.choices.flatMap((choice) => choice.items.map((picture, at) => ({ picture, choice, at })));
+      expect(stands.length).toBe(11);
+      expect(new Set(stands.map(({ picture }) => picture)).size).toBe(11);
+      expect(floor.decoys!.length).toBe(8);
+      [5, 20, 35].forEach((z, area) => {
+        h.player.place(0, 0, z, 0);
+        const [answer, ...others] = answers(floor.clue!);
+        expect(others).toEqual([]);
+        const stand = stands.find(({ picture }) => picture === answer)!;
+        expect(stand.choice).toBe(floor.choices[area]);
+        expect(floor.cardGroups![area]![stand.at]).toBe(h.game.cards[area]!.spot);
+      });
+    }
+  });
+
+  it("ask about a card that is still out there, wherever you go and whatever you drop", () => {
+    const { h, floor } = start();
+    const asks = (z: number): string => {
+      h.player.place(0, 0, z, 0);
+      return floor.clue!;
+    };
+    const [first, second, third] = [5, 20, 35].map(asks);
+    expect(new Set([first, second, third]).size).toBe(3);
+    h.game.takeCard(h.game.cards[1]);
+    expect([5, 20, 35].map(asks)).toEqual([first, first, third]);
+    h.game.takeCard(h.game.cards[0]);
+    expect([5, 20, 35].map(asks)).toEqual([third, third, third]);
+    h.run(CONFIG.floor.safeStart + 0.1);
+    h.player.place(0, 0, 5, 0);
+    expect(h.game.hit()).toBe(true);
+    expect([5, 20, 35].map(asks)).toEqual([first, first, third]);
+    while (!h.game.hasCard) h.game.takeCard();
+    expect(floor.clue).toBeUndefined();
+  });
+
+  it("cost 5 seconds for a fake, and never a real card", () => {
+    const { h, floor } = start();
+    const fake = floor.decoys![0]!;
+    h.player.place(fake.spot.x, 0, fake.spot.z - 1.1, 0);
+    turnTo(h.player, fake.spot.x, fake.spot.y, fake.spot.z);
+    h.run(1 / 60, {}, true);
+    expect(h.pops).toEqual(["-5"]);
+    expect(h.game.cards.some((card) => card.taken)).toBe(false);
+  });
+});
+
 describe("Floor 13's pairs of rules", () => {
   it("come from the plan's six, four a visit, never one twice, and the seed decides", () => {
     const seen = new Set<string>();
@@ -111,7 +168,7 @@ describe("Floor 13's pairs of rules", () => {
     expect(order("a")).toEqual(order("a"));
   });
 
-  it("start with one, and each keycard brings the next after three calm seconds, with both riddle lines", () => {
+  it("start with one, and each keycard brings the next after three calm seconds, with both riddle lines under the clue", () => {
     expect(C.warning).toBe(3);
     let warnings = 0;
     const { h, floor } = start("steps", { ...SILENT, warning: () => warnings++ });
@@ -119,7 +176,8 @@ describe("Floor 13's pairs of rules", () => {
     for (let stage = 0; stage < 4; stage++) {
       expect(floor.now).toBe(floor.pairs[stage]);
       const lines = floor.now!.rules.map((rule) => rule.line);
-      expect(h.hud().riddle.split("\n")).toEqual([floor13.riddle, ...lines]);
+      // The keycard riddle takes the place of the floor's own while there is a card left.
+      expect(h.hud().riddle.split("\n")).toEqual([stage === 3 ? floor13.riddle : floor.clue, ...lines]);
       if (stage === 3) break;
       const before = warnings;
       h.game.takeCard();

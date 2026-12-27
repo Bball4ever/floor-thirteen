@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
-import { makeRng } from "../core/rng";
+import type { Vec3 } from "../core/physics";
+import { makeRng, pick } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { Copycat } from "../entities/copycat";
 import { buildFigure } from "../entities/figure";
@@ -13,8 +14,10 @@ import { Stalker } from "../entities/stalker";
 import copycatRule from "../rules/copycat.rule";
 import gravityRule from "../rules/gravity-flip.rule";
 import mannequinRule from "../rules/mannequins.rule";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
+import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { buildShell } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 const HEIGHT = 3.6;
 
@@ -39,6 +42,9 @@ const CARD_AREAS = [
   [[-13.5, 16], [13.5, 18.5], [-13.5, 24], [6, 23.8]],
   [[-13.5, 31], [-12, 38.5], [13, 38.5], [1, 38.7]],
 ] as const;
+
+/** Where one third of the building ends and the next begins. */
+const THIRDS = [12.6, 26.2] as const;
 
 /** The ways through the walls. They shut while the lights are listening. */
 const GAPS = [
@@ -81,7 +87,7 @@ const floor13: FloorDef = {
   allows: [],
   final: true,
   build(ctx) {
-    const { scope, player, rng, sound } = ctx;
+    const { scope, player, rng, riddleRng, sound } = ctx;
     const c = CONFIG.finale;
     const bounds = { minX: -15, maxX: 15, maxZ: 40 };
     buildShell(scope, bounds, HEIGHT, { floor: "#5d4a44", wall: "#8f7a5c", ceiling: "#6f6257", accent: "#ff7a3c", ground: "carpet" });
@@ -114,12 +120,22 @@ const floor13: FloorDef = {
     });
 
     const groups = CARD_AREAS.map((area) =>
-      area.map(([x, z]) => {
+      area.map(([x, z]): Vec3 => {
         scope.box("stand", { minX: x - 0.25, maxX: x + 0.25, minY: 0, maxY: 1.1, minZ: z - 0.25, maxZ: z + 0.25 }, "#8a5a3c");
         return { x, y: 1.35, z };
       }),
     );
     const cardSpots = groups.flat();
+    // No picture twice, so each riddle fits one stand in the whole building.
+    const pictures = shuffled(riddleRng, OBJECT_NAMES);
+    const choices = groups.map((spots) => new CardChoice(scope, "#ff7a3c", spots, pictures.splice(0, spots.length), (picture) => ({ picture })));
+    const riddles = choices.map(({ items }) => items.map((picture) => pick(riddleRng, OBJECTS[picture]!)));
+    const taken = groups.map(() => false);
+    /** Which riddle to show: the one for where they are, or else the first one left. */
+    const asking = (): number => {
+      const here = THIRDS.filter((z) => player.pos.z > z).length;
+      return taken[here] ? taken.indexOf(false) : here;
+    };
 
     const shutters = new Shutters(ctx, GAPS, HEIGHT);
     shutters.openAll();
@@ -212,6 +228,24 @@ const floor13: FloorDef = {
       cardSpots,
       cardGroups: groups,
       doors: shutters.all,
+      choices,
+      get clue() {
+        const area = asking();
+        return riddles[area]?.[choices[area]!.answer];
+      },
+      cardPlaced(spot: Vec3) {
+        const area = groups.findIndex((spots) => spots.includes(spot));
+        choices[area]!.place(spot);
+        taken[area] = false;
+      },
+      cardMoved(spot: Vec3, gone: boolean) {
+        taken[groups.findIndex((spots) => spots.includes(spot))] = gone;
+      },
+      get decoys() {
+        return choices.flatMap((choice) => choice.decoys);
+      },
+      onDecoy: (decoy: Decoy) => choices[0]!.take(decoy),
+      alsoGlow: choices.flatMap((choice) => choice.cards),
       crowd,
       copy,
       flip,
@@ -229,6 +263,7 @@ const floor13: FloorDef = {
       wait: 0,
       outOfReach: () => shrinking.outOfReach(),
       update(dt: number) {
+        for (const choice of choices) choice.update(dt);
         if (!state.now) {
           state.wait -= dt;
           if (state.wait > 0) ctx.alert(0.55 + 0.45 * Math.cos(state.wait * Math.PI * 2));

@@ -10,7 +10,9 @@ import type { Shutter } from "../../../src/entities/shutters";
 import type { Stalker } from "../../../src/entities/stalker";
 import floor13 from "../../../src/floors/floor-13.floor";
 import type { FloorInstance } from "../../../src/floors/types";
+import { makeRng } from "../../../src/core/rng";
 import { drive, type Plan } from "../drive";
+import { mayMisread } from "../reading";
 
 type Pair = { name: string; rules: { line: string }[] };
 export type Instance = FloorInstance & {
@@ -35,8 +37,16 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
     const checked = new Set<object>();
     const seen = new Set<object>();
     let goAt = 0;
+    // The first riddle's mistake is counted before the floor starts. Every later one can be misread too.
+    let solved = 0;
+    const misreads = makeRng(`misread-later/${seed}`);
     const decide = (): Plan => {
       const { x, z } = player.pos;
+      const held = game.cards.filter((card) => card.taken).length;
+      if (held > solved) {
+        solved = held;
+        mayMisread(h, misreads);
+      }
       const eye = player.eye();
       const visible = (at: { x: number; y: number; z: number }): boolean =>
         Math.hypot(at.x - x, at.z - z) < sees && !sightBlocked(eye, { x: at.x, y: at.y + 0.15, z: at.z }, h.world);

@@ -41,7 +41,7 @@ export const CONFIG = {
     /** Losing a floor sends you this many back. */
     floorsBack: 1,
     /** Starting time on Floor 13. */
-    finalSeconds: 120,
+    finalSeconds: 150,
     /** Starting time by place in the run. */
     tiers: [
       { upTo: 4, seconds: 75 },
