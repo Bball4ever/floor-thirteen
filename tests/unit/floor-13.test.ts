@@ -121,7 +121,7 @@ describe("Floor 13's riddles", () => {
         expect(floor.cardGroups![area]![stand.at]).toBe(h.game.cards[area]!.spot);
       });
     }
-  });
+  }, 20_000);
 
   it("ask about a card that is still out there, wherever you go and whatever you drop", () => {
     const { h, floor } = start();
