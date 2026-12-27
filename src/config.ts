@@ -49,26 +49,22 @@ export const CONFIG = {
       { upTo: 12, seconds: 45 },
     ],
   },
-  /** Extra rules are listed per stretch of the run, in the same order as the tiers above. */
   difficulty: {
     easy: {
       name: "Easy",
       effect: "30 more seconds on every floor.",
       extraSeconds: 30,
-      rules: [{ least: 0, most: 0 }, { least: 1, most: 1 }, { least: 1, most: 2 }],
     },
     normal: {
       name: "Normal",
       effect: "The way the building likes it.",
       extraSeconds: 0,
-      rules: [{ least: 0, most: 0 }, { least: 1, most: 1 }, { least: 1, most: 2 }],
     },
-    /** Same clocks, so it never asks for more than the hardest floors of a normal run already do. */
+    /** Every floor was measured with this much less time, and a careful player can still clear them all. */
     hard: {
       name: "Hard",
-      effect: "Extra rules much sooner, and more of them, wherever they fit.",
-      extraSeconds: 0,
-      rules: [{ least: 1, most: 1 }, { least: 2, most: 2 }, { least: 2, most: 2 }],
+      effect: "10 fewer seconds on every floor.",
+      extraSeconds: -10,
     },
   },
   floor: {
@@ -192,7 +188,7 @@ export const CONFIG = {
     halfWidth: 0.28,
     earshot: 6,
   },
-  /** Rules added on top of other floors. */
+  /** Rules added on top of other floors. Runs never do this. Only the debug menu does, and Floor 13 borrows some of it. */
   stacked: {
     mannequins: 2,
     /** Added mannequins start at least this far from the doorway, the keycard spots and each other. */

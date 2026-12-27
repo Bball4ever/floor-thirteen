@@ -4,7 +4,8 @@ import { NavGrid } from "../../src/core/nav";
 import { overlaps } from "../../src/core/physics";
 import type { Mannequins } from "../../src/entities/mannequins";
 import { FLOORS } from "../../src/floors";
-import { planRun, riddleFor } from "../../src/game/run";
+import { DIFFICULTIES } from "../../src/game/difficulty";
+import { riddleFor } from "../../src/game/run";
 import { RULES } from "../../src/rules";
 import type { RuleId, StackedRule } from "../../src/rules/types";
 import { makeGame } from "./harness";
@@ -37,29 +38,14 @@ describe("the stacked rules", () => {
     expect(() => makeGame([floorOf("chess-club")]).game.jumpTo("chess-club", [rule("copycat")])).toThrow();
   });
 
-  it("follow the plan's tiers in every run, and the same seed gives the same ones", () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 300; i++) {
-      const run = planRun(`tiers-${i}`, FLOORS, RULES);
-      expect(planRun(`tiers-${i}`, FLOORS, RULES)).toEqual(run);
-      // Adding rules never changes which floors come when.
-      expect(planRun(`tiers-${i}`, FLOORS).map((stop) => stop.floor.id)).toEqual(run.map((stop) => stop.floor.id));
-      run.forEach(({ floor, rules }, at) => {
-        const ids = rules.map((one) => one.id);
-        expect(new Set(ids).size).toBe(ids.length);
-        for (const id of ids) expect(ALLOWED[floor.id]).toContain(id);
-        const room = floor.allows.length;
-        if (at < 4) expect(ids.length).toBe(0);
-        else if (at < 8) expect(ids.length).toBe(Math.min(1, room));
-        else {
-          expect(ids.length).toBeGreaterThanOrEqual(Math.min(1, room));
-          expect(ids.length).toBeLessThanOrEqual(2);
-        }
-        seen.add(`${floor.id}/${[...ids].sort().join("+")}`);
-      });
+  it("never turn up in a run, in any mode", () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (let i = 0; i < 100; i++) {
+        const h = makeGame(FLOORS, { difficulty, seed: `plain-${i}` });
+        expect(h.game.run.length).toBe(13);
+        for (const { floor, rules } of h.game.run) expect(rules, floor.id).toEqual([]);
+      }
     }
-    // Every allowed set really comes up.
-    for (const [name, floor, rules] of ALL) expect(seen, name).toContain(`${floor.id}/${rules.map((r) => r.id).sort().join("+")}`);
   });
 
   it("add their line to the riddle, which never takes more than three", () => {
