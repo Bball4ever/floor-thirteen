@@ -136,6 +136,12 @@ export const CONFIG = {
     lineSlack: 0.35,
   },
   office: {
+    /** An escape room needs time: 240 seconds or more, even at the end of a run on Hard. */
+    timeBonus: 205,
+    /** How many of each thing there can be to count. */
+    count: { least: 2, most: 6 },
+    /** How fast an unlocked door sinks into the floor. */
+    doorSpeed: 2,
     firstNoise: 5,
     noiseGap: [2.5, 5.5],
     flicker: { seconds: 1.2, depth: 0.28, perSecond: 1.65 },
