@@ -105,7 +105,9 @@ describe("Floor 13's riddles", () => {
 
   it("fit one stand in the whole building, and that one has a real keycard, on every seed", () => {
     for (let i = 0; i < 60; i++) {
-      const { h, floor } = start(`riddle-${i}`);
+      // Everything is on its stand before the doors open.
+      const h = makeGame([floor13], { seed: `riddle-${i}` });
+      const floor = h.game.instance as unknown as Instance;
       const stands = floor.choices.flatMap((choice) => choice.items.map((picture, at) => ({ picture, choice, at })));
       expect(stands.length).toBe(11);
       expect(new Set(stands.map(({ picture }) => picture)).size).toBe(11);
