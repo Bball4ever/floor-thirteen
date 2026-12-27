@@ -81,6 +81,9 @@ export function drive<T extends FloorInstance>(
 
   while (game.phase === "floor") {
     const { x, z } = player.pos;
+    // Whatever has to be pressed comes before the card.
+    const step = game.instance.nextStep?.() ?? null;
+    const aim = step?.spot ?? game.cardSpot;
     if (state.time >= thinkAt) {
       thinkAt = state.time + THINK;
       plan = coming;
@@ -90,14 +93,14 @@ export function drive<T extends FloorInstance>(
       const solids = [...world.solids, ...world.movers].filter((solid) => !skip.has(solid));
       const avoid = plan.avoid ?? (() => false);
       grid = new NavGrid(game.instance.bounds, solids, CONFIG.player.halfWidth + 0.05, (cx, cz) => !avoid(cx, cz) && (plan.blind || (game.instance.ground?.(cx, cz) ?? true)));
-      goal = plan.goal ?? (game.hasCard ? { x: 0, z: 0.25 } : game.cardSpot);
+      goal = plan.goal ?? (game.hasCard ? { x: 0, z: 0.25 } : aim);
       field = grid.fieldTo(goal.x, goal.z);
     }
     let to = z < 0.1 ? { x: 0, z: 0.75 } : (grid.next(field, x, z) ?? goal);
     if (game.hasCard && !plan.goal && Math.abs(x) < 0.4 && z < 0.9) to = { x: 0, z: -2 };
-    const near = !game.hasCard && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.7;
+    const near = !game.hasCard && Math.hypot(aim.x - x, aim.z - z) < 1.7;
     const heading = Math.atan2(to.x - x, to.z - z);
-    if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
+    if (near) turnTo(player, aim.x, aim.y, aim.z);
     else [player.yaw, player.pitch] = [plan.turn !== undefined ? heading + plan.turn : ((plan.oblivious ? null : watchFor(h, heading)) ?? heading), plan.pitch ?? 0];
     const relative = heading - player.yaw;
     // Boxed in by places it refuses to go: better to stand than to walk into one.
@@ -106,7 +109,7 @@ export function drive<T extends FloorInstance>(
     h.run(
       DT,
       still ? {} : { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: plan.sprint ?? false, jump: plan.jump ?? false },
-      game.canTakeCard(),
+      step ? game.canUse(step) : game.canTakeCard(),
       1 / DT,
     );
     state.time += DT;

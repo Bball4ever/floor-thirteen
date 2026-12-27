@@ -2,10 +2,13 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
 import { NavGrid, type Field } from "../core/nav";
-import { overlaps, sightBlocked, type Box } from "../core/physics";
+import { overlaps, sightBlocked, type Box, type Vec3 } from "../core/physics";
+import { pick, type Rng } from "../core/rng";
+import { TextPanel } from "../core/text-panel";
 import { Shrinking } from "../entities/shrinking";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 const HEIGHT = 3.2;
 /** Low gaps only a small person fits through. */
@@ -34,6 +37,21 @@ const STOPS = [
 ] as const;
 const CHAIR_HALF = 0.32;
 
+/** The fine print, down by the baseboards, beside every way through. */
+export const PRINT = [{ x: -2.9, z: 7.86 }, { x: 6.3, z: 7.86 }, { x: 0.6, z: 15.86 }, { x: -6.3, z: 15.86 }] as const;
+
+/** A short sum that comes out at `n`. */
+export function finePrint(n: number, rng: Rng): string {
+  const some = (least: number, most: number): number => least + Math.floor(rng() * (most - least + 1));
+  const hired = some(1, Math.min(3, n - 1));
+  const [gone, more] = [some(2, 4), some(2, 4)];
+  return pick(rng, [
+    `Our staff of ${(n - hired) * 2} was cut in half. Then we hired ${hired} back.`,
+    `We had ${n + gone + more} chairs. ${gone} rolled away. ${more} followed them.`,
+    `3 departments, 4 people in each. Then ${12 - n} quit.`,
+  ]);
+}
+
 interface Chair {
   x: number;
   z: number;
@@ -59,9 +77,9 @@ const budgetCuts: FloorDef = {
   riddle: "It's not that your problems are getting bigger.",
   accent: "#b8573a",
   allows: ["mannequins", "bad-lights"],
-  timeBonus: CONFIG.budget.timeBonus,
+  timeBonus: CONFIG.budget.timeBonus + CONFIG.puzzle.think,
   build(ctx) {
-    const { scope, player, rng } = ctx;
+    const { scope, player, rng, riddleRng } = ctx;
     const c = CONFIG.budget;
     const bounds = { minX: -10, maxX: 10, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf", accent: "#b8573a", ground: "tiles" });
@@ -94,6 +112,11 @@ const budgetCuts: FloorDef = {
     });
 
     const shrinking = new Shrinking(ctx, CUPS);
+
+    const choice = new CardChoice(scope, "#b8573a", cardSpots, shuffled(riddleRng, [2, 3, 4, 5, 6, 7, 8, 9]).slice(0, cardSpots.length), (count) => ({ text: String(count) }));
+    const sums = choice.items.map((count) => finePrint(count, riddleRng));
+    const { width, height, y, size: letters } = c.print;
+    const print = PRINT.map(({ x, z }, i) => new TextPanel(scope, `print-${i}`, { width, height, size: letters, background: "#f7efd8", frame: "#b8573a", at: { x, y, z }, facing: 0 }));
 
     const nav = new NavGrid(bounds, scope.world.solids, CHAIR_HALF, (x, z) => Math.hypot(x, z) >= c.doorRadius);
     const chairs: Chair[] = CHAIRS.map((home) => {
@@ -146,10 +169,26 @@ const budgetCuts: FloorDef = {
       height: HEIGHT,
       cardSpots,
       chairs,
+      choice,
+      print,
+      clue: "The number is in the fine print. Get down to its level.",
+      cardPlaced(spot: Vec3) {
+        choice.place(spot);
+        for (const panel of print) panel.set(sums[choice.answer]!, "#3a2a1c");
+      },
+      get decoys() {
+        return choice.decoys;
+      },
+      onDecoy: (decoy: Decoy) => choice.take(decoy),
+      alsoGlow: choice.cards,
       cups: shrinking.cups,
       outOfReach: () => shrinking.outOfReach(),
       update(dt: number) {
+        choice.update(dt);
         shrinking.update(dt);
+        // Too small for big people to make out.
+        const clear = Math.max(0, Math.min(1, (c.print.hidden - player.size) / (c.print.hidden - c.print.clear)));
+        for (const panel of print) panel.fade(clear);
         for (const chair of chairs) roll(chair, dt);
       },
       onHit() {

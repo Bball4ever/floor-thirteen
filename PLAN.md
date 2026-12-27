@@ -232,7 +232,7 @@ Enemies stay exactly as they are. Every floor also gets something to work out. A
 
 17. **Riddle cards (done):** pictures and cards drawn in code, clues on screen, and the puzzles for Department Store, Upside Down, Chess Club, Wet Floor and Small Talk.
 18. **The Long Hallway and Lost and Found (done)**, rebuilt as puzzles.
-19. **Puzzles that use the floor's own rule:** Motion Lights, Quiet Please, Budget Cuts and Copycat.
+19. **Puzzles that use the floor's own rule (done):** Motion Lights, Quiet Please, Budget Cuts and Copycat.
 20. **The escape room:** Perfectly Normal Office.
 21. **Floor 13 riddles.**
 
@@ -316,3 +316,4 @@ Used unless Zane says otherwise.
 - **Step 16, A different ending:** from the second win on, the lobby comes back at night, with staff who move only when you look away, and a new end screen. The first win is the same as before.
 - **Step 17, Riddle cards:** five floors now have a card on every stand, each under a picture, and a riddle that fits only one. A wrong card costs 5 seconds and makes you wait 3 before trying another. Good Eyes now lights up every card, so it can't give the answer away.
 - **Step 18, The Long Hallway and Lost and Found:** the hallway has three stretches, each with its own picture, riddle and way of walking. Lost and Found scatters its 60 cards over 12 tables that move every visit, and three posters around the room each hold one riddle.
+- **Step 19, Puzzles that use the floor's own rule:** paint that only shows in the dark, fine print only small people can read, books to pull in story order, and two buttons for you and your copy. Books and dials use the same key as keycards.

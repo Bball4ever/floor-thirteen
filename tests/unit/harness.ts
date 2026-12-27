@@ -88,23 +88,26 @@ export function turnTo(player: Player, x: number, y: number, z: number): void {
 export function walkForCard(h: Harness, onDone: () => void = () => {}): boolean {
   const { game, player, world } = h;
   const grid = new NavGrid(game.instance.bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.05, game.instance.ground);
-  let goal = game.cardSpot;
+  const next = () => game.instance.nextStep?.() ?? null;
+  const target = () => next()?.spot ?? game.cardSpot;
+  let goal = target();
   const card = grid.fieldTo(goal.x, goal.z);
   const door = grid.fieldTo(0, 0.25);
   const cleared = game.cleared;
   while (game.phase === "floor") {
     const { x, z } = player.pos;
-    if (!game.hasCard && game.canTakeCard()) h.run(1 / 60, {}, true);
+    const step = next();
+    if (step ? game.canUse(step) : !game.hasCard && game.canTakeCard()) h.run(1 / 60, {}, true);
     // Some floors want more than one.
-    if (!game.hasCard && game.cardSpot !== goal) {
-      goal = game.cardSpot;
+    if (!game.hasCard && target() !== goal) {
+      goal = target();
       grid.fieldTo(goal.x, goal.z, card);
     }
     const home = game.hasCard && Math.abs(x) < 0.4 && z < 0.8;
     let to = home ? { x: 0, z: -2 } : z < 0.1 ? { x: 0, z: 0.75 } : grid.next(game.hasCard ? door : card, x, z);
-    to ??= game.hasCard ? { x: 0, z: 0 } : game.cardSpot;
-    const near = !game.hasCard && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.6;
-    if (near) turnTo(player, game.cardSpot.x, game.cardSpot.y, game.cardSpot.z);
+    to ??= game.hasCard ? { x: 0, z: 0 } : goal;
+    const near = !game.hasCard && Math.hypot(goal.x - x, goal.z - z) < 1.6;
+    if (near) turnTo(player, goal.x, goal.y, goal.z);
     else turnTo(player, to.x, player.eye().y, to.z);
     h.run(1 / 60, { forward: 1 });
   }

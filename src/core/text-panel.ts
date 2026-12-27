@@ -3,6 +3,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Vec3 } from "./physics";
 import type { Scope } from "./scope";
 
@@ -25,16 +26,18 @@ export class TextPanel {
   /** What the sign says now. */
   text = "";
   private color = "";
+  private readonly plane: Mesh;
+  private readonly material: StandardMaterial;
   private readonly texture: DynamicTexture | null = null;
 
   constructor(scope: Scope, name: string, private readonly options: PanelOptions) {
     const { width, height, at, facing } = options;
-    const plane = CreatePlane(name, { width, height }, scope.scene);
+    const plane = (this.plane = CreatePlane(name, { width, height }, scope.scene));
     plane.position.set(at.x, at.y, at.z);
     plane.rotation.y = facing;
     plane.isPickable = false;
     plane.freezeWorldMatrix();
-    const material = new StandardMaterial(name, scope.scene);
+    const material = (this.material = new StandardMaterial(name, scope.scene));
     material.disableLighting = true;
     material.emissiveColor = Color3.White();
     plane.material = material;
@@ -49,6 +52,12 @@ export class TextPanel {
       plane.dispose();
       material.dispose(true, true);
     });
+  }
+
+  /** 1 is as clear as day, and 0 is gone. */
+  fade(clear: number): void {
+    this.plane.setEnabled(clear > 0);
+    this.material.alpha = clear;
   }
 
   set(text: string, color: string): void {

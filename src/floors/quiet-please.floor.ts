@@ -1,9 +1,13 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
-import { overlaps, type Box } from "../core/physics";
+import { overlaps, type Box, type Vec3 } from "../core/physics";
+import { pick } from "../core/rng";
 import { Librarian } from "../entities/librarian";
+import { shuffled } from "../puzzles/card-choice";
+import { GlassCase } from "../puzzles/case";
+import { PictureSheet } from "../puzzles/pictures";
 import { buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { FloorDef, Usable } from "./types";
 
 /**
  * Bookcases that cross the whole room. `open` is the end with the wide way around.
@@ -35,6 +39,13 @@ const DESKS = [
   { x: 8.5, z: 15 },
 ];
 
+/** Three titles each, from the beginning of the story to its end. */
+export const STORIES = [
+  ["SEED", "TREE", "PAPER"], ["DAWN", "NOON", "DUSK"], ["CRAWL", "WALK", "RUN"], ["FLOUR", "DOUGH", "BREAD"], ["SPARK", "FIRE", "ASH"], ["BABY", "TEEN", "ADULT"],
+] as const;
+/** Where the three books stand, all in the middle of the library. */
+const LECTERNS = [[-5.5, 15], [0, 15], [5.5, 15]] as const;
+
 const COLORS = ["#8a3b32", "#3f5d4a", "#b98a3e"];
 
 const quietPlease: FloorDef = {
@@ -44,8 +55,9 @@ const quietPlease: FloorDef = {
   riddle: "Say my name and you break me.",
   accent: "#3f7d5a",
   allows: ["copycat", "bad-lights"],
+  timeBonus: CONFIG.library.timeBonus,
   build(ctx) {
-    const { scope, player, rng, sound } = ctx;
+    const { scope, player, rng, riddleRng, sound } = ctx;
     const c = CONFIG.library;
     const bounds = { minX: -10, maxX: 10, maxZ: 27 };
     buildShell(scope, bounds, 3.6, { floor: "#6b3f35", wall: "#7d8f6d", ceiling: "#e2d6b8", accent: "#3f7d5a", ground: "carpet" });
@@ -84,6 +96,48 @@ const quietPlease: FloorDef = {
 
     const librarian = new Librarian(ctx, bounds, DESKS);
 
+    const lock = new GlassCase(ctx);
+    const story: readonly string[] = pick(riddleRng, STORIES);
+    const titles = shuffled(riddleRng, story);
+    const sheet = new PictureSheet(scope, titles.map((text) => ({ text })), "#3f7d5a");
+    /** Books pulled so far, by title. */
+    const pulled: string[] = [];
+    /** Noise from books since the last step. */
+    let bookNoise = 0;
+    const books = titles.map((title, i) => {
+      const [x, z] = LECTERNS[i]!;
+      scope.box("lectern", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 0.95, minZ: z - 0.3, maxZ: z + 0.3 }, "#5b3b28");
+      sheet.cube(i, { x, y: 1.95, z }, 0.7);
+      const mesh = scope.box("story", { minX: x - 0.22, maxX: x + 0.22, minY: 0.96, maxY: 1.06, minZ: z - 0.16, maxZ: z + 0.16 }, COLORS[i]!, { solid: false, moves: true });
+      const usable: Usable = {
+        spot: { x, y: 1.15, z },
+        label: "Pull the book",
+        use() {
+          if (lock.open || pulled.includes(title)) return;
+          pulled.push(title);
+          mesh.position.y = 1.2;
+          mesh.rotation.x = -0.5;
+          sound.creak();
+          bookNoise += c.book;
+          if (pulled.length < story.length) return;
+          if (pulled.every((one, at) => one === story[at])) return lock.unlock();
+          // Judged only once all three are out, so there is nothing to learn from the first wrong one.
+          ctx.mistake();
+          sound.thud();
+          bookNoise += c.wrongStory;
+          putBack();
+        },
+      };
+      return { title, mesh, usable };
+    });
+    const putBack = (): void => {
+      pulled.length = 0;
+      for (const { mesh } of books) {
+        mesh.position.y = 1.01;
+        mesh.rotation.x = 0;
+      }
+    };
+
     const setPile = (pile: (typeof piles)[number], down: boolean): void => {
       pile.down = down;
       pile.stack.forEach((book, i) => {
@@ -101,6 +155,17 @@ const quietPlease: FloorDef = {
       cardSpots,
       librarian: librarian.stalker,
       piles,
+      story,
+      titles,
+      pulled,
+      lock,
+      clue: "Every story has an order. Pull mine from first to last.",
+      cardPlaced: (spot: Vec3) => lock.place(spot),
+      outOfReach: () => lock.outOfReach(),
+      get usables() {
+        return lock.open ? [] : books.filter(({ title }) => !pulled.includes(title)).map(({ usable }) => usable);
+      },
+      nextStep: () => (lock.open ? null : books.find(({ title }) => title === story[pulled.length])!.usable),
       get noise() {
         return librarian.noise;
       },
@@ -112,7 +177,8 @@ const quietPlease: FloorDef = {
       },
       update(dt: number) {
         const body = player.box();
-        let made = 0;
+        let made = bookNoise;
+        bookNoise = 0;
         for (const pile of piles) {
           if (pile.down || !overlaps(body, pile.box)) continue;
           setPile(pile, true);
@@ -123,6 +189,8 @@ const quietPlease: FloorDef = {
       },
       onHit() {
         librarian.reset();
+        bookNoise = 0;
+        if (!lock.open) putBack();
         for (const pile of piles) setPile(pile, false);
       },
     };

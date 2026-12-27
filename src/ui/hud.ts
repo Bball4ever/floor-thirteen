@@ -1,6 +1,5 @@
 import { CONFIG } from "../config";
 import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
-import { SKIP_PROMPT, TAKE_PROMPT } from "../game/prompts";
 import { byId } from "./shell";
 
 export interface HudState {
@@ -13,6 +12,8 @@ export interface HudState {
   cards: { found: number; needed: number };
   stamina: number;
   prompt: string;
+  /** The key that does what the prompt says, if one does. */
+  promptKey: "interact" | "skip" | "";
   /** 0 to 1: something is closing in from this side. Both sides means behind. */
   shadowLeft: number;
   shadowRight: number;
@@ -49,7 +50,7 @@ export class Hud implements HudPort {
   private readonly left: HTMLElement;
   private readonly right: HTMLElement;
 
-  private keys: Record<string, string> = {};
+  private keys = { interact: "", skip: "", "": "" };
 
   constructor() {
     byId("hud").innerHTML = `
@@ -101,7 +102,7 @@ export class Hud implements HudPort {
     if (this.card.getAttribute("aria-label") !== label) this.card.setAttribute("aria-label", label);
     setText(this.cardCount, many);
     this.timer.hidden = !state.time;
-    const key = this.keys[state.prompt];
+    const key = this.keys[state.promptKey];
     setText(this.prompt, key ? `${key}  ${state.prompt}` : state.prompt);
     setText(this.line, state.line);
     this.line.hidden = !state.line;
@@ -119,7 +120,7 @@ export class Hud implements HudPort {
   }
 
   apply(settings: Settings): void {
-    this.keys = { [TAKE_PROMPT]: keyLabel(settings.keys.interact), [SKIP_PROMPT]: keyLabel(settings.keys.skip) };
+    this.keys = { interact: keyLabel(settings.keys.interact), skip: keyLabel(settings.keys.skip), "": "" };
     this.riddle.style.setProperty("--size", String(settings.riddleSize));
     byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));
   }

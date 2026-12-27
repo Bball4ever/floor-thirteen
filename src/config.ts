@@ -100,6 +100,7 @@ export const CONFIG = {
     /** Extra seconds for a floor with a riddle to solve while things chase you. */
     think: 15,
     picture: { pixels: 256, border: 0.04, cube: 0.5, above: 0.75 },
+    caseSize: 0.5,
   },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
@@ -143,11 +144,16 @@ export const CONFIG = {
     chairDistance: 1.5,
   },
   motionLights: {
+    /** Extra time. Standing still to read is dangerous here. */
+    timeBonus: 25,
+    stackedBonus: 20,
     /** You count as moving if you are this far from where you were `window` seconds ago. */
     distance: 0.8,
     window: 1,
     fadeSeconds: 0.4,
     dark: 0.14,
+    /** How big the answer is painted on the walls. */
+    paintSize: 1.1,
     /** How long it must be dark before a door trusts that nobody is there. */
     doorWait: 0.7,
     doorRange: 3,
@@ -160,6 +166,11 @@ export const CONFIG = {
   },
   stalkerReplanSeconds: 0.2,
   library: {
+    /** Extra time to read three titles and pull three books. */
+    timeBonus: 25,
+    /** Noise from one book, and from putting three back in the wrong story. */
+    book: 0.2,
+    wrongStory: 0.4,
     sprintFills: 3,
     jump: 0.35,
     /** Two in a row must overflow the meter, even at a walk. */
@@ -190,6 +201,9 @@ export const CONFIG = {
     fallen: -2,
   },
   copycat: {
+    /** Extra time for the two buttons, and how wide each is from its middle. */
+    timeBonus: 25,
+    button: 0.7,
     delay: 5,
     /** It fades in this long before its first step, and can't hurt anyone until then. */
     appears: 1.5,
@@ -338,6 +352,8 @@ export const CONFIG = {
     /** Extra time for Budget Cuts, where small legs make a second trip slow. */
     timeBonus: 30,
     smallest: 0.25,
+    /** The fine print. It can't be seen by anyone bigger than `hidden`, and is clear below `clear`. */
+    print: { width: 1.3, height: 0.42, y: 0.32, size: 0.17, hidden: 0.75, clear: 0.6 },
     shrinkSeconds: 12,
     /** Smaller than this, the card is too high up. */
     cardSize: 0.5,
