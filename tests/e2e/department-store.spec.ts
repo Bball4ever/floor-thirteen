@@ -12,7 +12,7 @@ test("Department Store: a mannequin comes when you look away, and the screen war
   await play(page);
   const phase = () => page.evaluate(() => (window as any).__game.game.phase);
   await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
-  await expect(page.locator("#riddle")).toHaveText("It's rude to stare. Do it anyway.");
+  await expect(page.locator("#riddle")).toHaveText(/^It's rude to stare. Do it anyway.\s+\S/);
 
   // Turn away from everything in the open cross aisle and wait.
   await page.evaluate(() => (window as any).__game.player.place(2, 0, 3.5, Math.PI));

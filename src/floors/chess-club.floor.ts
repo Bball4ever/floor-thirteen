@@ -3,10 +3,12 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateLathe } from "@babylonjs/core/Meshes/Builders/latheBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
-import type { Box } from "../core/physics";
+import type { Box, Vec3 } from "../core/physics";
 import { chooseMove, legalMoves, same, SIZE, type Kind, type Move, type Piece, type Square } from "../entities/chess";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
+import type { Picture } from "../puzzles/art";
 import { buildRope, buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 const TILE = 2.5;
 /** Where the board starts. */
@@ -36,6 +38,16 @@ const OUTLINES: Record<Kind, readonly (readonly [number, number])[]> = {
   knight: [[0.46, 0], [0.46, 0.2], [0.28, 0.4], [0.24, 0.8], [0, 0.85]],
 };
 
+/** Each is true of only one piece. Watching the board is a good way to check. */
+const RIDDLES = {
+  king: "The whole game is about me, and I only take small steps.",
+  queen: "I go any way I like, as far as I like.",
+  rook: "I'm a tower. I go far, but never cut a corner.",
+  bishop: "I'll never leave the color I started on.",
+  knight: "Nothing blocks my way. I jump right over it.",
+  pawn: "I can never go back. One day I might wear a crown.",
+} satisfies Partial<Record<Picture, string>>;
+
 const middle = ({ col, row }: Square): { x: number; z: number } => ({
   x: LEFT + (col + 0.5) * TILE,
   z: NEAR + (row + 0.5) * TILE,
@@ -48,9 +60,9 @@ const chessClub: FloorDef = {
   riddle: "You move, they move.\nNobody said you were the king.",
   accent: "#7b3f61",
   allows: ["bad-lights"],
-  timeBonus: CONFIG.chess.timeBonus,
+  timeBonus: CONFIG.chess.timeBonus + CONFIG.puzzle.think,
   build(ctx) {
-    const { scope, player, sound, rng } = ctx;
+    const { scope, player, sound, rng, riddleRng } = ctx;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };
     buildShell(scope, bounds, 4, { floor: "#4a3b35", wall: "#8c6b58", ceiling: "#d8c8a4", accent: "#7b3f61", ground: "planks" });
     hangPosters(scope, bounds, "#7b3f61", [
@@ -77,6 +89,8 @@ const chessClub: FloorDef = {
       scope.box("table", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 1.05, minZ: 24.2, maxZ: 24.9 }, "#5d3a2a");
       return { x, y: 1.3, z: 24.5 };
     });
+
+    const choice = new CardChoice(scope, "#7b3f61", cardSpots, shuffled(riddleRng, Object.keys(RIDDLES) as (keyof typeof RIDDLES)[]).slice(0, cardSpots.length), (picture) => ({ picture }));
 
     const pieces = START.map(([kind, col, row]) => ({ kind, col, row }) as Piece);
     const plain = scope.material("#2b2430");
@@ -196,9 +210,20 @@ const chessClub: FloorDef = {
       height: 4,
       cardSpots,
       board,
+      choice,
+      get clue() {
+        return RIDDLES[choice.item];
+      },
+      cardPlaced: (spot: Vec3) => choice.place(spot),
+      get decoys() {
+        return choice.decoys;
+      },
+      onDecoy: (decoy: Decoy) => choice.take(decoy),
+      alsoGlow: choice.cards,
       gates: [rope.box],
       update(dt: number) {
         rope.update(dt);
+        choice.update(dt);
         board.shownFor += dt;
         if (slide) {
           slide.time += dt;

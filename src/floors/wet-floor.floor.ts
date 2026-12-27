@@ -1,10 +1,12 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
-import type { Box } from "../core/physics";
+import type { Box, Vec3 } from "../core/physics";
 import type { Rng } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
+import { PictureSheet } from "../puzzles/pictures";
 import { buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 const TILE = 1.5;
 const COLS = 8;
@@ -53,8 +55,9 @@ const wetFloor: FloorDef = {
   riddle: "You'll never take the same step twice.",
   accent: "#3a8fb7",
   allows: ["bad-lights"],
+  timeBonus: CONFIG.puzzle.think,
   build(ctx) {
-    const { scope, player, rng, sound } = ctx;
+    const { scope, player, rng, sound, riddleRng } = ctx;
     const { world } = scope;
     const c = CONFIG.wetFloor;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: FAR + 4 };
@@ -93,6 +96,23 @@ const wetFloor: FloorDef = {
       return { x, y: 1.3, z: FAR + 3 };
     });
 
+    const choice = new CardChoice(scope, "#3a8fb7", cardSpots, shuffled(riddleRng, c.fish.counts), (count) => ({ text: String(count) }));
+    // Painted along both walls. Which way each one swims is settled once the card has its place.
+    const sheet = new PictureSheet(scope, [{ picture: "fish" }], "#3a8fb7");
+    const fish = Array.from({ length: c.fish.total }, (_, i) => {
+      const side = i % 2 ? 1 : -1;
+      const z = NEAR + 1 + ((i >> 1) + riddleRng() * 0.4) * ((FAR - NEAR - 2) / (c.fish.total / 2));
+      const at = { x: side * (-LEFT - 0.02), y: 1.3 + riddleRng() * 0.9, z };
+      return { mesh: sheet.flat(0, at, (side * Math.PI) / 2, c.fish.size), side, home: false };
+    });
+    const swim = (): void => {
+      shuffled(riddleRng, fish).forEach((one, i) => {
+        one.home = i < choice.item;
+        // The picture faces left, which is toward the elevator only on the left wall.
+        one.mesh.scaling.x = one.home === one.side < 0 ? 1 : -1;
+      });
+    };
+
     const reset = (): void => {
       for (const tile of tiles) {
         tile.touched = -1;
@@ -103,13 +123,27 @@ const wetFloor: FloorDef = {
       }
     };
 
-    return {
+    const instance = {
       bounds,
       height: 3.6,
       cardSpots,
+      choice,
+      fish,
+      clue: "Only some of the fish are taking the elevator. Count them.",
+      cardPlaced: (spot: Vec3): void => {
+        choice.place(spot);
+        swim();
+      },
+      get decoys() {
+        return choice.decoys;
+      },
+      onDecoy: (decoy: Decoy) => choice.take(decoy),
+      alsoGlow: choice.cards,
+
       ground: (x: number, z: number) =>
         z < NEAR || z > FAR || tiles.some(({ box }) => world.solids.has(box) && x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ),
       update(dt: number) {
+        choice.update(dt);
         const body = player.box();
         for (const tile of tiles) {
           const { box, mesh } = tile;
@@ -139,6 +173,7 @@ const wetFloor: FloorDef = {
       },
       onHit: reset,
     };
+    return instance;
   },
 };
 

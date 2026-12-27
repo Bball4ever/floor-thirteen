@@ -21,10 +21,16 @@ export function secondsAt(position: number, floor: FloorDef, rules: readonly Sta
   return tier.seconds + mode.extraSeconds + (floor.timeBonus ?? 0) + (rules.length ? (floor.stackedBonus ?? 0) : 0);
 }
 
-/** The floor's riddle with a line for each added rule. Never more than three lines. */
+/** The floor's riddle, then its clue, then anything else going on. Never more than three lines: the riddle makes room, since it's the one that never changes. */
+export function riddleText(riddle: string, clue: string | undefined, extra: readonly string[]): string {
+  const below = [...(clue ? [clue] : []), ...extra];
+  if (below.length > 2) return below.join("\n");
+  return [clue || below.length > 1 ? riddle.replaceAll("\n", " ") : riddle, ...below].join("\n");
+}
+
+/** What a floor with added rules says, before its clue is known. */
 export function riddleFor({ floor, rules }: Pick<Stop, "floor" | "rules">): string {
-  const own = rules.length > 1 ? floor.riddle.replaceAll("\n", " ") : floor.riddle;
-  return [own, ...rules.map((rule) => rule.line)].join("\n");
+  return riddleText(floor.riddle, undefined, rules.map((rule) => rule.line));
 }
 
 /**

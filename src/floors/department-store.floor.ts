@@ -1,8 +1,11 @@
 import { CONFIG } from "../config";
-import type { Box } from "../core/physics";
+import type { Box, Vec3 } from "../core/physics";
+import { pick } from "../core/rng";
 import { Mannequins } from "../entities/mannequins";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
+import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 /** Each entry is minX, maxX, minZ, maxZ. Every aisle is at least 2.4 m wide, with no dead ends. */
 const SHELVES = [
@@ -58,9 +61,9 @@ const departmentStore: FloorDef = {
   allows: [],
   // The hardest floor, so it waits for the end and gets more time than its neighbors.
   earliest: 11,
-  timeBonus: CONFIG.mannequins.timeBonus,
+  timeBonus: CONFIG.mannequins.timeBonus + CONFIG.puzzle.think,
   build(ctx) {
-    const { scope } = ctx;
+    const { scope, riddleRng } = ctx;
     const bounds = { minX: -12, maxX: 12, maxZ: 28 };
     buildShell(scope, bounds, 3.4, { floor: "#8f7f72", wall: "#d9ceb8", ceiling: "#ece4d2", accent: "#1fa79b", ground: "carpet" });
     hangPosters(scope, bounds, "#1fa79b", [
@@ -79,14 +82,34 @@ const departmentStore: FloorDef = {
       return { x, y: 1.3, z };
     });
 
+    // Each stand is a display for one object. The riddle is about the one with the real card.
+    const items = shuffled(riddleRng, OBJECT_NAMES).slice(0, cardSpots.length);
+    // High enough to see over the shelves.
+    const choice = new CardChoice(scope, "#1fa79b", cardSpots, items, (picture) => ({ picture }), 1.4);
+    const riddles = items.map((item) => pick(riddleRng, OBJECTS[item]!));
+
     const mannequins = new Mannequins(ctx, bounds, HOMES, { height: 3.4 });
-    return {
+    const instance = {
       bounds,
       height: 3.4,
       cardSpots,
-      update: (dt) => mannequins.update(dt),
+      choice,
+      get clue() {
+        return riddles[choice.answer]!;
+      },
+      cardPlaced: (spot: Vec3) => choice.place(spot),
+      get decoys() {
+        return choice.decoys;
+      },
+      onDecoy: (decoy: Decoy) => choice.take(decoy),
+      alsoGlow: choice.cards,
+      update(dt: number) {
+        choice.update(dt);
+        mannequins.update(dt);
+      },
       onHit: () => mannequins.sendHome(),
     };
+    return instance;
   },
 };
 

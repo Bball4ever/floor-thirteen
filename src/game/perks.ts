@@ -18,7 +18,7 @@ export const PERKS: readonly Perk[] = [
   { id: "thick-skin", name: "Thick Skin", effect: "The first hit each run costs no time", floors: c.unlocks[1] },
   { id: "coffee", name: "Coffee", effect: "Sprint recharges faster", floors: c.unlocks[2] },
   { id: "door-stop", name: "Door Stop", effect: `Once per run, hitting zero gives you ${c.doorStop} more seconds`, floors: c.unlocks[3] },
-  { id: "good-eyes", name: "Good Eyes", effect: `The keycard glows through walls for ${c.eyesSeconds} seconds when the doors open`, floors: c.unlocks[4] },
+  { id: "good-eyes", name: "Good Eyes", effect: `Every card glows through walls for ${c.eyesSeconds} seconds when the doors open`, floors: c.unlocks[4] },
   { id: "wrong-floor", name: "Wrong Floor", effect: "Skip one floor per run, but never Floor 13", floors: c.unlocks[5] },
 ];
 

@@ -4,6 +4,7 @@ import { makeRng, type Rng } from "../../src/core/rng";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import type { StackedRule } from "../../src/rules/types";
 import { makeGame, turnTo, type Harness } from "./harness";
+import { mayMisread, READS } from "./reading";
 import { watchFor, withInstincts } from "./instincts";
 
 /** What a bot decides to do next. */
@@ -66,6 +67,8 @@ export function drive<T extends FloorInstance>(
   h.open();
   game.timer.reset(options.seconds);
   const state: Drive<T> = { h, floor: game.instance as T, rng: makeRng(`drive/${options.seed}`), time: 0 };
+  const misread = mayMisread(h, makeRng(`misread/${options.seed}`));
+  const reads = game.instance.clue ? READS : 0;
   const brain = makeBrain(state);
   let coming = brain();
   let plan: Plan = { wait: true };
@@ -97,7 +100,7 @@ export function drive<T extends FloorInstance>(
     const relative = heading - player.yaw;
     // Boxed in by places it refuses to go: better to stand than to walk into one.
     const cutOff = plan.patient && plan.avoid && z > 0.5 && field[grid.cell(x, z)] === -1 && !plan.avoid(x, z);
-    const still = plan.wait || cutOff || (Math.hypot(to.x - x, to.z - z) < 0.15 && to === goal);
+    const still = state.time < reads || plan.wait || cutOff || (Math.hypot(to.x - x, to.z - z) < 0.15 && to === goal);
     h.run(
       DT,
       still ? {} : { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: plan.sprint ?? false, jump: plan.jump ?? false },
@@ -109,7 +112,7 @@ export function drive<T extends FloorInstance>(
   return {
     cleared: (game.phase as string) === "closing",
     hits: h.pops.filter((pop) => pop === `-${CONFIG.floor.hitCost}`).length,
-    mistakes: h.pops.filter((pop) => pop === `-${CONFIG.floor.mistakeCost}`).length,
+    mistakes: h.pops.filter((pop) => pop === `-${CONFIG.floor.mistakeCost}`).length - misread,
     secondsLeft: game.timer.left,
     took: state.time,
   };

@@ -27,7 +27,7 @@ describe.each([0, 1, 2, 3, 4])("Department Store balance, keycard spot %i", (spo
   it("carrying the card home walking backward doesn't keep you safe", () => {
     let caught = 0;
     for (let i = 0; i < runs; i++) {
-      caught += Number(playFloor(store, `s${i}`, { knowsSpot: false, looksBack: 0.75, backsOut: true }, spot).hitsGoingHome > 0);
+      caught += Number(playFloor(store, `s${i}`, { knowsSpot: false, looksBack: 0.75, backsOut: true, solved: true }, spot).hitsGoingHome > 0);
     }
     expect(caught / runs).toBeGreaterThanOrEqual(0.7);
   });

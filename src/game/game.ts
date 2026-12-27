@@ -12,8 +12,8 @@ import type { HudPort } from "../ui/hud";
 import type { Difficulty, Mode } from "./difficulty";
 import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
-import { SKIP_PROMPT, TAKE_PROMPT } from "./prompts";
-import { planRun, riddleFor, secondsAt, type Stop } from "./run";
+import { SKIP_PROMPT, TAKE_PROMPT, WAIT_PROMPT } from "./prompts";
+import { planRun, riddleText, secondsAt, type Stop } from "./run";
 import { FloorTimer } from "./timer";
 
 /** ride: doors shut between floors. lost: the doors closed without you. won: the last floor is cleared. */
@@ -89,8 +89,8 @@ export class Game {
   instance!: FloorInstance;
   /** The rules added on top of this floor, running. */
   live: LiveRule[] = [];
-  /** What the elevator and the screen say about this floor. */
-  riddle = "";
+  /** Written under the riddle and the clue: added rules, or whatever the floor hints at. */
+  private extra: string[] = [];
   /** Every real keycard on this floor. Most floors have one. */
   cards: { spot: Vec3; mesh: Mesh; taken: boolean }[] = [];
   /** The ones the player has, in the order they were found. */
@@ -143,6 +143,12 @@ export class Game {
 
   set cardSpot(spot: Vec3) {
     (this.cards.find((card) => !card.taken) ?? this.cards[0])!.spot = spot;
+    this.instance.cardPlaced?.(spot);
+  }
+
+  /** What the elevator and the screen say about this floor. */
+  get riddle(): string {
+    return riddleText(this.floor.riddle, this.instance?.clue, this.extra);
   }
 
   /** What the elevator is stopping at now. After the last floor, that's the way out. */
@@ -328,7 +334,7 @@ export class Game {
 
   private prompt(): string {
     if (!this.aimedAt()) return this.canSkip() ? SKIP_PROMPT : "";
-    return this.instance.outOfReach?.() || TAKE_PROMPT;
+    return this.instance.outOfReach?.() || (this.grabWait > 0 ? WAIT_PROMPT : TAKE_PROMPT);
   }
 
   private interact(): void {
@@ -377,7 +383,7 @@ export class Game {
     player.haste = this.wears("good-shoes") ? CONFIG.perks.shoes : 1;
     if (this.phase !== "lost" && this.phase !== "won") {
       const { x, z } = player.pos;
-            player.step(dt, intent, world);
+      player.step(dt, intent, world);
       this.footsteps(Math.hypot(player.pos.x - x, player.pos.z - z), dt);
     }
 
@@ -385,7 +391,6 @@ export class Game {
       case "ride":
         if (this.phaseTime >= rideSeconds) {
           this.enter("opening");
-          this.elevator.sign.set(this.riddle, "#3a2a1c");
           sound.ding();
           sound.doors();
         }
@@ -521,7 +526,7 @@ export class Game {
     this.elevator.sign.set(RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
     this.scope?.dispose();
     this.floor = floor;
-    this.riddle = riddleFor(stop);
+    this.extra = rules.map((rule) => rule.line);
     this.cards = [];
     this.held = [];
     this.protection = this.grabWait = 0;
@@ -543,6 +548,7 @@ export class Game {
     const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}${again}`);
     const context: FloorContext = {
       scope, player, rng, sound,
+      riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
@@ -557,8 +563,7 @@ export class Game {
       say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
       pull: { direction: 1 },
       hint: (text) => {
-        this.riddle = [floor.riddle, text].join("\n");
-        this.elevator.sign.set(this.riddle, "#3a2a1c");
+        this.extra = text.split("\n");
       },
       hasCard: () => this.hasCard,
     };
@@ -570,14 +575,13 @@ export class Game {
     this.show();
   }
 
-  /** Good Eyes: cards are drawn over everything else, and larger. */
+  /** Good Eyes: cards are drawn over everything else, and larger. Fakes too. */
   private glow(on: boolean): void {
-    for (const { mesh, taken } of this.cards) {
-      const group = on ? 1 : 0;
+    const group = on ? 1 : 0;
+    for (const mesh of [...this.cards.map((card) => card.mesh), ...(this.instance.alsoGlow ?? [])]) {
       if (mesh.renderingGroupId === group) continue;
       mesh.renderingGroupId = group;
       mesh.scaling.setAll(on ? CONFIG.perks.eyesSize : 1);
-      mesh.setEnabled(!taken && (on || !this.instance.drawsCard));
     }
   }
 
@@ -591,6 +595,7 @@ export class Game {
     );
     card.setEnabled(!this.instance.drawsCard);
     this.cards.push({ spot, mesh: card, taken: false });
+    this.instance.cardPlaced?.(spot);
   }
 
   private show(): void {
@@ -599,6 +604,7 @@ export class Game {
     const text = peaceful ? "" : String(this.timer.shown);
     const urgent = !riding && !peaceful && this.timer.urgent;
     this.elevator.show(peaceful ? "L" : riding ? (this.practicing ? "▲ P" : `▲ ${this.cleared + 1}`) : text, urgent);
+    if (!riding) this.elevator.sign.set(this.riddle, "#3a2a1c");
     const { level, pan } = this.warning;
     this.parts.sound.scrape(level, pan);
     const { music, musicWaiting, hum } = CONFIG.audio;

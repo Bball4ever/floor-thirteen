@@ -5,6 +5,7 @@ import { sightBlocked } from "../../src/core/physics";
 import { makeRng } from "../../src/core/rng";
 import type { FloorDef } from "../../src/floors/types";
 import { makeGame } from "./harness";
+import { mayMisread, READS } from "./reading";
 
 export interface BotResult {
   cleared: boolean;
@@ -21,10 +22,12 @@ export interface BotStyle {
   looksBack: number;
   /** Carries the card home walking backward, so everything ahead stays in view. */
   backsOut?: boolean;
+  /** Has already solved the riddle, so it sets off at once. */
+  solved?: boolean;
 }
 
 /** The clock the Department Store gets as one of the last two floors. */
-const SECONDS = CONFIG.run.tiers.at(-1)!.seconds + CONFIG.mannequins.timeBonus;
+const SECONDS = CONFIG.run.tiers.at(-1)!.seconds + CONFIG.mannequins.timeBonus + CONFIG.puzzle.think;
 
 const REACTION = 0.25;
 const TURN_SPEED = 5;
@@ -43,6 +46,8 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   h.open();
   game.timer.reset(seconds);
 
+  if (!style.solved) mayMisread(h, makeRng(`misread/${seed}`));
+  const reads = game.instance.clue && !style.solved ? READS : 0;
   const { bounds, cardSpots } = game.instance;
   const unsearched = new Set(cardSpots);
   const heard: { level: number; pan: number }[] = [];
@@ -100,7 +105,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
     const relative = heading - player.yaw;
     const intent = { forward: Math.cos(relative), strafe: Math.sin(relative), sprint: true };
     const [carrying, before] = [game.hasCard, h.pops.length];
-    h.run(DT, intent, game.canTakeCard(), 1 / DT);
+    h.run(DT, t < reads ? {} : intent, game.canTakeCard(), 1 / DT);
     if (carrying) hitsGoingHome += h.pops.length - before;
   }
   const hits = h.pops.filter((pop) => pop === "-10").length;

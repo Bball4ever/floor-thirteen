@@ -137,11 +137,14 @@ describe("what perks do", () => {
     for (const floor of FLOORS) {
       const h = start(["good-eyes"], [floor]);
       h.run(0.1);
-      const cards = h.game.cards.map((card) => card.mesh);
+      // Where the floor draws the real card, it lights up among the fakes instead.
+      const { drawsCard, alsoGlow = [] } = h.game.instance;
+      const cards = [...(drawsCard ? [] : h.game.cards.map((card) => card.mesh)), ...alsoGlow.filter((mesh) => mesh.isEnabled())];
+      expect(cards.length).toBeGreaterThan(0);
       expect(cards.every((mesh) => mesh.renderingGroupId === 1 && mesh.isEnabled()), floor.id).toBe(true);
       h.run(CONFIG.perks.eyesSeconds);
       expect(cards.every((mesh) => mesh.renderingGroupId === 0 && mesh.scaling.x === 1), floor.id).toBe(true);
-      expect(cards.every((mesh) => mesh.isEnabled() === !h.game.instance.drawsCard), floor.id).toBe(true);
+      expect(cards.every((mesh) => mesh.isEnabled()), floor.id).toBe(true);
       const plain = start([], [floor]);
       plain.run(0.1);
       expect(plain.game.cards.every((card) => card.mesh.renderingGroupId === 0), floor.id).toBe(true);

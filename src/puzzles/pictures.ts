@@ -1,0 +1,69 @@
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Vector4 } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { CONFIG } from "../config";
+import type { Vec3 } from "../core/physics";
+import type { Scope } from "../core/scope";
+import { drawMark, type Mark } from "./art";
+
+const PAPER = "#f7efd8";
+
+/** Several pictures on one sheet, so a whole floor's worth costs one material. */
+export class PictureSheet {
+  private readonly material: StandardMaterial;
+
+  constructor(private readonly scope: Scope, private readonly marks: readonly Mark[], frame: string) {
+    const { pixels, border } = CONFIG.puzzle.picture;
+    this.material = new StandardMaterial("pictures", scope.scene);
+    this.material.disableLighting = true;
+    this.material.emissiveColor = Color3.White();
+    // Logic tests run without a page to draw on.
+    if (typeof document !== "undefined") {
+      const texture = new DynamicTexture("pictures", { width: pixels * marks.length, height: pixels }, scope.scene, true);
+      const pen = texture.getContext() as CanvasRenderingContext2D;
+      marks.forEach((mark, i) => {
+        const edge = pixels * border;
+        pen.fillStyle = frame;
+        pen.fillRect(i * pixels, 0, pixels, pixels);
+        pen.fillStyle = PAPER;
+        pen.fillRect(i * pixels + edge, edge, pixels - edge * 2, pixels - edge * 2);
+        drawMark(pen, mark, i * pixels + edge * 2, edge * 2, pixels - edge * 4);
+      });
+      texture.update();
+      this.material.diffuseTexture = this.material.emissiveTexture = texture;
+    }
+    scope.onDispose(() => this.material.dispose(true, true));
+  }
+
+  private part(i: number): Vector4 {
+    const share = 1 / this.marks.length;
+    return new Vector4(i * share, 0, (i + 1) * share, 1);
+  }
+
+  private add(mesh: Mesh, { x, y, z }: Vec3): Mesh {
+    mesh.position.set(x, y, z);
+    mesh.isPickable = false;
+    mesh.material = this.material;
+    this.scope.onDispose(() => mesh.dispose());
+    return mesh;
+  }
+
+  /** A block with the same picture on every side, readable from anywhere. */
+  cube(i: number, at: Vec3, size: number = CONFIG.puzzle.picture.cube): Mesh {
+    const face = this.part(i);
+    const mesh = this.add(CreateBox("picture", { size, faceUV: [face, face, face, face, face, face], wrap: true }, this.scope.scene), at);
+    mesh.freezeWorldMatrix();
+    return mesh;
+  }
+
+  /** Flat on a wall. `facing` is which way someone looks to see it: 0 is toward +z. */
+  flat(i: number, at: Vec3, facing: number, size: number): Mesh {
+    const mesh = this.add(CreatePlane("picture", { size, frontUVs: this.part(i) }, this.scope.scene), at);
+    mesh.rotation.y = facing;
+    return mesh;
+  }
+}

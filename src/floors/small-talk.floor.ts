@@ -2,11 +2,13 @@ import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { CONFIG } from "../config";
-import { sightBlocked, type Box } from "../core/physics";
+import { sightBlocked, type Box, type Vec3 } from "../core/physics";
 import { pick } from "../core/rng";
 import { buildFigure, FIGURE_LIFT } from "../entities/figure";
+import type { Face } from "../puzzles/art";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { buildRope, buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 /** Too high to see over without jumping: minX, maxX, minZ, maxZ. */
 const PARTITIONS = [
@@ -41,6 +43,16 @@ const LINES = [
   "hey. We should circle back. We always circle back.",
   "hey. Have you met my printer?",
 ];
+
+/** Office gossip: what they say about someone with each thing, and without it. */
+const GOSSIP = {
+  glasses: ["need help seeing", "see perfectly"],
+  hat: ["hide their hair", "show off their hair"],
+  mustache: ["never shave", "shave daily"],
+} as const;
+
+/** Everyone who could work here. No two look the same. */
+const FACES: readonly Face[] = Array.from({ length: 8 }, (_, i) => ({ glasses: !!(i & 1), hat: !!(i & 2), mustache: !!(i & 4) }));
 
 /** Slices in each drawn view. */
 const RAYS = 16;
@@ -84,8 +96,9 @@ const smallTalk: FloorDef = {
   riddle: 'The most dangerous word here is "hey."',
   accent: "#d9713c",
   allows: ["copycat", "bad-lights"],
+  timeBonus: CONFIG.smallTalk.timeBonus,
   build(ctx) {
-    const { scope, player, rng, sound } = ctx;
+    const { scope, player, rng, sound, riddleRng } = ctx;
     const c = CONFIG.smallTalk;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
@@ -101,6 +114,9 @@ const smallTalk: FloorDef = {
       scope.box("desk", { minX: x - 0.45, maxX: x + 0.45, minY: 0, maxY: 1, minZ: z - 0.3, maxZ: z + 0.3 }, "#8a5a3a");
       return { x, y: 1.25, z };
     });
+
+    // A portrait over every desk.
+    const choice = new CardChoice(scope, "#d9713c", cardSpots, shuffled(riddleRng, FACES).slice(0, cardSpots.length), (face) => ({ face }), 0.95);
 
     const half = (c.halfAngle * Math.PI) / 180;
     const cone = scope.material("#ffd23c", 1);
@@ -179,9 +195,22 @@ const smallTalk: FloorDef = {
       height: 3,
       cardSpots,
       coworkers,
+      choice,
+      get clue() {
+        const { glasses, hat, mustache } = choice.item;
+        const say = ([yes, no]: readonly [string, string], has: boolean): string => (has ? yes : no);
+        return `They ${say(GOSSIP.glasses, glasses)}, ${say(GOSSIP.hat, hat)}, and ${say(GOSSIP.mustache, mustache)}.`;
+      },
+      cardPlaced: (spot: Vec3) => choice.place(spot),
+      get decoys() {
+        return choice.decoys;
+      },
+      onDecoy: (decoy: Decoy) => choice.take(decoy),
+      alsoGlow: choice.cards,
       gates: [rope.box],
       update(dt: number) {
         rope.update(dt);
+        choice.update(dt);
         untilDraw -= dt;
         if (untilDraw <= 0) {
           untilDraw = c.redrawSeconds;
