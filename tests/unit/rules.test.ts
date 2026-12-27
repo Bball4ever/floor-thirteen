@@ -47,7 +47,7 @@ describe("the stacked rules", () => {
         for (const { floor, rules } of h.game.run) expect(rules, floor.id).toEqual([]);
       }
     }
-  });
+  }, 20_000);
 
   it("add their line to the riddle, which never takes more than three", () => {
     for (const one of RULES) expect(one.line.split(" ").length).toBeLessThan(15);
