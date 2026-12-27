@@ -94,7 +94,6 @@ const quietPlease: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    const librarian = new Librarian(ctx, bounds, DESKS);
 
     const lock = new GlassCase(ctx);
     const story: readonly string[] = pick(riddleRng, STORIES);
@@ -138,6 +137,8 @@ const quietPlease: FloorDef = {
       }
     };
 
+    // After everything solid is in place, because she learns her way around once.
+    const librarian = new Librarian(ctx, bounds, DESKS);
     const setPile = (pile: (typeof piles)[number], down: boolean): void => {
       pile.down = down;
       pile.stack.forEach((book, i) => {
