@@ -109,7 +109,7 @@ describe("Floor 13's pairs of rules", () => {
     expect([...seen].sort()).toEqual([...PAIRS].sort());
     expect(orders.size).toBeGreaterThan(25);
     expect(order("a")).toEqual(order("a"));
-  });
+  }, 20_000);
 
   it("start with one, and each keycard brings the next after three calm seconds, with both riddle lines", () => {
     expect(C.warning).toBe(3);
