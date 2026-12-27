@@ -1,5 +1,4 @@
 import "./style.css";
-import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
@@ -7,6 +6,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { Sound } from "./audio/sound";
 import { CONFIG } from "./config";
+import { makeEyes } from "./core/eyes";
 import { Input } from "./core/input";
 import { World } from "./core/physics";
 import { Player } from "./core/player";
@@ -30,9 +30,7 @@ const scene = new Scene(engine);
 scene.clearColor = Color4.FromHexString("#14110fff");
 const light = new HemisphericLight("light", new Vector3(0.3, 1, -0.4), scene);
 light.groundColor = Color3.FromHexString("#8d8478");
-const camera = new FreeCamera("eyes", Vector3.Zero(), scene);
-camera.fov = CONFIG.camera.fov;
-camera.minZ = 0.05;
+const camera = makeEyes(scene);
 
 const params = new URLSearchParams(location.search);
 /** A seed in the address replays the same run every time. */
