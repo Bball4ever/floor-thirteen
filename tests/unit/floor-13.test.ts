@@ -25,8 +25,8 @@ function start(seed = "test", sound = SILENT) {
 }
 
 const PAIRS = ["staff+quiet", "staff+gravity", "staff+shrinking", "staff+copy", "copy+gravity", "copy+lights"];
-/** Pairs in the order this seed gives them. */
-const order = (seed: string): string[] => start(seed).floor.pairs.map((pair) => pair.name);
+/** Pairs in the order this seed gives them. They are settled before the doors open, so there is no need to ride there. */
+const order = (seed: string): string[] => (makeGame([floor13], { seed }).game.instance as unknown as Instance).pairs.map((pair) => pair.name);
 /** Three calm seconds, and the step in which the next pair begins. */
 const CALM = C.warning + 0.05;
 
