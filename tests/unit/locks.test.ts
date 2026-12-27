@@ -4,6 +4,7 @@ import budgetCuts, { finePrint } from "../../src/floors/budget-cuts.floor";
 import copycat, { BUTTONS } from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
 import quietPlease, { STORIES } from "../../src/floors/quiet-please.floor";
+import type { Stalker } from "../../src/entities/stalker";
 import type { FloorDef, FloorInstance, Usable } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
 import { makeGame, turnTo } from "./harness";
@@ -71,6 +72,22 @@ describe("the books in Quiet Please", () => {
     expect(floor.noise).toBeGreaterThan(CONFIG.library.wrongStory);
     for (const title of floor.story) pull(h, floor, title);
     expect(floor.lock.open).toBe(true);
+  });
+
+  it("stand in the Librarian's way, too", () => {
+    const { h, floor } = start<Library & { librarian: Stalker }>(quietPlease);
+    const stands = h.scene.meshes.filter((mesh) => mesh.name === "lectern").map((mesh) => mesh.position);
+    expect(stands.length).toBe(3);
+    for (const stand of stands) {
+      floor.librarian.place(stand.x, stand.z + 1.5);
+      // On the other side, so the straight way is through it.
+      h.player.place(stand.x, 0, stand.z - 1.5, 0);
+      for (let i = 0; i < 120; i++) {
+        floor.librarian.chase(1 / 60);
+        const inside = Math.abs(floor.librarian.x - stand.x) < 0.35 && Math.abs(floor.librarian.z - stand.z) < 0.3;
+        expect(inside, `${stand.x}`).toBe(false);
+      }
+    }
   });
 
   it("go back after a hit if the story wasn't finished", () => {
@@ -153,6 +170,8 @@ describe("the fine print in Budget Cuts", () => {
 
   it("can't be seen at full size, and is clear to someone small", () => {
     const { h } = start(budgetCuts);
+    const riding = makeGame([budgetCuts]);
+    expect(riding.scene.meshes.filter((mesh) => mesh.name.startsWith("print-")).some((mesh) => mesh.isEnabled())).toBe(false);
     const panels = () => h.scene.meshes.filter((mesh) => mesh.name.startsWith("print-"));
     h.run(1 / 60);
     expect(panels().length).toBe(4);

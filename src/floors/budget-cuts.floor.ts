@@ -174,7 +174,10 @@ const budgetCuts: FloorDef = {
       clue: "The number is in the fine print. Get down to its level.",
       cardPlaced(spot: Vec3) {
         choice.place(spot);
-        for (const panel of print) panel.set(sums[choice.answer]!, "#3a2a1c");
+        for (const panel of print) {
+          panel.set(sums[choice.answer]!, "#3a2a1c");
+          panel.fade(0);
+        }
       },
       get decoys() {
         return choice.decoys;
