@@ -53,16 +53,14 @@ export const CONFIG = {
   difficulty: {
     easy: {
       name: "Easy",
-      effect: "30 more seconds on every floor, and a hit doesn't cost you the keycard.",
+      effect: "30 more seconds on every floor.",
       extraSeconds: 30,
-      keepsCard: true,
       rules: [{ least: 0, most: 0 }, { least: 1, most: 1 }, { least: 1, most: 2 }],
     },
     normal: {
       name: "Normal",
       effect: "The way the building likes it.",
       extraSeconds: 0,
-      keepsCard: false,
       rules: [{ least: 0, most: 0 }, { least: 1, most: 1 }, { least: 1, most: 2 }],
     },
     /** Same clocks, so it never asks for more than the hardest floors of a normal run already do. */
@@ -70,7 +68,6 @@ export const CONFIG = {
       name: "Hard",
       effect: "Extra rules much sooner, and more of them, wherever they fit.",
       extraSeconds: 0,
-      keepsCard: false,
       rules: [{ least: 1, most: 1 }, { least: 2, most: 2 }, { least: 2, most: 2 }],
     },
   },

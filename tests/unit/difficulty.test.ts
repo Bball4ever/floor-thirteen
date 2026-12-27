@@ -44,7 +44,7 @@ describe("difficulty", () => {
     }
   });
 
-  it.each(["easy", "normal", "hard"] as const)("%s: a hit costs 10 seconds, and the card only if it should", (difficulty) => {
+  it.each(["easy", "normal", "hard"] as const)("%s: a hit costs 10 seconds and the keycard", (difficulty) => {
     const h = makeGame([testRoom], { difficulty });
     h.open();
     h.game.takeCard();
@@ -54,7 +54,26 @@ describe("difficulty", () => {
     expect(h.game.hit()).toBe(true);
     expect(h.game.timer.left).toBeCloseTo(before - 10);
     expect(h.player.pos.z).toBeLessThan(0);
-    expect(h.game.hasCard).toBe(difficulty === "easy");
+    expect(h.game.hasCard).toBe(false);
+    h.run(1 / 60);
+    expect(h.hud().cards.found).toBe(0);
+    expect(h.hud().line).toBe(CONFIG.hud.droppedCard);
+  });
+
+  it("every floor in every mode takes the time and the newest card", () => {
+    for (const difficulty of ["easy", "normal", "hard"] as const) {
+      for (const floor of FLOORS) {
+        const h = makeGame([floor], { difficulty });
+        h.open();
+        h.run(CONFIG.floor.safeStart + 0.1);
+        while (!h.game.hasCard) h.game.takeCard();
+        h.player.pos.z = Math.max(h.player.pos.z, 1);
+        const before = h.game.timer.left;
+        expect(h.game.hit(), floor.id).toBe(true);
+        expect(h.game.timer.left, floor.id).toBeCloseTo(before - CONFIG.floor.hitCost);
+        expect(h.game.cards.filter((card) => card.taken).length, `${difficulty} ${floor.id}`).toBe(h.game.cards.length - 1);
+      }
+    }
   });
 
   it("changing it only matters for the next run", () => {

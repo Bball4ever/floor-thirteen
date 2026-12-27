@@ -248,7 +248,7 @@ export class Game {
     this.show();
   }
 
-  /** Costs 10 seconds, returns the player to the doorway, and puts their keycard back where it was, except on Easy. */
+  /** Costs 10 seconds, returns the player to the doorway, and puts their keycard back where it was. The same in every mode. */
   hit(): boolean {
     if (!this.canBeHit()) return false;
     const { player, hud, sound } = this.parts;
@@ -259,7 +259,7 @@ export class Game {
     player.restoreStamina(CONFIG.floor.hitStamina);
     hud.blink();
     sound.hit();
-    if (!this.mode.keepsCard) this.dropCard();
+    this.dropCard();
     this.instance.onHit?.();
     for (const rule of this.live) rule.onHit?.();
     return true;

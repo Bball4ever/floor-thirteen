@@ -45,9 +45,11 @@ These are starting numbers. Keep them in one config file so they're easy to tune
 ### Difficulty
 | Mode | What it changes |
 |---|---|
-| Easy | 30 more seconds on every floor, and a hit doesn't cost you the keycard |
+| Easy | 30 more seconds on every floor |
 | Normal | Nothing. The tables above. |
 | Hard | One extra rule on floors 1 to 4, and two on floors 5 to 12, where the floor allows it. Same clocks. |
+
+A hit costs 10 seconds and the keycard in every mode. (Zane's change: Easy used to let you keep the card.)
 
 Perks and wins count the same in every mode.
 
