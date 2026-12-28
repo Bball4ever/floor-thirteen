@@ -1,37 +1,63 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import nobodyHere from "../../src/floors/nobody-here.floor";
-import { readFileSync } from "node:fs";
+import { BLANKS, fillings, LOST, POEM } from "../../src/puzzles/poem";
 import { tally } from "./drive";
 import { play, start } from "./players/nobody-here";
 
 const C = CONFIG.nobody;
 
-/** What a person would say it needs, from each note alone. */
+/** The word a person would say, from its riddle alone. */
 const READ: [RegExp, string][] = [
-  [/wet|hand over its head|raining/, "umbrella"], [/bumps into|bulbs|little light/, "candle"], [/frost|chatter|coat/, "blanket"],
-  [/small bed|hug|best friend/, "teddy"], [/digs|mailman|good boy/, "bone"], [/story|sign|library/, "book"],
+  [/fall all day|drum on the roof/, "rain"], [/carrot|gone by spring/, "snow"], [/Owls|before dawn/, "night"],
+  [/crown|every shirt/, "wore"], [/birthday|the door/, "opened"], [/make it fly|once it was dry/, "folded"],
+  [/A nail|nods/, "head"], [/a yard|toes/, "feet"], [/shrug|Parrots/, "shoulders"], [/stand up|Cats/, "lap"],
 ];
 
-describe("Nobody Here", () => {
-  it("gives three notes that all point to the one thing it wants, and all six come up", () => {
+/** What a person would bring for each filled-in line. */
+const ABOUT: Record<string, string[]> = {
+  rain: ["hat", "shoe", "umbrella"], snow: ["hat", "shoe", "scarf", "blanket"], night: ["book", "blanket"],
+  wore: ["hat", "shoe", "scarf"], opened: ["umbrella", "book"], folded: ["umbrella", "scarf", "blanket"],
+  head: ["hat", "umbrella"], feet: ["shoe", "blanket"], shoulders: ["scarf", "blanket"], lap: ["book", "blanket"],
+};
+
+describe("the poem in Nobody Here", () => {
+  it("settles on the one thing it wants once every word is in, and never with a single word", () => {
     const wishes = new Set<string>();
-    for (let i = 0; i < 60; i++) {
+    const poems = new Set<string>();
+    for (let i = 0; i < 80; i++) {
       const { h, floor } = start(`wish-${i}`);
-      const notes = h.scene.meshes.filter((mesh) => mesh.name.startsWith("note-"));
-      expect(notes.length).toBe(3);
-      expect(floor.things.all.map(({ picture }) => picture).sort()).toEqual(READ.map(([, name]) => name).sort());
+      expect(h.scene.meshes.filter((mesh) => /^(note-|poem)/.test(mesh.name)).length).toBe(4);
+      const words = floor.poem.riddles.map((riddle) => {
+        const said = READ.filter(([hint]) => hint.test(riddle)).map(([, word]) => word);
+        expect(said.length, riddle).toBe(1);
+        return said[0]!;
+      });
+      expect(words).toEqual(floor.poem.words);
+      const lying = floor.things.all.map(({ picture }) => picture as string);
+      expect(new Set(lying).size).toBe(6);
+      expect(lying.filter((thing) => words.every((word) => ABOUT[word]!.includes(thing)))).toEqual([floor.wish]);
+      for (const word of words) expect(lying.filter((thing) => ABOUT[word]!.includes(thing)).length, word).toBeGreaterThan(1);
       wishes.add(floor.wish);
+      poems.add(words.join());
     }
     expect(wishes.size).toBe(6);
-    const troubles = [...readFileSync("src/floors/nobody-here.floor.ts", "utf8").matchAll(/^ {2}(\w+): \["(.*)", "(.*)", "(.*)"\],$/gm)];
-    expect(troubles.length).toBe(6);
-    for (const [, wish, ...notes] of troubles) for (const note of notes) {
-      expect(READ.filter(([hint]) => hint.test(note)).map(([, name]) => name), note).toEqual([wish]);
-      expect(note.split(" ").length).toBeLessThan(15);
-    }
+    expect(poems.size).toBeGreaterThan(8);
   });
 
+  it("has short lines, and riddles that never say their own word", () => {
+    const riddles = BLANKS.flatMap((blank) => Object.entries(blank).flatMap(([word, { riddles }]) => riddles.map((riddle) => [word, riddle] as const)));
+    expect(new Set(riddles.map(([, riddle]) => riddle)).size).toBe(20);
+    for (const [word, riddle] of riddles) expect(riddle.toLowerCase()).not.toContain(word);
+    for (const line of [...riddles.map(([, riddle]) => riddle), ...POEM.split("\n")]) expect(line.split(" ").length, line).toBeLessThan(15);
+    for (const thing of LOST) {
+      expect(POEM).not.toMatch(new RegExp(`\\b${thing}\\b`));
+      expect(fillings(thing).length, thing).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("Nobody Here", () => {
   it("can't be seen, only its footprints, and always comes for you", () => {
     const { h, floor } = start();
     h.player.place(8, 0, 10, 0);
@@ -92,7 +118,7 @@ describe("Nobody Here", () => {
     expect(h.game.instance.outOfReach!()).toBe("Locked");
   });
 
-  it.each([0, 1, 2, 3])("is fair to someone who reads the notes and rough on guessing, keycard spot %i", (spot) => {
+  it.each([0, 1, 2, 3])("is fair to someone who solves the poem and rough on guessing, keycard spot %i", (spot) => {
     const reader = tally(12, spot, play(true));
     const guesser = tally(12, spot, play(false));
     expect(reader.cleared).toBeGreaterThanOrEqual(0.7);

@@ -6,7 +6,7 @@ import type { Things } from "../../../src/puzzles/things";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame } from "../harness";
 
-export type Instance = FloorInstance & { nobody: Stalker; things: Things; wish: string; lock: { open: boolean }; prints: { prints: { mesh: { isEnabled(): boolean } }[] } };
+export type Instance = FloorInstance & { nobody: Stalker; things: Things; wish: string; poem: { words: string[]; riddles: string[] }; lock: { open: boolean }; prints: { prints: { mesh: { isEnabled(): boolean } }[] } };
 export const SECONDS = secondsAt(12, nobodyHere);
 
 /** `reads` works out what it wants. Otherwise it brings one thing after another and hopes. */
