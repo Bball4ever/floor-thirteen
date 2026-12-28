@@ -634,6 +634,7 @@ export class Game {
       riddle: riding || this.phase === "won" ? "" : this.riddle,
       place: riding ? (peaceful ? "Lobby" : this.practicing ? "Practice" : `Floor ${this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
+      carrying: riding ? null : (this.instance.carrying ?? null),
       stamina: this.parts.player.stamina,
       ...this.prompt(),
     });

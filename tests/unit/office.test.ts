@@ -5,6 +5,7 @@ import office from "../../src/floors/perfectly-normal-office.floor";
 import type { FloorInstance, Usable } from "../../src/floors/types";
 import { CONFIG } from "../../src/config";
 import { secondsAt } from "../../src/game/run";
+import type { Picture } from "../../src/puzzles/art";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
 
@@ -52,56 +53,76 @@ it("chairs only turn while nobody is looking at them", () => {
   expect(turned).toBeGreaterThan(3);
 });
 
+type Kind = "clocks" | "mugs" | "plants";
 type Room = FloorInstance & {
-  things: Record<"clocks" | "mugs" | "plants", { x: number; z: number }[]>;
-  dials: { kind: "clocks" | "mugs" | "plants"; value: number }[];
+  things: Record<Kind, unknown[]>;
+  dials: { kind: Kind; value: number }[];
   doors: { open: boolean }[];
-  notes: string[];
+  sheets: { note: { text: string } }[];
   riddles: string[];
-  pictures: string[];
-  pressed: string[];
+  hides: { riddle: string };
   lock: { open: boolean };
 };
+
+/** Where a person would look, from the words of each riddle. */
+const HIDES: [RegExp, string][] = [[/walks all over/, "rug"], [/nobody wants/, "bin"], [/shade/, "lamp"], [/exactly the same/, "copier"], [/arms/, "coat rack"]];
 
 function enter(seed = "test") {
   const h = makeGame([office], { seed });
   h.open();
   const floor = h.game.instance as Room;
-  const press = (label: string, nth = 0): void => {
-    const usable = floor.usables!.filter((one) => one.label === label)[nth]! as Usable;
-    h.player.place(usable.spot.x, 0, usable.spot.z - 1.1, 0);
-    h.run(1 / 60);
-    turnTo(h.player, usable.spot.x, usable.spot.y, usable.spot.z);
-    h.run(1 / 60);
-    expect(h.hud().prompt).toBe(label);
-    h.run(1 / 60, {}, true);
+  /** Walks up to something from whichever side the way is clear, and presses the key. */
+  const press = (match: string | RegExp, nth = 0): void => {
+    const found = floor.usables!.filter(({ label }) => (typeof match === "string" ? label === match : match.test(label)));
+    const usable = found[nth]! as Usable;
+    expect(usable, String(match)).toBeDefined();
+    const { spot, label } = usable;
+    for (const [dx, dz] of [[0, -1.1], [0, 1.1], [1.1, 0], [-1.1, 0]] as const) {
+      h.player.place(spot.x + dx, 0, spot.z + dz, 0);
+      h.run(1 / 60);
+      turnTo(h.player, spot.x, spot.y, spot.z);
+      h.run(1 / 60);
+      if (h.hud().prompt === label) return h.run(1 / 60, {}, true);
+    }
+    throw new Error(`Can't reach "${label}"`);
   };
   /** Solves each room from what can be seen in it, and nothing else. */
   const solve = [
     () => {
+      const fits = HIDES.filter(([hint]) => hint.test(floor.hides.riddle));
+      expect(fits.length).toBe(1);
+      press(new RegExp(`the ${fits[0]![1]}$`));
+      expect(h.hud().carrying).toBe("key");
+      press("Unlock the drawer");
+      expect(h.hud().carrying).toBe("fuse");
       const count = (name: string) => h.scene.meshes.filter((mesh) => mesh.name === name);
       const copies = (name: string) => (count(name)[0] as unknown as { thinInstanceCount: number }).thinInstanceCount;
-      const seen = [count("picture").filter(({ position }) => position.z < 8).length, copies("mug"), copies("pot")];
-      seen.forEach((times, i) => {
-        for (let n = 0; n < times; n++) press("Turn the dial", i);
+      const clocks = count("picture").filter(({ position, billboardMode }) => position.z < 8 && !billboardMode).length;
+      [clocks, copies("mug"), copies("pot")].forEach((times, i) => {
+        for (let n = floor.dials[i]!.value; n < times; n++) press("Turn the dial", i);
       });
+      press("Put the fuse in");
+      expect(h.hud().carrying).toBe(null);
+    },
+    () => {
+      expect(floor.sheets.filter(({ note }) => /cold/.test(note.text)).length).toBe(1);
+      press("Pick up the candle");
+      press("Hold the candle to the page");
+      const read = (pattern: RegExp) => floor.sheets.map(({ note }) => note.text.match(pattern)).find(Boolean)!;
+      const [, talk, side] = read(/opens (\d+) hours? (before|after)/);
+      const total = Number(read(/arrives at (\d+)/)[1]) + Number(read(/starts (\d+) hour/)[1]) + Number(talk) * (side === "before" ? -1 : 1);
+      const due = ((total + 11) % 12) + 1;
+      for (let turns = 0; clock(h) !== due && turns < 12; turns++) press("Move the clock an hour");
       press("Try the door");
     },
     () => {
-      const read = (pattern: RegExp) => Number(floor.notes.map((note) => note.match(pattern)).find(Boolean)![1]);
-      const due = ((read(/arrives at (\d+)/) + read(/starts (\d+) hour/) + read(/opens (\d+) hour/) - 1) % 12) + 1;
-      let turns = 0;
-      while (h.game.instance.nextStep!()!.label !== "Try the door" && turns++ < 12) press("Move the clock an hour");
-      expect(clock(h)).toBe(due);
-      press("Try the door");
-    },
-    () => {
-      for (const riddle of floor.riddles) {
-        const left = floor.pictures.filter((picture) => !floor.pressed.includes(picture));
-        const fits = left.filter((picture) => OBJECTS[picture as keyof typeof OBJECTS]!.includes(riddle));
-        expect(fits.length).toBe(1);
-        press("Press the picture", left.indexOf(fits[0]!));
+      for (const [i, riddle] of floor.riddles.entries()) {
+        const fits = floor.usables!.filter(({ label }) => OBJECTS[label.replace(/^Pick up the (teddy(?= bear)|\w+).*$/, "$1") as Picture]?.includes(riddle));
+        expect(fits.length, riddle).toBe(1);
+        press(fits[0]!.label);
+        press(/^Put the .* here$/, i);
       }
+      press("Pull the lever");
     },
   ];
   return { h, floor, press, solve };
@@ -112,7 +133,7 @@ it("can be solved from what is in each room, on every seed", () => {
   const answers = new Set<string>();
   for (let i = 0; i < 40; i++) {
     const { h, floor, solve } = enter(`escape-${i}`);
-    answers.add(floor.dials.map(({ kind }) => floor.things[kind].length).join());
+    answers.add(floor.dials.map(({ kind }) => floor.things[kind].length).join() + floor.hides.riddle);
     const clues = new Set<string>();
     solve.forEach((room, n) => {
       expect(floor.doors.filter((door) => door.open).length).toBe(Math.min(n, 2));
@@ -131,37 +152,54 @@ it("can be solved from what is in each room, on every seed", () => {
     expect(h.game.hasCard).toBe(true);
   }
   expect(answers.size).toBeGreaterThan(20);
-});
+}, 20_000);
 
 it("charges for every wrong try, and keeps the doors shut", () => {
   const { h, floor, press, solve } = enter();
-  press("Try the door");
+  // Nothing to open the drawer or the fuse box with yet. Trying is free.
+  press("The drawer needs a key");
+  press("The fuse is missing");
+  expect(h.pops).toEqual([]);
+  const right = h.game.instance.nextStep!()!.label;
+  press(floor.usables!.find(({ label }) => label.startsWith("Look") && label !== right)!.label);
   expect(h.pops).toEqual(["-5"]);
+  press(right);
+  press("Unlock the drawer");
+  press("Put the fuse in");
+  expect(h.pops).toEqual(["-5", "-5"]);
+  expect(h.hud().carrying).toBe("fuse");
   expect(floor.doors[0]!.open).toBe(false);
   h.player.place(0, 0, 7, 0);
   h.run(1, { forward: 1 });
   expect(h.player.pos.z).toBeLessThan(8);
-  solve[0]!();
+  while (h.game.instance.nextStep!()!.label === "Turn the dial") h.game.instance.nextStep!()!.use();
+  press("Put the fuse in");
   // The door sinks out of the way.
   h.player.place(0, 0, 7, 0);
   h.run(1.5, { forward: 1 });
   expect(h.player.pos.z).toBeGreaterThan(8.5);
   press("Try the door");
-  expect(h.pops).toEqual(["-5", "-5"]);
+  press(/^Pick up the (?!candle)/);
+  press(/^Hold the .* to the page$/);
+  expect(h.pops.length).toBe(4);
+  expect(h.hud().carrying).toBe(null);
   expect(floor.doors[1]!.open).toBe(false);
   solve[1]!();
-  const wrong = h.game.instance.nextStep!()!;
-  const other = floor.usables!.findIndex((one) => one !== wrong);
-  for (let i = 0; i < 2; i++) press("Press the picture", i ? 0 : other);
-  expect(h.pops.length).toBe(2);
-  press("Press the picture");
-  expect(h.pops.length).toBe(3);
-  expect(floor.pressed).toEqual([]);
+  press("Every shelf needs something first");
+  expect(h.pops.length).toBe(4);
+  // The right things on the wrong shelves.
+  const order = [1, 2, 0];
+  for (const [i, riddle] of floor.riddles.entries()) {
+    press(floor.usables!.find(({ label }) => OBJECTS[label.replace(/^Pick up the (teddy(?= bear)|\w+).*$/, "$1") as Picture]?.includes(riddle))!.label);
+    press(/^Put the .* here$/, order[i]);
+  }
+  press("Pull the lever");
+  expect(h.pops.length).toBe(5);
   expect(floor.lock.open).toBe(false);
   solve[2]!();
   expect(floor.lock.open).toBe(true);
-});
+}, 20_000);
 
-it("gives at least 240 seconds, even last on Hard", () => {
-  expect(secondsAt(12, office, [], CONFIG.difficulty.hard)).toBeGreaterThanOrEqual(240);
+it("gives at least 280 seconds, even last on Hard", () => {
+  expect(secondsAt(12, office, [], CONFIG.difficulty.hard)).toBeGreaterThanOrEqual(280);
 });
