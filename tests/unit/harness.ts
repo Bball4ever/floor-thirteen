@@ -17,7 +17,7 @@ import type { SavedRun } from "../../src/game/saved-run";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
-export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef; practice?: FloorDef; difficulty?: Difficulty; perks?: readonly PerkId[]; gifts?: readonly PerkId[] } = {}) {
+export function makeGame(floors: readonly FloorDef[], options: { seed?: string; sound?: GameSound; aspect?: number; rules?: readonly StackedRule[]; ending?: FloorDef; lobby?: FloorDef; difficulty?: Difficulty; perks?: readonly PerkId[]; gifts?: readonly PerkId[] } = {}) {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   new FreeCamera("eyes", Vector3.Zero(), scene);
@@ -35,9 +35,9 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
     ending: options.ending && (() => options.ending!),
-    practice: options.practice,
+    lobby: options.lobby && (() => options.lobby!),
     difficulty: () => options.difficulty ?? "normal",
-    onPracticed: () => practiced++,
+    onCheckedIn: () => practiced++,
     perks: () => options.perks ?? [],
     gifts: () => options.gifts ?? [],
     onCleared: () => counted++,

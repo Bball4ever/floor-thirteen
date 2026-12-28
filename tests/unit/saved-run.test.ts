@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { FLOORS } from "../../src/floors";
+import { ROOF } from "../../src/floors/roof";
 import { LOBBY } from "../../src/floors/lobby";
-import { PRACTICE } from "../../src/floors/practice";
 import { parseRun, RunStore, type SavedRun } from "../../src/game/saved-run";
 import { makeGame, type Harness } from "./harness";
 
@@ -16,23 +16,23 @@ const latest = (h: Harness): SavedRun => parseRun(JSON.stringify(h.saves.at(-1))
 
 describe("a saved run", () => {
   it("comes back exactly as it was left, floor, clock and all", () => {
-    const h = makeGame(FLOORS, { seed: "keep", difficulty: "hard", ending: LOBBY });
+    const h = makeGame(FLOORS, { seed: "keep", difficulty: "hard", ending: ROOF });
     for (let i = 0; i < 3; i++) clear(h);
     // Whatever difficulty is picked on the title now, an old run keeps its own.
-    const other = makeGame(FLOORS, { seed: "other", ending: LOBBY });
+    const other = makeGame(FLOORS, { seed: "other", ending: ROOF });
     expect(other.game.resume(latest(h))).toBe(true);
     expect(look(other)).toEqual(look(h));
     expect(other.game.cleared).toBe(3);
   });
 
   it("remembers a loss, so closing the page is no way out of one", () => {
-    const h = makeGame(FLOORS, { seed: "keep", ending: LOBBY });
+    const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
     for (let i = 0; i < 3; i++) clear(h);
     h.open();
     h.game.timer.reset(0.05);
     h.run(0.2);
     expect(h.game.phase).toBe("lost");
-    const other = makeGame(FLOORS, { seed: "other", ending: LOBBY });
+    const other = makeGame(FLOORS, { seed: "other", ending: ROOF });
     other.game.resume(latest(h));
     h.run(2);
     h.game.retry();
@@ -42,7 +42,7 @@ describe("a saved run", () => {
 
   it("remembers perks that are used up, and floors that were skipped", () => {
     const perks = ["wrong-floor", "door-stop"] as const;
-    const h = makeGame(FLOORS, { seed: "perks", perks, ending: LOBBY });
+    const h = makeGame(FLOORS, { seed: "perks", perks, ending: ROOF });
     clear(h);
     h.open();
     h.run(1 / 60, {}, false, 60, true);
@@ -53,7 +53,7 @@ describe("a saved run", () => {
     expect(h.game.phase).toBe("floor");
     const save = latest(h);
     expect([save.cleared, save.skipped, [...save.spent].sort()]).toEqual([2, [1], ["door-stop", "wrong-floor"]]);
-    const other = makeGame(FLOORS, { seed: "other", perks, ending: LOBBY });
+    const other = makeGame(FLOORS, { seed: "other", perks, ending: ROOF });
     other.game.resume(save);
     expect(other.game.done).toBe(1);
     other.open();
@@ -65,31 +65,35 @@ describe("a saved run", () => {
     expect(other.game.retryAt).toBe(0);
   });
 
-  it("can wait in the lobby", () => {
-    const h = makeGame(FLOORS, { seed: "keep", ending: LOBBY });
+  it("can wait on the roof", () => {
+    const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
     const save = { ...latest(h) ?? h.saves[0]!, cleared: h.game.run.length };
     expect(h.game.resume(parseRun(JSON.stringify(save))!)).toBe(true);
-    expect(h.game.floor.id).toBe("lobby");
+    expect(h.game.floor.id).toBe("roof");
   });
 
   it("starts over when a new version would plan another run", () => {
-    const h = makeGame(FLOORS, { seed: "keep", ending: LOBBY });
+    const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
     clear(h);
     const save = latest(h);
     expect(h.game.resume({ ...save, floors: [...save.floors].reverse() })).toBe(false);
     expect(h.game.cleared).toBe(0);
   });
 
-  it("is never made on the practice floor, or after the debug menu added floors", () => {
-    const h = makeGame(FLOORS, { practice: PRACTICE, ending: LOBBY });
+  it("is never made in the lobby, or after the debug menu added floors", () => {
+    const h = makeGame(FLOORS, { lobby: LOBBY, ending: ROOF });
     const before = h.saves.length;
     h.game.startRun("new", true);
     expect(h.saves.length).toBe(before);
+    h.player.place(0, 0, -1.6, 0);
     clear(h);
     expect(h.saves.length).toBe(before + 1);
+    expect(h.saves.at(-1)!.cleared).toBe(0);
+    clear(h);
+    expect(h.saves.length).toBe(before + 2);
     h.game.jumpTo("copycat");
     clear(h);
-    expect(h.saves.length).toBe(before + 1);
+    expect(h.saves.length).toBe(before + 2);
   });
 
   it("is ignored when it's broken or makes no sense", () => {

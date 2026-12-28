@@ -13,7 +13,7 @@ test("a run survives closing the page, until it's erased", async ({ page }) => {
   const before = await order();
   await page.evaluate(() => {
     const { game } = (window as any).__game;
-    game.practicing = false;
+    game.inLobby = false;
     game.cleared = 4;
     game.board();
   });

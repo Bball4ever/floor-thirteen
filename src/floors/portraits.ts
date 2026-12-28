@@ -4,7 +4,7 @@ import type { Mystery, Person } from "../puzzles/manager";
 import { PictureSheet } from "../puzzles/pictures";
 import type { FloorContext, Usable } from "./types";
 
-/** Where they hang, on both side walls of the lobby. */
+/** Where they hang, along both sides of the roof. */
 const PLACES = [[-1, 3.7], [-1, 8.4], [-1, 10.4], [1, 3.7], [1, 5.7], [1, 10.2]] as const;
 const WALL = 6.88;
 
@@ -18,7 +18,7 @@ export class Portraits {
 
   constructor(ctx: FloorContext, private readonly mystery: Mystery) {
     const { scope, sound } = ctx;
-    const { size, y } = CONFIG.lobby.portrait;
+    const { size, y } = CONFIG.roof.portrait;
     const sheet = new PictureSheet(scope, mystery.people.flatMap(({ traits }) => traits.map((picture) => ({ picture }))), "#8a5a3c");
     this.usables = mystery.people.map((person, i) => {
       const [side, z] = PLACES[i]!;
@@ -26,6 +26,7 @@ export class Portraits {
       const x = side * WALL;
       const half = size * 1.65;
       scope.box("portrait", { minX: Math.min(x, x + side * 0.02), maxX: Math.max(x, x + side * 0.02), minY: y - size * 1.05, maxY: y + size * 0.65, minZ: z - half, maxZ: z + half }, "#8a5a3c", { solid: false });
+      scope.box("portrait-post", { minX: x - 0.04 + side * 0.05, maxX: x + 0.04 + side * 0.05, minY: 0, maxY: y + size * 0.6, minZ: z - 0.05, maxZ: z + 0.05 }, "#5f3d26", { solid: false });
       person.traits.forEach((_, n) => sheet.flat(i * person.traits.length + n, { x: x - side * 0.02, y, z: z + (n - 1) * size * 1.05 }, facing, size));
       new TextPanel(scope, `portrait-${i}`, { width: size * 3, height: size * 0.36, size: 0.62, background: "#f7efd8", at: { x: x - side * 0.02, y: y - size * 0.78, z }, facing }).set(person.name, "#3a2a1c");
       return {

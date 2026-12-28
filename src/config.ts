@@ -347,28 +347,32 @@ export const CONFIG = {
     walk: 7,
     stepIn: 1.2,
   },
-  practice: {
-    /** Long enough to read everything twice. */
-    seconds: 120,
-    /** How far in the planter is, and how tall. Well under a jump. */
-    planter: { z: 6, height: 0.45 },
-    /** How far in the wall is that hides the keycard. */
-    corner: 10.5,
-    sign: { width: 2.2, height: 0.8, size: 0.2 },
-  },
   lobby: {
-    /** How far the front door is from the elevator, and how long the last look lasts. */
+    /** How far the front door is from the elevator, and where a run starts. */
     exit: 12,
-    lastLook: 1.8,
-    /** Each picture in a portrait, and how high up they hang. */
-    portrait: { size: 0.52, y: 1.85 },
+    start: 10.4,
+    /** Low enough to hop over, for practice. Well under a jump. */
+    planter: { z: 8.7, height: 0.45 },
     /** The most the bell ever has to be rung, and how long after the last ring someone answers. */
     mostRings: 10,
     bellWait: 1.8,
+    /** Bulbs on the coffee machine. */
+    bulbs: 6,
     /** The first suitcase, how far apart they are, and how far one moves when it is loaded. */
     bags: { x: -6.4, z: 5.1, apart: 0.55, out: 0.22 },
     /** Standing this close to a puzzle opens the notebook at its note. */
     near: 2.8,
+  },
+  roof: {
+    /** How far the edge is from the elevator, how far the balloon's basket is, and how far inside it the run ends. */
+    edge: 12,
+    balloon: 15.2,
+    exit: 14.9,
+    /** How long the last look lasts, and how fast the balloon rises. */
+    lastLook: 2.6,
+    rise: 1.7,
+    /** Each picture in a portrait, and how high up they hang. */
+    portrait: { size: 0.52, y: 1.85 },
   },
   /** `longList` is how many notes it takes before the notebook opens to two pages. */
   hud: { longList: 6, lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },

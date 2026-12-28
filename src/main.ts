@@ -16,9 +16,9 @@ import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
 import { LOBBY, NIGHT_LOBBY } from "./floors/lobby";
 import type { Portraits } from "./floors/portraits";
-import { PRACTICE } from "./floors/practice";
+import { NIGHT_ROOF, ROOF } from "./floors/roof";
 import { RULES } from "./rules";
-import { needsPractice, PERKS, ProgressStore, type PerkId } from "./game/perks";
+import { FRESH, PERKS, ProgressStore, type PerkId } from "./game/perks";
 import { Game } from "./game/game";
 import { RunStore } from "./game/saved-run";
 import { DebugMenu } from "./ui/debug";
@@ -72,11 +72,11 @@ const game = new Game({
       toTitle: "yes",
     }),
   // Leaving works once.
-  ending: () => (progress.value.wins ? NIGHT_LOBBY : LOBBY),
-  practice: PRACTICE,
-  onPracticed: () => {
+  ending: () => (progress.value.wins ? NIGHT_ROOF : ROOF),
+  lobby: () => (progress.value.wins ? NIGHT_LOBBY : LOBBY),
+  onCheckedIn: () => {
+    if (!progress.value.practiced) game.announce("That was practice. This isn't.");
     progress.finishedPractice();
-    game.announce("That was practice. This isn't.");
   },
   perks: () => progress.value.equipped,
   difficulty: () => progress.value.difficulty,
@@ -100,7 +100,7 @@ const game = new Game({
     runs.clear();
     shell.show({
       ...(game.instance.farewell ?? game.floor.farewell!),
-      details: [...runDetails(), ["The manager", whoWasIt()], ["Lobby puzzles", `${gifts.length} of 3`], ...(gifts.length ? [["Free next run", perkNames(gifts)] as [string, string]] : [])],
+      details: [...runDetails(), ["The manager", whoWasIt()], ...(gifts.length ? [["Free next run", perkNames(gifts)] as [string, string]] : [])],
       button: "Go again",
       action: () => startRun(),
       toTitle: "yes",
@@ -130,7 +130,7 @@ function runDetails(): [string, string][] {
 function unfinished(): Unfinished | null {
   const run = runs.value;
   if (!run) return null;
-  const place = run.cleared < run.floors.length ? `Floor ${run.cleared + 1}` : "The lobby";
+  const place = run.cleared < run.floors.length ? `Floor ${run.cleared + 1}` : "The roof";
   return {
     text: `Welcome back. ${place} is still waiting. (${CONFIG.difficulty[run.difficulty].name})`,
     resume: () => {
@@ -144,11 +144,11 @@ function unfinished(): Unfinished | null {
 
 const perkNames = (ids: readonly PerkId[]): string => PERKS.filter(({ id }) => ids.includes(id)).map(({ name }) => name).join(", ");
 
-/** New guests start on the practice floor. Anyone else can ask for it. */
-function startRun(practice = needsPractice(progress.value)): void {
+/** Every run starts in the lobby. */
+function startRun(): void {
   unlockedNow.length = 0;
-  game.startRun(fixedSeed || newSeed(), practice);
-  if (game.gifts.length) game.announce(`From the lobby: ${perkNames(game.gifts)}.`);
+  game.startRun(fixedSeed || newSeed(), true);
+  if (game.gifts.length) game.announce(`From the roof: ${perkNames(game.gifts)}.`);
 }
 startRun();
 // The next run is already waiting behind the title screen. Erasing the save or picking another difficulty changes what it should be.
@@ -156,7 +156,7 @@ let saved = progress.value;
 progress.watch((value) => {
   const before = saved;
   saved = value;
-  const changed = value.difficulty !== before.difficulty || value.gifts.length < before.gifts.length || (needsPractice(value) && !needsPractice(before));
+  const changed = value.difficulty !== before.difficulty || value.gifts.length < before.gifts.length || value === FRESH;
   if (changed && !shell.running) startRun();
 });
 

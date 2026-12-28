@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { play, watchErrors } from "./helpers";
+import { checkIn, play, watchErrors } from "./helpers";
 
 test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   const errors = watchErrors(page);
@@ -8,7 +8,7 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
   await expect(second).toBeHidden();
   await play(page);
-  await expect(page.locator("#place")).toHaveText("Floor 1");
+  await checkIn(page);
 
   // Quitting asks first, and resuming forgets the question.
   await page.keyboard.press("Escape");
@@ -39,6 +39,7 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   const before = await order();
   await page.evaluate(() => {
     const { game } = (window as any).__game;
+    game.inLobby = false;
     game.cleared = 2;
     game.board();
   });
@@ -56,14 +57,15 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await play(page);
   await page.evaluate(() => {
     const { game } = (window as any).__game;
+    game.inLobby = false;
     game.cleared = game.run.length - 1;
     game.jumpTo("test-room");
     game.run.length = game.cleared + 1;
   });
   await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
   await page.evaluate(() => (window as any).__game.game.takeCard());
-  // The last ride ends in the lobby. Walk out the front door.
-  await expect.poll(() => page.evaluate(() => (window as any).__game.game.floor.id), { timeout: 20_000 }).toBe("lobby");
+  // The last ride ends on the roof. Walk to the balloon.
+  await expect.poll(() => page.evaluate(() => (window as any).__game.game.floor.id), { timeout: 20_000 }).toBe("roof");
   await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
   await expect(page.locator("#timer")).toBeHidden();
   await expect(page.locator("#card")).toBeHidden();
@@ -72,6 +74,7 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await expect(page.locator("#overlay-title")).toHaveText("You checked out", { timeout: 20_000 });
   await page.keyboard.up("KeyW");
   await play(page);
-  expect(await phase()).toBe("ride");
+  expect(await phase()).toBe("floor");
+  expect(await page.evaluate(() => (window as any).__game.game.inLobby)).toBe(true);
   expect(errors).toEqual([]);
 });

@@ -4,7 +4,7 @@ import { play, watchErrors } from "./helpers";
 test.use({ viewport: { width: 1100, height: 600 } });
 
 /** Small windows are where the end of a note would get cut off. */
-test("every note fits in the notebook, on every floor, between floors and in the lobby", async ({ page }) => {
+test("every note fits in the notebook, on every floor, between floors, on the roof and in the lobby", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   await page.goto("./?debug=1&seed=notes");
@@ -33,6 +33,7 @@ test("every note fits in the notebook, on every floor, between floors and in the
     await page.evaluate((seed) => {
       const { game } = (window as any).__game;
       game.startRun(`pages-${seed}`);
+      game.inLobby = false;
       game.cleared = game.run.length;
       game.board();
     }, seed);
@@ -40,6 +41,18 @@ test("every note fits in the notebook, on every floor, between floors and in the
     expect(await cutOff(), `pages ${seed}`).toBeLessThanOrEqual(0);
     const box = (await page.locator("#notebook").boundingBox())!;
     expect(box.y).toBeGreaterThan(300);
+  }
+  for (let seed = 0; seed < 4; seed++) {
+    for (const [label, at] of [["Read the guest book", [3.5, 6.3]], ["Look behind the plant", [-4.6, 6]], ["Read yesterday's paper", [-4.6, 9.8]]] as const) {
+      await page.evaluate(([seed, label, at]) => {
+        const { game, player } = (window as any).__game;
+        game.startRun(`lobby-${seed}`, true);
+        for (const usable of game.instance.usables.filter((one: any) => one.label === label)) usable.use();
+        player.place(at[0], 0, at[1], 0);
+      }, [seed, label, at] as const);
+      await expect(page.locator("#notebook")).toBeVisible();
+      expect(await cutOff(), label).toBeLessThanOrEqual(0);
+    }
   }
   expect(errors).toEqual([]);
 });

@@ -18,8 +18,6 @@ export interface Screen {
   toTitle?: "yes" | "confirm";
   /** Between runs, when perks and the difficulty can be changed. */
   perks?: boolean;
-  /** Offers the practice floor. */
-  practice?: boolean;
   /** The main button goes on with an old run, so offer a new one too. */
   fresh?: boolean;
 }
@@ -52,7 +50,6 @@ export class Shell {
   private readonly settings: SettingsMenu;
   private readonly perks: PerksMenu;
   private readonly perksButton = byId("perks-button");
-  private readonly practiceButton = byId("practice-button");
   private readonly freshButton = byId("fresh-button");
   private readonly difficulty = byId("difficulty");
   /** The title is showing, or was before the settings opened. */
@@ -64,8 +61,8 @@ export class Shell {
     store: SettingsStore,
     progress: ProgressStore,
     private readonly onChange: (running: boolean) => void,
-    /** Sets up a fresh run, on the practice floor first if asked or if the player is new. */
-    private readonly newRun: (practice?: boolean) => void,
+    /** Sets up a fresh run. */
+    private readonly newRun: () => void,
     private readonly unfinished: () => Unfinished | null,
     onErase: () => void,
   ) {
@@ -117,7 +114,6 @@ export class Shell {
       );
     });
     this.button.addEventListener("click", () => void this.start());
-    this.practiceButton.addEventListener("click", () => void this.start(() => this.newRun(true)));
     this.freshButton.addEventListener("click", () => void this.start(() => this.newRun()));
     this.second.addEventListener("click", () => {
       if (this.starting) return;
@@ -155,7 +151,6 @@ export class Shell {
       action: old?.resume,
       fresh: !!old,
       perks: true,
-      practice: true,
     });
     this.atTitle = true;
   }
@@ -170,7 +165,6 @@ export class Shell {
     this.button.textContent = screen.button;
     this.perksButton.hidden = !screen.perks;
     this.difficulty.hidden = !screen.perks;
-    this.practiceButton.hidden = !screen.practice;
     this.freshButton.hidden = !screen.fresh;
     this.second.hidden = !screen.toTitle;
     this.second.textContent = screen.toTitle === "confirm" ? "Go to title menu" : "Title";
@@ -202,7 +196,6 @@ export class Shell {
     if (this.starting || this.running) return;
     this.starting = true;
     this.button.blur();
-    this.practiceButton.blur();
     this.freshButton.blur();
     let locked = await this.requestLock();
     // Chrome refuses to lock again for about a second after Esc, so keep trying briefly.

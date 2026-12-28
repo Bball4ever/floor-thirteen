@@ -145,8 +145,8 @@ When gravity flips, enemies flip too.
 
 - **Locked:** a padlock in the middle of the building keeps every stand shut. Its riddle says which of the five things on the tables opens it. (Zane's idea: the escape room, with anything but the mannequins.)
 - Nothing ever turns upside down. (Zane's change: gravity used to be in three of the pairs.) There are never any spikes. Losing a keycard doesn't bring an old pair back.
-- **Ending:** the doors open on a sunny, normal lobby, with portraits of everyone who works there. Name the manager, or walk past. You walk out the front door. Behind you, the elevator dings.
-- **Ending from the second win on:** the same lobby at night. Mannequins line the carpet and turn to face you whenever you look away. They never hurt you. Outside the front door is another elevator, and you got the job.
+- **Ending:** the doors open on the roof, in the sun, with portraits of everyone who works there. Name the manager, or walk past. You leave by hot air balloon. (Zane's change: it used to be the lobby. Now that is where a run starts.)
+- **Ending from the second win on:** the same roof at night. Mannequins line the way and turn to face you whenever you look away. They never hurt you. Where the balloon was is another elevator, and you got the job.
 
 ## Perks
 Perks unlock from your total floors cleared across every run. You equip one before a run. Your first win opens a second slot.
@@ -300,6 +300,21 @@ Rules for all of it: one answer per puzzle, nothing you have to know from outsid
 40. **Pick up where you left off (done):** a run survives closing the tab.
 41. **Another look at the graphics (done):** whatever still looks plain.
 
+### The escape hotel
+Zane's idea: stop being separate escape rooms and become one connected hotel, and the hardest one there is. The floors stay as they are. What's new is everything between them.
+
+Rules for all of it: every puzzle has one answer, and tests prove it. Whatever is needed to finish a run can always be found again. Puzzles off the main path are optional, and pay for themselves.
+
+42. **From the lobby to the roof (done):** a run starts in the lobby, which replaces the practice floor. No clock there. Four optional puzzles, each earning a perk for this run. A run ends on the roof. The manager's portraits move there.
+43. **The big lock:** every floor gives you a keepsake, kept on a shelf in the elevator. On the roof, a machine wants some of them back, described only by the floors they came from.
+44. **The elevator is a puzzle:** a keypad and three hatches. The codes are on the backs of the keepsakes, and each hatch has its own rule for the order. The elevator waits while you work.
+45. **Tools you keep:** a flashlight and a screwdriver from the hatches. The backs of later keepsakes need them, and so do hidden ink and loose panels on later floors.
+46. **The floor between:** the last hatch holds a button for a floor that isn't on the list. Four rooms, each opening the next one, with no clock and nobody there.
+47. **More than one puzzle per room:** rooms that only had one kind of puzzle get another, picked by the seed.
+48. **The last guest:** one story through the pages, hatches and hidden ink, a better goodbye for whoever finds all of it, and small touches everywhere.
+
+If unsure: optional, fair, and harder.
+
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
 - **More floors:** 16 to 18 in all, so each run leaves some out.
@@ -403,4 +418,5 @@ Used unless Zane says otherwise.
 - **Step 39, Who runs this place:** a page from the last guest after every floor, and six portraits in the lobby.
 - **Step 40, Pick up where you left off:** close the tab and the title offers "Continue", at the start of the floor you had reached.
 - **Step 41, Another look at the graphics:** a real hotel lobby by day and night, boxes on the shop shelves, a paneled barrier, and marks where the pictures were sold.
+- **Step 42, From the lobby to the roof:** a lobby with four puzzles to start in, and a rooftop, a balloon and the portraits at the end.
 - **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".

@@ -3,7 +3,7 @@ import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { makeRng } from "../../src/core/rng";
 import { FLOORS } from "../../src/floors";
-import { LOBBY, NIGHT_LOBBY } from "../../src/floors/lobby";
+import { ROOF, NIGHT_ROOF } from "../../src/floors/roof";
 import type { Portraits } from "../../src/floors/portraits";
 import type { FloorInstance } from "../../src/floors/types";
 import { ASIDES, makeMystery, TRAITS, type Person } from "../../src/puzzles/manager";
@@ -45,7 +45,7 @@ describe("who runs the building", () => {
   });
 
   it("comes one page at a time, read on the way up, and is the same for the whole run", () => {
-    const h = makeGame(FLOORS, { seed: "pages", ending: LOBBY });
+    const h = makeGame(FLOORS, { seed: "pages", ending: ROOF });
     const { pages } = h.game.mystery;
     h.run(1 / 60);
     expect(h.hud().notebook!.lines).toEqual([]);
@@ -62,24 +62,24 @@ describe("who runs the building", () => {
   });
 });
 
-describe.each([["day", LOBBY], ["night", NIGHT_LOBBY]] as const)("the portraits in the lobby by %s", (_name, ending) => {
+describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the portraits on the roof by %s", (_name, ending) => {
   const arrive = () => {
-    const h = makeGame(FLOORS, { seed: "lobby", ending });
+    const h = makeGame(FLOORS, { seed: "roof", ending });
     h.game.cleared = h.game.run.length;
     (h.game as unknown as { board(): void }).board();
     h.open();
-    return { h, lobby: h.game.instance as FloorInstance & { portraits: Portraits } };
+    return { h, roof: h.game.instance as FloorInstance & { portraits: Portraits } };
   };
 
   it("can all be walked up to and named, and only the right one changes the goodbye", () => {
-    const { h, lobby } = arrive();
-    const { portraits } = lobby;
+    const { h, roof } = arrive();
+    const { portraits } = roof;
     expect(h.hud().notebook!.lines).toEqual(h.game.mystery.pages);
     const order = [...portraits.usables].sort((a, b) => Number(a.person === h.game.mystery.manager) - Number(b.person === h.game.mystery.manager));
-    const grid = new NavGrid(lobby.bounds, h.world.solids, CONFIG.player.halfWidth + 0.02);
+    const grid = new NavGrid(roof.bounds, h.world.solids, CONFIG.player.halfWidth + 0.02);
     const field = grid.fieldTo(0, 0.7);
     for (const { spot, label } of order) {
-      expect(lobby.farewell!.text).toBe(ending.farewell!.text);
+      expect(roof.farewell!.text).toBe(ending.farewell!.text);
       const at = { x: spot.x - Math.sign(spot.x) * 1.1, z: spot.z };
       expect(field[grid.cell(at.x, at.z)], label).toBeGreaterThanOrEqual(0);
       h.player.place(at.x, 0, at.z, 0);
@@ -90,8 +90,8 @@ describe.each([["day", LOBBY], ["night", NIGHT_LOBBY]] as const)("the portraits 
     }
     expect(portraits.guesses).toBe(6);
     expect(portraits.found).toBe(h.game.mystery.manager);
-    expect(lobby.farewell!.text).not.toBe(ending.farewell!.text);
-    expect(words(lobby.farewell!.text)).toBeLessThan(15);
+    expect(roof.farewell!.text).not.toBe(ending.farewell!.text);
+    expect(words(roof.farewell!.text)).toBeLessThan(15);
     h.run(1 / 60);
     expect(h.hud().prompt).toBe("");
     expect([h.pops, h.lost]).toEqual([[], []]);

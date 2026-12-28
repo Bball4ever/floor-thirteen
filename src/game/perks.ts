@@ -31,17 +31,12 @@ export interface Progress {
   equipped: PerkId[];
   /** Won in the lobby. Worn for the whole next run, on top of the others, even if still locked. */
   gifts: PerkId[];
-  /** Finished the practice floor. */
+  /** Found the way from the lobby to the first floor once. */
   practiced: boolean;
   difficulty: Difficulty;
 }
 
 export const FRESH: Progress = { floors: 0, wins: 0, equipped: [], gifts: [], practiced: false, difficulty: "normal" };
-
-/** Anyone who has cleared a real floor already knows how this works. */
-export function needsPractice({ floors, practiced }: Progress): boolean {
-  return !practiced && floors === 0;
-}
 
 /** How many perks can be worn at once. */
 export function slots({ wins }: Progress): number {
