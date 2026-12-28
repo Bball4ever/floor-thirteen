@@ -36,5 +36,5 @@ it("every cat line and every plaque is short, and no two are the same", () => {
     expect(new Set(lines).size).toBe(lines.length);
     for (const line of lines) expect(words(line), line).toBeLessThan(15);
   }
-  expect(CAT.length).toBe(CONFIG.run?.floors ?? 13);
+  expect(CAT.length).toBe(CONFIG.run.floors + 1);
 });

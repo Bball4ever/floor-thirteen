@@ -353,7 +353,7 @@ export const CONFIG = {
   between: { mirror: 4, windows: 5, beds: 5, sink: 1.6 },
   /** Things the last guest hid on the walls of later floors. */
   secrets: {
-    /** How far in they may be, and how far apart the places tried are. */
+    /** How far in they may be if there is room, and how far apart the places tried are. */
     from: 1.4,
     to: 9,
     apart: 0.7,

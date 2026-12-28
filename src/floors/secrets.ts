@@ -72,7 +72,7 @@ export function findWallSpots(scope: Scope, floor: FloorInstance, meshes: readon
   const places: WallSpot[] = [];
   // Things that open or drop by themselves are not in the way for good.
   const solids = [...scope.world.solids].filter((box) => !floor.gates?.includes(box));
-  for (let z = from; z <= Math.min(to, maxZ - 1); z += apart) {
+  for (let z = from; z <= maxZ - 1; z += apart) {
     // The first real wall on each side of the middle. Some floors have walls inside their walls.
     const walls = solids.filter((box) => box.minY <= 0 && box.maxY >= floor.height - 0.01 && box.minZ <= z - HALF && box.maxZ >= z + HALF);
     const left = Math.max(minX, ...walls.filter((box) => box.maxX <= 0).map((box) => box.maxX));
@@ -91,7 +91,9 @@ export function findWallSpots(scope: Scope, floor: FloorInstance, meshes: readon
   // Things that can move are only put in place when they are first drawn.
   for (const mesh of meshes) if (!mesh.isWorldMatrixFrozen) mesh.computeWorldMatrix(true);
   const good: WallSpot[] = [];
-  const tried = shuffled(rng, places);
+  // Farther in only once the places near the elevator run out.
+  const mixed = shuffled(rng, places);
+  const tried = [...mixed.filter(({ z }) => z <= to), ...mixed.filter(({ z }) => z > to)];
   for (const y of heights) {
     for (const place of tried) {
       const spot = { ...place, y };
@@ -99,7 +101,7 @@ export function findWallSpots(scope: Scope, floor: FloorInstance, meshes: readon
       const at = { x: spot.x - Math.sin(spot.facing) * stand, y: CONFIG.player.eyeHeight, z: spot.z - Math.cos(spot.facing) * stand };
       const cell = grid.cell(at.x, at.z);
       if (!grid.free[cell] || (field[cell] ?? -1) < 0) continue;
-      if ([...busy, ...good].some((one) => Math.hypot(one.x - spot.x, one.z - spot.z) < clear)) continue;
+      if ([...busy, ...good].some((one) => Math.hypot(one.x - spot.x, one.y - spot.y, one.z - spot.z) < clear)) continue;
       const front = { ...spot, x: spot.x - Math.sin(spot.facing) * 0.05, z: spot.z - Math.cos(spot.facing) * 0.05 };
       if (sightBlocked(at, front, scope.world) || drawnIn(around(spot), meshes)) continue;
       good.push(spot);
@@ -120,7 +122,7 @@ export interface SecretParts {
   onFound(kind: Hiding): void;
 }
 
-/** What is on the walls for the curious: a page in lemon juice, a loose panel, or a safe. */
+/** What is on the walls for the curious: a page in lemon juice, a loose panel, a safe, or the cat. */
 export class Secrets {
   readonly all: readonly { readonly kind: Hiding; readonly usables: readonly Usable[]; readonly spot: WallSpot }[];
   /** The question on this floor's safe. */
