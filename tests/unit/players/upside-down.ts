@@ -29,10 +29,13 @@ export const play = (heeds: number) => (seed: string, spot: number, extra: Extra
       const deadly = onFloor ? "F" : "C";
       const through = onFloor ? [] : floor.gates!;
       const avoid = (cx: number, cz: number): boolean => cz > G.flippedAboveZ && nearMark(cx, cz, deadly);
-      const target = h.game.hasCard ? { x: 0, z: 0.25 } : h.game.cardSpot;
+      const step = floor.nextStep!();
+      const target = h.game.hasCard ? { x: 0, z: 0.25 } : (step?.spot ?? h.game.cardSpot);
+      // Wait under it for the ceiling, or over it for the floor.
+      const otherSide = !!step && step.spot.y > 2.1 === onFloor;
       // Something has to be crossed on the other surface first: wait beside it.
       const beyond = (row: number): boolean => (z > row) !== (target.z > row);
-      const blocked = onFloor ? beyond(14) : beyond(8);
+      const blocked = otherSide || (onFloor ? beyond(14) : beyond(8));
       if ((heeding && flip.left < G.warning) || blocked) {
         // Someone who isn't listening just stands as close to the way on as they can.
         if (!heeding) return { goal: { x: target.x, z: 11 }, avoid, through, sprint: true };

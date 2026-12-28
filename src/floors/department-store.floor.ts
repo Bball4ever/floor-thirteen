@@ -6,9 +6,11 @@ import { Mannequins } from "../entities/mannequins";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
+import { ClueHunt } from "../puzzles/clue-hunt";
 import { Things } from "../puzzles/things";
 import { makeSigns, type Outfit } from "../puzzles/window";
-import { buildShell, hangPosters } from "./kit";
+import type { Place } from "./furniture";
+import { buildShell } from "./kit";
 import type { FloorDef, Usable } from "./types";
 
 /** Each entry is minX, maxX, minZ, maxZ. Every aisle is at least 2.4 m wide, with no dead ends. */
@@ -59,12 +61,17 @@ const RAILS = [[-11.4, 13.4], [11.4, 6.5]] as const;
 const LYING = [...RAILS.map(([x, z]) => ({ x, y: 1.35, z })), ...[-7.5, 0, 7.5].map((x) => ({ x, y: 1.32, z: 23.6 }))];
 const BELL = { x: -1.8, z: 27.3 };
 
-/** Where the signs hang, and which way you look to read one. */
-const SIGNS = [
-  { at: { x: -11.97, y: 1.7, z: 8 }, facing: -Math.PI / 2 },
-  { at: { x: 0, y: 1.6, z: 14.97 }, facing: 0 },
-  { at: { x: 11.97, y: 1.7, z: 18 }, facing: Math.PI / 2 },
+/** Where the window dresser may have left the instructions. */
+const HIDING: readonly Place[] = [
+  { piece: "suitcase", x: -11.4, z: 3.5, turn: 3 }, { piece: "armchair", x: 11.3, z: 2.6, turn: 1 }, { piece: "carton", x: -4, z: 5.6 }, { piece: "crate", x: 4, z: 11.5, turn: 2 },
+  { piece: "bin", x: 0, z: 12.4 }, { piece: "coat", x: -11.5, z: 18, turn: 3 }, { piece: "cabinet", x: 11.5, z: 17.3, turn: 1 },
 ];
+const JOKES = ["Everything must go. Some of it already has.", "Fitting rooms closed. Something fit.", "Our staff have excellent posture.", "Sold out. We can't say of what."];
+
+/** The shop window behind the dummies: left, right, bottom and top. */
+const GLASS = { minX: -0.5, maxX: 6.9, minY: 0.5, maxY: 2.9 };
+/** The street outside at night: how far along, how wide and how tall each building is. */
+const STREET = [[0, 1.1, 1.5], [1.2, 0.8, 1], [2.1, 1.3, 1.8], [3.5, 0.9, 1.2], [4.5, 1.2, 1.6], [5.8, 1.5, 0.9]] as const;
 
 const departmentStore: FloorDef = {
   id: "department-store",
@@ -80,12 +87,6 @@ const departmentStore: FloorDef = {
     const { scope, riddleRng, sound } = ctx;
     const bounds = { minX: -12, maxX: 12, maxZ: 28 };
     buildShell(scope, bounds, 3.4, { floor: "#8f7f72", wall: "#d9ceb8", ceiling: "#ece4d2", accent: "#1fa79b", ground: "carpet" });
-    hangPosters(scope, bounds, "#1fa79b", [
-      { wall: "door", along: -2.7, text: "Everything must go.\nSome of it already has." },
-      { wall: "door", along: 2.7, text: "Fitting rooms closed.\nSomething fit." },
-      { wall: "left", along: 13.4, text: "Our staff have\nexcellent posture." },
-    ]);
-
     const block = ([minX, maxX, minZ, maxZ]: readonly [number, number, number, number], maxY: number): Box => ({
       minX, maxX, minY: 0, maxY, minZ, maxZ,
     });
@@ -98,6 +99,30 @@ const departmentStore: FloorDef = {
 
     for (const [x, z] of RAILS) scope.box("rail", block([x - 0.3, x + 0.3, z - 0.3, z + 0.3], 1.1), "#8a6a4c");
 
+    // A real window onto the street, with a stage in front of it.
+    const { minX: left, maxX: right, minY: sill, maxY: top } = GLASS;
+    const back = bounds.maxZ;
+    const flat = (minX: number, maxX: number, minY: number, maxY: number, out: number, color: string, glow = 0): void =>
+      scope.detail({ minX, maxX, minY, maxY, minZ: back - out, maxZ: back - out + 0.01 }, color, glow);
+    flat(left, right, sill, top, 0.02, "#27406b", 0.9);
+    flat(left, right, sill, sill + 0.7, 0.025, "#4d5f8f", 0.9);
+    flat(right - 1.1, right - 0.7, top - 0.65, top - 0.25, 0.03, "#fff0c2", 1);
+    for (const [along, wide, tall] of STREET) {
+      flat(left + along, left + along + wide, sill, sill + tall, 0.035, "#182238", 0.9);
+      for (let up = 0.25; up < tall - 0.2; up += 0.35) for (let i = 0.15; i < wide - 0.2; i += 0.3) if ((up * 20 + i * 10 + along * 3) % 3 < 1.6) flat(left + along + i, left + along + i + 0.14, sill + up, sill + up + 0.18, 0.045, "#ffd27a", 1);
+    }
+    const frame = (minX: number, maxX: number, minY: number, maxY: number, depth: number, color: string): void =>
+      scope.detail({ minX, maxX, minY, maxY, minZ: back - depth, maxZ: back }, color);
+    for (const x of [left, (left * 2 + right) / 3, (left + right * 2) / 3, right]) frame(x - 0.05, x + 0.05, sill, top, 0.09, "#f0e2c4");
+    for (const y of [sill, top]) frame(left - 0.05, right + 0.05, y - 0.05, y + 0.05, 0.12, "#f0e2c4");
+    // Curtains, tied back at each end, and a striped awning along the top.
+    for (const [from, to] of [[left - 0.75, left - 0.05], [right + 0.05, right + 0.75]] as const) {
+      for (let i = 0; i < 4; i++) frame(from + i * 0.175, from + i * 0.175 + 0.12, 0.05, top + 0.15, 0.12 + (i % 2) * 0.06, i % 2 ? "#1fa79b" : "#178277");
+      frame(from, to, 1.1, 1.2, 0.2, "#e8b04a");
+    }
+    for (let i = 0; i < 18; i++) frame(left - 0.75 + i * 0.494, left - 0.75 + (i + 1) * 0.494, top + 0.1, top + 0.4, 0.45, i % 2 ? "#f0e2c4" : "#1fa79b");
+    scope.box("stage", { minX: left - 0.1, maxX: right + 0.1, minY: 0, maxY: 0.14, minZ: 26.82, maxZ: back }, "#a98a62", { paint: { pattern: "planks", accent: "#1fa79b" } });
+
     // Three dummies to dress, and more clothes than they need.
     const cream = "#f0e2c4";
     for (const { x, z } of DUMMIES) {
@@ -105,6 +130,8 @@ const departmentStore: FloorDef = {
       const part = (minX: number, maxX: number, minY: number, maxY: number, depth: number, color = cream): void =>
         void scope.box("dummy", { minX: x + minX, maxX: x + maxX, minY, maxY, minZ: z - depth, maxZ: z + depth }, color, { solid: false });
       part(-0.45, 0.45, 0, PLINTH, 0.45, "#1fa79b");
+      // Left and right are the way someone in the shop sees them.
+      new TextPanel(scope, "plinth", { width: 0.8, height: 0.13, size: 0.75, background: "#f0e2c4", at: { x, y: 0.22, z: z - 0.46 }, facing: 0 }).set(["LEFT", "MIDDLE", "RIGHT"][DUMMIES.findIndex((one) => one.x === x)]!, "#3a2a1c");
       part(-0.04, 0.04, PLINTH, 0.9, 0.04, "#7a5638");
       part(-0.19, 0.19, 0.9, 1.72, 0.12);
       part(-0.05, 0.05, 1.72, 1.8, 0.05, "#7a5638");
@@ -114,8 +141,7 @@ const departmentStore: FloorDef = {
     const outfit = clothes.slice(0, DUMMIES.length) as unknown as Outfit;
     const homes = shuffled(riddleRng, LYING);
     const signs = makeSigns(riddleRng, shuffled(riddleRng, CLOTHES), outfit);
-    SIGNS.forEach(({ at, facing }, i) =>
-      new TextPanel(scope, `sign-${i}`, { width: 2.6, height: 0.9, size: 0.2, background: "#f7efd8", frame: "#1fa79b", at, facing }).set(signs[i]!, "#3a2a1c"));
+    const hunt = new ClueHunt(ctx, HIDING, signs, JOKES);
     const things = new Things(
       ctx,
       clothes.map((picture, i) => ({ picture, home: homes[i]! })),
@@ -154,8 +180,13 @@ const departmentStore: FloorDef = {
       outfit,
       signs,
       lock,
+      hunt,
+      get notebook() {
+        return lock.open ? null : hunt.notebook;
+      },
       get clue() {
-        return lock.open ? "The window is perfect. So is the exit." : "Dress the window. Three signs know how. Then ring the bell.";
+        if (lock.open) return "The window is perfect. So is the exit.";
+        return hunt.done ? "Dress the shop window just right. Then ring the bell." : "Dress the dummies in the shop window. Three notes say how.";
       },
       get carrying() {
         return things.carrying;
@@ -163,10 +194,9 @@ const departmentStore: FloorDef = {
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {
-        return lock.open ? [] : [...things.usables, bell];
+        return lock.open ? [] : [...hunt.usables, ...things.usables, bell];
       },
-      nextStep: () => (lock.open ? null : (things.stepToward(outfit) ?? bell)),
-      notes: SIGNS.map(({ at }) => at),
+      nextStep: () => (lock.open ? null : (hunt.step ?? things.stepToward(outfit) ?? bell)),
       update: (dt: number) => mannequins.update(dt),
       onHit: () => mannequins.sendHome(),
     };

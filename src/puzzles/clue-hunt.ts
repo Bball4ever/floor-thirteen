@@ -4,7 +4,7 @@ import { shuffled } from "./card-choice";
 
 /** Clues hidden around a floor. Each one found goes into the notebook and stays there, even after a hit. */
 export class ClueHunt {
-  readonly places: readonly { readonly usable: Usable; readonly clue: number | null; searched: boolean }[];
+  readonly places: readonly { readonly usable: Usable; readonly clue: number | null; readonly overhead: boolean; searched: boolean }[];
   /** Which clues have been found. */
   private readonly found: boolean[];
 
@@ -25,6 +25,7 @@ export class ClueHunt {
     this.places = places.map((place, i) => {
       const { label, spot, open } = furnish(scope, place);
       const one = {
+        overhead: place.ceiling !== undefined,
         clue: hiding[i]!,
         searched: false,
         usable: {
@@ -56,15 +57,20 @@ export class ClueHunt {
     return { heading: this.options.heading ?? "", lines: this.clues.filter((_, i) => this.found[i]), total: this.clues.length };
   }
 
-  /** Everywhere still worth a look. */
+  private left(here: (overhead: boolean) => boolean): readonly Usable[] {
+    return this.done ? [] : this.places.filter(({ searched, overhead }) => !searched && here(overhead)).map(({ usable }) => usable);
+  }
+
+  /** Everywhere still worth a look, on whichever surface people are standing. */
   get usables(): readonly Usable[] {
-    return this.done ? [] : this.places.filter(({ searched }) => !searched).map(({ usable }) => usable);
+    const up = this.ctx.player.gravity < 0;
+    return this.left((overhead) => overhead === up);
   }
 
   /** Where someone who doesn't know would look next: the nearest place they haven't tried. */
   get step(): Usable | null {
     const { x, z } = this.ctx.player.pos;
     const far = ({ spot }: Usable): number => Math.hypot(spot.x - x, spot.z - z);
-    return [...this.usables].sort((a, b) => far(a) - far(b))[0] ?? null;
+    return [...(this.usables.length ? this.usables : this.left(() => true))].sort((a, b) => far(a) - far(b))[0] ?? null;
   }
 }

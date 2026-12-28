@@ -28,7 +28,7 @@ interface Design {
   /** x, z, minY, maxY, and how wide it is at the bottom and the top. */
   rounds?: readonly (readonly [number, number, number, number, number, number, string])[];
   /** The part that moves when someone looks, and how far. */
-  lid?: { part: Part; color: string; to: readonly [number, number, number] };
+  lid?: { part: Part; color: string; handle?: Part; to: readonly [number, number, number] };
 }
 
 const WOOD = { light: "#b98552", main: "#96653c", dark: "#5f3d26" };
@@ -61,7 +61,7 @@ const DESIGNS: Record<Piece, Design> = {
       [[-0.32, 0.32, 0.1, 0.38, -0.32, -0.3], METAL.light], [[-0.32, 0.32, 0.42, 0.7, -0.32, -0.3], METAL.light],
       [[-0.1, 0.1, 0.25, 0.28, -0.35, -0.32], METAL.dark], [[-0.1, 0.1, 0.57, 0.6, -0.35, -0.32], METAL.dark], [[-0.3, 0.3, 0.75, 1, -0.305, -0.3], METAL.dark],
     ],
-    lid: { part: [-0.32, 0.32, 0.74, 1.02, -0.33, -0.1], color: METAL.light, to: [0, 0, -0.24] },
+    lid: { part: [-0.32, 0.32, 0.74, 1.02, -0.33, -0.1], color: METAL.light, handle: [-0.1, 0.1, 0.87, 0.9, -0.36, -0.33], to: [0, 0, -0.24] },
   },
   crate: {
     label: "Look in the crate",
@@ -146,6 +146,11 @@ export function furnish(scope: Scope, { piece, x, z, turn = 0, ceiling }: Place)
   }
   const { lid } = design;
   const cover: Mesh | null = lid ? scope.box("lid", place(lid.part), lid.color, { solid: false, moves: true }) : null;
+  if (cover && lid?.handle) {
+    const handle = scope.box("handle", place(lid.handle), METAL.dark, { solid: false, moves: true });
+    handle.position.subtractInPlace(cover.position);
+    handle.parent = cover;
+  }
   const [sx, sy, sz] = design.spot;
   const [ox, oz] = at(sx, sz);
   return {

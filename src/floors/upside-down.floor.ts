@@ -4,7 +4,9 @@ import { overlaps, type Box, type Vec3 } from "../core/physics";
 import { pick, type Rng } from "../core/rng";
 import { GravityFlip } from "../entities/gravity-flip";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
-import { buildShell, hangPosters } from "./kit";
+import { ClueHunt } from "../puzzles/clue-hunt";
+import type { Place } from "./furniture";
+import { buildShell } from "./kit";
 import type { Decoy, FloorDef } from "./types";
 
 const TILE = 2;
@@ -70,6 +72,12 @@ export function pickSums(rng: Rng): Sum[] {
   }
 }
 
+/** Two on the floor and two on the ceiling, always beside a safe way past. */
+const HIDING: readonly Place[] = [
+  { piece: "plant", x: -6.5, z: 3 }, { piece: "crate", x: 6.4, z: 3, turn: 1 }, { piece: "armchair", x: -6.4, z: 13.2, turn: 3, ceiling: HEIGHT }, { piece: "cabinet", x: 6.4, z: 14.8, turn: 1, ceiling: HEIGHT },
+];
+const JOKES = ["Please wipe your feet before using the ceiling.", "Low ceiling. High floor.", "Contents may have shifted during your stay."];
+
 const center = (col: number, row: number): { x: number; z: number } => ({ x: (col - 3) * TILE, z: (row + 0.5) * TILE });
 
 const upsideDown: FloorDef = {
@@ -85,12 +93,6 @@ const upsideDown: FloorDef = {
     const { scope, player, riddleRng } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };
     buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles", lamps: false });
-    hangPosters(scope, bounds, "#e07b39", [
-      { wall: "door", along: -2.7, text: "Please wipe your feet\nbefore using the ceiling." },
-      { wall: "door", along: 2.7, text: "Low ceiling.\nHigh floor." },
-      { wall: "right", along: 9, text: "Contents may shift\nduring your stay." },
-    ]);
-
     const hazards: Box[] = [];
     const spikes: { x: number; y: number; z: number; flip: boolean }[] = [];
     const pads: { x: number; y: number; z: number }[] = [];
@@ -133,6 +135,9 @@ const upsideDown: FloorDef = {
 
     const choice = new CardChoice(scope, "#e07b39", cardSpots, pickSums(riddleRng), ({ total }) => ({ text: String(total) }), CONFIG.gravityFlip.numberAbove);
 
+    // What they say depends on which card is real, and that is settled after the furniture is in place.
+    const numbers: string[] = ["", ""];
+    const hunt = new ClueHunt(ctx, HIDING, numbers, JOKES, { heading: "Written by someone on the ceiling. Add up what they meant." });
     const flip = new GravityFlip(ctx);
     const instance = {
       bounds,
@@ -140,10 +145,20 @@ const upsideDown: FloorDef = {
       cardSpots,
       choice,
       get clue() {
-        const [a, b] = choice.item.parts;
-        return `Turn ${turned(a)} and ${turned(b)} upside down. Then add them up.`;
+        return hunt.done ? "The answer is over a card." : "Two numbers are hiding. Look low. Look high.";
       },
-      cardPlaced: (spot: Vec3) => choice.place(spot),
+      hunt,
+      get notebook() {
+        return hunt.notebook;
+      },
+      get usables() {
+        return hunt.usables;
+      },
+      nextStep: () => hunt.step,
+      cardPlaced(spot: Vec3) {
+        choice.place(spot);
+        choice.item.parts.forEach((part, i) => (numbers[i] = `This one says ${turned(part)}.`));
+      },
       get decoys() {
         return choice.decoys;
       },

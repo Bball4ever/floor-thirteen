@@ -26,7 +26,7 @@ describe.each(HUNTS.map((floor) => [floor.name, floor] as const))("the clues in 
       expect(notebook.lines).toEqual([]);
       layouts.add(places.map(({ clue }) => clue).join());
     }
-    expect(layouts.size).toBeGreaterThan(5);
+    expect(layouts.size).toBeGreaterThanOrEqual(Math.min(6, makeGame([floor]).game.instance.hunt!.places.length));
   });
 
   it("fill the notebook one at a time, and looking in the wrong place costs no time", () => {
@@ -58,12 +58,14 @@ describe.each(HUNTS.map((floor) => [floor.name, floor] as const))("the clues in 
     for (const { usable } of hunt.places) {
       const { x, y, z } = usable.spot;
       // Hiding places on the ceiling are for people who are up there, too.
-      if (y > here.height / 2 && here.height > 4) continue;
+      const up = y > 2;
       let worked = false;
       for (let turn = 0; turn < 16 && !worked; turn++) {
         const [sx, sz] = [x + Math.sin((turn / 8) * Math.PI) * 0.85, z + Math.cos((turn / 8) * Math.PI) * 0.85];
         if (sz < 0.4 || Math.abs(sx) > here.bounds.maxX - 0.35 || sz > here.bounds.maxZ - 0.35 || field[grid.cell(sx, sz)]! < 0) continue;
         h.player.place(sx, 0, sz, 0);
+        if (up) h.player.gravity = -1;
+        if (up) h.player.pos.y = here.height;
         turnTo(h.player, x, y, z);
         worked = h.game.canUse(usable);
       }
