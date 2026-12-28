@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { play, watchErrors } from "./helpers";
 
-test("H buys a hint, and only out on a floor", async ({ page }) => {
+test("on Easy, H buys a hint, and only out on a floor", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.addInitScript(() => localStorage.setItem("floor-thirteen/progress", JSON.stringify({ practiced: true })));
+  await page.addInitScript(() => localStorage.setItem("floor-thirteen/progress", JSON.stringify({ practiced: true, difficulty: "easy" })));
   await page.goto("./?debug=1&seed=desk");
   await play(page);
   await expect(page.locator("#desk")).toBeHidden();

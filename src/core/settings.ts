@@ -9,7 +9,7 @@ export const ACTIONS = {
   sprint: { label: "Sprint", key: "ShiftLeft" },
   jump: { label: "Jump", key: "Space" },
   interact: { label: "Interact", key: "KeyE" },
-  help: { label: "Ask for a hint", key: "KeyH" },
+  help: { label: "Ask for a hint (Easy)", key: "KeyH" },
   skip: { label: "Skip floor (perk)", key: "KeyQ" },
   pause: { label: "Pause", key: "Escape" },
 } as const;

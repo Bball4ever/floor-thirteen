@@ -4,7 +4,7 @@ import {
   type Action, type SettingsStore,
 } from "../core/settings";
 
-const ERASE = "Reset save";
+const ERASE = "Reset whole game";
 type Range = "sensitivity" | "volume" | "riddleSize";
 
 /** The settings page. It takes the place of the overlay's main page while open. */
@@ -173,14 +173,14 @@ export class SettingsMenu {
     this.note.textContent = "Everything is back to normal. Relatively.";
   }
 
-  /** Floors cleared, wins and perks. Settings stay as they are. */
+  /** Floors cleared, wins, perks and the run to go back to. Settings stay as they are. */
   private erase(): void {
     if (!this.confirmingErase) {
       this.stopWaiting();
       this.disarmReset();
       this.confirmingErase = true;
       this.eraseButton.textContent = "Erase everything?";
-      this.note.textContent = "This erases your floors, wins and perks for good.";
+      this.note.textContent = "This erases your run, floors, wins and perks for good.";
       return;
     }
     this.disarmReset();
