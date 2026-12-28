@@ -22,7 +22,8 @@ test("a run starts in the lobby, where solving a puzzle earns a perk for that ru
   const rings: number = await page.evaluate(() => (window as any).__game.game.instance.puzzles.bell.verse.rings);
   for (let i = 1; i <= rings; i++) {
     await page.keyboard.press("KeyE");
-    await expect(page.locator("#prompt")).toContainText(`(${i} so far)`);
+    // Looks every frame. Any slower, and the bell decides that was the last ring.
+    await page.waitForFunction((i) => document.getElementById("prompt")!.textContent!.includes(`(${i} so far)`), i);
   }
   await expect(page.locator("#notebook b")).toHaveText("The bell was answered.", { timeout: 10_000 });
   await checkIn(page);
