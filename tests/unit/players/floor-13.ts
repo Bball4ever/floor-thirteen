@@ -1,7 +1,6 @@
 import { CONFIG } from "../../../src/config";
 import { sightBlocked } from "../../../src/core/physics";
 import type { Copycat } from "../../../src/entities/copycat";
-import type { GravityFlip } from "../../../src/entities/gravity-flip";
 import type { Mannequins } from "../../../src/entities/mannequins";
 import type { Librarian } from "../../../src/entities/librarian";
 import type { MotionSensor } from "../../../src/entities/motion-sensor";
@@ -17,7 +16,7 @@ import { mayMisread } from "../reading";
 
 type Pair = { name: string; rules: { line: string }[] };
 export type Instance = FloorInstance & {
-  crowd: Mannequins; copy: Copycat; flip: GravityFlip; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
+  crowd: Mannequins; copy: Copycat; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
   padlock: Padlock; librarian: Librarian; shrinking: Shrinking; pairs: Pair[]; stage: number; now: Pair | undefined; wait: number;
 };
 const WALLS = [12.6, 26.2];
@@ -68,9 +67,6 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
       const drinks = minds && floor.now?.name.includes("shrinking") && player.size < (away(target) < 6 && !game.hasCard ? 0.75 : 0.6);
       const cup = drinks ? floor.shrinking.cups.filter((one) => one.gone === 0).sort((a, b) => away(a) - away(b))[0] : undefined;
       if (cup && away(cup) < 14) return { goal: cup, avoid, sprint };
-
-      // Cards are out of reach from the ceiling, so wait under one for the floor to come back.
-      if (player.gravity < 0 && away(target) < 1.5) return { wait: true };
 
       const wall = WALLS.filter((at) => (z < at) !== (target.z < at)).sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0];
       if (wall !== undefined && floor.doors.some((door) => !door.open)) {

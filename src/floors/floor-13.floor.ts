@@ -4,7 +4,6 @@ import { makeRng, pick } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { Copycat } from "../entities/copycat";
 import { buildFigure } from "../entities/figure";
-import { GravityFlip } from "../entities/gravity-flip";
 import { Librarian } from "../entities/librarian";
 import { Mannequins } from "../entities/mannequins";
 import { MotionSensor } from "../entities/motion-sensor";
@@ -12,7 +11,6 @@ import { Shrinking } from "../entities/shrinking";
 import { Shutters } from "../entities/shutters";
 import { Stalker } from "../entities/stalker";
 import copycatRule from "../rules/copycat.rule";
-import gravityRule from "../rules/gravity-flip.rule";
 import mannequinRule from "../rules/mannequins.rule";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import type { Picture } from "../puzzles/art";
@@ -65,15 +63,13 @@ const CUPS = [
 /** Rules that make each other worse. Each visit gets some of these, never the same one twice. */
 const PAIRS = [
   ["staff", "quiet"],
-  ["staff", "gravity"],
   ["staff", "shrinking"],
   ["staff", "copy"],
-  ["copy", "gravity"],
   ["copy", "lights"],
 ] as const;
 
 /** Rules that go with a locked building. Never the mannequins, who leave nobody time to carry things. */
-const LOCKED = ["quiet", "gravity", "shrinking", "copy", "lights"] as const;
+const LOCKED = ["quiet", "shrinking", "copy", "lights"] as const;
 type RuleName = (typeof PAIRS)[number][number] | "locked";
 
 /** Things that might open the padlock, on the desks and the lost table. None of them is ever on a stand. */
@@ -159,7 +155,6 @@ const floor13: FloorDef = {
     const shutters = new Shutters(ctx, GAPS, HEIGHT);
     shutters.openAll();
     const crowd = new Mannequins(ctx, bounds, c.mannequins, { height: HEIGHT, cards: cardSpots, tireless: true });
-    const flip = new GravityFlip(ctx);
     const copy = new Copycat(ctx, "#c2477f");
     const sensor = new MotionSensor(ctx);
     const librarian = new Librarian(ctx, bounds, CORNERS.map(([x, z]) => ({ x, z })));
@@ -188,7 +183,6 @@ const floor13: FloorDef = {
         stop: () => crowd.vanish(),
         onHit: () => crowd.sendHome(),
       },
-      gravity: { line: gravityRule.line, start: () => flip.start(), update: (dt) => flip.update(dt), stop: () => flip.stop(), onHit() {} },
       copy: {
         line: copycatRule.line,
         start() {
@@ -277,7 +271,6 @@ const floor13: FloorDef = {
       alsoGlow: choices.flatMap((choice) => choice.cards),
       crowd,
       copy,
-      flip,
       sensor,
       shapes,
       librarian,
