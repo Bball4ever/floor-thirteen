@@ -170,6 +170,8 @@ export const CONFIG = {
     writing: { width: 1.7, height: 0.85, apart: 1.9, size: 0.2, range: 6, facing: 0.6 },
     /** How long it must be dark before a door trusts that nobody is there. */
     doorWait: 0.7,
+    /** An added copy hangs back a little longer here, where every door makes you wait. */
+    copyDelay: 14,
     doorRange: 3,
     /** Share of the way a door opens each second. */
     doorSpeed: 5,

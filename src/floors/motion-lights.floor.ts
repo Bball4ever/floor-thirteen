@@ -133,6 +133,7 @@ const motionLights: FloorDef = {
       bounds,
       height: HEIGHT,
       cardSpots,
+      copyDelay: c.copyDelay,
       gates: doors.map((door) => door.box),
       doors,
       choice,

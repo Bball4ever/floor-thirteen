@@ -48,7 +48,7 @@ const CARD_SPOTS = [
 const HOMES = [
   { x: 2, z: 7 },
   { x: -6, z: 9 },
-  { x: 9.8, z: 13.4 },
+  { x: 6, z: 13.4 },
 ];
 
 /** The dummies in the window, from left to right. They stay on their plinths. */
