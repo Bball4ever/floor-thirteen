@@ -2,11 +2,12 @@ import type { Stalker } from "../../../src/entities/stalker";
 import nobodyHere from "../../../src/floors/nobody-here.floor";
 import type { FloorInstance } from "../../../src/floors/types";
 import { secondsAt } from "../../../src/game/run";
+import type { ClueHunt } from "../../../src/puzzles/clue-hunt";
 import type { Things } from "../../../src/puzzles/things";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame } from "../harness";
 
-export type Instance = FloorInstance & { nobody: Stalker; things: Things; wish: string; poem: { words: string[]; riddles: string[] }; lock: { open: boolean }; prints: { prints: { mesh: { isEnabled(): boolean } }[] } };
+export type Instance = FloorInstance & { hunt: ClueHunt; nobody: Stalker; things: Things; wish: string; poem: { words: string[]; riddles: string[] }; lock: { open: boolean }; prints: { prints: { mesh: { isEnabled(): boolean } }[] } };
 export const SECONDS = secondsAt(12, nobodyHere);
 
 /** `reads` works out what it wants. Otherwise it brings one thing after another and hopes. */
@@ -20,6 +21,7 @@ export const play = (reads: boolean) => (seed: string, spot: number, extra: Extr
       const { x, z } = h.player.pos;
       if (lock.open) return {};
       const near = Math.hypot(nobody.x - x, nobody.z - z);
+      if (!reads && !floor.hunt.done) return {};
       if (!reads) {
         if (h.pops.length > hits) guess = untried.shift() ?? guess;
         hits = h.pops.length;

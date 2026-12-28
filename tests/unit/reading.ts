@@ -21,6 +21,9 @@ const SIGN_RANGE = 2.6;
 export class Study {
   private readonly unread: Vec3[];
   private spent = 0;
+  /** How many clues the notebook had, and how long is left to read the newest. */
+  private known = 0;
+  private left = 0;
 
   constructor(private readonly h: Harness) {
     this.unread = [...(h.game.instance.notes ?? [])];
@@ -33,8 +36,12 @@ export class Study {
     return this.unread[0] ?? null;
   }
 
-  /** Call every frame. True while standing at a sign. */
+  /** Call every frame. True while standing at a sign, or over a clue that was just found. */
   reading(dt: number): boolean {
+    const lines = this.h.game.instance.notebook?.lines.length ?? 0;
+    if (lines > this.known) this.left = SIGN_SECONDS;
+    this.known = lines;
+    if ((this.left -= dt) > 0) return true;
     const { goal } = this;
     const { x, z } = this.h.player.pos;
     if (!goal || Math.hypot(goal.x - x, goal.z - z) > SIGN_RANGE) return false;

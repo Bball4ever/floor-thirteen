@@ -2,6 +2,7 @@ import { CONFIG } from "../config";
 import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
 import { drawMark, type Picture } from "../puzzles/art";
 import { nameOf } from "../puzzles/things";
+import type { Notebook } from "../floors/types";
 import { byId } from "./shell";
 
 export interface HudState {
@@ -14,6 +15,8 @@ export interface HudState {
   cards: { found: number; needed: number };
   /** What is in the player's hand, besides keycards. */
   carrying: Picture | null;
+  /** Clues found so far, on floors that hide them. */
+  notebook: Notebook | null;
   stamina: number;
   prompt: string;
   /** The key that does what the prompt says, if one does. */
@@ -55,6 +58,9 @@ export class Hud implements HudPort {
   private readonly right: HTMLElement;
 
   private readonly carrying: HTMLElement;
+  private readonly notebook: HTMLElement;
+  /** What the notebook says now. */
+  private written = "";
   /** What the carried picture shows now. */
   private drawn: Picture | null = null;
 
@@ -75,6 +81,7 @@ export class Hud implements HudPort {
         <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg><span id="card-count"></span>
       </div>
       <div id="carrying" hidden><canvas width="128" height="128"></canvas><span></span></div>
+      <div id="notebook" hidden><b></b><p></p><ol></ol></div>
       <div id="dot"></div>
       <div id="prompt"></div>
       <p id="line"></p>
@@ -87,6 +94,7 @@ export class Hud implements HudPort {
     this.card = byId("card");
     this.cardCount = byId("card-count");
     this.carrying = byId("carrying");
+    this.notebook = byId("notebook");
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
     this.meter = byId("meter");
@@ -112,6 +120,7 @@ export class Hud implements HudPort {
     if (this.card.getAttribute("aria-label") !== label) this.card.setAttribute("aria-label", label);
     setText(this.cardCount, many);
     this.carry(state.carrying);
+    this.write(state.notebook);
     this.timer.hidden = !state.time;
     const key = this.keys[state.promptKey];
     setText(this.prompt, key ? `${key}  ${state.prompt}` : state.prompt);
@@ -140,6 +149,26 @@ export class Hud implements HudPort {
     pen.clearRect(0, 0, canvas.width, canvas.height);
     drawMark(pen, { picture }, 4, 4, canvas.width - 8);
     setText(this.carrying.querySelector("span")!, nameOf(picture));
+  }
+
+  private write(notebook: Notebook | null): void {
+    const now = notebook ? JSON.stringify(notebook) : "";
+    if (now === this.written) return;
+    this.written = now;
+    this.notebook.hidden = !notebook;
+    if (!notebook) return;
+    const { heading, lines, total } = notebook;
+    setText(this.notebook.querySelector("b")!, `Clues found: ${lines.length} of ${total}`);
+    const page = this.notebook.querySelector("p")!;
+    setText(page, heading);
+    page.hidden = !heading;
+    // Only new clues are added, so only they light up.
+    const list = this.notebook.querySelector("ol")!;
+    if (lines.length < list.children.length) list.replaceChildren();
+    lines.forEach((line, i) => {
+      const item = list.children[i] ?? list.appendChild(document.createElement("li"));
+      setText(item as HTMLElement, line);
+    });
   }
 
   apply(settings: Settings): void {

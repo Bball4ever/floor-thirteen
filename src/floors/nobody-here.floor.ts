@@ -1,15 +1,15 @@
 import { CONFIG } from "../config";
 import type { Vec3 } from "../core/physics";
-import { TextPanel } from "../core/text-panel";
 import { buildFigure } from "../entities/figure";
 import { Footprints } from "../entities/footprints";
 import { Stalker } from "../entities/stalker";
-import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
+import { ClueHunt } from "../puzzles/clue-hunt";
 import { lyingAround, POEM, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
-import { buildRope, buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Place } from "./furniture";
+import { buildRope, buildShell } from "./kit";
+import type { FloorDef, Usable } from "./types";
 
 /** Too high to see over without jumping: minX, maxX, minZ, maxZ. */
 const PARTITIONS = [
@@ -28,14 +28,12 @@ const CARD_STANDS = [[-6.5, 24.8], [-2.5, 24.8], [2.5, 24.8], [6.5, 24.8]] as co
 /** Where it waits, and where it goes after catching someone. */
 const LAIR = { x: 0, z: 21 };
 
-/** The poem, on the first partition, where it can be read from the doorway side. */
-const POSTER = { at: { x: -4.5, y: 0.95, z: 3.97 }, facing: 0 };
-/** Where the riddles for its missing words hang, and which way you look to read one. The side ones are where there is room to get away. */
-const NOTES = [
-  { at: { x: -9.97, y: 1.6, z: 16 }, facing: -Math.PI / 2 },
-  { at: { x: 9.97, y: 1.6, z: 10.5 }, facing: Math.PI / 2 },
-  { at: { x: 0, y: 1.6, z: 25.97 }, facing: 0 },
+/** Where the riddles for the missing words may be. The ones by the walls have room to get away. */
+const HIDING: readonly Place[] = [
+  { piece: "cabinet", x: -8.6, z: 0.5, turn: 2 }, { piece: "plant", x: 8.6, z: 0.7 }, { piece: "armchair", x: -9.4, z: 16, turn: 3 }, { piece: "crate", x: 9.4, z: 10.5, turn: 1 },
+  { piece: "bin", x: 0, z: 25.3 }, { piece: "coat", x: -5.4, z: 20 }, { piece: "carton", x: 5.4, z: 20 },
 ];
+const JOKES = ["Everyone has gone home. Nobody stayed late.", "Be kind to Nobody.", "Nothing here. Nobody checked first.", "Empty. Nobody was hoping for a snack."];
 
 const nobodyHere: FloorDef = {
   id: "nobody-here",
@@ -46,15 +44,10 @@ const nobodyHere: FloorDef = {
   allows: ["copycat", "bad-lights"],
   timeBonus: CONFIG.nobody.timeBonus,
   build(ctx) {
-    const { scope, riddleRng } = ctx;
+    const { scope, riddleRng, sound } = ctx;
     const c = CONFIG.nobody;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
-    hangPosters(scope, bounds, "#d9713c", [
-      { wall: "door", along: -2.7, text: "Found something?\nHand it over in person." },
-      { wall: "door", along: 2.7, text: "Everyone has gone home.\nNobody stayed late." },
-      { wall: "left", along: 6, text: "Be kind to Nobody." },
-    ]);
     for (const [minX, maxX, minZ, maxZ] of PARTITIONS) scope.box("partition", { minX, maxX, minY: 0, maxY: c.partition, minZ, maxZ }, "#5f8a83");
     const stand = (x: number, z: number, half: number, color: string): void =>
       void scope.box("desk", { minX: x - half, maxX: x + half, minY: 0, maxY: 1, minZ: z - 0.3, maxZ: z + 0.3 }, color);
@@ -66,14 +59,11 @@ const nobodyHere: FloorDef = {
 
     const poem = writePoem(riddleRng);
     const { wish } = poem;
-    const [poemSign, wordSign] = [CONFIG.nobody.poem, CONFIG.nobody.word];
-    new TextPanel(scope, "poem", { ...poemSign, background: "#fff6d8", frame: "#d9713c", ...POSTER }).set(POEM, "#3a2a1c");
-    // Any word can hang anywhere. Its number says which blank it is for.
-    const order = shuffled(riddleRng, poem.riddles.map((_, i) => i));
-    NOTES.forEach((place, i) =>
-      new TextPanel(scope, `note-${i}`, { ...wordSign, background: "#ffe98a", ...place }).set(`Word ${order[i]! + 1}\n${poem.riddles[order[i]!]}`, "#3a2a1c"));
+    const hunt = new ClueHunt(ctx, HIDING, poem.riddles.map((riddle, i) => `(${i + 1}) ${riddle}`), JOKES, { heading: POEM });
     const things = new Things(ctx, lyingAround(riddleRng).map((picture, i) => ({ picture, home: { x: DESKS[i]![0], y: 1.25, z: DESKS[i]![1] } })));
     const lock = new GlassCase(ctx);
+    // Guessing would skip the whole poem, so nothing can be taken before every word is found.
+    const waiting = things.all.map(({ home }): Usable => ({ spot: home, label: "Find every word first", use: () => sound.thud() }));
 
     const rope = buildRope(scope, bounds, c.rope, "#d9713c");
     const ghost = buildFigure(scope, "nobody", "#dcebf2", { glow: 0.6 });
@@ -105,9 +95,13 @@ const nobodyHere: FloorDef = {
       prints,
       lock,
       gates: [rope.box],
-      notes: [POSTER, ...NOTES].map(({ at }) => at),
+      hunt,
+      get notebook() {
+        return lock.open ? null : hunt.notebook;
+      },
       get clue() {
-        return lock.open ? "Nobody feels better now." : "A poem is missing three words. Bring what it's about, in person.";
+        if (lock.open) return "Nobody feels better now.";
+        return hunt.done ? "Bring what the poem is about. In person." : "A poem lost three words. They're in this room somewhere.";
       },
       get carrying() {
         return things.carrying;
@@ -115,9 +109,9 @@ const nobodyHere: FloorDef = {
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {
-        return lock.open ? [] : things.usables;
+        return lock.open ? [] : [...hunt.usables, ...(hunt.done ? things.usables : waiting)];
       },
-      nextStep: () => (lock.open || things.carrying === wish ? null : things.find(wish).usable),
+      nextStep: () => (lock.open || things.carrying === wish ? null : (hunt.step ?? things.find(wish).usable)),
       update(dt: number) {
         rope.update(dt);
         prints.update(dt);

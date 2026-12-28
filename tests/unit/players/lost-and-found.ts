@@ -1,12 +1,11 @@
 import lostAndFound from "../../../src/floors/lost-and-found.floor";
-import type { Vec3 } from "../../../src/core/physics";
 import type { Decoy, FloorInstance } from "../../../src/floors/types";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame, turnTo } from "../harness";
 
 export interface Card extends Decoy { side: number; color: number; symbol: number; stripes: number }
-export type Instance = FloorInstance & { cards: Card[]; tables: { x: number; z: number }[]; wanted: string[]; posters: Vec3[] };
+export type Instance = FloorInstance & { cards: Card[]; tables: { x: number; z: number }[]; wanted: string[] };
 export const SECONDS = secondsAt(12, lostAndFound);
 
 export function start(seed = "test") {
@@ -26,14 +25,14 @@ export function faceCard(h: ReturnType<typeof makeGame>, card: Card): void {
   turnTo(h.player, card.spot.x, card.spot.y, card.spot.z);
 }
 
-/** Reads all three posters, then checks every card of the right color it comes across. */
+/** Finds all three verses, then checks every card of the right color it comes across. */
 export const play = (seed: string, spot: number, extra: Extra = {}) =>
   drive<Instance>(lostAndFound, { seed, spot, seconds: SECONDS, ...extra }, (state) => {
     const { h, floor, rng } = state;
     const real = floor.cards.find((card) => !floor.decoys!.includes(card))!;
     // Color shows from across the room, so only those are worth walking up to.
     const left = new Set(floor.cards.filter((card) => card.color === real.color));
-    const unread = [...floor.posters];
+    let solve = 2 + rng() * 4;
     let busy = 0;
     let found = false;
     return (): Plan => {
@@ -41,15 +40,9 @@ export const play = (seed: string, spot: number, extra: Extra = {}) =>
       const { x, z } = h.player.pos;
       const far = (p: { x: number; z: number }): number => Math.hypot(p.x - x, p.z - z);
       if ((busy -= 0.25) > 0) return { wait: true };
-      if (unread.length) {
-        if (far(unread[0]!) < 3) {
-          unread.shift();
-          busy = 3 + rng() * 3;
-          return { wait: true };
-        }
-        const { x: px, z: pz } = unread[0]!;
-        return { goal: { x: Math.max(-7, Math.min(7, px)), z: Math.min(21, pz - (pz < 4 ? 1.5 : 0)) }, sprint: true };
-      }
+      if (floor.nextStep!()) return { sprint: true };
+      // Working out the last rhyme.
+      if ((solve -= 0.25) > 0) return { wait: true };
       if (found) return { goal: far(beside(real)) < 0.6 ? undefined : beside(real) };
       // Close enough to make out the shape and the stripes.
       const near = [...left].filter((card) => far(beside(card)) < 1.6);

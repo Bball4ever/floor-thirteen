@@ -3,6 +3,7 @@ import { CONFIG } from "../../src/config";
 import nobodyHere from "../../src/floors/nobody-here.floor";
 import { BLANKS, fillings, LOST, POEM } from "../../src/puzzles/poem";
 import { tally } from "./drive";
+import { turnTo } from "./harness";
 import { play, start } from "./players/nobody-here";
 
 const C = CONFIG.nobody;
@@ -27,8 +28,9 @@ describe("the poem in Nobody Here", () => {
     const poems = new Set<string>();
     for (let i = 0; i < 80; i++) {
       const { h, floor } = start(`wish-${i}`);
-      expect(h.scene.meshes.filter((mesh) => /^(note-|poem)/.test(mesh.name)).length).toBe(4);
-      const words = floor.poem.riddles.map((riddle) => {
+      expect(h.hud().notebook ?? floor.notebook).toEqual({ heading: POEM, lines: [], total: 3 });
+      while (floor.hunt!.places.some(({ searched }) => !searched) && floor.notebook!.lines.length < 3) floor.nextStep!()!.use();
+      const words = floor.notebook!.lines.map((riddle) => {
         const said = READ.filter(([hint]) => hint.test(riddle)).map(([, word]) => word);
         expect(said.length, riddle).toBe(1);
         return said[0]!;
@@ -79,6 +81,21 @@ describe("Nobody Here", () => {
     // It starts over from its corner, and its old footprints are gone.
     expect([nobody.x, nobody.z]).toEqual([0, 21]);
     expect(floor.prints.prints.some(({ mesh }) => mesh.isEnabled())).toBe(false);
+  });
+
+  it("won't let anyone pick up a guess before every word is found", () => {
+    const { h, floor } = start();
+    h.game.timer.frozen = true;
+    h.game.instance.update = () => {};
+    const thing = floor.things.all[0]!;
+    h.player.place(thing.home.x, 0, thing.home.z - 0.9, 0);
+    turnTo(h.player, thing.home.x, thing.home.y, thing.home.z);
+    h.run(1 / 60, {}, true);
+    expect(h.hud().prompt).toBe("Find every word first");
+    expect(floor.things.held).toBe(null);
+    while (!floor.hunt.done) floor.hunt.step!.use();
+    h.run(1 / 60, {}, true);
+    expect(floor.things.held).toBe(thing);
   });
 
   it("hits anyone with the wrong thing, and takes it back", () => {
