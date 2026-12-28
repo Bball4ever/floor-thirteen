@@ -13,6 +13,7 @@ import type { StackedRule } from "../../src/rules/types";
 import type { Difficulty } from "../../src/game/difficulty";
 import { Game } from "../../src/game/game";
 import type { PerkId } from "../../src/game/perks";
+import type { SavedRun } from "../../src/game/saved-run";
 import type { HudPort, HudState } from "../../src/ui/hud";
 
 /** The real game, with no window, screen or speakers. */
@@ -25,6 +26,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const pops: string[] = [];
   const lost: string[] = [];
   let won = 0;
+  const saves: SavedRun[] = [];
   let counted = 0;
   let practiced = 0;
   let hudState!: HudState;
@@ -41,6 +43,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     aspect: () => options.aspect ?? 16 / 9,
     onLost: (floor) => lost.push(floor.id),
     onWon: () => won++,
+    onProgress: (save) => saves.push(save),
   });
   game.startRun(options.seed ?? "test");
   if (options.rules?.length) game.jumpTo(floors[0]!.id, options.rules);
@@ -70,7 +73,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     observers: Object.values(scene).reduce(
       (sum: number, value) => sum + (value instanceof Observable ? value.observers.length : 0), 0),
   });
-  return { game, player, world, scene, pops, lost, won: () => won, counted: () => counted, practiced: () => practiced, run, open, census, hud: () => hudState };
+  return { game, player, world, scene, pops, saves, lost, won: () => won, counted: () => counted, practiced: () => practiced, run, open, census, hud: () => hudState };
 }
 
 export type Harness = ReturnType<typeof makeGame>;

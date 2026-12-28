@@ -20,9 +20,10 @@ import { PRACTICE } from "./floors/practice";
 import { RULES } from "./rules";
 import { needsPractice, ProgressStore } from "./game/perks";
 import { Game } from "./game/game";
+import { RunStore } from "./game/saved-run";
 import { DebugMenu } from "./ui/debug";
 import { Hud } from "./ui/hud";
-import { byId, Shell } from "./ui/shell";
+import { byId, Shell, type Unfinished } from "./ui/shell";
 
 document.documentElement.dataset.build = __BUILD_ID__;
 const canvas = byId("view") as HTMLCanvasElement;
@@ -40,9 +41,13 @@ const world = new World();
 const player = new Player();
 const settings = new SettingsStore();
 const progress = new ProgressStore();
+const runs = new RunStore();
 const input = new Input();
 const sound = new Sound();
-const shell = new Shell(canvas, input, settings, progress, (running) => sound.setRunning(running), startRun);
+const shell = new Shell(canvas, input, settings, progress, (running) => sound.setRunning(running), startRun, unfinished, () => {
+  progress.reset();
+  runs.clear();
+});
 const hud = new Hud();
 settings.watch((value) => {
   input.apply(value);
@@ -81,8 +86,11 @@ const game = new Game({
     unlockedNow.push(perk.name);
     game.announce(`New perk: ${perk.name}. Wear it next run.`);
   },
+  // The run waiting behind the title screen isn't anyone's yet.
+  onProgress: (run) => void (shell.running && runs.keep(run)),
   onWon: () => {
     progress.won();
+    runs.clear();
     shell.show({
       ...(game.instance.farewell ?? game.floor.farewell!),
       details: [...runDetails(), ["The manager", whoWasIt()]],
@@ -109,6 +117,22 @@ function runDetails(): [string, string][] {
     ["Difficulty", game.mode.name],
     ["Run seed", game.seed],
   ];
+}
+
+/** The run from last time, if there is one. */
+function unfinished(): Unfinished | null {
+  const run = runs.value;
+  if (!run) return null;
+  const place = run.cleared < run.floors.length ? `Floor ${run.cleared + 1}` : "The lobby";
+  return {
+    text: `Welcome back. ${place} is still waiting. (${CONFIG.difficulty[run.difficulty].name})`,
+    resume: () => {
+      unlockedNow.length = 0;
+      if (game.resume(run)) return;
+      runs.clear();
+      game.announce("The building has been rearranged. You start over.");
+    },
+  };
 }
 
 /** New guests start on the practice floor. Anyone else can ask for it. */

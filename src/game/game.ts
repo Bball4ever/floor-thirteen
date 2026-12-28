@@ -16,6 +16,7 @@ import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
 import { SKIP_PROMPT, TAKE_PROMPT, WAIT_PROMPT } from "./prompts";
 import { planRun, riddleText, secondsAt, type Stop } from "./run";
+import type { SavedRun } from "./saved-run";
 import { FloorTimer } from "./timer";
 
 /** ride: doors shut between floors. lost: the doors closed without you. won: the last floor is cleared. */
@@ -78,6 +79,8 @@ export interface GameParts {
   perks?: () => readonly PerkId[];
   /** Read when a run starts, and kept until it ends. */
   difficulty?: () => Difficulty;
+  /** The run got somewhere worth remembering. */
+  onProgress?: (run: SavedRun) => void;
 }
 
 type Card = Game["cards"][number];
@@ -115,6 +118,9 @@ export class Game {
   losses = 0;
   /** On the practice floor. The run itself hasn't started. */
   practicing = false;
+  private difficulty: Difficulty = "normal";
+  /** Debug: this run has had floors added, so it can't be planned again from its seed. */
+  private altered = false;
   /** Debug: the current stop was added by a jump. */
   private jumped = false;
   /** Once-a-run perks that are already spent. */
@@ -171,16 +177,57 @@ export class Game {
   }
 
   startRun(seed: string, practice = false): void {
-    this.seed = seed;
+    this.plan(seed, this.parts.difficulty?.() ?? "normal");
     this.practicing = practice && !!this.parts.practice;
+    this.board();
+    this.parts.player.place(0, 0, -1.6, 0);
+  }
+
+  /** Goes back to a run from another visit, at the start of the floor it had reached. False if it can't be the same run anymore. */
+  resume(saved: SavedRun): boolean {
+    this.plan(saved.seed, saved.difficulty);
+    const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
+    if (!same) {
+      this.startRun(saved.seed);
+      return false;
+    }
+    this.cleared = saved.cleared;
+    this.losses = saved.losses;
+    for (const at of saved.skipped) this.run[at]!.skipped = true;
+    for (const perk of saved.spent) this.spent.add(perk);
+    this.board();
+    this.parts.player.place(0, 0, -1.6, 0);
+    return true;
+  }
+
+  /** Where this run would pick up if the page closed now. */
+  get saved(): SavedRun {
+    const lost = this.phase === "lost";
+    return {
+      seed: this.seed,
+      difficulty: this.difficulty,
+      cleared: lost ? this.retryAt : this.cleared,
+      losses: this.losses + Number(lost),
+      skipped: this.run.flatMap((stop, at) => (stop.skipped ? [at] : [])),
+      spent: [...this.spent],
+      floors: this.run.map(({ floor }) => floor.id),
+    };
+  }
+
+  private remember(): void {
+    if (!this.practicing && !this.altered) this.parts.onProgress?.(this.saved);
+  }
+
+  private plan(seed: string, difficulty: Difficulty): void {
+    this.seed = seed;
+    this.practicing = this.altered = false;
     this.cleared = this.losses = 0;
-    this.mode = CONFIG.difficulty[this.parts.difficulty?.() ?? "normal"];
+    this.difficulty = difficulty;
+    this.mode = CONFIG.difficulty[difficulty];
     this.run = planRun(seed, this.parts.floors, this.mode);
     this.mystery = makeMystery(makeRng(`${seed}/manager`), this.run.filter(({ floor }) => !floor.final).length);
     this.jumped = false;
     this.spent.clear();
-    this.board();
-    this.parts.player.place(0, 0, -1.6, 0);
   }
 
   /** Where the run picks up after losing: one floor back. The first floor, and a debug jump, start over as they are. */
@@ -209,6 +256,7 @@ export class Game {
   private spend(perk: PerkId): boolean {
     if (this.practicing || !this.wears(perk) || this.spent.has(perk)) return false;
     this.spent.add(perk);
+    this.remember();
     return true;
   }
 
@@ -249,7 +297,7 @@ export class Game {
     if (refused) throw new Error(`${floor.name} doesn't allow ${refused.name}`);
     this.practicing = false;
     this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor, rules, this.mode), rules });
-    this.jumped = true;
+    this.jumped = this.altered = true;
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
     this.phaseTime = CONFIG.elevator.rideSeconds;
@@ -469,6 +517,7 @@ export class Game {
         } else if (this.timer.left <= 0) {
           sound.silence();
           this.leave("lost");
+          this.remember();
         }
         break;
 
@@ -616,6 +665,7 @@ export class Game {
     const { cardGroups, cardSpots } = this.instance;
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);
     this.show();
+    this.remember();
   }
 
   /** One page for every floor behind you, to read on the way up. */
