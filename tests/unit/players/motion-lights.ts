@@ -14,7 +14,7 @@ export const C = CONFIG.motionLights;
 
 /** `lingers` is how long it stays put after a door has opened. */
 export const play = (lingers: number) => (seed: string, spot: number, extra: Extra = {}) =>
-  drive<Instance>(motionLights, { seed, spot, seconds: SECONDS, ...extra }, (state) => {
+  drive<Instance>(motionLights, { seed, spot, seconds: secondsAt(12, motionLights, extra.rules), ...extra }, (state) => {
     const { h, floor, rng } = state;
     let goAt = 0;
     return (): Plan => {

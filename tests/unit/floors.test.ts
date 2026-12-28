@@ -45,6 +45,8 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
       h.game.jumpTo(floor.id);
       h.game.cards.forEach((card, n) => (card.spot = groups[n]![i % groups[n]!.length]!));
       h.game.instance.update = () => {};
+      // Locks are opened by pressing things on the way, or by the rule that was just switched off.
+      if (!h.game.instance.nextStep) h.game.instance.outOfReach = () => "";
       for (const gate of h.game.instance.gates ?? []) h.world.solids.delete(gate);
       h.open();
       let left = 0;

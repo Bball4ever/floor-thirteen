@@ -26,6 +26,11 @@ export class Copycat {
     this.mesh.setEnabled(false);
   }
 
+  /** Where it is, once it is really walking. Nothing while it is only fading in. */
+  get at(): Readonly<Moment> | null {
+    return this.visible && this.path[0]!.time <= this.time - this.delay ? this.path[0]! : null;
+  }
+
   reset(): void {
     this.path.length = 0;
     this.visible = false;

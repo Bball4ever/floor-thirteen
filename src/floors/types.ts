@@ -60,6 +60,10 @@ export interface FloorInstance {
   ground?(x: number, z: number): boolean;
   /** Why the card can't be taken right now, as a short prompt, or an empty string. */
   outOfReach?(): string;
+  /** Things to look at and press the same key for as a keycard: books, dials, buttons. */
+  usables?: readonly Usable[];
+  /** The next right thing to press, or nothing when that part is done. Tests use it to prove a floor can be solved. */
+  nextStep?(): Usable | null;
   /** What to work out, written under the riddle. Under 15 words, one line. May change as the floor goes on. */
   clue?: string;
   /** Tells the floor which of its spots holds the real card, before the doors open. */
@@ -76,6 +80,13 @@ export interface FloorInstance {
   onCard?(found: number): void;
   /** Runs after a hit lands and the player is back at the doorway. */
   onHit?(): void;
+}
+
+export interface Usable {
+  readonly spot: Vec3;
+  /** What pressing the key does, in a word or two. */
+  readonly label: string;
+  use(): void;
 }
 
 export interface Decoy {

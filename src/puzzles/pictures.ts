@@ -17,7 +17,7 @@ const PAPER = "#f7efd8";
 export class PictureSheet {
   private readonly material: StandardMaterial;
 
-  constructor(private readonly scope: Scope, private readonly marks: readonly Mark[], frame: string) {
+  constructor(private readonly scope: Scope, private readonly marks: readonly Mark[], frame: string, paper: string = PAPER) {
     const { pixels, border } = CONFIG.puzzle.picture;
     this.material = new StandardMaterial("pictures", scope.scene);
     this.material.disableLighting = true;
@@ -30,7 +30,7 @@ export class PictureSheet {
         const edge = pixels * border;
         pen.fillStyle = frame;
         pen.fillRect(i * pixels, 0, pixels, pixels);
-        pen.fillStyle = PAPER;
+        pen.fillStyle = paper;
         pen.fillRect(i * pixels + edge, edge, pixels - edge * 2, pixels - edge * 2);
         drawMark(pen, mark, i * pixels + edge * 2, edge * 2, pixels - edge * 4);
       });

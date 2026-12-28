@@ -40,10 +40,11 @@ for (const delay of [60, 400, 900]) test(`ignores the fake mouse jump some brows
   // Moves the mouse, then reports how far the view turned once a frame has used it.
   const turnAfter = (movementX: number) =>
     page.evaluate(async (x) => {
-      const { player } = (window as any).__game;
+      const { player, scene } = (window as any).__game;
       const before = player.yaw;
       document.dispatchEvent(new MouseEvent("mousemove", { movementX: x }));
-      await new Promise((done) => setTimeout(done, 300));
+      // A real frame, however long it takes. A slow computer can need more than any fixed wait.
+      await new Promise<void>((done) => scene.onAfterRenderObservable.addOnce(() => done()));
       return player.yaw - before;
     }, movementX);
   await page.waitForTimeout(400);

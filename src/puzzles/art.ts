@@ -291,11 +291,12 @@ export function drawMark(pen: Pen, mark: Mark, x: number, y: number, size: numbe
   else if ("face" in mark) drawFace(pen, mark.face);
   else {
     pen.fillStyle = INK;
-    pen.font = "bold 74px Arial, Helvetica, sans-serif";
+    const size = Math.min(74, 125 / mark.text.length);
+    pen.font = `bold ${size}px Arial, Helvetica, sans-serif`;
     pen.textAlign = "center";
     pen.textBaseline = "alphabetic";
     // Digits sit exactly in the middle, so they turn into each other upside down.
-    pen.fillText(mark.text, 50, 77);
+    pen.fillText(mark.text, 50, 50 + size * 0.36);
   }
   pen.restore();
 }

@@ -6,9 +6,9 @@ import { sightBlocked, type Vec3, type World } from "../core/physics";
 import type { Intent, Player } from "../core/player";
 import { makeRng, pick } from "../core/rng";
 import { Scope } from "../core/scope";
-import type { Decoy, FloorContext, FloorDef, FloorInstance } from "../floors/types";
+import type { Decoy, FloorContext, FloorDef, FloorInstance, Usable } from "../floors/types";
 import type { LiveRule, StackedRule } from "../rules/types";
-import type { HudPort } from "../ui/hud";
+import type { HudPort, HudState } from "../ui/hud";
 import type { Difficulty, Mode } from "./difficulty";
 import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
@@ -292,18 +292,24 @@ export class Game {
     return this.cards.some((card) => card === target) && !this.instance.outOfReach?.();
   }
 
-  /** The card, real or fake, that pressing E now would take. */
-  private aimedAt(): Card | Decoy | null {
+  /** True if pressing E now would use this. */
+  canUse(usable: Usable): boolean {
+    return this.aimedAt() === usable;
+  }
+
+  /** The card, real or fake, that pressing E now would take, or the thing it would use. */
+  private aimedAt(): Card | Decoy | Usable | null {
     if (this.phase !== "floor" || this.hasCard) return null;
-    let best: Card | Decoy | null = null;
+    let best: Card | Decoy | Usable | null = null;
     let bestAim = Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180);
-    const consider = (spot: Vec3, card: Card | Decoy): void => {
+    const consider = (spot: Vec3, card: Card | Decoy | Usable): void => {
       const aim = this.aimAt(spot);
       if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
       [best, bestAim] = [card, aim];
     };
     for (const card of this.cards) if (!card.taken) consider(card.spot, card);
     for (const decoy of this.instance.decoys ?? []) if (!decoy.taken) consider(decoy.spot, decoy);
+    for (const usable of this.instance.usables ?? []) consider(usable.spot, usable);
     return best;
   }
 
@@ -332,13 +338,18 @@ export class Game {
     return Math.abs(x - to.x) <= halfWidth && Math.abs(y - to.y) <= halfHeight;
   }
 
-  private prompt(): string {
-    if (!this.aimedAt()) return this.canSkip() ? SKIP_PROMPT : "";
-    return this.instance.outOfReach?.() || (this.grabWait > 0 ? WAIT_PROMPT : TAKE_PROMPT);
+  /** What the screen offers, and which key does it, if any. */
+  private prompt(): Pick<HudState, "prompt" | "promptKey"> {
+    const target = this.aimedAt();
+    if (!target) return this.canSkip() ? { prompt: SKIP_PROMPT, promptKey: "skip" } : { prompt: "", promptKey: "" };
+    if ("use" in target) return { prompt: target.label, promptKey: "interact" };
+    const not = this.instance.outOfReach?.() || (this.grabWait > 0 ? WAIT_PROMPT : "");
+    return not ? { prompt: not, promptKey: "" } : { prompt: TAKE_PROMPT, promptKey: "interact" };
   }
 
   private interact(): void {
     const target = this.aimedAt();
+    if (target && "use" in target) return target.use();
     if (!target || this.grabWait > 0 || this.instance.outOfReach?.()) return;
     const card = this.cards.find((one) => one === target);
     if (card) this.takeCard(card);
@@ -622,7 +633,7 @@ export class Game {
       place: riding ? (peaceful ? "Lobby" : this.practicing ? "Practice" : `Floor ${this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       stamina: this.parts.player.stamina,
-      prompt: this.prompt(),
+      ...this.prompt(),
     });
   }
 }

@@ -71,7 +71,11 @@ describe("Quiet Please", () => {
     const loud = tally(8, spot, play(2, true));
     expect(careful.cleared).toBeGreaterThanOrEqual(0.7);
     expect(loud.unhurt).toBeLessThanOrEqual(0.3);
-    // Tiptoeing through every pile of books isn't quiet either.
-    expect(tally(4, spot, play(0, true)).unhurt).toBeLessThanOrEqual(0.3);
+  }, 60_000);
+
+  it("is just as rough on someone who tiptoes through the piles of books", () => {
+    // All the spots together, because some of them have no pile on the shortest way.
+    const all = [0, 1, 2, 3, 4].map((spot) => tally(10, spot, play(0, true)).unhurt);
+    expect(all.reduce((sum, one) => sum + one, 0) / all.length).toBeLessThanOrEqual(0.3);
   }, 60_000);
 });

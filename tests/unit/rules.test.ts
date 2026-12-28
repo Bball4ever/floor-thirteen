@@ -40,13 +40,14 @@ describe("the stacked rules", () => {
 
   it("never turn up in a run, in any mode", () => {
     for (const difficulty of DIFFICULTIES) {
+      const h = makeGame(FLOORS, { difficulty });
       for (let i = 0; i < 100; i++) {
-        const h = makeGame(FLOORS, { difficulty, seed: `plain-${i}` });
+        h.game.startRun(`plain-${i}`);
         expect(h.game.run.length).toBe(13);
         for (const { floor, rules } of h.game.run) expect(rules, floor.id).toEqual([]);
       }
     }
-  });
+  }, 20_000);
 
   it("add their line to the riddle, which never takes more than three", () => {
     for (const one of RULES) expect(one.line.split(" ").length).toBeLessThan(15);

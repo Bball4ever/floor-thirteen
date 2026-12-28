@@ -1,4 +1,8 @@
+import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CONFIG } from "../config";
+import type { Vec3 } from "../core/physics";
 import { Copycat } from "../entities/copycat";
+import { GlassCase } from "../puzzles/case";
 import { buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
 
@@ -29,6 +33,9 @@ const CARD_SPOTS = [
   [6.8, 21.5],
 ] as const;
 
+/** Two floor buttons, too far apart for one person and close enough for one person and their copy. */
+export const BUTTONS = [{ x: -2.4, z: 10.9 }, { x: 2.6, z: 10.9 }] as const;
+
 const copycat: FloorDef = {
   id: "copycat",
   number: 9,
@@ -36,8 +43,9 @@ const copycat: FloorDef = {
   riddle: "Your past is catching up with you.",
   accent: "#c2477f",
   allows: ["mannequins", "gravity-flip", "bad-lights"],
+  timeBonus: CONFIG.copycat.timeBonus,
   build(ctx) {
-    const { scope } = ctx;
+    const { scope, player } = ctx;
     const bounds = { minX: -8, maxX: 8, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#a8653f", wall: "#d9b36c", ceiling: "#efe3c6", accent: "#c2477f", ground: "carpet" });
     hangPosters(scope, bounds, "#c2477f", [
@@ -53,12 +61,41 @@ const copycat: FloorDef = {
       return { x, y: 1.3, z };
     });
     const copy = new Copycat(ctx, "#c2477f");
+    const lock = new GlassCase(ctx);
+    const [up, down] = [scope.material("#c2477f", 0.3), scope.material("#fff3d2", 0.9)];
+    const buttons = BUTTONS.map(({ x, z }) => {
+      const mesh = scope.own(CreateCylinder("button", { diameter: CONFIG.copycat.button * 2, height: 0.08, tessellation: 24 }, scope.scene), "#c2477f", 0.3);
+      mesh.position.set(x, 0.04, z);
+      // Straight above counts too, for when an added rule puts people on the ceiling.
+      const under = (at: { x: number; z: number } | null): boolean => !!at && Math.hypot(at.x - x, at.z - z) < CONFIG.copycat.button;
+      return { x, z, mesh, under };
+    });
+    const press = (): void => {
+      if (lock.open) return;
+      const pressed = buttons.map(({ mesh, under }) => {
+        const on = under(player.pos) || under(copy.at);
+        mesh.material = on ? down : up;
+        mesh.position.y = on ? 0.01 : 0.04;
+        return on;
+      });
+      if (pressed.every(Boolean)) lock.unlock();
+    };
     const instance = {
       bounds,
       height: HEIGHT,
       cardSpots,
       copy,
-      update: (dt: number) => copy.update(dt),
+      lock,
+      buttons,
+      get clue() {
+        return lock.open ? undefined : "Both buttons at once. Luckily, you're not alone.";
+      },
+      cardPlaced: (spot: Vec3) => lock.place(spot),
+      outOfReach: () => lock.outOfReach(),
+      update(dt: number) {
+        copy.update(dt);
+        press();
+      },
       onHit: () => copy.reset(),
     };
     return instance;

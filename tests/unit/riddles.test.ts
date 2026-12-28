@@ -8,7 +8,7 @@ import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
 
 type Fish = { mesh: { position: { x: number }; rotation: { y: number }; scaling: { x: number } } };
-type Instance = FloorInstance & { choice: CardChoice<unknown>; fish: Fish[] };
+type Instance = FloorInstance & { choice: CardChoice<unknown>; fish: Fish[]; paint: { isEnabled(): boolean }[][]; print: { text: string }[] };
 
 const floorCalled = (id: string): FloorDef => FLOORS.find((floor) => floor.id === id)!;
 const words = (text: string): number => text.split(/\s+/).length;
@@ -30,6 +30,22 @@ const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown)
     // Which way each picture's left side points, seen by someone facing its wall.
     const home = fish.filter(({ mesh }) => -Math.sin(mesh.rotation.y) * -1 * mesh.scaling.x < 0);
     return (item) => item === home.length;
+  },
+  "motion-lights": (_clue, { choice, paint, update }) => {
+    // Rest until the lights go out, then look at the walls.
+    for (let i = 0; i < 180; i++) update(1 / 60);
+    const shown = paint.map((copies) => copies.findIndex((copy) => copy.isEnabled()));
+    expect(new Set(shown).size).toBe(1);
+    expect(paint.every((copies) => copies.filter((copy) => copy.isEnabled()).length === 1)).toBe(true);
+    return (item) => item === choice.items[shown[0]!];
+  },
+  "budget-cuts": (_clue, { print }) => {
+    expect(new Set(print.map(({ text }) => text)).size).toBe(1);
+    const { text } = print[0]!;
+    const [a, b, c] = text.match(/\d+/g)!.map(Number) as [number, number, number];
+    const answer = text.includes("cut in half") ? a / 2 + b : text.includes("chairs") ? a - b - c : a * b - c;
+    expect(words(text)).toBeLessThan(15);
+    return (item) => item === answer;
   },
   "small-talk": (clue) => (item) => {
     const { glasses, hat, mustache } = item as Face;

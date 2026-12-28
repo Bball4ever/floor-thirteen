@@ -1,11 +1,15 @@
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
+import type { Vec3 } from "../core/physics";
 import { buildFigure } from "../entities/figure";
 import { MotionSensor } from "../entities/motion-sensor";
 import { Shutters } from "../entities/shutters";
 import { Stalker } from "../entities/stalker";
+import type { Picture } from "../puzzles/art";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
+import { PictureSheet } from "../puzzles/pictures";
 import { buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 const HEIGHT = 3;
 /** Shelving as minX, maxX, minZ, maxZ. */
@@ -37,6 +41,10 @@ const CARD_SPOTS = [
   [7.5, 18.5],
 ] as const;
 
+const SYMBOLS: readonly Picture[] = ["moon", "star", "bolt", "heart", "eye"];
+/** Where the answer is painted, on the walls people have to rest beside. */
+const GLOWS = [{ x: 0, z: 8.33 }, { x: -2.75, z: 15.83 }, { x: 0, z: 25.98 }] as const;
+
 const HOMES = [
   { x: 9, z: 15 },
   { x: 9.3, z: 25.3 },
@@ -54,8 +62,10 @@ const motionLights: FloorDef = {
   riddle: "Rest, and you'll be in the dark.",
   accent: "#e5c44c",
   allows: ["mannequins", "copycat"],
+  timeBonus: CONFIG.motionLights.timeBonus,
+  stackedBonus: CONFIG.motionLights.stackedBonus,
   build(ctx) {
-    const { scope } = ctx;
+    const { scope, riddleRng } = ctx;
     const c = CONFIG.motionLights;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6d675d", wall: "#a89878", ceiling: "#8e8674", accent: "#e5c44c", ground: "carpet" });
@@ -84,6 +94,12 @@ const motionLights: FloorDef = {
       return { x, y: 1.3, z };
     });
 
+    const choice = new CardChoice(scope, "#e5c44c", cardSpots, shuffled(riddleRng, SYMBOLS), (picture) => ({ picture }));
+    // Paint nobody can see until the lights go out.
+    const glow = new PictureSheet(scope, choice.items.map((picture) => ({ picture })), "#4f9a6a", "#b7ffd9");
+    const paint = GLOWS.map(({ x, z }) => choice.items.map((_, i) => glow.flat(i, { x, y: 1.6, z }, 0, c.paintSize)));
+    const showPaint = (): void => paint.forEach((copies) => copies.forEach((copy, i) => copy.setEnabled(sensor.dark && i === choice.answer)));
+
     const shapes = HOMES.map((home) => {
       const mesh = buildFigure(scope, "shape", "#1a1714", { eyes: "#d8d2a0" });
       const stalker = new Stalker(ctx, bounds, mesh, { ...c, ignores: doors.map((door) => door.box) });
@@ -98,13 +114,27 @@ const motionLights: FloorDef = {
       cardSpots,
       gates: doors.map((door) => door.box),
       doors,
+      choice,
+      paint,
+      clue: "The right answer is afraid of the light.",
+      cardPlaced(spot: Vec3) {
+        choice.place(spot);
+        showPaint();
+      },
+      get decoys() {
+        return choice.decoys;
+      },
+      onDecoy: (decoy: Decoy) => choice.take(decoy),
+      alsoGlow: choice.cards,
       shapes,
       /** True while the lights are off. */
       get dark() {
         return sensor.dark;
       },
       update(dt: number) {
+        choice.update(dt);
         sensor.update(dt);
+        showPaint();
         shutters.listen(sensor);
         shutters.slide(dt);
 
