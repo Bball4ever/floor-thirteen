@@ -38,7 +38,7 @@ Treat these as settled. Don't ask about them again.
 | 1 to 4 | 75 seconds |
 | 5 to 8 | 60 seconds |
 | 9 to 12 | 45 seconds |
-| 13 | 120 seconds |
+| 13 | 150 seconds |
 
 Floors 1 to 12 each have only their own rule, in every mode. Rules first meet on Floor 13. (Zane's change: later floors used to get extra rules on top.)
 
@@ -234,7 +234,7 @@ Enemies stay exactly as they are. Every floor also gets something to work out. A
 18. **The Long Hallway and Lost and Found (done)**, rebuilt as puzzles.
 19. **Puzzles that use the floor's own rule (done):** Motion Lights, Quiet Please, Budget Cuts and Copycat.
 20. **The escape room (done):** Perfectly Normal Office.
-21. **Floor 13 riddles.**
+21. **Floor 13 riddles (done).**
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -318,3 +318,4 @@ Used unless Zane says otherwise.
 - **Step 18, The Long Hallway and Lost and Found:** the hallway has three stretches, each with its own picture, riddle and way of walking. Lost and Found scatters its 60 cards over 12 tables that move every visit, and three posters around the room each hold one riddle.
 - **Step 19, Puzzles that use the floor's own rule:** paint that only shows in the dark, fine print only small people can read, books to pull in story order, and two buttons for you and your copy. Books and dials use the same key as keycards.
 - **Step 20, The escape room:** Perfectly Normal Office is three locked rooms: count things for the dials, set a clock from three notes, then answer three riddles by pressing pictures. At least 240 seconds, and nothing to hurt you.
+- **Step 21, Floor 13 riddles:** all 11 stands have a card and their own picture, and each of the three real keycards has a riddle. The one on screen is for the part of the building you're in. 150 seconds instead of 120.
