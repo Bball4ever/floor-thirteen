@@ -63,7 +63,7 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 1 | Department Store | Mannequins move only when you aren't looking at them. | Being touched |
 | 2 | Upside Down | Gravity flips every 10 seconds. A warning sound plays 2 seconds before. | Falling onto spikes or hazards |
 | 3 | Chess Club | The floor is a giant chessboard. Each time you step onto a new square, one piece moves. Its next target square glows. | Being captured |
-| 4 | Perfectly Normal Office | Nothing is wrong. At all. Fake warnings and small noises make you doubt it. | Nothing |
+| 4 | Perfectly Normal Office | An escape room with three locked rooms. Fake warnings and small noises make you doubt it. | Nothing |
 | 5 | Motion Lights | The lights only stay on while you're moving. Something shuffles closer in the dark. | Being touched |
 | 6 | Quiet Please | A library. Sprinting, jumping and knocking things over fill a noise meter. Fill it and the Librarian comes for you. | Being caught |
 | 7 | Wet Floor | Every tile falls shortly after you step on it, so you can't go back the way you came. | Falling |
@@ -81,7 +81,7 @@ Riddles are always written, never spoken. A good one is confusing at first and o
 | Department Store | It's rude to stare. Do it anyway. |
 | Upside Down | What goes up must come down. Then up. Then down. |
 | Chess Club | You move, they move. Nobody said you were the king. |
-| Perfectly Normal Office | You won't see it coming. |
+| Perfectly Normal Office | Nothing is wrong here. Except, maybe, your answers. |
 | Motion Lights | Rest, and you'll be in the dark. |
 | Quiet Please | Say my name and you break me. |
 | Wet Floor | You'll never take the same step twice. |
@@ -233,7 +233,7 @@ Enemies stay exactly as they are. Every floor also gets something to work out. A
 17. **Riddle cards (done):** pictures and cards drawn in code, clues on screen, and the puzzles for Department Store, Upside Down, Chess Club, Wet Floor and Small Talk.
 18. **The Long Hallway and Lost and Found (done)**, rebuilt as puzzles.
 19. **Puzzles that use the floor's own rule (done):** Motion Lights, Quiet Please, Budget Cuts and Copycat.
-20. **The escape room:** Perfectly Normal Office.
+20. **The escape room (done):** Perfectly Normal Office.
 21. **Floor 13 riddles.**
 
 ## Maybe later
@@ -317,3 +317,4 @@ Used unless Zane says otherwise.
 - **Step 17, Riddle cards:** five floors now have a card on every stand, each under a picture, and a riddle that fits only one. A wrong card costs 5 seconds and makes you wait 3 before trying another. Good Eyes now lights up every card, so it can't give the answer away.
 - **Step 18, The Long Hallway and Lost and Found:** the hallway has three stretches, each with its own picture, riddle and way of walking. Lost and Found scatters its 60 cards over 12 tables that move every visit, and three posters around the room each hold one riddle.
 - **Step 19, Puzzles that use the floor's own rule:** paint that only shows in the dark, fine print only small people can read, books to pull in story order, and two buttons for you and your copy. Books and dials use the same key as keycards.
+- **Step 20, The escape room:** Perfectly Normal Office is three locked rooms: count things for the dials, set a clock from three notes, then answer three riddles by pressing pictures. At least 240 seconds, and nothing to hurt you.
