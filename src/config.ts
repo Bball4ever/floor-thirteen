@@ -85,6 +85,8 @@ export const CONFIG = {
   elevator: {
     rideSeconds: 5,
     doorSeconds: 1,
+    /** Whenever something in here is used, the ride lasts at least this much longer. */
+    patience: 8,
     /** With the keycard, being this far in clears the floor. Clear of the doors by a few centimeters. */
     insideZ: -0.6,
   },

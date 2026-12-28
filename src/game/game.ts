@@ -7,6 +7,7 @@ import type { Intent, Player } from "../core/player";
 import { makeRng, pick } from "../core/rng";
 import { Scope } from "../core/scope";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
+import { makeHatches } from "../puzzles/hatches";
 import { makeKeepsakes, withArticle, type Keepsake } from "../puzzles/keepsakes";
 import { makeMystery, type Mystery } from "../puzzles/manager";
 import type { LiveRule, StackedRule } from "../rules/types";
@@ -136,7 +137,7 @@ export class Game {
   mystery!: Mystery;
   /** What each floor of this run leaves you with, whether or not you have it yet. */
   keepsakes: readonly Keepsake[] = [];
-  private cabin: Cabin | null = null;
+  cabin!: Cabin;
   readonly desk = new FrontDesk();
   private scope: Scope | null = null;
   private phaseTime = 0;
@@ -202,6 +203,7 @@ export class Game {
   resume(saved: SavedRun): boolean {
     this.plan(saved.seed, saved.difficulty);
     this.gifts = saved.gifts;
+    this.cabin.restore(saved.opened);
     const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
     if (!same) {
       this.startRun(saved.seed);
@@ -227,6 +229,7 @@ export class Game {
       skipped: this.run.flatMap((stop, at) => (stop.skipped ? [at] : [])),
       spent: [...this.spent],
       gifts: [...this.gifts],
+      opened: this.cabin.opened,
       floors: this.run.map(({ floor }) => floor.id),
     };
   }
@@ -245,7 +248,17 @@ export class Game {
     this.mystery = makeMystery(makeRng(`${seed}/manager`), this.run.filter(({ floor }) => !floor.final).length);
     this.keepsakes = makeKeepsakes(makeRng(`${seed}/keepsakes`), this.run.map(({ floor }) => floor));
     this.cabin?.dispose();
-    this.cabin = new Cabin(new Scope(this.parts.scene, this.parts.world), this.keepsakes);
+    this.cabin = new Cabin({
+      scope: new Scope(this.parts.scene, this.parts.world),
+      player: this.parts.player,
+      sound: this.parts.sound,
+      keepsakes: this.keepsakes,
+      hatches: makeHatches(makeRng(`${seed}/hatches`), this.keepsakes),
+      say: (text) => this.announce(text),
+      onUse: () => {
+        if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
+      },
+    });
     this.jumped = false;
     this.spent.clear();
     this.gifts = this.parts.gifts?.() ?? [];
@@ -392,7 +405,8 @@ export class Game {
 
   /** The card, real or fake, that pressing E now would take, or the thing it would use. */
   private aimedAt(): Card | Decoy | Usable | null {
-    if (this.phase !== "floor" || (this.hasCard && !this.floor.timeless)) return null;
+    const inside = this.parts.player.pos.z < 0 && this.phase !== "lost" && this.phase !== "won";
+    const out = this.phase === "floor" && (!this.hasCard || !!this.floor.timeless);
     let best: Card | Decoy | Usable | null = null;
     let bestAim = Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180);
     const consider = (spot: Vec3, card: Card | Decoy | Usable): void => {
@@ -400,6 +414,8 @@ export class Game {
       if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
       [best, bestAim] = [card, aim];
     };
+    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable);
+    if (!out) return best;
     for (const card of this.cards) if (!card.taken) consider(card.spot, card);
     for (const decoy of this.instance.decoys ?? []) if (!decoy.taken) consider(decoy.spot, decoy);
     for (const usable of this.instance.usables ?? []) consider(usable.spot, usable);
@@ -493,6 +509,8 @@ export class Game {
       this.footsteps(Math.hypot(player.pos.x - x, player.pos.z - z), dt);
     }
 
+    // The elevator can be worked on the whole way up.
+    if (interact && this.phase !== "floor" && this.phase !== "lost" && this.phase !== "won") this.interact();
     switch (this.phase) {
       case "ride":
         if (this.phaseTime >= rideSeconds) {
@@ -682,7 +700,7 @@ export class Game {
       },
       hasCard: () => this.hasCard,
     };
-    this.cabin?.show(this.inLobby ? 0 : this.cleared);
+    this.cabin.show(this.inLobby ? 0 : this.cleared);
     this.instance = floor.build(context);
     scope.finishLamps();
     scope.finishDetails();
@@ -749,7 +767,7 @@ export class Game {
       place: riding ? (peaceful ? "Roof" : `Floor ${this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
-      notebook: riding ? this.pages : this.phase === "won" ? null : (this.instance.notebook ?? null),
+      notebook: this.phase === "won" ? null : (this.cabin.notebook ?? (riding ? this.pages : (this.instance.notebook ?? null))),
       desk: this.phase === "floor" ? this.desk.state : null,
       stamina: this.parts.player.stamina,
       ...this.prompt(),
