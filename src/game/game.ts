@@ -8,7 +8,7 @@ import type { Intent, Player } from "../core/player";
 import { makeRng, pick, type Rng } from "../core/rng";
 import { Scope } from "../core/scope";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
-import { hidingOn, type Hiding } from "../puzzles/story";
+import { hidingOn, type Finds, type Hiding } from "../puzzles/story";
 import { findWallSpots, Secrets } from "../floors/secrets";
 import { BETWEEN } from "../floors/between";
 import { makeGuest } from "../puzzles/between";
@@ -31,6 +31,24 @@ import { FloorTimer } from "./timer";
 export type Phase = "ride" | "opening" | "floor" | "closing" | "lost" | "won";
 
 /** Shown on the elevator sign between floors. */
+/** On the small brass plate. */
+export const PLAQUES = [
+  "Inspected daily.\nBy whom, we aren't sure.",
+  "Maximum: 8 guests.\nMinimum: also 8.",
+  "In case of fire,\ntell the fire.",
+  "Close-door button.\nDecorative.",
+  "This plaque replaces\nthe last plaque.",
+  "Made in this building.\nBy this building.",
+  "Do not lean.\nIt leans back.",
+  "Music by request.\nNot your request.",
+  "Next inspection:\nyesterday.",
+  "Somebody scratched:\ncount the floors.",
+  "Please hold the rail.\nIt gets nervous.",
+  "The cat rides free.",
+  "Nearly there.\nNearly where?",
+  "Thank you\nfor pressing our buttons.",
+];
+
 export const RIDE_LINES = [
   "Thank you for riding.\nPlease keep riding.",
   "Your floor is ready.\nIt has been ready for some time.",
@@ -700,6 +718,7 @@ export class Game {
     sound.silence();
     this.elevator.setOpen(0);
     this.elevator.sign.set(RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
+    this.elevator.plaque.set(PLAQUES[(this.cleared + Number(this.detour)) % PLAQUES.length]!, "#3a2a1c");
     this.scope?.dispose();
     this.floor = floor;
     this.extra = rules.map((rule) => rule.line);
@@ -727,6 +746,8 @@ export class Game {
       scope, player, rng, sound,
       mystery: this.mystery,
       guest: this.guest,
+      metGuest: this.metGuest,
+      finds: this.finds,
       keepsakes: this.keepsakes,
       riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
@@ -762,9 +783,9 @@ export class Game {
   }
 
   /** How many of each kind of hidden thing this run has found. */
-  get finds(): Record<Hiding, number> {
+  get finds(): Finds {
     const count = (kind: Hiding): number => [...this.found].filter((one) => one.startsWith(kind)).length;
-    return { ink: count("ink"), panel: count("panel"), safe: count("safe") };
+    return { ink: count("ink"), panel: count("panel"), safe: count("safe"), cat: count("cat") };
   }
 
   /** The question on a safe, for whoever stands in front of it and looks. */
@@ -781,7 +802,7 @@ export class Game {
     const at = this.cleared + 1;
     const kinds = hidingOn(at).filter((kind) => !this.found.has(`${kind}-${at}`));
     if (!kinds.length) return;
-    const spots = findWallSpots(scope, this.instance, scope.scene.meshes.filter((mesh) => !before.has(mesh)), rng, kinds.length);
+    const spots = findWallSpots(scope, this.instance, scope.scene.meshes.filter((mesh) => !before.has(mesh)), rng, kinds.map((kind) => (kind === "cat" ? CONFIG.secrets.catHeight : CONFIG.secrets.height)));
     const onFound = (kind: Hiding): void => {
       this.found.add(`${kind}-${at}`);
       const seconds = CONFIG.secrets[kind];

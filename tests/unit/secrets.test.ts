@@ -34,8 +34,8 @@ describe("what the last guest hid", () => {
   it("is short, and starts once its tool can be had", () => {
     for (const line of [...INK, ...STASH.map(({ line }) => line)]) expect(words(line), line).toBeLessThan(15);
     const all = Array.from({ length: 13 }, (_, i) => hidingOn(i + 1));
-    expect(all.flat().filter((kind) => kind !== "safe").length).toBe(HIDDEN);
-    expect(all.every((kinds) => kinds.includes("safe"))).toBe(true);
+    expect(all.flat().filter((kind) => kind === "ink" || kind === "panel").length).toBe(HIDDEN);
+    expect(all.every((kinds) => kinds.includes("safe") && kinds.includes("cat"))).toBe(true);
     expect(all.slice(0, 3).flat()).not.toContain("ink");
     expect(all.slice(0, 6).flat()).not.toContain("panel");
   });
@@ -98,10 +98,10 @@ describe("what the last guest hid", () => {
 
   it("needs the right tool", () => {
     const h = at(7, "tools", 0);
-    for (const { kind, usables } of hidden(h.game)!.all) if (kind !== "safe") usables[0]!.use();
+    for (const { kind, usables } of hidden(h.game)!.all) if (kind === "ink" || kind === "panel") usables[0]!.use();
     expect(h.pops).toEqual([]);
     expect(h.game.saved.found).toEqual([]);
-    expect(hidden(h.game)!.usables.length).toBe(2 + 4);
+    expect(hidden(h.game)!.usables.length).toBe(2 + 4 + 1);
   });
 
   it("counts once, even after losing the floor, and tells its story in order", () => {
@@ -114,15 +114,15 @@ describe("what the last guest hid", () => {
     h.run(1 / 60);
     expect(h.hud().line).toBe(INK[0]);
     again(5);
-    expect(hidden(h.game)!.all.map(({ kind }) => kind)).toEqual(["safe"]);
+    expect(hidden(h.game)!.all.map(({ kind }) => kind)).toEqual(["safe", "cat"]);
     again(9);
     hidden(h.game)!.all[0]!.usables[0]!.use();
     h.run(1 / 60);
     expect(h.hud().line).toBe(INK[1]);
-    expect(h.game.finds).toEqual({ ink: 2, panel: 0, safe: 0 });
+    expect(h.game.finds).toEqual({ ink: 2, panel: 0, safe: 0, cat: 0 });
     const { saved } = h.game;
     h.game.startRun("new");
-    expect(h.game.finds).toEqual({ ink: 0, panel: 0, safe: 0 });
+    expect(h.game.finds).toEqual({ ink: 0, panel: 0, safe: 0, cat: 0 });
     h.game.resume(saved);
     expect(h.game.finds.ink).toBe(2);
   });

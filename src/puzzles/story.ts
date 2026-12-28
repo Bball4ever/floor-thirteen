@@ -27,11 +27,32 @@ export const STASH: readonly { readonly picture: Picture; readonly line: string 
 /** Everything hidden like this in one run. */
 export const HIDDEN = INK.length + STASH.length;
 
-export type Hiding = "ink" | "panel" | "safe";
+/** The hotel cat, each time you find it. */
+export const CAT: readonly string[] = [
+  "The cat allows it.",
+  "It's the same cat. Don't ask how it got up here first.",
+  "The cat blinks slowly. That's a five-star review.",
+  "Purring. Somewhere below, the elevator purrs back.",
+  "The cat has its own keycard. It won't share.",
+  "The cat has already solved this room.",
+  "It knows who the manager is. It isn't telling.",
+  "No charge for petting. Check your bill anyway.",
+  "The cat has been to 9½. The cat liked it.",
+  "The cat approves of your shoes.",
+  "The cat leaves by a door you can't find.",
+  "The cat was hoping you'd bring sheets.",
+  "The cat will see you on the roof.",
+];
+
+export type Hiding = "ink" | "panel" | "safe" | "cat";
+export type Finds = Readonly<Record<Hiding, number>>;
+
+/** How many of each there are in a whole run. */
+export const TOTALS: Finds = { ink: INK.length, panel: STASH.length, safe: 13, cat: CAT.length };
 
 /** What is hidden on the nth floor of a run, counting from 1. Each kind starts once its tool can be had. */
 export function hidingOn(floor: number): Hiding[] {
   const within = (first: number, many: number): boolean => floor >= first && floor < first + many;
-  // Every floor has a safe. Nobody needs a tool to think.
-  return [...(within(4, INK.length) ? (["ink"] as const) : []), ...(within(7, STASH.length) ? (["panel"] as const) : []), ...(floor >= 1 ? (["safe"] as const) : [])];
+  // Every floor has a safe and a cat. Nobody needs a tool for either.
+  return [...(within(4, INK.length) ? (["ink"] as const) : []), ...(within(7, STASH.length) ? (["panel"] as const) : []), ...(floor >= 1 ? (["safe", "cat"] as const) : [])];
 }
