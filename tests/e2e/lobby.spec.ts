@@ -20,11 +20,20 @@ test("a run starts in the lobby, where solving a puzzle earns a perk for that ru
   await expect(page.locator("#notebook b")).toHaveText("The guest book");
   await expect(page.locator("#prompt")).toContainText("Ring the bell");
   const rings: number = await page.evaluate(() => (window as any).__game.game.instance.puzzles.bell.verse.rings);
-  for (let i = 1; i <= rings; i++) {
-    await page.keyboard.press("KeyE");
-    // Looks every frame. Any slower, and the bell decides that was the last ring.
-    await page.waitForFunction((i) => document.getElementById("prompt")!.textContent!.includes(`(${i} so far)`), i);
-  }
+  // Rings from inside the page, as soon as each ring has counted. On a slow machine, going back and
+  // forth takes longer than the bell waits before it decides that was the last ring.
+  const counted = await page.evaluate(async (rings) => {
+    const seen: string[] = [];
+    const frame = () => new Promise(requestAnimationFrame);
+    for (let i = 1; i <= rings; i++) {
+      for (const type of ["keydown", "keyup"]) document.body.dispatchEvent(new KeyboardEvent(type, { code: "KeyE", key: "e", bubbles: true }));
+      const prompt = () => document.getElementById("prompt")!.textContent!;
+      for (let tries = 0; tries < 10 && !prompt().includes(`(${i} so far)`); tries++) await frame();
+      seen.push(prompt().match(/\(\d+ so far\)/)?.[0] ?? prompt());
+    }
+    return seen;
+  }, rings);
+  expect(counted).toEqual(Array.from({ length: rings }, (_, i) => `(${i + 1} so far)`));
   await expect(page.locator("#notebook b")).toHaveText("The bell was answered.", { timeout: 10_000 });
   await checkIn(page);
   expect(await gifts(page)).toEqual(["thick-skin"]);
