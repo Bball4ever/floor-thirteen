@@ -135,19 +135,16 @@ When gravity flips, enemies flip too.
 | Pair | Why it's trouble |
 |---|---|
 | Mannequins + Quiet Please | Sprinting gets you away, but the noise brings the Librarian. |
-| Mannequins + Gravity Flip | They turn over with you, and you lose track of them. |
 | Mannequins + Budget Cuts | The smaller you get, the harder they are to outrun. Coffee helps. |
 | Mannequins + Copycat | You want to look behind you and keep moving. |
-| Copycat + Gravity Flip | Your copy repeats your path on the ceiling too. |
 | Copycat + Motion Lights | Doors only open if you stand still in the dark. |
 | Locked + Quiet Please | Every trip with a tool is a long, quiet walk. |
-| Locked + Gravity Flip | You can't reach a table from the ceiling. |
 | Locked + Budget Cuts | Small people can't reach the tables either. |
 | Locked + Copycat | Carrying things back and forth means crossing your own path. |
 | Locked + Motion Lights | Stop to think, and it gets dark. |
 
 - **Locked:** a padlock in the middle of the building keeps every stand shut. Its riddle says which of the five things on the tables opens it. (Zane's idea: the escape room, with anything but the mannequins.)
-- There are never any spikes. Losing a keycard doesn't bring an old pair back.
+- Nothing ever turns upside down. (Zane's change: gravity used to be in three of the pairs.) There are never any spikes. Losing a keycard doesn't bring an old pair back.
 - **Ending:** the doors open on a sunny, normal lobby. You walk out the front door. Behind you, the elevator dings.
 - **Ending from the second win on:** the same lobby at night. Mannequins line the carpet and turn to face you whenever you look away. They never hurt you. Outside the front door is another elevator, and you got the job.
 
@@ -256,7 +253,7 @@ Where this differs from anything above, this section wins.
 - **Chess Club.** One keycard, in a locked case. Six squares on the board have symbols. A riddle says which piece you are and where you start, and you claim the one symbol that piece could move to. The other pieces don't count for this, and they never stand on a symbol. Three moves in a row open the case. A wrong one starts a new puzzle. Being captured doesn't. Charts by the door show how every piece moves.
 - **Wet Floor.** One keycard, in a locked case. Some tiles have pictures. A riddle says what kind of thing to sink. Sinking all three opens the case, and sinking a wrong one costs 5 seconds. There is always a way to sink all three and still walk home. Only the tile under your middle counts as sunk by you. A fall brings every tile and picture back, but an open case stays open.
 - **Nobody Here** replaces Small Talk. Something invisible hunts you, and only its footprints show. A poem by the elevator is missing three words, and a riddle for each word hangs somewhere in the room. All three words together fit only one of the six things on the desks. Carry that thing and let it catch you: it calms down and the case opens. The wrong thing is a normal hit, and goes back where it was. It is slower than walking, so signs can be read.
-- **Floor 13.** A new rule, **Locked**, can be paired with the Librarian, gravity, shrinking, the copy or the lights, but never the mannequins. Every stand is locked, real or fake, so the locks give nothing away. One riddle says which tool opens them all. Each visit has exactly one of these pairs, and never last, since there would be nothing left to lock.
+- **Floor 13.** A new rule, **Locked**, can be paired with the Librarian, shrinking, the copy or the lights, but never the mannequins. Every stand is locked, real or fake, so the locks give nothing away. One riddle says which tool opens them all. Each visit has exactly one of these pairs, and never last, since there would be nothing left to lock.
 - **Everything else gets harder.** Upside Down asks for a sum. Motion Lights shows every wrong answer instead of the right one, with a new clue. Quiet Please has four books. Budget Cuts splits its sum over two walls. Copycat needs two pairs of buttons. More riddles everywhere.
 - Floors get more time where the puzzle needs it. A wrong answer costs 5 seconds unless it says otherwise above.
 
@@ -267,6 +264,7 @@ Where this differs from anything above, this section wins.
 26. **Harder puzzles and more riddles** on the other floors (done).
 27. **Floor 13:** the Locked pairs (done).
 28. **A poem and rhymes (done):** Nobody Here and Lost and Found.
+29. **Floor 13 stays the right way up (done).**
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -358,3 +356,4 @@ Used unless Zane says otherwise.
 - **Step 26, harder puzzles:** two numbers to turn and add in Upside Down, wrong answers split over the walls in Motion Lights, four books in Quiet Please, a sum in two parts in Budget Cuts, two pairs of buttons in Copycat, and 20 more riddles.
 - **Step 27, Floor 13's padlock:** every visit has one pair where all the stands are locked, and a riddle says which tool opens them. 175 seconds instead of 150.
 - **Step 28, A poem and rhymes:** Nobody Here is one poem with three missing words instead of three hints, and it moves a little slower so there is time to read. Lost and Found's posters are 24 rhyming verses that leave out the last word.
+- **Step 29, Floor 13 stays the right way up:** the three pairs with Gravity Flip are gone. Eight are left, and a visit still gets four.

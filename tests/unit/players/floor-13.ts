@@ -1,7 +1,6 @@
 import { CONFIG } from "../../../src/config";
 import { sightBlocked } from "../../../src/core/physics";
 import type { Copycat } from "../../../src/entities/copycat";
-import type { GravityFlip } from "../../../src/entities/gravity-flip";
 import type { Mannequins } from "../../../src/entities/mannequins";
 import type { Librarian } from "../../../src/entities/librarian";
 import type { MotionSensor } from "../../../src/entities/motion-sensor";
@@ -17,7 +16,7 @@ import { mayMisread } from "../reading";
 
 type Pair = { name: string; rules: { line: string }[] };
 export type Instance = FloorInstance & {
-  crowd: Mannequins; copy: Copycat; flip: GravityFlip; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
+  crowd: Mannequins; copy: Copycat; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
   padlock: Padlock; librarian: Librarian; shrinking: Shrinking; pairs: Pair[]; stage: number; now: Pair | undefined; wait: number;
 };
 const WALLS = [12.6, 26.2];
@@ -38,6 +37,7 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
     const checked = new Set<object>();
     const seen = new Set<object>();
     let goAt = 0;
+    let cup: Shrinking["cups"][number] | undefined;
     // The first riddle's mistake is counted before the floor starts. Every later one can be misread too.
     let solved = 0;
     const misreads = makeRng(`misread-later/${seed}`);
@@ -66,11 +66,10 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
       const avoid = minds && shapes.length ? (cx: number, cz: number): boolean => shapes.some((shape) => Math.hypot(shape.x - cx, shape.z - cz) < 1.1) : undefined;
       // Small people are slow and can't reach the cards. Coffee fixes both.
       const drinks = minds && floor.now?.name.includes("shrinking") && player.size < (away(target) < 6 && !game.hasCard ? 0.75 : 0.6);
-      const cup = drinks ? floor.shrinking.cups.filter((one) => one.gone === 0).sort((a, b) => away(a) - away(b))[0] : undefined;
+      // Sticks with the cup it chose. Two that are equally close would otherwise keep it walking back and forth.
+      if (!drinks || cup?.gone) cup = undefined;
+      if (drinks) cup ??= floor.shrinking.cups.filter((one) => one.gone === 0).sort((a, b) => away(a) - away(b))[0];
       if (cup && away(cup) < 14) return { goal: cup, avoid, sprint };
-
-      // Cards are out of reach from the ceiling, so wait under one for the floor to come back.
-      if (player.gravity < 0 && away(target) < 1.5) return { wait: true };
 
       const wall = WALLS.filter((at) => (z < at) !== (target.z < at)).sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0];
       if (wall !== undefined && floor.doors.some((door) => !door.open)) {

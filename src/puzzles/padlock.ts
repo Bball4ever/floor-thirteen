@@ -78,8 +78,7 @@ export class Padlock {
   }
 
   get usables(): readonly Usable[] {
-    // Nothing on a table can be reached from the ceiling.
-    if (!this.shut || this.ctx.player.gravity < 0) return [];
+    if (!this.shut) return [];
     return this.things.held ? [...this.things.usables, this.usable] : this.things.usables;
   }
 

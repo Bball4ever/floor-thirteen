@@ -24,8 +24,8 @@ function start(seed = "test", sound = SILENT) {
   return { h, floor: h.game.instance as unknown as Instance };
 }
 
-const LOCKED = ["locked+quiet", "locked+gravity", "locked+shrinking", "locked+copy", "locked+lights"];
-const PAIRS = ["staff+quiet", "staff+gravity", "staff+shrinking", "staff+copy", "copy+gravity", "copy+lights", ...LOCKED];
+const LOCKED = ["locked+quiet", "locked+shrinking", "locked+copy", "locked+lights"];
+const PAIRS = ["staff+quiet", "staff+shrinking", "staff+copy", "copy+lights", ...LOCKED];
 /** Pairs in the order this seed gives them. They are settled before the doors open, so there is no need to ride there. */
 const order = (seed: string): string[] => (makeGame([floor13], { seed }).game.instance as unknown as Instance).pairs.map((pair) => pair.name);
 /** Three calm seconds, and the step in which the next pair begins. */
@@ -221,18 +221,6 @@ describe("Floor 13's padlock", () => {
     expect(floor.clue).toBeTruthy();
   });
 
-  it("can't be worked from the ceiling", () => {
-    const { h, floor } = during("locked+gravity");
-    const seen = new Set<string>();
-    for (let i = 0; i < 40; i++) {
-      h.player.place(0, 0, 10, 0);
-      h.run(0.5);
-      expect(floor.usables!.length).toBe(h.player.gravity < 0 ? 0 : 5);
-      seen.add(`${h.player.gravity}`);
-    }
-    expect(seen.size).toBe(2);
-  });
-
   it("can't be skipped by grabbing two cards in a row", () => {
     const { h, floor } = start("quick");
     floor.padlock.remove();
@@ -374,7 +362,7 @@ describe("Floor 13's pairs of rules", () => {
         expect(h.hud().meter !== null, name).toBe(has("quiet"));
         expect(floor.shrinking.cups.some((cup) => cup.mesh.isEnabled()), name).toBe(has("shrinking"));
         if (!has("copy")) expect(floor.copy.visible, name).toBe(false);
-        if (!has("gravity")) expect([floor.flip.direction, h.player.gravity], name).toEqual([1, 1]);
+        expect(h.player.gravity, name).toBe(1);
         if (!has("quiet")) expect(floor.librarian.stalker.mesh.isEnabled(), name).toBe(false);
         if (!has("lights")) {
           expect(h.game.light, name).toBe(1);
@@ -403,7 +391,7 @@ describe("Floor 13's pairs of rules", () => {
   }, 60_000);
 
   it("never include spikes, on the floor or the ceiling", () => {
-    const { h } = during("staff+gravity");
+    const { h } = during("staff+copy");
     h.run(12, {}, false, 30);
     expect(h.scene.meshes.filter((mesh) => /spike/i.test(mesh.name))).toEqual([]);
   });
@@ -442,20 +430,12 @@ describe("Floor 13's pairs of rules", () => {
 });
 
 describe("each pair on Floor 13 really does something", () => {
-  it("gravity turns you over at once, and again on the beat", () => {
-    let flips = 0;
-    const { h } = during("copy+gravity", { ...SILENT, flip: () => flips++ });
-    h.run(0.1);
-    expect(h.player.gravity).toBe(-1);
-    h.run(CONFIG.gravityFlip.every);
-    expect(h.player.gravity).toBe(1);
-    expect(flips).toBe(2);
-  });
-
   it("the copy catches someone who waits too long, sooner than on its own floor", () => {
-    for (const [name, delay] of [["copy+gravity", C.copyDelay], ["copy+lights", CONFIG.copycat.delay]] as const) {
+    for (const [name, delay] of [["staff+copy", C.copyDelay], ["copy+lights", CONFIG.copycat.delay]] as const) {
       const { h, floor } = during(name);
       for (const shape of floor.shapes) shape.place(-13.5, 28);
+      floor.crowd.vanish();
+      floor.crowd.update = () => {};
       h.run(Math.max(delay, CONFIG.floor.safeStart) - 0.3);
       expect(h.pops, name).toEqual([]);
       h.run(0.8);
