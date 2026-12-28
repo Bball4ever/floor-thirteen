@@ -15,6 +15,7 @@ import mannequinRule from "../rules/mannequins.rule";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import type { Picture } from "../puzzles/art";
 import { Padlock } from "../puzzles/padlock";
+import { nameOf } from "../puzzles/things";
 import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { buildShell } from "./kit";
 import { shape, type Shape } from "./shapes";
@@ -266,6 +267,12 @@ const floor13: FloorDef = {
         if (padlock.shut) return padlock.clue;
         const area = asking();
         return riddles[area]?.[choices[area]!.answer];
+      },
+      get hints() {
+        if (padlock.shut) return ["The padlock wants a tool. There are some on the desks.", `It wants the ${nameOf(padlock.wish)}.`];
+        const area = asking();
+        const choice = choices[area];
+        return choice ? [`Part ${area + 1}: the riddle is about a picture over one of the cards.`, `It's the ${nameOf(choice.item)}.`] : [];
       },
       cardPlaced(spot: Vec3) {
         const area = groups.findIndex((spots) => spots.includes(spot));

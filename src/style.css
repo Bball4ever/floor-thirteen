@@ -101,3 +101,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #notebook li { margin-top: 0.35rem; padding-top: 0.35rem; white-space: pre-line; border-top: 1px solid rgb(51 36 26 / 0.25); animation: found 1.6s ease-out; }
 @keyframes found { 0%, 40% { background: #ffd978; } }
 .reduced #notebook li { animation: none; }
+#desk { position: absolute; bottom: 1.2rem; right: 1.2rem; max-width: min(19rem, 27vw); font-size: clamp(0.8rem, 2.3vh, 0.98rem); line-height: 1.3; text-align: right; }
+#desk[hidden], #desk [hidden] { display: none; }
+#desk b { display: block; padding: 0.45rem 0.8rem 0; font-weight: normal; text-align: left; color: #e8b04a; background: rgb(20 17 15 / 0.9); border-radius: 6px 6px 0 0; }
+#desk p { margin: 0; padding: 0.1rem 0.8rem 0.5rem; text-align: left; background: rgb(20 17 15 / 0.9); border-radius: 0 0 6px 6px; }
+#desk span { display: inline-block; margin-top: 0.35rem; padding: 0.15rem 0.55rem; white-space: pre; color: #d9cbb2; background: rgb(20 17 15 / 0.7); border-radius: 4px; }
+#desk.stuck span { color: #231f1c; background: #e8b04a; }

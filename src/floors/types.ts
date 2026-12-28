@@ -65,6 +65,8 @@ export interface FloorInstance {
   usables?: readonly Usable[];
   /** The next right thing to press, or nothing when that part is done. Tests use it to prove a floor can be solved. */
   nextStep?(): Usable | null;
+  /** What the front desk would say about whatever comes next, from a nudge to the plain answer. Under 15 words each. Only changes when the player gets somewhere. */
+  readonly hints?: readonly string[];
   /** The clues found so far, kept at the side of the screen. */
   notebook?: Notebook | null;
   /** The places to search on this floor. Tests check that each can be reached. */

@@ -194,6 +194,11 @@ const lostAndFound: FloorDef = {
       get clue() {
         return hunt.done ? "The last word of each verse is lost, too." : "Three verses describe it. Somebody lost those as well.";
       },
+      get hints() {
+        if (!hunt.done) return hunt.hints;
+        const [color, symbol] = [COLORS[real.color]!.name, SYMBOLS[real.symbol]!];
+        return ["Say each verse out loud. The missing word rhymes.", `The color is ${color}.`, `A ${color} card with a ${symbol}. Stripes: ${real.stripes}.`];
+      },
       onDecoy(decoy: Decoy) {
         (decoy as Card).mesh.setEnabled(false);
         sound.creak();

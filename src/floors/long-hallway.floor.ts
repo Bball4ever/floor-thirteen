@@ -33,6 +33,8 @@ const JOKES = ["A guest left this behind. The guest was also left.", "Do not dis
 interface Walk {
   picture: Picture;
   caption: string;
+  /** The way through, said outright. Only the front desk ever does. */
+  plainly: string;
   /** Is this step being taken the right way? `facing` is 1 looking where you go, and -1 looking back. */
   fits(facing: number, player: Player): boolean;
 }
@@ -45,26 +47,31 @@ export const WALKS = {
   rower: {
     picture: "rower",
     caption: "I only ever see where I've been.",
+    plainly: "Turn around and walk backward, all the way through.",
     fits: (facing, player) => facing < -c.backward && level(player) && player.grounded,
   },
   crab: {
     picture: "crab",
     caption: "I never go straight at anything.",
+    plainly: "Face the wall and walk sideways, all the way through.",
     fits: (facing, player) => Math.abs(facing) < c.sideways && level(player) && player.grounded,
   },
   frog: {
     picture: "frog",
     caption: "My feet hardly ever touch the ground.",
+    plainly: "Keep jumping forward, all the way through.",
     fits: (facing, player) => facing > c.ahead && level(player) && !player.grounded,
   },
   giraffe: {
     picture: "giraffe",
     caption: "The best leaves are never at eye level.",
+    plainly: "Look up at the ceiling while you walk through.",
     fits: (facing, player) => facing > c.ahead && player.pitch < -c.steep && player.grounded,
   },
   ostrich: {
     picture: "ostrich",
     caption: "If I can't see you, you can't see me.",
+    plainly: "Look down at the floor while you walk through.",
     fits: (facing, player) => facing > c.ahead && player.pitch > c.steep && player.grounded,
   },
 } satisfies Record<string, Walk>;
@@ -159,6 +166,12 @@ const longHallway: FloorDef = {
       },
       get clue() {
         return hunts.every(({ done }) => done) ? "Each gate has its own guest. Walk like they do." : "Guests left things by each gate. Have a look.";
+      },
+      get hints() {
+        const next = c.stretches.findIndex(({ to }) => player.pos.z < to);
+        if (next < 0) return [];
+        const { caption, plainly } = WALKS[walks[next]!];
+        return [`Gate ${next + 1} has a picture. How does that one get around?`, caption, plainly];
       },
       get usables(): readonly Usable[] {
         return hunts.flatMap(({ usables }) => usables);

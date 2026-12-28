@@ -2,9 +2,15 @@ import { furnish, type Place } from "../floors/furniture";
 import type { FloorContext, Notebook, Usable } from "../floors/types";
 import { shuffled } from "./card-choice";
 
+/** Where something is, for someone looking out of the elevator, in as few words as possible. */
+export function whereabouts(x: number, z: number): string {
+  const side = Math.abs(x) < 2 ? "straight ahead" : x < 0 ? "on the left" : "on the right";
+  return `${side}, ${Math.max(1, Math.round(z))} meters in`;
+}
+
 /** Clues hidden around a floor. Each one found goes into the notebook and stays there, even after a hit. */
 export class ClueHunt {
-  readonly places: readonly { readonly usable: Usable; readonly clue: number | null; readonly overhead: boolean; searched: boolean }[];
+  readonly places: readonly { readonly where: string; readonly usable: Usable; readonly clue: number | null; readonly overhead: boolean; searched: boolean }[];
   /** Which clues have been found. */
   private readonly found: boolean[];
 
@@ -25,6 +31,7 @@ export class ClueHunt {
     this.places = places.map((place, i) => {
       const { label, spot, open } = furnish(scope, place);
       const one = {
+        where: whereabouts(place.x, place.z),
         overhead: place.ceiling !== undefined,
         clue: hiding[i]!,
         searched: false,
@@ -65,6 +72,18 @@ export class ClueHunt {
   get usables(): readonly Usable[] {
     const up = this.ctx.player.gravity < 0;
     return this.left((overhead) => overhead === up);
+  }
+
+  /** What the front desk knows about the next one. */
+  get hints(): readonly string[] {
+    const next = this.places.find(({ clue, searched }) => clue !== null && !searched);
+    if (!next) return [];
+    const left = this.found.filter((one) => !one).length;
+    return [
+      `${left} still hidden. Anything you can open or move might have one.`,
+      `Somewhere you can do this: ${next.usable.label.toLowerCase()}.`,
+      `${next.usable.label}${next.overhead ? " on the ceiling" : ""}, ${next.where}.`,
+    ];
   }
 
   /** Where someone who doesn't know would look next: the nearest place they haven't tried. */

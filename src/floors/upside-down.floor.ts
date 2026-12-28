@@ -155,6 +155,11 @@ const upsideDown: FloorDef = {
         return hunt.usables;
       },
       nextStep: () => hunt.step,
+      get hints() {
+        if (!hunt.done) return hunt.hints;
+        const [a, b] = choice.item.parts;
+        return ["Whoever wrote these was standing on the ceiling. You weren't.", "Turn each number upside down first. Then add them.", `You want the card that says ${a} plus ${b}.`];
+      },
       cardPlaced(spot: Vec3) {
         choice.place(spot);
         choice.item.parts.forEach((part, i) => (numbers[i] = `This one says ${turned(part)}.`));

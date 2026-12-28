@@ -107,6 +107,12 @@ const nobodyHere: FloorDef = {
       get carrying() {
         return things.carrying;
       },
+      get hints() {
+        if (lock.open) return [];
+        if (!hunt.done) return hunt.hints;
+        if (things.carrying === wish) return ["Stop running. It only wants to have it back."];
+        return ["Put the missing words into the poem. Then read it again.", `The words are ${poem.words.join(", ")}.`, `It misses the ${nameOf(wish)}. Bring it over.`];
+      },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {

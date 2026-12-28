@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/config";
+import { FLOORS } from "../../src/floors";
+import { makeGame } from "./harness";
+
+const { costs, stuckAfter } = CONFIG.frontDesk;
+const words = (text: string): number => text.split(/\s+/).length;
+const start = (floor = FLOORS.find(({ id }) => id === "upside-down")!, seed = "desk") => {
+  const h = makeGame([floor], { seed });
+  h.open();
+  h.game.timer.frozen = true;
+  return h;
+};
+const ask = (h: ReturnType<typeof makeGame>) => {
+  h.game.tick(1 / 60, { intent: { forward: 0, strafe: 0, sprint: false, jump: false }, interact: false, help: true });
+  return h.hud().desk!;
+};
+
+describe("the front desk", () => {
+  it("sells three hints for one thing, each dearer than the last, then has nothing more to say", () => {
+    const h = start();
+    h.run(0.1);
+    const { hints } = h.game.instance;
+    expect(h.hud().desk).toEqual({ text: "", cost: costs[0], stuck: false });
+    costs.forEach((cost, i) => {
+      expect(ask(h)).toEqual({ text: hints![i], cost: costs[i + 1] ?? null, stuck: false });
+      expect(h.pops.at(-1)).toBe(`-${cost}`);
+    });
+    ask(h);
+    expect(h.pops.length).toBe(costs.length);
+  });
+
+  it("starts again with every step forward, and remembers what was paid for", () => {
+    const h = start();
+    h.run(0.1);
+    ask(h);
+    const first = h.hud().desk!.text;
+    h.game.instance.hunt!.places.find(({ clue }) => clue !== null)!.usable.use();
+    h.run(0.1);
+    expect(h.hud().desk).toMatchObject({ text: "", cost: costs[0] });
+    expect(ask(h).text).not.toBe(first);
+    // A hit takes nothing back. Another visit does.
+    h.run(CONFIG.floor.safeStart);
+    const paid = h.hud().desk!.text;
+    h.player.place(0, 0, 2, 0);
+    h.game.hit();
+    h.run(0.1);
+    expect(h.hud().desk!.text).toBe(paid);
+    h.game.jumpTo("upside-down");
+    h.run(0.1);
+    expect(h.hud().desk).toBe(null);
+    h.open();
+    h.run(0.1);
+    expect(h.hud().desk).toMatchObject({ text: "", cost: costs[0] });
+  });
+
+  it("offers louder after a while, but never takes the last of anyone's time", () => {
+    const h = start();
+    h.run(stuckAfter - 1);
+    expect(h.hud().desk!.stuck).toBe(false);
+    h.run(1.1);
+    expect(h.hud().desk!.stuck).toBe(true);
+    h.game.timer.reset(costs[0]!);
+    ask(h);
+    expect(h.pops).toEqual([]);
+    expect(h.game.phase).toBe("floor");
+  });
+});
+
+it.each(FLOORS.filter(({ debugOnly }) => !debugOnly).map((floor) => [floor.name, floor] as const))("%s has short, plain help at every step of its puzzle", (_name, floor) => {
+  for (let run = 0; run < 6; run++) {
+    const h = start(floor, `help-${run}`);
+    const { instance } = h.game;
+    const heard = new Set<string>();
+    const listen = (): void => {
+      const { hints = [] } = instance;
+      expect(new Set(hints).size).toBe(hints.length);
+      for (const hint of hints) {
+        expect(words(hint), hint).toBeLessThan(15);
+        expect(hint).not.toMatch(/undefined|NaN|null/);
+      }
+      heard.add(hints.join("\n"));
+    };
+    listen();
+    expect(instance.hints!.length).toBeGreaterThan(0);
+    for (let i = 0; i < 80; i++) {
+      const step = instance.nextStep?.();
+      if (!step) break;
+      // Nobody can get stuck where the desk has nothing to say.
+      expect(instance.hints!.length, step.label).toBeGreaterThan(0);
+      step.use();
+      listen();
+    }
+    if (instance.hunt) expect(heard.size).toBeGreaterThan(1);
+  }
+});

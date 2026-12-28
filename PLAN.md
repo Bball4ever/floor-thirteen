@@ -282,6 +282,24 @@ Zane asked for a check of every room, no more banners on the walls, clues you ha
 33. **Clues to find, part 3 (done):** In Perfectly Normal Office, the riddle about the key and two of the notes about the time are hidden. In Budget Cuts, two memos are taped under desks, where only small people can read them. In The Long Hallway, a guest left something before each gate, with what they have to say. The last joke posters are gone, except in the practice room, and their lines moved into the elevator and the empty hiding places.
 34. **A better look (done):** brighter ceilings, soft shadows where things and walls meet the floor, and real furniture in place of plain blocks: shelves full of books, goods and files, desks with drawers, tables with legs, crates with slats, framed partitions and wall lamps. Everything that stands still is drawn together, so it stays fast.
 
+### Pitch-ready
+Zane asked whether the game could be pitched as it is, and for a deeper look. The honest answer was no. What was missing:
+- **Nothing helps a stuck player.** Escape rooms always sell or give hints, from vague to plain. Here, being stuck meant losing.
+- **Every note matters.** A real puzzle has things to rule out. Useless notes are fair only when they are true, and something in the room says why they don't count.
+- **Five rooms are too simple** once you know the trick: Copycat, Motion Lights, The Long Hallway, Wet Floor and Budget Cuts.
+- **Nothing ties the floors together.** There was no question to carry through a run, and no reason to care who runs the building.
+- **Closing the tab loses the run.**
+
+Rules for all of it: one answer per puzzle, nothing you have to know from outside, and nothing that lies unless the room says so.
+
+35. **The front desk (done):** a key that buys a hint about whatever comes next. Three per part of a puzzle: a nudge, a bigger nudge, then the plain answer, for 5, 10 and 15 seconds. The offer lights up after 40 seconds without getting anywhere.
+36. **Useless information:** true notes that don't matter, mixed in with the ones that do. The notebook stops saying how many clues there are, and says when you have enough.
+37. **Copycat and Motion Lights, harder:** pictures on the buttons and a riddle for which two belong together. In Motion Lights, sentences in the dark that are all false.
+38. **The Long Hallway, Wet Floor and Budget Cuts, harder:** two pictures on every gate, near misses among the tiles, and memos that are out of date.
+39. **Who runs this place:** each cleared floor gives one line about whoever is in charge. In the lobby, you say who it is.
+40. **Pick up where you left off:** a run survives closing the tab.
+41. **Another look at the graphics:** whatever still looks plain.
+
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
 - **More floors:** 16 to 18 in all, so each run leaves some out.
@@ -378,3 +396,4 @@ Used unless Zane says otherwise.
 - **Step 32, The library escape room:** nine stories with summaries, torn pages, lost things, three dials and a secret bookcase.
 - **Step 33, Clues to find, part 3:** hidden clues in the last three rooms, and no more posters on the walls.
 - **Step 34, A better look:** real furniture, soft shadows and brighter ceilings, with everything still made in code.
+- **Step 35, The front desk:** hints for sale on every floor, from vague to plain.

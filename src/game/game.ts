@@ -10,6 +10,7 @@ import type { Decoy, FloorContext, FloorDef, FloorInstance, Usable } from "../fl
 import type { LiveRule, StackedRule } from "../rules/types";
 import type { HudPort, HudState } from "../ui/hud";
 import type { Difficulty, Mode } from "./difficulty";
+import { FrontDesk } from "./front-desk";
 import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
 import { SKIP_PROMPT, TAKE_PROMPT, WAIT_PROMPT } from "./prompts";
@@ -85,6 +86,8 @@ export interface Controls {
   interact: boolean;
   /** The key for the perk that skips a floor. */
   skip?: boolean;
+  /** The key that asks for a hint. */
+  help?: boolean;
 }
 
 export class Game {
@@ -116,6 +119,7 @@ export class Game {
   /** Once-a-run perks that are already spent. */
   private readonly spent = new Set<PerkId>();
   private skipping = false;
+  readonly desk = new FrontDesk();
   private scope: Scope | null = null;
   private phaseTime = 0;
   /** Meters walked since the last footstep. */
@@ -251,6 +255,7 @@ export class Game {
   tick(dt: number, controls: Controls): void {
     const steps = Math.max(1, Math.ceil(dt / CONFIG.loop.maxStep - 1e-6));
     let { interact, skip = false } = controls;
+    if (controls.help) this.askForHelp();
     const intent = { ...controls.intent };
     for (let i = 0; i < steps; i++) {
       if (skip) this.skip();
@@ -275,6 +280,15 @@ export class Game {
     this.instance.onHit?.();
     for (const rule of this.live) rule.onHit?.();
     return true;
+  }
+
+  /** Buys a hint. It never takes the last of anyone's time. */
+  askForHelp(): void {
+    if (this.phase !== "floor") return;
+    const cost = this.desk.call(this.timer.left);
+    if (cost === null) return;
+    this.charge(cost);
+    this.parts.sound.flip();
   }
 
   mistake(): void {
@@ -436,6 +450,7 @@ export class Game {
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
         for (const card of this.cards) card.mesh.rotation.y += dt;
+        this.desk.update(dt, this.hasCard ? [] : (this.instance.hints ?? []));
         this.glow(this.wears("good-eyes") && this.phaseTime < CONFIG.perks.eyesSeconds);
         // Only a hole in a floor could cause this. Never let it end a run.
         if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);
@@ -549,6 +564,7 @@ export class Game {
     this.cards = [];
     this.held = [];
     this.protection = this.grabWait = 0;
+    this.desk.reset();
     this.skipping = false;
     this.warning.level = this.warning.alert = 0;
     this.light = 1;
@@ -644,6 +660,7 @@ export class Game {
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
       notebook: riding || this.phase === "won" ? null : (this.instance.notebook ?? null),
+      desk: this.phase === "floor" ? this.desk.state : null,
       stamina: this.parts.player.stamina,
       ...this.prompt(),
     });

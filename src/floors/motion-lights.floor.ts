@@ -8,6 +8,7 @@ import { Stalker } from "../entities/stalker";
 import type { Picture } from "../puzzles/art";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { PictureSheet } from "../puzzles/pictures";
+import { nameOf } from "../puzzles/things";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
@@ -121,6 +122,9 @@ const motionLights: FloorDef = {
       choice,
       paint,
       clue: "The dark only tells lies, a few at a time.",
+      get hints() {
+        return ["Stand still by a wall until it's dark. Then look at that wall.", "Whatever glows in the dark is wrong. Cross it off.", `It's the card under the ${nameOf(choice.item)}.`];
+      },
       cardPlaced(spot: Vec3) {
         choice.place(spot);
         layOut();

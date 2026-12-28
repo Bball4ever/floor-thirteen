@@ -7,7 +7,7 @@ import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { ClueHunt } from "../puzzles/clue-hunt";
-import { Things } from "../puzzles/things";
+import { nameOf, Things } from "../puzzles/things";
 import { makeSigns, type Outfit } from "../puzzles/window";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
@@ -199,6 +199,12 @@ const departmentStore: FloorDef = {
         return lock.open ? [] : [...hunt.usables, ...things.usables, bell];
       },
       nextStep: () => (lock.open ? null : (hunt.step ?? things.stepToward(outfit) ?? bell)),
+      get hints() {
+        if (lock.open) return ["Walk home slowly, and keep the staff in front of you."];
+        if (!hunt.done) return hunt.hints;
+        const [left, middle, right] = outfit.map(nameOf);
+        return ["Read all three notes together. Cross out whatever breaks any of them.", `In the middle: the ${middle}.`, `From the left: ${left}, ${middle}, ${right}. Then ring the bell.`];
+      },
       update: (dt: number) => mannequins.update(dt),
       onHit: () => mannequins.sendHome(),
     };

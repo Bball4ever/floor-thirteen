@@ -7,7 +7,7 @@ import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { ClueHunt } from "../puzzles/clue-hunt";
 import { nameOfTale, TALES, type Tale } from "../puzzles/tales";
-import { Things } from "../puzzles/things";
+import { nameOf, Things } from "../puzzles/things";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
@@ -224,7 +224,7 @@ const quietPlease: FloorDef = {
       },
     };
 
-    // After everything solid    // After everything solid is in place, because she learns her way around once.
+    // After everything solid is in place, because she learns her way around once.
     const desks: { x: number; z: number }[] = [...DESKS];
     const librarian = new Librarian(ctx, bounds, desks);
     // The secret doors come last, so she has learned the way through them, too.
@@ -281,6 +281,15 @@ const quietPlease: FloorDef = {
         if (stage.thingsBack) return "The last bookcase wants three numbers. Every story knows one.";
         if (stage.pagesBack) return "Three stories lost something. Bring back what belongs in each.";
         return hunt.done ? "Pull out the books they came from. First page first." : "Someone tore pages out of three books. Find them. Quietly.";
+      },
+      get hints() {
+        if (lock.open) return [];
+        if (!stage.pagesBack) {
+          if (!hunt.done) return hunt.hints;
+          return ["Each page is something people say in one of these six stories.", `Page 1 is from ${nameOfTale(torn[0]!)}.`, `In order: ${torn.map(nameOfTale).join(", ")}.`];
+        }
+        if (!stage.thingsBack) return ["Read the summaries again. Each story needs one thing.", `${nameOfTale(torn[0]!)} wants the ${nameOf(wanted[0]!)}.`, `Bring back the ${wanted.map(nameOf).join(", the ")}. Each to its own book.`];
+        return ["Every dial asks about one story. Its back cover knows the number.", `The first dial is ${dials[0]!.many}.`, `The dials are ${dials.map(({ many }) => many).join(", ")}. Then push the bookcase.`];
       },
       get carrying() {
         return things.carrying;

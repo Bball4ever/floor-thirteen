@@ -412,6 +412,23 @@ const office: FloorDef = {
       get carrying() {
         return [found.picture, table.carrying, things3.carrying][room()]!;
       },
+      get hints() {
+        const count = (kind: keyof typeof things): number => things[kind].length;
+        if (lock.open) return [];
+        if (room() === 0) {
+          if (found.picture === "key") return ["A small key opens something small.", "One of the desks has a drawer."];
+          if (found.picture) return ["The dials say what to count. All of it is in this room.", `There are ${count("clocks")} clocks.`, `Clocks ${count("clocks")}, mugs ${count("mugs")}, plants ${count("plants")}. Then the fuse.`];
+          if (!keyHunt.done) return keyHunt.hints;
+          return ["The riddle is something in this room, talking about itself.", `It isn't the ${HIDING.find(({ name }) => name !== hides.name)!.name}.`, `Try the ${hides.name}.`];
+        }
+        if (room() === 1) {
+          if (!warmed) return ["One page is cold. Something on the table could help.", "Which of those things could you light?", "Hold the candle to the cold page."];
+          if (!timeHunt.done) return timeHunt.hints;
+          return ["In order: everyone arrives, the meeting starts, the door opens.", `The meeting starts at ${hour(arrive + wait)}:00.`, `Set the clock to ${due}:00. Then try the door.`];
+        }
+        const [left, near, right] = answers.map(nameOf);
+        return ["Each riddle is a thing, talking about itself.", `The shelf on the left wall wants the ${left}.`, `Left wall: ${left}. By the door: ${near}. Right wall: ${right}.`];
+      },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {
