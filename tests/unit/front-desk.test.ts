@@ -6,7 +6,7 @@ import { makeGame } from "./harness";
 const { costs, stuckAfter } = CONFIG.frontDesk;
 const words = (text: string): number => text.split(/\s+/).length;
 const start = (floor = FLOORS.find(({ id }) => id === "upside-down")!, seed = "desk") => {
-  const h = makeGame([floor], { seed });
+  const h = makeGame([floor], { seed, difficulty: "easy" });
   h.open();
   h.game.timer.frozen = true;
   return h;
@@ -65,6 +65,18 @@ describe("the front desk", () => {
     expect(h.pops).toEqual([]);
     expect(h.game.phase).toBe("floor");
   });
+});
+
+it.each(["normal", "hard"] as const)("%s has no front desk: nothing is offered, and the key does nothing", (difficulty) => {
+  for (const floor of FLOORS) {
+    const h = makeGame([floor], { difficulty });
+    h.open();
+    h.run(0.1);
+    const offer = h.hud().desk;
+    expect(offer, floor.id).toEqual({ text: "", cost: null, stuck: false });
+    expect(ask(h), floor.id).toEqual(offer);
+    expect(h.pops, floor.id).toEqual([]);
+  }
 });
 
 it.each(FLOORS.filter(({ debugOnly }) => !debugOnly).map((floor) => [floor.name, floor] as const))("%s has short, plain help at every step of its puzzle", (_name, floor) => {

@@ -47,7 +47,7 @@ These are starting numbers. Keep them in one config file so they're easy to tune
 ### Difficulty
 | Mode | What it changes |
 |---|---|
-| Easy | 30 more seconds on every floor |
+| Easy | 30 more seconds on every floor, and hints for sale |
 | Normal | Nothing. The tables above. |
 | Hard | 10 fewer seconds on every floor |
 
@@ -170,7 +170,7 @@ Perks unlock from your total floors cleared across every run. You equip one befo
 ## Controls and settings
 - WASD to move, mouse or trackpad to look, Shift to sprint, Space to jump, E to interact, Esc to pause.
 - Looking around is mouse only. Esc pauses. (Zane's change: arrow-key looking is gone.)
-- Settings: remap keys, look sensitivity, volume, riddle text size, reduced motion (gravity flips fade instead of spinning the camera), reset save with a confirmation.
+- Settings: remap keys, look sensitivity, volume, riddle text size, reduced motion (gravity flips fade instead of spinning the camera), reset the whole game with a confirmation.
 
 ## Tech
 - Babylon.js, TypeScript and Vite. New GitHub repo named `floor-thirteen`, deployed to GitHub Pages.
@@ -292,7 +292,7 @@ Zane asked whether the game could be pitched as it is, and for a deeper look. Th
 
 Rules for all of it: one answer per puzzle, nothing you have to know from outside, and nothing that lies unless the room says so.
 
-35. **The front desk (done):** a key that buys a hint about whatever comes next. Three per part of a puzzle: a nudge, a bigger nudge, then the plain answer, for 5, 10 and 15 seconds. The offer lights up after 40 seconds without getting anywhere.
+35. **The front desk (done):** only on Easy, a key that buys a hint about whatever comes next. Three per part of a puzzle: a nudge, a bigger nudge, then the plain answer, for 5, 10 and 15 seconds. The offer lights up after 40 seconds without getting anywhere.
 36. **Useless information (done):** true notes that don't matter, mixed in with the ones that do. The notebook stops saying how many clues there are, and says when you have enough.
 37. **Copycat and Motion Lights, harder (done):** pictures on the buttons and a riddle for which two belong together. In Motion Lights, sentences in the dark that are all false.
 38. **The Long Hallway, Wet Floor and Budget Cuts, harder (done):** two pictures on every gate, near misses among the tiles, and memos that are out of date.
@@ -403,3 +403,4 @@ Used unless Zane says otherwise.
 - **Step 39, Who runs this place:** a page from the last guest after every floor, and six portraits in the lobby.
 - **Step 40, Pick up where you left off:** close the tab and the title offers "Continue", at the start of the floor you had reached.
 - **Step 41, Another look at the graphics:** a real hotel lobby by day and night, boxes on the shop shelves, a paneled barrier, and marks where the pictures were sold.
+- **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".

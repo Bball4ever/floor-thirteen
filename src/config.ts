@@ -52,19 +52,22 @@ export const CONFIG = {
   difficulty: {
     easy: {
       name: "Easy",
-      effect: "30 more seconds on every floor.",
+      effect: "30 more seconds on every floor, and hints for sale.",
       extraSeconds: 30,
+      hints: true,
     },
     normal: {
       name: "Normal",
       effect: "The way the building likes it.",
       extraSeconds: 0,
+      hints: false,
     },
     /** Every floor was measured with this much less time, and a careful player can still clear them all. */
     hard: {
       name: "Hard",
       effect: "10 fewer seconds on every floor.",
       extraSeconds: -10,
+      hints: false,
     },
   },
   floor: {

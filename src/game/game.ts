@@ -503,7 +503,7 @@ export class Game {
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
         for (const card of this.cards) card.mesh.rotation.y += dt;
-        this.desk.update(dt, this.hasCard ? [] : (this.instance.hints ?? []));
+        this.desk.update(dt, this.hasCard || !this.mode.hints ? [] : (this.instance.hints ?? []));
         this.glow(this.wears("good-eyes") && this.phaseTime < CONFIG.perks.eyesSeconds);
         // Only a hole in a floor could cause this. Never let it end a run.
         if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);

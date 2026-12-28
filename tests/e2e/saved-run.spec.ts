@@ -38,7 +38,7 @@ test("a run survives closing the page, until it's erased", async ({ page }) => {
 
   // Erasing everything does.
   await page.locator("#settings-button").click();
-  await page.getByRole("button", { name: "Reset save" }).click();
+  await page.getByRole("button", { name: "Reset whole game" }).click();
   await page.getByRole("button", { name: "Erase everything?" }).click();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(main).toHaveText("Play");
