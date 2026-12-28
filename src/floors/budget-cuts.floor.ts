@@ -37,19 +37,24 @@ const STOPS = [
 ] as const;
 const CHAIR_HALF = 0.32;
 
-/** The fine print, down by the baseboards, beside every way through. */
+/** The fine print, down by the baseboards, beside every way through. Each wall has its own part of it. */
 export const PRINT = [{ x: -2.9, z: 7.86 }, { x: 6.3, z: 7.86 }, { x: 0.6, z: 15.86 }, { x: -6.3, z: 15.86 }] as const;
 
-/** A short sum that comes out at `n`. */
-export function finePrint(n: number, rng: Rng): string {
+/** A short sum that comes out at `n`, in two parts. Neither says anything useful without the other. */
+export function finePrint(n: number, rng: Rng): [string, string] {
   const some = (least: number, most: number): number => least + Math.floor(rng() * (most - least + 1));
-  const hired = some(1, Math.min(3, n - 1));
-  const [gone, more] = [some(2, 4), some(2, 4)];
-  return pick(rng, [
-    `Our staff of ${(n - hired) * 2} was cut in half. Then we hired ${hired} back.`,
-    `We had ${n + gone + more} chairs. ${gone} rolled away. ${more} followed them.`,
-    `3 departments, 4 people in each. Then ${12 - n} quit.`,
-  ]);
+  const [few, more] = [some(1, Math.min(3, n - 1)), some(2, 4)];
+  const [before, then] = pick(rng, [
+    [n + more, `Then ${more} of them quit.`],
+    [n - few, few === 1 ? "Then we hired 1 more." : `Then we hired ${few} more.`],
+    [n * 2, "Then we let half of them go."],
+  ] as const);
+  const first = [
+    `We had ${before + more} people. ${more} never came back from lunch.`,
+    `Our staff of ${before * 2} was cut in half.`,
+    ...[3, 4, 5].filter((teams) => before % teams === 0 && before > teams).map((teams) => `We had ${teams} teams, with ${before / teams} people in each.`),
+  ];
+  return [`Part 1: ${pick(rng, first)}`, `Part 2: ${then}`];
 }
 
 interface Chair {
@@ -171,13 +176,13 @@ const budgetCuts: FloorDef = {
       chairs,
       choice,
       print,
-      clue: "The number is in the fine print. Get down to its level.",
+      clue: "The fine print comes in two parts. Get down to its level.",
       cardPlaced(spot: Vec3) {
         choice.place(spot);
-        for (const panel of print) {
-          panel.set(sums[choice.answer]!, "#3a2a1c");
+        print.forEach((panel, i) => {
+          panel.set(sums[choice.answer]![PRINT[i]!.z < WALLS[1].z - 1 ? 0 : 1], "#3a2a1c");
           panel.fade(0);
-        }
+        });
       },
       get decoys() {
         return choice.decoys;

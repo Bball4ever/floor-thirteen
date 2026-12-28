@@ -1,11 +1,11 @@
 import type { Copycat } from "../../../src/entities/copycat";
-import copycat, { BUTTONS } from "../../../src/floors/copycat.floor";
+import copycat, { PAIRS } from "../../../src/floors/copycat.floor";
 import type { FloorInstance } from "../../../src/floors/types";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame } from "../harness";
 
-export type Instance = FloorInstance & { copy: Copycat; lock: { open: boolean } };
+export type Instance = FloorInstance & { copy: Copycat; lock: { open: boolean }; pairs: { done: boolean }[] };
 export const SECONDS = secondsAt(12, copycat);
 
 /** `minds` keeps clear of where the copy is about to walk. Otherwise it just goes. */
@@ -13,19 +13,23 @@ export const play = (minds: boolean, sprint = false) => (seed: string, spot: num
   drive<Instance>(copycat, { seed, spot, seconds: SECONDS, ...extra }, ({ h, floor, rng }) => {
     const wait = rng() * 0.6;
     let since = 0;
+    let pair = 0;
     let button = 0;
     let stoodFor = 0;
     return (): Plan => {
       since += 0.25;
       if (!floor.lock.open) {
         // On one button for a moment, then on the other until the copy catches up. If that fails, once more.
-        const at = BUTTONS[button]!;
+        const now = floor.pairs.findIndex(({ done }) => !done);
+        if (now !== pair) [pair, button, stoodFor] = [now, 0, 0];
+        const buttons = PAIRS[now]!;
+        const at = buttons[button]!;
         if (Math.hypot(at.x - h.player.pos.x, at.z - h.player.pos.z) > 0.45) return { goal: at, sprint };
         stoodFor += 0.25;
         if (stoodFor < (button ? 4.25 : 0.5 + wait)) return { wait: true };
         button = 1 - button;
         stoodFor = 0;
-        return { goal: BUTTONS[button]!, sprint };
+        return { goal: buttons[button]!, sprint };
       }
       if (!h.game.hasCard) since = 0;
       if (since > 0 && since < wait) return { wait: true };

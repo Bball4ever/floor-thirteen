@@ -258,7 +258,7 @@ Where this differs from anything above, this section wins.
 23. **Department Store (done):** dress the window.
 24. **Nobody Here (done).**
 25. **Chess Club and Wet Floor (done).**
-26. **Harder puzzles and more riddles** on the other floors.
+26. **Harder puzzles and more riddles** on the other floors (done).
 27. **Floor 13:** the Locked pairs.
 
 ## Maybe later
@@ -348,3 +348,4 @@ Used unless Zane says otherwise.
 - **Step 23, Department Store:** three mannequins, three dummies to dress, five pieces of clothing and three signs that only work together. Ringing the bell opens the one case and sends the mannequins to wait on the way home, a little faster.
 - **Step 24, Nobody Here:** replaces Small Talk. Three notes, six things to bring, and one invisible somebody who only wants one of them.
 - **Step 25, Chess Club and Wet Floor:** one locked keycard each. Chess is three moves in a row between six symbols, with charts on the walls. Wet Floor is three pictures to sink out of eight, with a way home that is always there if you keep it.
+- **Step 26, harder puzzles:** two numbers to turn and add in Upside Down, wrong answers split over the walls in Motion Lights, four books in Quiet Please, a sum in two parts in Budget Cuts, two pairs of buttons in Copycat, and 20 more riddles.

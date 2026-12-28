@@ -5,8 +5,9 @@ import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import type { CardChoice } from "../../src/puzzles/card-choice";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
+import { readPrint } from "./reading";
 
-type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { isEnabled(): boolean }[][]; print: { text: string }[] };
+type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { isEnabled(): boolean; position: { x: number } }[][]; print: { text: string }[] };
 
 const floorCalled = (id: string): FloorDef => FLOORS.find((floor) => floor.id === id)!;
 const words = (text: string): number => text.split(/\s+/).length;
@@ -15,24 +16,36 @@ const TURNED: Record<string, string> = { "0": "0", "1": "1", "6": "9", "8": "8",
 
 /** Works out the answer the way a person would: only from the clue and what is on show. */
 const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown) => boolean> = {
-  "upside-down": (clue) => {
-    const seen = clue.match(/\d+/)![0];
-    return (item) => [...(item as string)].reverse().map((digit) => TURNED[digit]).join("") === seen;
+  "upside-down": (clue, { choice }) => {
+    const seen = clue.match(/\d+/g)!;
+    expect(seen.length).toBe(2);
+    const turn = (text: string): number => Number([...text].reverse().map((digit) => TURNED[digit]).join(""));
+    // Adding first and turning the total over is the wrong order, and there is no card for it.
+    expect((choice.items as { total: number }[]).map(({ total }) => total)).not.toContain(turn(String(Number(seen[0]) + Number(seen[1]))));
+    return (item) => (item as { total: number }).total === turn(seen[0]!) + turn(seen[1]!);
   },
   "motion-lights": (_clue, { choice, paint, update }) => {
-    // Rest until the lights go out, then look at the walls.
+    // Rest until the lights go out, then look at the walls. Everything there is wrong.
     for (let i = 0; i < 180; i++) update(1 / 60);
-    const shown = paint.map((copies) => copies.findIndex((copy) => copy.isEnabled()));
-    expect(new Set(shown).size).toBe(1);
-    expect(paint.every((copies) => copies.filter((copy) => copy.isEnabled()).length === 1)).toBe(true);
-    return (item) => item === choice.items[shown[0]!];
+    const shown = paint.map((copies) => copies.flatMap((copy, i) => (copy.isEnabled() ? [i] : [])));
+    for (const lies of shown) expect(lies.length).toBe(2);
+    // One wall isn't enough, and the two on the way are.
+    const wrong = new Set([...shown[0]!, ...shown[1]!]);
+    expect(wrong.size).toBe(4);
+    for (const lie of shown[2]!) expect(wrong.has(lie)).toBe(true);
+    // Side by side, never on top of each other.
+    paint.forEach((copies, at) => {
+      const [a, b] = shown[at]!.map((i) => copies[i]!.position.x) as [number, number];
+      expect(Math.abs(a - b)).toBeGreaterThan(CONFIG.motionLights.paintSize);
+    });
+    return (item) => !wrong.has(choice.items.indexOf(item));
   },
   "budget-cuts": (_clue, { print }) => {
-    expect(new Set(print.map(({ text }) => text)).size).toBe(1);
-    const { text } = print[0]!;
-    const [a, b, c] = text.match(/\d+/g)!.map(Number) as [number, number, number];
-    const answer = text.includes("cut in half") ? a / 2 + b : text.includes("chairs") ? a - b - c : a * b - c;
-    expect(words(text)).toBeLessThan(15);
+    // Both prints on a wall say the same, and each wall has its own part.
+    const [a, b, c, d] = print.map(({ text }) => text) as [string, string, string, string];
+    expect([a, c]).toEqual([b, d]);
+    expect([a.slice(0, 6), c.slice(0, 6)]).toEqual(["Part 1", "Part 2"]);
+    const answer = readPrint([a, c]);
     return (item) => item === answer;
   },
 };

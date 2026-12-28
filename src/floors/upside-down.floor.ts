@@ -1,6 +1,7 @@
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CONFIG } from "../config";
 import { overlaps, type Box, type Vec3 } from "../core/physics";
+import { pick, type Rng } from "../core/rng";
 import { GravityFlip } from "../entities/gravity-flip";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { buildShell, hangPosters } from "./kit";
@@ -44,6 +45,30 @@ const CARD_SPOTS = [
 const TWINS = [
   ["16", "91"], ["19", "61"], ["68", "89"], ["98", "86"], ["66", "99"], ["18", "81"],
 ] as const;
+
+/** The same number, read by someone on the ceiling. */
+export const turned = (text: string): string => [...text].reverse().map((digit) => ({ "6": "9", "9": "6" })[digit] ?? digit).join("");
+
+export interface Sum {
+  /** What gets added, the way it reads after turning. */
+  readonly parts: readonly [string, string];
+  readonly total: number;
+}
+
+/**
+ * Five sums. Four come from the same two pairs, so forgetting to turn one number, or both, always
+ * leads to a card that is really there. Adding first and turning the total never does.
+ */
+export function pickSums(rng: Rng): Sum[] {
+  const add = (a: string, b: string): Sum => ({ parts: [a, b], total: Number(a) + Number(b) });
+  for (;;) {
+    const [a, b, c] = shuffled(rng, TWINS);
+    const sums = [add(a![0], b![0]), add(a![0], b![1]), add(a![1], b![0]), add(a![1], b![1]), add(pick(rng, c!), pick(rng, b!))];
+    const totals = sums.map(({ total }) => total);
+    const muddled = sums.map(({ parts }) => Number(turned(String(Number(turned(parts[0])) + Number(turned(parts[1]))))));
+    if (new Set(totals).size === 5 && !muddled.some((total) => totals.includes(total))) return shuffled(rng, sums);
+  }
+}
 
 const center = (col: number, row: number): { x: number; z: number } => ({ x: (col - 3) * TILE, z: (row + 0.5) * TILE });
 
@@ -106,10 +131,7 @@ const upsideDown: FloorDef = {
       return { x, y: HEIGHT / 2, z };
     });
 
-    // Two whole pairs, so the number in the clue is often hanging there as a trap, and half of a third.
-    const [a, b, c] = shuffled(riddleRng, TWINS);
-    const numbers = shuffled(riddleRng, [...a!, ...b!, c![riddleRng() < 0.5 ? 0 : 1]]);
-    const choice = new CardChoice(scope, "#e07b39", cardSpots, numbers, (text) => ({ text }), CONFIG.gravityFlip.numberAbove);
+    const choice = new CardChoice(scope, "#e07b39", cardSpots, pickSums(riddleRng), ({ total }) => ({ text: String(total) }), CONFIG.gravityFlip.numberAbove);
 
     const flip = new GravityFlip(ctx);
     const instance = {
@@ -118,8 +140,8 @@ const upsideDown: FloorDef = {
       cardSpots,
       choice,
       get clue() {
-        const twins = TWINS.find((pair) => (pair as readonly string[]).includes(choice.item))!;
-        return `From the ceiling, my number is ${twins[0] === choice.item ? twins[1] : twins[0]}.`;
+        const [a, b] = choice.item.parts;
+        return `Turn ${turned(a)} and ${turned(b)} upside down. Then add them up.`;
       },
       cardPlaced: (spot: Vec3) => choice.place(spot),
       get decoys() {
