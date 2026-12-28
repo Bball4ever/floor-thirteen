@@ -69,8 +69,8 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 7 | Wet Floor | Every tile falls shortly after you step on it, so you can't go back the way you came. | Falling |
 | 8 | Budget Cuts | You keep shrinking. Coffee cups make you bigger again. Desks become cliffs. | Being stepped on by a wandering chair |
 | 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
-| 10 | The Long Hallway | The hallway never ends unless you walk backward. Signs hint at it. | Wasted time only |
-| 11 | Lost and Found | A room with 60 keycards. Only one is real. A poster describes it. | Grabbing a fake (5 seconds) |
+| 10 | The Long Hallway | Each stretch never ends unless you move the way its picture does. | Wasted time only |
+| 11 | Lost and Found | A room with 60 keycards. Only one is real. Three riddles describe it. | Grabbing a fake (5 seconds) |
 | 12 | Small Talk | Coworkers trap you in a boring conversation if they see you. Sneak past their view cones. | Being trapped (5 seconds) |
 
 ### Riddles
@@ -87,7 +87,7 @@ Riddles are always written, never spoken. A good one is confusing at first and o
 | Wet Floor | You'll never take the same step twice. |
 | Budget Cuts | It's not that your problems are getting bigger. |
 | Copycat | Your past is catching up with you. |
-| The Long Hallway | To get ahead, look where you've been. |
+| The Long Hallway | It's not how far you go. It's how you go. |
 | Lost and Found | Fifty-nine liars and one honest card. |
 | Small Talk | The most dangerous word here is "hey." |
 | Floor 13 | You've met them all. Now they've met each other. |
@@ -231,7 +231,7 @@ Enemies stay exactly as they are. Every floor also gets something to work out. A
 - Nothing is told by color alone.
 
 17. **Riddle cards (done):** pictures and cards drawn in code, clues on screen, and the puzzles for Department Store, Upside Down, Chess Club, Wet Floor and Small Talk.
-18. **The Long Hallway and Lost and Found**, rebuilt as puzzles.
+18. **The Long Hallway and Lost and Found (done)**, rebuilt as puzzles.
 19. **Puzzles that use the floor's own rule:** Motion Lights, Quiet Please, Budget Cuts and Copycat.
 20. **The escape room:** Perfectly Normal Office.
 21. **Floor 13 riddles.**
@@ -315,3 +315,4 @@ Used unless Zane says otherwise.
 - **Step 15, Easy, Normal and Hard:** three buttons on the title and end screens, saved in the browser. Hard first added extra rules. Now it takes 10 seconds off every floor instead.
 - **Step 16, A different ending:** from the second win on, the lobby comes back at night, with staff who move only when you look away, and a new end screen. The first win is the same as before.
 - **Step 17, Riddle cards:** five floors now have a card on every stand, each under a picture, and a riddle that fits only one. A wrong card costs 5 seconds and makes you wait 3 before trying another. Good Eyes now lights up every card, so it can't give the answer away.
+- **Step 18, The Long Hallway and Lost and Found:** the hallway has three stretches, each with its own picture, riddle and way of walking. Lost and Found scatters its 60 cards over 12 tables that move every visit, and three posters around the room each hold one riddle.

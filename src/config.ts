@@ -313,13 +313,26 @@ export const CONFIG = {
   },
   hud: { lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },
   hallway: {
-    /** Between these distances from the elevator, only walking backward gets you anywhere. */
-    from: 6,
-    to: 26,
+    /** Extra time for reading three gates. */
+    timeBonus: 20,
+    /** Between these distances from the elevator, only one way of walking gets you anywhere. */
+    stretches: [{ from: 6, to: 12 }, { from: 15, to: 21 }, { from: 24, to: 30 }],
     /** How far you must be facing away from where you're going. 0 is sideways, 1 is straight back. */
     backward: 0.8,
+    /** Closer to 0 than this counts as sideways. */
+    sideways: 0.5,
+    /** Looking where you're going, more or less. */
+    ahead: 0.6,
+    /** Looking up or down less than this is level, and more than `steep` is really looking up or down. In radians. */
+    level: 0.7,
+    steep: 0.85,
     /** This close to either end you can always walk out. */
     edge: 0.5,
+  },
+  lostAndFound: {
+    /** Extra time to find three posters and one card. */
+    timeBonus: 30,
+    cards: 60,
   },
   budget: {
     /** Extra time for Budget Cuts, where small legs make a second trip slow. */
