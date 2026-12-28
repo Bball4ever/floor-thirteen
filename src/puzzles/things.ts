@@ -111,9 +111,10 @@ export class Things {
     this.ctx.sound.flip();
   }
 
-  /** Takes everything off the slots again. */
-  clear(): void {
-    for (const slot of this.slots) {
+  /** Takes everything off the slots again, except what should stay. */
+  clear(stays?: (slot: Slot, i: number) => boolean): void {
+    for (const [i, slot] of this.slots.entries()) {
+      if (stays?.(slot, i)) continue;
       if (slot.thing) this.lay(slot.thing, slot.thing.home);
       slot.thing = null;
     }

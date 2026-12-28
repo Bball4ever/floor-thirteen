@@ -87,6 +87,7 @@ const upsideDown: FloorDef = {
   name: "Upside Down",
   riddle: "What goes up must come down.\nThen up. Then down.",
   accent: "#e07b39",
+  keepsake: { picture: "balloon", memories: ["From where I walked on the lamps' side of things.", "From where falling was how you got around.", "From where up was a temporary arrangement."] },
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.gravityFlip.timeBonus + CONFIG.puzzle.think,
   stackedBonus: CONFIG.gravityFlip.stackedBonus,

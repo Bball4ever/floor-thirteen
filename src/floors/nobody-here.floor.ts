@@ -45,6 +45,7 @@ const nobodyHere: FloorDef = {
   name: "Nobody Here",
   riddle: "Nobody is here. Nobody is very upset.",
   accent: "#d9713c",
+  keepsake: { picture: "glasses", memories: ["From where the footprints came with no feet.", "From where I was chased by someone I never saw.", "From where I had company, according to the floor."] },
   allows: ["copycat", "bad-lights"],
   timeBonus: CONFIG.nobody.timeBonus,
   build(ctx) {

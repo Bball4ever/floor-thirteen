@@ -113,6 +113,7 @@ const wetFloor: FloorDef = {
   name: "Wet Floor",
   riddle: "You'll never take the same step twice.",
   accent: "#3a8fb7",
+  keepsake: { picture: "bottle", memories: ["From where I could never go back the way I came.", "From where the ground had had enough of me.", "From where every step was the last one there."] },
   allows: ["bad-lights"],
   timeBonus: CONFIG.wetFloor.timeBonus,
   build(ctx) {

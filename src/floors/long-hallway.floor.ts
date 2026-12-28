@@ -87,6 +87,7 @@ const longHallway: FloorDef = {
   name: "The Long Hallway",
   riddle: "It's not how far you go.\nIt's how you go.",
   accent: "#8c3f4f",
+  keepsake: { picture: "ladder", memories: ["From where the way I walked mattered more than where.", "From where going forward was often a waste of time.", "From where the end stayed the same distance away."] },
   allows: ["mannequins", "bad-lights"],
   timeBonus: c.timeBonus,
   build(ctx) {

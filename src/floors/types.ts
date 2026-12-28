@@ -7,6 +7,7 @@ import type { Scope } from "../core/scope";
 import type { PerkId } from "../game/perks";
 import type { Picture } from "../puzzles/art";
 import type { Mystery } from "../puzzles/manager";
+import type { Keepsake } from "../puzzles/keepsakes";
 import type { RuleId } from "../rules/types";
 
 /**
@@ -22,6 +23,8 @@ export interface FloorDef {
   name: string;
   riddle: string;
   accent: string;
+  /** What a guest takes home from here, and what they remember about it: true of this floor and no other, without saying its name or rule. */
+  keepsake?: { readonly picture: Picture; readonly memories: readonly string[] };
   /** Never part of a run once a real floor exists. */
   debugOnly?: boolean;
   /** Always the last floor of a run. */
@@ -129,6 +132,8 @@ export interface Decoy {
 export interface FloorContext {
   /** Who runs the building, for the whole run. */
   readonly mystery: Mystery;
+  /** One from every floor of the run, in order. */
+  readonly keepsakes: readonly Keepsake[];
   /** Build everything through this and it is cleaned up for you. */
   readonly scope: Scope;
   readonly player: Player;

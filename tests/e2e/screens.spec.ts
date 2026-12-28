@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkIn, play, watchErrors } from "./helpers";
+import { checkIn, openGate, play, watchErrors } from "./helpers";
 
 test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   const errors = watchErrors(page);
@@ -69,6 +69,7 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
   await expect(page.locator("#timer")).toBeHidden();
   await expect(page.locator("#card")).toBeHidden();
+  await openGate(page);
   await page.evaluate(() => (window as any).__game.player.place(0, 0, 10, 0));
   await page.keyboard.down("KeyW");
   await expect(page.locator("#overlay-title")).toHaveText("You checked out", { timeout: 20_000 });

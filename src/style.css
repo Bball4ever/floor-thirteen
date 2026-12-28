@@ -53,7 +53,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #card.on { fill: #e8b04a; stroke: #fff3d6; }
 #card.on svg { opacity: 1; }
 #dot { position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgb(255 255 255 / 0.7); }
-#prompt { position: absolute; top: 60%; left: 50%; transform: translateX(-50%); white-space: pre; font-size: 1.15rem; text-shadow: 0 1px 4px #000; }
+#prompt { position: absolute; top: 60%; left: 50%; transform: translateX(-50%); white-space: pre; font-size: 1.15rem; text-shadow: 0 1px 4px #000; z-index: 1; padding: 0.2rem 0.7rem; background: rgb(20 17 15 / 0.75); border-radius: 5px; }
+#prompt:empty { display: none; }
 #shade { position: absolute; inset: 0; background: #0b0908; opacity: 0; }
 #shade.on { animation: blink 0.5s ease-out; }
 @keyframes blink { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }

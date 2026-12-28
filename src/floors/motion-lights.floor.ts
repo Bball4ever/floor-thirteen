@@ -64,6 +64,7 @@ const motionLights: FloorDef = {
   name: "Motion Lights",
   riddle: "Rest, and you'll be in the dark.",
   accent: "#e5c44c",
+  keepsake: { picture: "candle", memories: ["From where stopping to think was a bright idea's end.", "From where the building only noticed me in motion.", "From where the lies came out when I stood still."] },
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.motionLights.timeBonus,
   stackedBonus: CONFIG.motionLights.stackedBonus,

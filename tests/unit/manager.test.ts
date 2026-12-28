@@ -7,7 +7,7 @@ import { ROOF, NIGHT_ROOF } from "../../src/floors/roof";
 import type { Portraits } from "../../src/floors/portraits";
 import type { FloorInstance } from "../../src/floors/types";
 import { ASIDES, makeMystery, TRAITS, type Person } from "../../src/puzzles/manager";
-import { makeGame, turnTo } from "./harness";
+import { makeGame, openGate, turnTo } from "./harness";
 
 const FLOORS_IN_RUN = CONFIG.run.floors;
 const words = (text: string): number => text.split(/\s+/).length;
@@ -74,7 +74,6 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the portraits on
   it("can all be walked up to and named, and only the right one changes the goodbye", () => {
     const { h, roof } = arrive();
     const { portraits } = roof;
-    expect(h.hud().notebook!.lines).toEqual(h.game.mystery.pages);
     const order = [...portraits.usables].sort((a, b) => Number(a.person === h.game.mystery.manager) - Number(b.person === h.game.mystery.manager));
     const grid = new NavGrid(roof.bounds, h.world.solids, CONFIG.player.halfWidth + 0.02);
     const field = grid.fieldTo(0, 0.7);
@@ -86,6 +85,7 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the portraits on
       turnTo(h.player, spot.x, spot.y, spot.z);
       h.run(1 / 60);
       expect(h.hud().prompt).toBe(label);
+      expect(h.hud().notebook!.lines).toEqual(h.game.mystery.pages);
       h.run(1 / 60, {}, true);
     }
     expect(portraits.guesses).toBe(6);
@@ -97,8 +97,9 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the portraits on
     expect([h.pops, h.lost]).toEqual([[], []]);
   });
 
-  it("can be walked past", () => {
+  it("can be walked past, once the gate is open", () => {
     const { h } = arrive();
+    openGate(h);
     h.player.yaw = 0;
     for (let i = 0; i < 60 * 15 && h.game.phase === "floor"; i++) h.run(1 / 60, { forward: 1 });
     expect(h.game.phase).toBe("won");

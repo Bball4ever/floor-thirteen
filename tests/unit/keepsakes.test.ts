@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/config";
+import { NavGrid } from "../../src/core/nav";
+import { makeRng } from "../../src/core/rng";
+import { FLOORS } from "../../src/floors";
+import { LOBBY } from "../../src/floors/lobby";
+import type { Machine } from "../../src/floors/machine";
+import { NIGHT_ROOF, ROOF } from "../../src/floors/roof";
+import type { FloorInstance, Usable } from "../../src/floors/types";
+import { makeKeepsakes, makeOrder } from "../../src/puzzles/keepsakes";
+import { makeGame, turnTo } from "./harness";
+
+const words = (text: string): number => text.split(/\s+/).length;
+const real = FLOORS.filter(({ debugOnly, final }) => !debugOnly && !final);
+
+describe("keepsakes", () => {
+  it("come one from every floor, all different, with short memories that never name the floor", () => {
+    expect(new Set(real.map(({ keepsake }) => keepsake!.picture)).size).toBe(real.length);
+    const said = real.flatMap(({ keepsake }) => keepsake!.memories);
+    expect(new Set(said).size).toBe(said.length);
+    for (const { name, keepsake } of real) {
+      expect(keepsake!.memories.length).toBeGreaterThan(2);
+      for (const memory of keepsake!.memories) {
+        expect(words(memory), memory).toBeLessThan(15);
+        expect(memory.toLowerCase()).not.toContain(name.toLowerCase());
+        expect(memory.toLowerCase()).not.toContain(keepsake!.picture);
+      }
+    }
+  });
+
+  it("the machine wants four different ones, and its verse adds up to the turns", () => {
+    for (let i = 0; i < 300; i++) {
+      const keepsakes = makeKeepsakes(makeRng(`k-${i}`), real);
+      for (const { number } of keepsakes) expect(number >= 2 && number <= 8).toBe(true);
+      const { wanted, verse, turns } = makeOrder(makeRng(`o-${i}`), keepsakes, CONFIG.roof.wants);
+      expect(new Set(wanted).size).toBe(CONFIG.roof.wants);
+      const at = (text: string): number => wanted[["first", "second", "third", "fourth"].indexOf(text)]!.number;
+      const [, a, b] = verse[0]!.match(/the (\w+) and the (\w+)\./)!;
+      const [, does, c] = verse[1]!.match(/Then (take away|add) the (\w+)\./)!;
+      expect(at(a!) + at(b!) + (does === "add" ? 1 : -1) * at(c!)).toBe(turns);
+      expect(new Set([a, b, c]).size).toBe(3);
+      expect(turns).toBeGreaterThan(1);
+    }
+  });
+
+  it("are the same for the whole run, fill the shelf one floor at a time, and leave nothing behind", () => {
+    const h = makeGame(FLOORS, { seed: "shelf", ending: ROOF });
+    const enabled = () => h.scene.meshes.filter((mesh) => mesh.name === "picture" && mesh.position.z < -2 && mesh.isEnabled()).length;
+    const { keepsakes } = h.game;
+    for (const cleared of [0, 1, 7, 12]) {
+      h.game.cleared = cleared;
+      (h.game as unknown as { board(): void }).board();
+      expect(enabled()).toBe(cleared);
+    }
+    expect(h.game.keepsakes).toEqual(keepsakes);
+    h.game.startRun("other");
+    expect(h.census()).toEqual(makeGame(FLOORS, { seed: "other", ending: ROOF }).census());
+  });
+
+  it("are handed over with a word about it", () => {
+    const h = makeGame(FLOORS, { seed: "hand", ending: ROOF, lobby: LOBBY });
+    h.open();
+    h.game.takeCard();
+    h.run(CONFIG.elevator.doorSeconds + 0.1);
+    expect(h.game.cleared).toBe(1);
+    expect(h.hud().line).toContain(h.game.keepsakes[0]!.name);
+    expect(words(h.hud().line)).toBeLessThan(15);
+  });
+});
+
+describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the machine on the roof by %s", (_name, ending) => {
+  const arrive = (seed = "roof") => {
+    const h = makeGame(FLOORS, { seed, ending });
+    h.game.cleared = h.game.run.length;
+    (h.game as unknown as { board(): void }).board();
+    h.open();
+    const roof = h.game.instance as FloorInstance & { machine: Machine };
+    const grid = new NavGrid(roof.bounds, h.world.solids, CONFIG.player.halfWidth + 0.02);
+    const field = grid.fieldTo(0, 0.7);
+    /** Finds somewhere the player can walk to, looks, and presses the key. */
+    const press = (usable: Usable): void => {
+      const { spot, label } = usable;
+      for (const far of [1.1, 1.4]) {
+        for (let turn = 0; turn < 24; turn++) {
+          const [x, z] = [spot.x + far * Math.sin((turn * Math.PI) / 12), spot.z + far * Math.cos((turn * Math.PI) / 12)];
+          if (Math.abs(x) > 6.5 || z < 0.5 || (field[grid.cell(x, z)] ?? -1) < 0) continue;
+          h.player.place(x, 0, z, 0);
+          turnTo(h.player, spot.x, spot.y, spot.z);
+          h.run(1 / 60);
+          if (h.hud().prompt === label) return h.run(1 / 60, {}, true);
+        }
+      }
+      throw new Error(`Nobody can reach "${label}"`);
+    };
+    return { h, roof, machine: roof.machine, press };
+  };
+  const walkOff = (h: ReturnType<typeof makeGame>): void => {
+    h.player.place(0, 0, 9, 0);
+    h.run(8, { forward: 1, sprint: true, jump: true });
+  };
+
+  it("keeps the gate shut until it has what it asked for and the right number of turns", () => {
+    for (const seed of ["a", "b", "c"]) {
+      const { h, machine, press } = arrive(seed);
+      walkOff(h);
+      expect(h.game.phase).toBe("floor");
+      expect(h.player.pos.z).toBeLessThan(CONFIG.roof.edge);
+      for (let i = 0; !machine.fed; i++) {
+        expect(i).toBeLessThan(20);
+        press(machine.step!);
+        h.run(1 / 60);
+      }
+      h.player.place(-4, 0, 5, 0);
+      h.run(1 / 60);
+      expect(h.hud().notebook!.lines).toEqual(machine.order.verse);
+      press(machine.step!);
+      h.run(CONFIG.lobby.bellWait + 0.1);
+      expect(machine.open).toBe(false);
+      press(machine.step!);
+      for (let i = 1; i < machine.order.turns; i++) h.run(1 / 60, {}, true);
+      h.run(CONFIG.lobby.bellWait + 0.1);
+      expect(machine.open).toBe(true);
+      walkOff(h);
+      expect(h.game.phase).toBe("won");
+      expect([h.pops, h.lost]).toEqual([[], []]);
+    }
+  });
+
+  it("every keepsake can be picked up again, and wrong ones come back, so nobody can get stuck", () => {
+    const { h, machine } = arrive();
+    const wrong = [...machine.order.wanted.slice(1), machine.order.wanted[0]!];
+    const use = (label: string) => machine.usables.find((one) => one.label === label)!.use();
+    const things = () => machine.usables.filter(({ label }) => label.startsWith("Pick up")).length;
+    for (let round = 1; round <= CONFIG.roof.patience; round++) {
+      wrong.forEach((one, i) => {
+        use(`Pick up the ${one.name}`);
+        machine.usables.filter(({ label }) => label.startsWith("Put the"))[i]!.use();
+      });
+      h.run(1 / 60);
+      expect(machine.tries).toBe(round);
+      expect(h.hud().line).toContain("None of them were");
+      expect(things()).toBe(h.game.keepsakes.length);
+    }
+    // One right and three wrong. By now it keeps the right one.
+    const mixed = [machine.order.wanted[0]!, machine.order.wanted[2]!, machine.order.wanted[3]!, machine.order.wanted[1]!];
+    mixed.forEach((one, i) => {
+      use(`Pick up the ${one.name}`);
+      machine.usables.filter(({ label }) => label.startsWith("Put the"))[i]!.use();
+    });
+    h.run(1 / 60);
+    expect(h.hud().line).toContain("One of them was");
+    expect(machine.step!.label).toBe(`Pick up the ${machine.order.wanted[1]!.name}`);
+  });
+
+  it("lays every keepsake where it can be reached", () => {
+    const { machine, press } = arrive();
+    for (const usable of [...machine.usables]) press(usable);
+  });
+});

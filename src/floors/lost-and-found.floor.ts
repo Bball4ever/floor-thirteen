@@ -134,6 +134,7 @@ const lostAndFound: FloorDef = {
   name: "Lost and Found",
   riddle: "Fifty-nine liars and one honest card.",
   accent: "#4d7fa8",
+  keepsake: { picture: "umbrella", memories: ["From where the truth was outnumbered.", "From where I found what everyone else had lost.", "From where picking the first one I liked cost me."] },
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.lostAndFound.timeBonus,
   build(ctx) {

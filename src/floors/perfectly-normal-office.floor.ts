@@ -78,6 +78,7 @@ const office: FloorDef = {
   name: "Perfectly Normal Office",
   riddle: "Nothing is wrong here.\nExcept, maybe, your answers.",
   accent: "#d9a441",
+  keepsake: { picture: "clock", memories: ["From where nothing chased me, which was worse.", "From where I did an honest day's work to get out.", "From where everything was fine. It said so."] },
   allows: [],
   timeBonus: CONFIG.office.timeBonus,
   build(ctx) {

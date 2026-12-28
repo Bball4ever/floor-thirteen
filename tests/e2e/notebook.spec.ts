@@ -31,16 +31,31 @@ test("every note fits in the notebook, on every floor, between floors, on the ro
   }
   for (let seed = 0; seed < 6; seed++) {
     await page.evaluate((seed) => {
-      const { game } = (window as any).__game;
+      const { game, player } = (window as any).__game;
       game.startRun(`pages-${seed}`);
       game.inLobby = false;
       game.cleared = game.run.length;
       game.board();
+      player.place(-5.5, 0, 3.7, -Math.PI / 2);
+      game.phase = "floor";
     }, seed);
     await expect(page.locator("#notebook li")).toHaveCount(12);
     expect(await cutOff(), `pages ${seed}`).toBeLessThanOrEqual(0);
     const box = (await page.locator("#notebook").boundingBox())!;
     expect(box.y).toBeGreaterThan(300);
+  }
+  // The machine on the roof, before and after it has what it wants.
+  for (let seed = 0; seed < 6; seed++) {
+    await page.evaluate((seed) => {
+      const { game, player } = (window as any).__game;
+      game.startRun(`machine-${seed}`);
+      game.cleared = game.run.length;
+      game.board();
+      game.phase = "floor";
+      player.place(-4, 0, 5, 0);
+    }, seed);
+    await expect(page.locator("#notebook li")).toHaveCount(4);
+    expect(await cutOff(), `machine ${seed}`).toBeLessThanOrEqual(0);
   }
   for (let seed = 0; seed < 4; seed++) {
     for (const [label, at] of [["Read the guest book", [3.5, 6.3]], ["Look behind the plant", [-4.6, 6]], ["Read yesterday's paper", [-4.6, 9.8]]] as const) {
