@@ -280,7 +280,7 @@ Zane asked for a check of every room, no more banners on the walls, clues you ha
     3. The last bookcase asks for three numbers, one from each of the other stories. Then it slides open, and the keycard is behind it.
     - Every wrong try costs 5 seconds and makes noise. Pulling books and putting things down makes a little, and a knocked-over pile nearly fills the meter. Fallen piles are stacked again when you aren't near.
 33. **Clues to find, part 3 (done):** In Perfectly Normal Office, the riddle about the key and two of the notes about the time are hidden. In Budget Cuts, two memos are taped under desks, where only small people can read them. In The Long Hallway, a guest left something before each gate, with what they have to say. The last joke posters are gone, except in the practice room, and their lines moved into the elevator and the empty hiding places.
-34. **A better look:** brighter ceilings, soft shadows under things, and real furniture in place of plain blocks.
+34. **A better look (done):** brighter ceilings, soft shadows where things and walls meet the floor, and real furniture in place of plain blocks: shelves full of books, goods and files, desks with drawers, tables with legs, crates with slats, framed partitions and wall lamps. Everything that stands still is drawn together, so it stays fast.
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -377,3 +377,4 @@ Used unless Zane says otherwise.
 - **Step 31, Clues to find, part 2:** a shop window onto the street, two new things to search, and hidden clues in four more rooms.
 - **Step 32, The library escape room:** nine stories with summaries, torn pages, lost things, three dials and a secret bookcase.
 - **Step 33, Clues to find, part 3:** hidden clues in the last three rooms, and no more posters on the walls.
+- **Step 34, A better look:** real furniture, soft shadows and brighter ceilings, with everything still made in code.

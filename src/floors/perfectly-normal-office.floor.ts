@@ -13,6 +13,7 @@ import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { nameOf, Things } from "../puzzles/things";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
 /** Three rooms in a row. The first two end in a locked door, and the last one has the card. */
@@ -98,6 +99,9 @@ const office: FloorDef = {
       const mesh = scope.box("door", box, "#7a5638", { moves: true });
       const handle = scope.box("handle", { minX: 0.45, maxX: 0.7, minY: -0.03, maxY: 0.03, minZ: -0.18, maxZ: -0.1 }, "#d9a441", { solid: false, glow: 0.4, moves: true });
       handle.parent = mesh;
+      for (const [minY, maxY] of [[-0.95, -0.1], [0.1, 0.95]] as const) {
+        scope.box("door-panel", { minX: -0.65, maxX: 0.65, minY, maxY, minZ: -0.125, maxZ: 0.125 }, "#8f6845", { solid: false, moves: true }).parent = mesh;
+      }
       return { z, box, mesh, open: false };
     });
     const openDoor = (i: number): void => {
@@ -108,10 +112,10 @@ const office: FloorDef = {
       ctx.say(i ? "Another door. Still nothing wrong." : "That opened a door. Nobody looked up.");
     };
     for (const [x, z] of DESKS) {
-      scope.box("desk", { minX: x - 1, maxX: x + 1, minY: 0, maxY: 0.75, minZ: z + 0.1, maxZ: z + 0.8 }, "#7a5638");
+      shape(scope, "desk", { minX: x - 1, maxX: x + 1, minY: 0, maxY: 0.75, minZ: z + 0.1, maxZ: z + 0.8 }, "#7a5638");
       scope.box("monitor", { minX: x - 0.6, maxX: x - 0.2, minY: 0.8, maxY: 1.1, minZ: z + 0.55, maxZ: z + 0.62 }, "#2c2c2c", { solid: false });
     }
-    scope.box("table", { minX: TABLE.x - 2.4, maxX: TABLE.x + 2.4, minY: 0, maxY: 0.75, minZ: TABLE.z - 0.5, maxZ: TABLE.z + 0.7 }, "#7a5638");
+    shape(scope, "table", { minX: TABLE.x - 2.4, maxX: TABLE.x + 2.4, minY: 0, maxY: 0.75, minZ: TABLE.z - 0.5, maxZ: TABLE.z + 0.7 }, "#7a5638");
     const chairs = CHAIRS.map(([x, z]) => {
       const seat: Box = { minX: x - 0.24, maxX: x + 0.24, minY: 0, maxY: 0.9, minZ: z - 0.24, maxZ: z + 0.24 };
       // A mover, because a solid would hide the chair from its own check for being watched.
@@ -134,6 +138,7 @@ const office: FloorDef = {
     scope.copies(CreateCylinder("mug", { diameter: 0.13, height: 0.16, tessellation: 12 }, scope.scene), "#d4553f", things.mugs, 0.3);
     scope.copies(CreateCylinder("pot", { diameterTop: 0.46, diameterBottom: 0.32, height: 0.4, tessellation: 12 }, scope.scene), "#b8693f", things.plants);
     scope.copies(CreateCylinder("leaves", { diameterTop: 0, diameterBottom: 0.7, height: 0.95, tessellation: 8 }, scope.scene), "#4f8a4a", things.plants.map(({ x, z }) => ({ x, y: 0.87, z })), 0.15);
+    for (const { x, z } of things.plants) scope.round({ x, z, minY: 0.75, maxY: 1.6, low: 0.27, high: 0 }, "#6aa85c", 0.1, 8);
     const panel = (name: string, at: Vec3, width: number, height: number, size: number, background = "#f7efd8", facing = 0) =>
       new TextPanel(scope, name, { width, height, size, background, frame: "#4a3b2a", at, facing });
     const dials = (["clocks", "mugs", "plants"] as const).map((kind, i) => {
@@ -159,9 +164,13 @@ const office: FloorDef = {
     const hides = pick(riddleRng, HIDING);
     const keyHunt = new ClueHunt(ctx, KEY_HIDING, [`The key is with me.\n${hides.riddle}`], JOKES.slice(0, 3));
     scope.box("rug", { minX: -0.8, maxX: 0.8, minY: 0, maxY: 0.02, minZ: 3.4, maxZ: 5 }, "#9a3f4a", { solid: false });
-    scope.box("bin", { minX: -3.2, maxX: -2.8, minY: 0, maxY: 0.55, minZ: 2.8, maxZ: 3.2 }, "#6b7a80");
+    scope.solid({ minX: -3.2, maxX: -2.8, minY: 0, maxY: 0.55, minZ: 2.8, maxZ: 3.2 });
+    scope.round({ x: -3, z: 3, minY: 0, maxY: 0.52, low: 0.16, high: 0.2 }, "#6b7a80");
+    scope.round({ x: -3, z: 3, minY: 0.5, maxY: 0.55, low: 0.22, high: 0.22 }, "#a9b4b2");
+    scope.round({ x: -3, z: 3, minY: 0.55, maxY: 0.555, low: 0.18, high: 0.18 }, "#3a4448");
     scope.box("lamp", { minX: 2.96, maxX: 3.04, minY: 0, maxY: 1.4, minZ: 2.96, maxZ: 3.04 }, "#3a2a1c");
-    scope.box("lampshade", { minX: 2.75, maxX: 3.25, minY: 1.35, maxY: 1.75, minZ: 2.75, maxZ: 3.25 }, "#f2d9a0", { solid: false, glow: 0.7 });
+    scope.round({ x: 3, z: 3, minY: 0, maxY: 0.05, low: 0.2, high: 0.18 }, "#3a2a1c");
+    scope.round({ x: 3, z: 3, minY: 1.35, maxY: 1.75, low: 0.32, high: 0.2 }, "#f2d9a0", 0.7, 14);
     scope.box("copier", { minX: -9, maxX: -8.1, minY: 0, maxY: 0.95, minZ: 3.4, maxZ: 4.6 }, "#d8d4c8");
     scope.box("copier-lid", { minX: -9, maxX: -8.2, minY: 0.95, maxY: 1.02, minZ: 3.5, maxZ: 4.5 }, "#4a5358", { solid: false });
     scope.box("coat-rack", { minX: 8.36, maxX: 8.44, minY: 0, maxY: 1.9, minZ: 3.96, maxZ: 4.04 }, "#7a5638");
@@ -286,9 +295,9 @@ const office: FloorDef = {
     const pictures = shuffled(riddleRng, OBJECT_NAMES).slice(0, CRATES.length);
     const answers = shuffled(riddleRng, pictures).slice(0, SHELVES.length);
     const riddles = answers.map((answer) => pick(riddleRng, OBJECTS[answer]!));
-    for (const [x, z] of CRATES) scope.box("crate", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 0.75, minZ: z - 0.3, maxZ: z + 0.3 }, "#a8713f");
+    for (const [x, z] of CRATES) shape(scope, "crate", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 0.75, minZ: z - 0.3, maxZ: z + 0.3 }, "#a8713f");
     SHELVES.forEach(({ x, z, facing, wall: { x: wx, z: wz } }, i) => {
-      scope.box("shelf", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 0.75, minZ: z - 0.35, maxZ: z + 0.35 }, "#d9a441");
+      shape(scope, "table", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 0.75, minZ: z - 0.35, maxZ: z + 0.35 }, "#d9a441");
       panel(`riddle-${i}`, { x: wx, y: 1.95, z: wz }, 2.1, 0.9, 0.15, "#f7efd8", facing).set(`THIS SHELF IS FOR ME\n${riddles[i]}`, "#3a2a1c");
     });
     const things3 = new Things(
@@ -316,7 +325,7 @@ const office: FloorDef = {
       },
     };
     const cardSpots = STANDS.map(([x, z]) => {
-      scope.box("stand", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 0.95, minZ: z - 0.35, maxZ: z + 0.35 }, "#8fa39a");
+      shape(scope, "stand", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 0.95, minZ: z - 0.35, maxZ: z + 0.35 }, "#8fa39a");
       return { x, y: 1.25, z };
     });
 

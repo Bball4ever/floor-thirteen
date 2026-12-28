@@ -10,6 +10,7 @@ import { PictureSheet } from "../puzzles/pictures";
 import { ClueHunt } from "../puzzles/clue-hunt";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef } from "./types";
 
 const TILE = 1.5;
@@ -150,7 +151,7 @@ const wetFloor: FloorDef = {
     }
 
     const cardSpots = [-5, -2.5, 0, 2.5, 5].map((x) => {
-      scope.box("stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.05, minZ: FAR + 2.7, maxZ: FAR + 3.3 }, "#a8895c");
+      shape(scope, "stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.05, minZ: FAR + 2.7, maxZ: FAR + 3.3 }, "#a8895c");
       return { x, y: 1.3, z: FAR + 3 };
     });
 

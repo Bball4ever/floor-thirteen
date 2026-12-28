@@ -8,6 +8,7 @@ import { TextPanel } from "../core/text-panel";
 import { Shrinking } from "../entities/shrinking";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
 
 const HEIGHT = 3.2;
@@ -108,7 +109,7 @@ const budgetCuts: FloorDef = {
     };
     for (const [x, z] of DESKS) desk(x, z, 0.85);
     const cardSpots = CARD_SPOTS.map(([x, z]) => {
-      slab("cabinet", x - 0.2, x + 0.2, z - 0.2, z + 0.2, 0, 1.1, "#8d8f8a");
+      shape(scope, "stand", { minX: x - 0.2, maxX: x + 0.2, minY: 0, maxY: 1.1, minZ: z - 0.2, maxZ: z + 0.2 }, "#8d8f8a");
       return { x, y: 1.35, z };
     });
 

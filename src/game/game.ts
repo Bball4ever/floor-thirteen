@@ -589,6 +589,7 @@ export class Game {
     this.instance = floor.build(context);
     scope.finishLamps();
     scope.finishDetails();
+    scope.finishShadows(this.instance.height, (x, z) => this.instance.ground?.(x, z) ?? true);
     this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}${again}`) }, this.instance));
     const { cardGroups, cardSpots } = this.instance;
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);

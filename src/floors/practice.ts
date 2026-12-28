@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import { TextPanel } from "../core/text-panel";
 import { buildShell, hangPosters } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 3;
@@ -44,7 +45,7 @@ export const PRACTICE: FloorDef = {
     ]);
 
     const cardSpots = [{ x: 3.8, z: 12.8 }, { x: 0.5, z: 15.6 }, { x: 3.6, z: 15.6 }].map(({ x, z }) => {
-      scope.box("stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.1, minZ: z - 0.3, maxZ: z + 0.3 }, "#8a5a3c");
+      shape(scope, "stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.1, minZ: z - 0.3, maxZ: z + 0.3 }, "#8a5a3c");
       return { x, y: 1.3, z };
     });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { SILENT } from "../../src/audio/sound";
 import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
@@ -54,6 +55,39 @@ describe("the look", () => {
     expect(at[2]!.x).toBeLessThan(6);
     // Nothing to bump into.
     expect(h.world.solids.size).toBe(before);
+  });
+
+  it("draws furniture right side out, and never hangs a shadow over a hole", () => {
+    const h = makeGame([office]);
+    const scope = new Scope(h.scene, h.world);
+    scope.detail({ minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 }, "#ffffff");
+    scope.round({ x: 3, z: 3, minY: 0, maxY: 1, low: 0.3, high: 0.2 }, "#ffffff");
+    scope.finishDetails();
+    const drawn = h.scene.meshes.at(-1) as Mesh;
+    // One of the engine's own boxes shows which way round is out.
+    const own = scope.box("own", { minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 }, "#ffffff", { solid: false });
+    const facing = (mesh: Mesh): number[] => {
+      const [at, normals, order] = [mesh.getVerticesData("position")!, mesh.getVerticesData("normal")!, mesh.getIndices()!];
+      const sides: number[] = [];
+      for (let i = 0; i < order.length; i += 3) {
+        const [p, q, r] = [0, 1, 2].map((k) => Vector3.FromArray(at, order[i + k]! * 3));
+        const across = Vector3.Cross(q!.subtract(p!), r!.subtract(p!));
+        sides.push(Math.sign(Vector3.Dot(across, Vector3.FromArray(normals, order[i]! * 3))));
+      }
+      return sides;
+    };
+    const out = facing(own)[0]!;
+    expect(facing(drawn).length).toBeGreaterThan(12);
+    expect(new Set(facing(drawn))).toEqual(new Set([out]));
+
+    const shadows = (): number => h.scene.meshes.filter((mesh) => mesh.name === "shadows").length;
+    const before = shadows();
+    scope.solid({ minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 });
+    scope.finishShadows(3, () => false);
+    expect(shadows()).toBe(before);
+    scope.solid({ minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 });
+    scope.finishShadows(3, () => true);
+    expect(shadows()).toBe(before + 1);
   });
 
   it("dims the ceiling lamps with the lights", () => {

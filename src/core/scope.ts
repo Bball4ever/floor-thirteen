@@ -5,6 +5,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
+import { CONFIG } from "../config";
 import { drawPaint, fitPaint, type Paint } from "./paint";
 import { overlaps, type Box, type Vec3, type World } from "./physics";
 
@@ -29,6 +30,9 @@ export class Scope {
 
   /** Small still parts, waiting to be drawn together, by how much they glow. The colors are painted on the corners, so everything else fits in one drawing. */
   private readonly details = new Map<number, { positions: number[]; normals: number[]; colors: number[]; indices: number[] }>();
+
+  /** Solid things that never move. */
+  private readonly standing: Box[] = [];
 
   constructor(readonly scene: Scene, readonly world: World) {}
 
@@ -70,7 +74,7 @@ export class Scope {
     mesh.isPickable = false;
     if (!options.moves) mesh.freezeWorldMatrix();
     this.onDispose(() => mesh.dispose());
-    if (options.solid !== false) this.solid(box);
+    if (options.solid !== false) this.solid(box, !options.moves);
     return mesh;
   }
 
@@ -111,17 +115,17 @@ export class Scope {
       part.normals.push(...normal);
       part.colors.push(r, g, b, 1);
     }
-    for (let i = 2; i < corners.length; i++) part.indices.push(first, first + i - 1, first + i);
+    for (let i = 2; i < corners.length; i++) part.indices.push(first, first + i, first + i - 1);
   }
 
-  /** A still box that nobody bumps into, drawn together with all the others. */
-  detail({ minX: a, maxX: b, minY: c, maxY: d, minZ: e, maxZ: f }: Box, color: string, glow = 0): void {
-    this.facet(color, glow, [[a, c, e], [a, d, e], [b, d, e], [b, c, e]], [0, 0, -1]);
-    this.facet(color, glow, [[b, c, f], [b, d, f], [a, d, f], [a, c, f]], [0, 0, 1]);
-    this.facet(color, glow, [[a, c, f], [a, d, f], [a, d, e], [a, c, e]], [-1, 0, 0]);
-    this.facet(color, glow, [[b, c, e], [b, d, e], [b, d, f], [b, c, f]], [1, 0, 0]);
-    this.facet(color, glow, [[a, d, e], [a, d, f], [b, d, f], [b, d, e]], [0, 1, 0]);
-    this.facet(color, glow, [[a, c, f], [a, c, e], [b, c, e], [b, c, f]], [0, -1, 0]);
+  /** A still box that nobody bumps into, drawn together with all the others. `faces` leaves out the sides nobody can see: n is +z, e is +x, u is up. */
+  detail({ minX: a, maxX: b, minY: c, maxY: d, minZ: e, maxZ: f }: Box, color: string, glow = 0, faces = "neswud"): void {
+    if (faces.includes("s")) this.facet(color, glow, [[a, c, e], [a, d, e], [b, d, e], [b, c, e]], [0, 0, -1]);
+    if (faces.includes("n")) this.facet(color, glow, [[b, c, f], [b, d, f], [a, d, f], [a, c, f]], [0, 0, 1]);
+    if (faces.includes("w")) this.facet(color, glow, [[a, c, f], [a, d, f], [a, d, e], [a, c, e]], [-1, 0, 0]);
+    if (faces.includes("e")) this.facet(color, glow, [[b, c, e], [b, d, e], [b, d, f], [b, c, f]], [1, 0, 0]);
+    if (faces.includes("u")) this.facet(color, glow, [[a, d, e], [a, d, f], [b, d, f], [b, d, e]], [0, 1, 0]);
+    if (faces.includes("d")) this.facet(color, glow, [[a, c, f], [a, c, e], [b, c, e], [b, c, f]], [0, -1, 0]);
   }
 
   /** A still round post or cone: `low` and `high` are how wide it is at `minY` and `maxY`. */
@@ -152,6 +156,49 @@ export class Scope {
     this.details.clear();
   }
 
+  /** Call once everything is built. Soft shadows where things and walls meet the floor, and where walls meet the ceiling. */
+  finishShadows(ceiling: number, ground: (x: number, z: number) => boolean): void {
+    const { reach, dark, lift } = CONFIG.look.shadow;
+    const [positions, colors, indices] = [[] as number[], [] as number[], [] as number[]];
+    const ring = ({ minX, maxX, minZ, maxZ }: Box, y: number, up: boolean): void => {
+      const first = positions.length / 3;
+      // Dark at the foot of it, and gone at `reach` away.
+      for (const [out, alpha] of [[0, dark], [reach, 0]] as const) {
+        for (const [x, z] of [[minX - out, minZ - out], [maxX + out, minZ - out], [maxX + out, maxZ + out], [minX - out, maxZ + out]] as const) {
+          positions.push(x, y, z);
+          colors.push(0.08, 0.05, 0.04, alpha);
+        }
+      }
+      // Underneath, too, because some of it is open: tables and desks.
+      indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = [first + i, first + ((i + 1) % 4)];
+        indices.push(...(up ? [a, b, b + 4, a, b + 4, a + 4] : [a, b + 4, b, a, a + 4, b + 4]));
+      }
+    };
+    for (const box of this.standing) {
+      const onFloor = Math.abs(box.minY) < 0.02 && box.maxY > 0.2;
+      // Never hanging over a hole.
+      const near = [box.minX - reach, box.maxX + reach].flatMap((x) => [box.minZ - reach, box.maxZ + reach].map((z) => [x, z] as const));
+      if (onFloor && near.every(([x, z]) => ground(x, z))) ring(box, lift, true);
+      if (box.maxY >= ceiling - 0.01 && box.minY < ceiling - 0.2) ring(box, ceiling - lift, false);
+    }
+    this.standing.length = 0;
+    if (!indices.length) return;
+    const mesh = new Mesh("shadows", this.scene);
+    const data = new VertexData();
+    Object.assign(data, { positions, colors, indices });
+    data.applyToMesh(mesh);
+    mesh.hasVertexAlpha = true;
+    this.own(mesh, "#ffffff", 0);
+    const material = (mesh.material = new StandardMaterial("shadows", this.scene));
+    material.disableLighting = true;
+    material.emissiveColor = Color3.White();
+    material.backFaceCulling = false;
+    this.onDispose(() => material.dispose());
+    mesh.freezeWorldMatrix();
+  }
+
   /** Lamps, all one shape. `reach` is how far each needs to be clear, from its middle, on each side. */
   hangLamps(mesh: Mesh, color: string, places: readonly Vec3[], reach: Vec3): void {
     this.hanging = { mesh, color, places, reach };
@@ -178,8 +225,10 @@ export class Scope {
     for (const { material, color } of this.lit) color.scaleToRef(level, material.emissiveColor);
   }
 
-  solid(box: Box): void {
+  /** Something to bump into. Anything that stays put gets a soft shadow on the floor around it. */
+  solid(box: Box, still = true): void {
     this.world.solids.add(box);
+    if (still) this.standing.push(box);
     this.onDispose(() => this.world.solids.delete(box));
   }
 
@@ -188,6 +237,7 @@ export class Scope {
     this.materials.clear();
     this.lit.length = 0;
     this.details.clear();
+    this.standing.length = 0;
     this.hanging = null;
   }
 }

@@ -8,6 +8,7 @@ import { ClueHunt } from "../puzzles/clue-hunt";
 import { PictureSheet } from "../puzzles/pictures";
 import type { Place } from "./furniture";
 import { ELEVATOR_FRONT } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
 const LAMP = "#f2dc9b";
@@ -142,7 +143,7 @@ const longHallway: FloorDef = {
     const hunts = walks.map((name, i) => new ClueHunt(ctx, HIDING[i]!, [`Gate ${i + 1}: \u201c${WALKS[name].caption}\u201d`], [JOKES[i]!]));
 
     const cardSpots = [[-2.8, 36.5], [0, 37], [2.8, 36.5], [2.8, 33.5]].map(([x, z]) => {
-      scope.box("table", { minX: x! - 0.35, maxX: x! + 0.35, minY: 0, maxY: 1.05, minZ: z! - 0.35, maxZ: z! + 0.35 }, "#6e3a2a");
+      shape(scope, "table", { minX: x! - 0.35, maxX: x! + 0.35, minY: 0, maxY: 1.05, minZ: z! - 0.35, maxZ: z! + 0.35 }, "#6e3a2a");
       return { x: x!, y: 1.3, z: z! };
     });
 

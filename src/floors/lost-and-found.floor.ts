@@ -11,6 +11,7 @@ import { shuffled } from "../puzzles/card-choice";
 import { ClueHunt } from "../puzzles/clue-hunt";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
 
 /** The name is printed on every card, so nobody has to tell the colors apart. */
@@ -144,7 +145,7 @@ const lostAndFound: FloorDef = {
     })));
     for (const { x, z } of tables) {
       const { halfWidth, halfDepth, top } = TABLE;
-      scope.box("table", { minX: x - halfWidth, maxX: x + halfWidth, minY: 0, maxY: top, minZ: z - halfDepth, maxZ: z + halfDepth }, "#8a6a48");
+      shape(scope, "table", { minX: x - halfWidth, maxX: x + halfWidth, minY: 0, maxY: top, minZ: z - halfDepth, maxZ: z + halfDepth }, "#8a6a48");
       for (const side of [-1, 1]) for (let i = 0; i < ALONG; i++) slots.push({ x: x + (i - (ALONG - 1) / 2) * GAP, z: z + side * 0.3, side });
     }
     // Every card once, anywhere at all. Some places stay empty.

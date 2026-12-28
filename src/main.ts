@@ -29,7 +29,7 @@ const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 scene.clearColor = Color4.FromHexString("#14110fff");
 const light = new HemisphericLight("light", new Vector3(0.3, 1, -0.4), scene);
-light.groundColor = Color3.FromHexString("#8d8478");
+light.groundColor = Color3.FromHexString("#b3a999");
 const camera = makeEyes(scene);
 
 const params = new URLSearchParams(location.search);
