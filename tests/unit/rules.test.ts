@@ -24,7 +24,7 @@ const ALLOWED: Record<string, RuleId[]> = {
   copycat: ["mannequins", "gravity-flip", "bad-lights"],
   "long-hallway": ["mannequins", "bad-lights"],
   "lost-and-found": ["mannequins", "copycat"],
-  "small-talk": ["copycat", "bad-lights"],
+  "nobody-here": ["copycat", "bad-lights"],
 };
 const REAL = FLOORS.filter((floor) => !floor.debugOnly && !floor.final);
 const floorOf = (id: string) => FLOORS.find((floor) => floor.id === id)!;
@@ -238,16 +238,17 @@ describe("added mannequins", () => {
   });
 });
 
-it("a copy waits while a coworker holds you, so it can't hit someone who can't move", () => {
-  const h = makeGame([floorOf("small-talk")], { rules: [rule("copycat")] });
+it("a copy waits while something holds you, so it can't hit someone who can't move", () => {
+  const h = makeGame([floorOf("lost-and-found")], { rules: [rule("copycat")] });
   h.open();
   h.run(CONFIG.floor.safeStart);
   h.game.timer.frozen = true;
   h.player.place(0, 0, 6, 0);
   h.run(CONFIG.stacked.copyDelay - 1);
   const pops = h.pops.length;
-  h.player.heldFor = CONFIG.smallTalk.hold;
-  h.run(CONFIG.smallTalk.hold - 0.1);
+  const hold = 4;
+  h.player.heldFor = hold;
+  h.run(hold - 0.1);
   expect(h.pops.length).toBe(pops);
   // It is still coming once they can move again.
   h.run(2);

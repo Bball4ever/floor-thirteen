@@ -12,7 +12,7 @@ import { makeGame } from "./harness";
 import { readFileSync, readdirSync } from "node:fs";
 
 const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
-const office = FLOORS.find((floor) => floor.id === "small-talk")!;
+const office = FLOORS.find((floor) => floor.id === "nobody-here")!;
 
 describe("what the building says", () => {
   const posters = readdirSync("src/floors")

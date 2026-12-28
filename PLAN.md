@@ -71,7 +71,7 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
 | 10 | The Long Hallway | Each stretch never ends unless you move the way its picture does. | Wasted time only |
 | 11 | Lost and Found | A room with 60 keycards. Only one is real. Three riddles describe it. | Grabbing a fake (5 seconds) |
-| 12 | Small Talk | Coworkers trap you in a boring conversation if they see you. Sneak past their view cones. | Being trapped (5 seconds) |
+| 12 | Nobody Here | Something invisible hunts you, and only its footprints show. It stops once it gets what it wants. | Being caught |
 
 ### Riddles
 Riddles are always written, never spoken. A good one is confusing at first and obvious once you get it. It must never be a lie, and never just state the rule.
@@ -89,7 +89,7 @@ Riddles are always written, never spoken. A good one is confusing at first and o
 | Copycat | Your past is catching up with you. |
 | The Long Hallway | It's not how far you go. It's how you go. |
 | Lost and Found | Fifty-nine liars and one honest card. |
-| Small Talk | The most dangerous word here is "hey." |
+| Nobody Here | Nobody is here. Nobody is very upset. |
 | Floor 13 | You've met them all. Now they've met each other. |
 
 Each stacked rule adds its own line under the floor's riddle:
@@ -123,7 +123,7 @@ Only use the combinations below. Anything else risks an unfair or impossible flo
 | Copycat | Mannequins, Gravity Flip, Bad Lights |
 | The Long Hallway | Mannequins, Bad Lights |
 | Lost and Found | Mannequins, Copycat |
-| Small Talk | Copycat, Bad Lights |
+| Nobody Here | Copycat, Bad Lights |
 
 When gravity flips, enemies flip too.
 
@@ -256,7 +256,7 @@ Where this differs from anything above, this section wins.
 
 22. **Objects, and a better escape room (done).**
 23. **Department Store (done):** dress the window.
-24. **Nobody Here.**
+24. **Nobody Here (done).**
 25. **Chess Club and Wet Floor.**
 26. **Harder puzzles and more riddles** on the other floors.
 27. **Floor 13:** the Locked pairs.
@@ -346,3 +346,4 @@ Used unless Zane says otherwise.
 - **Step 21, Floor 13 riddles:** all 11 stands have a card and their own picture, and each of the three real keycards has a riddle. The one on screen is for the part of the building you're in. 150 seconds instead of 120.
 - **Step 22, Objects, and a better escape room:** things to pick up and carry, shown on the screen. The office now needs a hidden key, a fuse, a warmed page and three things on the right shelves. Eight new objects, and a third riddle for each old one.
 - **Step 23, Department Store:** three mannequins, three dummies to dress, five pieces of clothing and three signs that only work together. Ringing the bell opens the one case and sends the mannequins to wait on the way home, a little faster.
+- **Step 24, Nobody Here:** replaces Small Talk. Three notes, six things to bring, and one invisible somebody who only wants one of them.
