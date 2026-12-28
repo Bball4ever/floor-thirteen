@@ -1,12 +1,14 @@
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Box, Vec3 } from "../core/physics";
-import type { Rng } from "../core/rng";
+import { pick, type Rng } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
-import { CardChoice, shuffled } from "../puzzles/card-choice";
+import type { Picture } from "../puzzles/art";
+import { shuffled } from "../puzzles/card-choice";
+import { GlassCase } from "../puzzles/case";
 import { PictureSheet } from "../puzzles/pictures";
 import { buildShell, hangPosters } from "./kit";
-import type { Decoy, FloorDef } from "./types";
+import type { FloorDef } from "./types";
 
 const TILE = 1.5;
 const COLS = 8;
@@ -17,25 +19,67 @@ const LEFT = (-COLS / 2) * TILE;
 /** Rows with only two tiles, so each crossing uses one of them up. */
 const CHOKES = [3, 7, 10];
 
-/**
- * Which tiles exist, by row then column. Two routes that share no tile always do:
- * one in the left half and one in the right.
- */
-export function layTiles(rng: Rng, missing: number): boolean[][] {
+type Place = readonly [row: number, col: number];
+
+/** What to sink. Everything in `sink` fits the riddle, and nothing in `keep` does. */
+export const PILES: readonly { riddle: string; sink: readonly Picture[]; keep: readonly Picture[] }[] = [
+  { riddle: "Everyone with a heartbeat gets a swim. Nobody else.", sink: ["crab", "frog", "fish", "giraffe", "ostrich"], keep: ["heart", "teddy", "bone", "balloon", "shoe"] },
+  { riddle: "The sky fell down. Drop it a little further.", sink: ["moon", "star", "bolt"], keep: ["eye", "coin", "candle", "hat", "fish"] },
+  { riddle: "The game is over. Let the pieces fall.", sink: ["king", "queen", "rook", "bishop", "knight", "pawn"], keep: ["coin", "book", "clock", "hat", "key"] },
+  { riddle: "Undress the floor. Drop whatever you could wear.", sink: ["shoe", "hat", "scarf", "tie", "glasses"], keep: ["comb", "needle", "umbrella", "teddy", "key"] },
+  { riddle: "The work is done. Drop your tools.", sink: ["hammer", "saw", "scissors", "ladder"], keep: ["teddy", "egg", "coin", "book", "balloon"] },
+  { riddle: "Careful, sharp. Let go of anything that cuts or pokes.", sink: ["needle", "scissors", "saw"], keep: ["shoe", "egg", "hat", "teddy", "balloon"] },
+  { riddle: "This floor likes the dark. Sink every light.", sink: ["candle", "star", "bolt", "moon"], keep: ["eye", "clock", "hat", "key", "mug"] },
+];
+
+export interface Layout {
+  tiles: boolean[][];
+  /** Two ways across that share no tile. One passes every target, and the other is left for the way home. */
+  ways: [Place[], Place[]];
+  /** Tiles that must be sunk. */
+  targets: Place[];
+  /** Tiles with something else on them, never on either way. */
+  others: Place[];
+}
+
+/** Which tiles exist, by row then column, and what goes where. Solvable by the way it is made. */
+export function layTiles(rng: Rng, missing: number): Layout {
+  const { targets, others } = CONFIG.wetFloor;
   const tiles = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => rng() >= missing));
   const between = (min: number, max: number): number => min + Math.floor(rng() * (max - min + 1));
+  const ways: [Place[], Place[]] = [[], []];
+  // The two middle columns keep the ways apart, so brushing past one never spoils the other.
   const lanes = [between(0, 2), between(5, 7)];
+  const straight = [true, true];
   for (let row = 0; row < ROWS; row++) {
-    const choke = CHOKES.includes(row);
-    if (choke) tiles[row]!.fill(false);
+    if (CHOKES.includes(row)) tiles[row]!.fill(false);
     lanes.forEach((from, side) => {
-      // The row before a choke is where a route shifts across to its next tile.
-      const to = CHOKES.includes(row + 1) ? (side ? between(5, 7) : between(0, 2)) : from;
-      for (let col = Math.min(from, to); col <= Math.max(from, to); col++) tiles[row]![col] = true;
+      // Between chokes a way wanders sideways, but never twice in a row, or it would run into itself.
+      const to = CHOKES.includes(row) || !straight[side] ? from : side ? between(5, 7) : between(0, 2);
+      straight[side] = to === from;
+      const step = Math.sign(to - from) || 1;
+      for (let col = from; col !== to + step; col += step) {
+        tiles[row]![col] = true;
+        ways[side]!.push([row, col]);
+      }
       lanes[side] = to;
     });
   }
-  return tiles;
+  // Either half may be the one to sink.
+  if (rng() < 0.5) ways.reverse();
+  // One target in each stretch between chokes, so all of the way out matters.
+  const sunk = Array.from({ length: targets }, (_, i) => {
+    const [from, to] = [i ? CHOKES[i - 1]! : -1, CHOKES[i] ?? ROWS];
+    return pick(rng, ways[0].filter(([row]) => row > from && row < to));
+  });
+  const used = new Set([...ways[0], ...ways[1]].map(String));
+  const free: Place[] = [];
+  for (let row = 0; row < ROWS; row++) {
+    if (!CHOKES.includes(row)) for (let col = 0; col < COLS; col++) if (!used.has(String([row, col]))) free.push([row, col]);
+  }
+  const rest = shuffled(rng, free).slice(0, others);
+  for (const [row, col] of rest) tiles[row]![col] = true;
+  return { tiles, ways, targets: sunk, others: rest };
 }
 
 interface Tile {
@@ -46,6 +90,8 @@ interface Tile {
   /** Seconds since it was first stepped on, or -1. */
   touched: number;
   fall: number;
+  /** What stands on it, and whether it should be sunk. */
+  mark: { mesh: Mesh; right: boolean; done: boolean } | null;
 }
 
 const wetFloor: FloorDef = {
@@ -55,9 +101,9 @@ const wetFloor: FloorDef = {
   riddle: "You'll never take the same step twice.",
   accent: "#3a8fb7",
   allows: ["bad-lights"],
-  timeBonus: CONFIG.puzzle.think,
+  timeBonus: CONFIG.wetFloor.timeBonus,
   build(ctx) {
-    const { scope, player, rng, sound, riddleRng } = ctx;
+    const { scope, player, sound, riddleRng } = ctx;
     const { world } = scope;
     const c = CONFIG.wetFloor;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: FAR + 4 };
@@ -69,7 +115,12 @@ const wetFloor: FloorDef = {
     scope.box("deep", { minX: LEFT, maxX: -LEFT, minY: -c.depth - 0.2, maxY: -c.depth, minZ: NEAR, maxZ: FAR }, "#10151a");
 
     const tiles: Tile[] = [];
-    layTiles(rng, c.missing).forEach((line, row) =>
+    const layout = layTiles(riddleRng, c.missing);
+    const pile = pick(riddleRng, PILES);
+    const shownPictures = [...shuffled(riddleRng, pile.sink).slice(0, c.targets), ...shuffled(riddleRng, pile.keep).slice(0, c.others)];
+    const sheet = new PictureSheet(scope, shownPictures.map((picture) => ({ picture })), "", null);
+    const marked = [...layout.targets, ...layout.others].map(String);
+    layout.tiles.forEach((line, row) =>
       line.forEach((exists, col) => {
         if (!exists) return;
         const x = LEFT + (col + 0.5) * TILE;
@@ -80,7 +131,10 @@ const wetFloor: FloorDef = {
         const mesh = scope.box("tile", shown, (row + col) % 2 ? "#9fd0cf" : "#e9e2cd", { solid: false, moves: true });
         world.solids.add(box);
         scope.onDispose(() => world.solids.delete(box));
-        tiles.push({ x, z, box, mesh, touched: -1, fall: 0 });
+        const n = marked.indexOf(String([row, col]));
+        const sign = n < 0 ? null : sheet.flat(n, { x, y: 0, z }, 0, c.markSize);
+        if (sign) sign.billboardMode = Mesh.BILLBOARDMODE_Y;
+        tiles.push({ x, z, box, mesh, touched: -1, fall: 0, mark: sign && { mesh: sign, right: n < c.targets, done: false } });
       }),
     );
 
@@ -96,22 +150,8 @@ const wetFloor: FloorDef = {
       return { x, y: 1.3, z: FAR + 3 };
     });
 
-    const choice = new CardChoice(scope, "#3a8fb7", cardSpots, shuffled(riddleRng, c.fish.counts), (count) => ({ text: String(count) }));
-    // Painted along both walls. Which way each one swims is settled once the card has its place.
-    const sheet = new PictureSheet(scope, [{ picture: "fish" }], "#3a8fb7");
-    const fish = Array.from({ length: c.fish.total }, (_, i) => {
-      const side = i % 2 ? 1 : -1;
-      const z = NEAR + 1 + ((i >> 1) + riddleRng() * 0.4) * ((FAR - NEAR - 2) / (c.fish.total / 2));
-      const at = { x: side * (-LEFT - 0.02), y: 1.3 + riddleRng() * 0.9, z };
-      return { mesh: sheet.flat(0, at, (side * Math.PI) / 2, c.fish.size), side, home: false };
-    });
-    const swim = (): void => {
-      shuffled(riddleRng, fish).forEach((one, i) => {
-        one.home = i < choice.item;
-        // The picture faces left, which is toward the elevator only on the left wall.
-        one.mesh.scaling.x = one.home === one.side < 0 ? 1 : -1;
-      });
-    };
+    const lock = new GlassCase(ctx);
+    const left = (): number => tiles.filter(({ mark }) => mark?.right && !mark.done).length;
 
     const reset = (): void => {
       for (const tile of tiles) {
@@ -120,6 +160,10 @@ const wetFloor: FloorDef = {
         tile.mesh.position.set(tile.x, -0.1, tile.z);
         tile.mesh.setEnabled(true);
         world.solids.add(tile.box);
+        if (!tile.mark) continue;
+        // Every picture comes back too, unless the case is already open.
+        tile.mark.done = lock.open;
+        tile.mark.mesh.setEnabled(!lock.open);
       }
     };
 
@@ -127,23 +171,18 @@ const wetFloor: FloorDef = {
       bounds,
       height: 3.6,
       cardSpots,
-      choice,
-      fish,
-      clue: "Only some of the fish are taking the elevator. Count them.",
-      cardPlaced: (spot: Vec3): void => {
-        choice.place(spot);
-        swim();
+      layout,
+      tiles,
+      pile,
+      lock,
+      get clue() {
+        return lock.open ? "All gone. Mind the way home." : pile.riddle;
       },
-      get decoys() {
-        return choice.decoys;
-      },
-      onDecoy: (decoy: Decoy) => choice.take(decoy),
-      alsoGlow: choice.cards,
-
+      cardPlaced: (spot: Vec3) => lock.place(spot),
+      outOfReach: () => lock.outOfReach(),
       ground: (x: number, z: number) =>
         z < NEAR || z > FAR || tiles.some(({ box }) => world.solids.has(box) && x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ),
       update(dt: number) {
-        choice.update(dt);
         const body = player.box();
         for (const tile of tiles) {
           const { box, mesh } = tile;
@@ -154,6 +193,23 @@ const wetFloor: FloorDef = {
             tile.touched = 0;
             sound.crack();
           }
+          // Brushing past a wrong one is free. Standing on it isn't.
+          const { mark } = tile;
+          if (mark && !mark.done && tile.touched >= 0) {
+            const under = player.grounded && player.pos.x > box.minX && player.pos.x < box.maxX && player.pos.z > box.minZ && player.pos.z < box.maxZ;
+            if (mark.right || under) {
+              mark.done = true;
+              if (!mark.right && !lock.open) {
+                ctx.mistake();
+                ctx.say("That one wanted to stay.");
+              } else if (left() > 0) sound.flip();
+              else if (!lock.open) {
+                lock.unlock();
+                for (const other of tiles) if (other !== tile) other.mark?.mesh.setEnabled(false);
+              }
+            }
+          }
+          if (mark) mark.mesh.position.set(tile.x, mesh.position.y + 0.1 + c.markSize / 2, tile.z);
           if (tile.touched < 0) continue;
           tile.touched += dt;
           if (tile.touched < c.wobble) {
@@ -162,7 +218,10 @@ const wetFloor: FloorDef = {
             world.solids.delete(box);
             tile.fall += c.fallSpeed * dt;
             mesh.position.y -= tile.fall * dt;
-            if (mesh.position.y < -c.depth) mesh.setEnabled(false);
+            if (mesh.position.y < -c.depth) {
+              mesh.setEnabled(false);
+              mark?.mesh.setEnabled(false);
+            }
           }
         }
         // Falling while protected costs nothing, but it still starts the crossing over.

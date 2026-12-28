@@ -247,7 +247,7 @@ Where this differs from anything above, this section wins.
   2. Two notes can be read, and the third is blank until it is warmed. The three together give the time for the clock on the door.
   3. Six objects lie around the room. Three stands each have a riddle. Put the right object on each and pull the lever.
 - **Department Store.** Three mannequins instead of eleven. Five pieces of clothing are lying around, and two of them belong to nobody. The dummies stand on plinths and never move. Three signs give clues about which window dummy wears what. Dress all three, then ring the bell. That opens the case with the only keycard.
-- **Chess Club.** One keycard, in a locked case. Five squares on the board have symbols. A riddle says which piece you are and where you start, and you claim the one symbol that piece could move to. The other pieces don't count for this, and they never stand on a symbol. Three moves in a row open the case. A wrong one starts a new puzzle. Being captured doesn't. Charts by the door show how every piece moves.
+- **Chess Club.** One keycard, in a locked case. Six squares on the board have symbols. A riddle says which piece you are and where you start, and you claim the one symbol that piece could move to. The other pieces don't count for this, and they never stand on a symbol. Three moves in a row open the case. A wrong one starts a new puzzle. Being captured doesn't. Charts by the door show how every piece moves.
 - **Wet Floor.** One keycard, in a locked case. Some tiles have pictures. A riddle says what kind of thing to sink. Sinking all three opens the case, and sinking a wrong one costs 5 seconds. There is always a way to sink all three and still walk home. Only the tile under your middle counts as sunk by you. A fall brings every tile and picture back, but an open case stays open.
 - **Nobody Here** replaces Small Talk. Something invisible hunts you, and only its footprints show. Three notes say what it is and why it is upset. Carry the one thing it wants and let it catch you: it calms down and the case opens. The wrong thing is a normal hit, and goes back where it was. It is slower than walking, so notes can be read.
 - **Floor 13.** A new rule, **Locked**, can be paired with the Librarian, gravity, shrinking, the copy or the lights, but never the mannequins. Every stand is locked, real or fake, so the locks give nothing away. One riddle says which tool opens them all. Each visit has exactly one of these pairs, and never last, since there would be nothing left to lock.
@@ -257,7 +257,7 @@ Where this differs from anything above, this section wins.
 22. **Objects, and a better escape room (done).**
 23. **Department Store (done):** dress the window.
 24. **Nobody Here (done).**
-25. **Chess Club and Wet Floor.**
+25. **Chess Club and Wet Floor (done).**
 26. **Harder puzzles and more riddles** on the other floors.
 27. **Floor 13:** the Locked pairs.
 
@@ -347,3 +347,4 @@ Used unless Zane says otherwise.
 - **Step 22, Objects, and a better escape room:** things to pick up and carry, shown on the screen. The office now needs a hidden key, a fuse, a warmed page and three things on the right shelves. Eight new objects, and a third riddle for each old one.
 - **Step 23, Department Store:** three mannequins, three dummies to dress, five pieces of clothing and three signs that only work together. Ringing the bell opens the one case and sends the mannequins to wait on the way home, a little faster.
 - **Step 24, Nobody Here:** replaces Small Talk. Three notes, six things to bring, and one invisible somebody who only wants one of them.
+- **Step 25, Chess Club and Wet Floor:** one locked keycard each. Chess is three moves in a row between six symbols, with charts on the walls. Wet Floor is three pictures to sink out of eight, with a way home that is always there if you keep it.

@@ -2,10 +2,11 @@ import { same, type Move, type Piece, type Square } from "../../../src/entities/
 import chessClub from "../../../src/floors/chess-club.floor";
 import type { FloorInstance } from "../../../src/floors/types";
 import { secondsAt } from "../../../src/game/run";
+import type { Hop } from "../../../src/puzzles/chess-walk";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame } from "../harness";
 
-export type Instance = FloorInstance & { board: { pieces: Piece[]; next: Move | null; shownFor: number; at: Square } };
+export type Instance = FloorInstance & { board: { pieces: Piece[]; next: Move | null; shownFor: number; at: Square }; squares: Square[]; symbols: string[]; puzzle: { walk: Hop[]; step: number }; lock: { open: boolean } };
 export const SECONDS = secondsAt(12, chessClub);
 export const at = ({ col, row }: Square) => ({ x: -10 + (col + 0.5) * 2.5, z: 2 + (row + 0.5) * 2.5 });
 export const squareOf = (x: number, z: number): Square => ({ col: Math.floor((x + 10) / 2.5), row: Math.floor((z - 2) / 2.5) });
@@ -13,7 +14,8 @@ export const squareOf = (x: number, z: number): Square => ({ col: Math.floor((x 
 export function start(seed = "test") {
   const h = makeGame([chessClub], { seed });
   h.open();
-  return { h, board: (h.game.instance as Instance).board };
+  const floor = h.game.instance as Instance;
+  return { h, floor, board: floor.board };
 }
 
 /** `watches` is the chance it notices each glowing square. */

@@ -1,3 +1,5 @@
+import { legalMoves, type Kind } from "../entities/chess";
+
 /** Every picture in the building, drawn in code on a 100 by 100 square. */
 type Pen = CanvasRenderingContext2D;
 
@@ -334,34 +336,19 @@ const DRAW = {
 export type Picture = keyof typeof DRAW;
 export const PICTURES = Object.keys(DRAW) as Picture[];
 
-/** What someone in an office portrait looks like. */
-export interface Face {
-  glasses: boolean;
-  hat: boolean;
-  mustache: boolean;
+/** How a chess piece moves, on five squares by five with the piece in the middle. */
+function drawMoves(p: Pen, kind: Kind): void {
+  const piece = { kind, col: 2, row: 2 };
+  const reached = legalMoves(piece, [piece]);
+  p.lineWidth = 2;
+  for (let col = 0; col < 5; col++) {
+    for (let row = 0; row < 5; row++) box(p, (col + row) % 2 ? "#e6d6b4" : "#a08a72", col * 20, row * 20, 20, 20);
+  }
+  for (const { to } of reached) if (to.col < 5 && to.row < 5) oval(p, "#c9502f", to.col * 20 + 10, 90 - to.row * 20, 6);
+  box(p, INK, 43, 43, 14, 14);
 }
 
-function drawFace(p: Pen, { glasses, hat, mustache }: Face): void {
-  shape(p, "#3a8fb7", [[14, 100], [24, 82], [76, 82], [86, 100]]);
-  oval(p, "#e8c9a0", 50, 52, 26, 32);
-  if (hat) {
-    box(p, INK, 14, 28, 72, 7);
-    box(p, "#8c3f4f", 28, 4, 44, 24);
-  } else {
-    // A big curl of hair, so no hat is as easy to see as a hat.
-    shape(p, "#6b4a30", [[22, 46], [20, 20], [38, 8], [64, 6], [82, 22], [78, 46], [68, 28], [40, 28]]);
-  }
-  for (const x of [38, 62]) {
-    dot(p, x, 50, 3.5);
-    if (glasses) oval(p, null, x, 50, 11);
-  }
-  if (glasses) line(p, [49, 50], [51, 50]);
-  if (mustache) shape(p, INK, [[50, 64], [70, 62], [78, 72], [50, 71], [22, 72], [30, 62]]);
-  line(p, [42, 77], [50, 79], [58, 77]);
-}
-
-/** Something to show on a sign: a picture, a face, or a few letters or digits. */
-export type Mark = { picture: Picture } | { face: Face } | { text: string };
+export type Mark = { picture: Picture } | { moves: Kind } | { text: string };
 
 /** Draws a mark into a square. */
 export function drawMark(pen: Pen, mark: Mark, x: number, y: number, size: number): void {
@@ -372,7 +359,7 @@ export function drawMark(pen: Pen, mark: Mark, x: number, y: number, size: numbe
   pen.lineWidth = 4;
   pen.lineJoin = pen.lineCap = "round";
   if ("picture" in mark) DRAW[mark.picture](pen);
-  else if ("face" in mark) drawFace(pen, mark.face);
+  else if ("moves" in mark) drawMoves(pen, mark.moves);
   else {
     pen.fillStyle = INK;
     const size = Math.min(74, 125 / mark.text.length);

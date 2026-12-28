@@ -1,5 +1,5 @@
 import type { FloorInstance } from "../../../src/floors/types";
-import wetFloor from "../../../src/floors/wet-floor.floor";
+import wetFloor, { type Layout } from "../../../src/floors/wet-floor.floor";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 
@@ -48,17 +48,28 @@ export function separateRoutes(tiles: boolean[][]): number {
   }
 }
 
+export type Instance = FloorInstance & {
+  layout: Layout;
+  tiles: { x: number; z: number; mark: { right: boolean; done: boolean } | null }[];
+  pile: { riddle: string; sink: readonly string[]; keep: readonly string[] };
+  lock: { open: boolean };
+};
+export const at = ([row, col]: readonly [number, number]) => ({ x: -6 + (col + 0.5) * 1.5, z: 3 + (row + 0.5) * 1.5 });
+
 /** `remembers` knows which tiles are gone. Otherwise it walks back the way it came. */
 export const play = (remembers: boolean) => (seed: string, spot: number, extra: Extra = {}) =>
-  drive<FloorInstance>(wetFloor, { seed, spot, seconds: SECONDS, ...extra }, ({ h }) => {
+  drive<Instance>(wetFloor, { seed, spot, seconds: SECONDS, ...extra }, ({ h, floor }) => {
+    const out = floor.layout.ways[0].map(at);
     const visited: { x: number; z: number }[] = [];
     return (): Plan => {
       const { x, z } = h.player.pos;
       if (!h.game.hasCard) {
         visited.push({ x, z });
-        // On the way out, keep to one half so the other is left for the way home.
-        const half = h.game.cardSpot.x <= 0 ? -1 : 1;
-        return { avoid: (cx, cz) => remembers && cz > 3 && cz < 21 && cx * half < 0 };
+        // Out along the way with everything to sink, so the other is left for the way home.
+        const avoid = (cx: number, cz: number): boolean => cz > 3 && cz < 21 && !out.some((tile) => Math.abs(tile.x - cx) < 0.75 && Math.abs(tile.z - cz) < 0.75);
+        // The rest of the way passes every target by itself. Only the first row can be entered past one.
+        const next = floor.tiles.find((tile) => tile.z < 4 && tile.mark?.right && !tile.mark.done && !floor.lock.open);
+        return { avoid, goal: next && { x: next.x, z: next.z } };
       }
       if (remembers) return {};
       const back = visited.filter((spot) => spot.z < z - 0.6).at(-1);

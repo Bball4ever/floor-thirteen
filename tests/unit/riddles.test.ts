@@ -2,20 +2,15 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
-import type { Picture } from "../../src/puzzles/art";
 import type { CardChoice } from "../../src/puzzles/card-choice";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
 
-type Fish = { mesh: { position: { x: number }; rotation: { y: number }; scaling: { x: number } } };
-type Instance = FloorInstance & { choice: CardChoice<unknown>; fish: Fish[]; paint: { isEnabled(): boolean }[][]; print: { text: string }[] };
+type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { isEnabled(): boolean }[][]; print: { text: string }[] };
 
 const floorCalled = (id: string): FloorDef => FLOORS.find((floor) => floor.id === id)!;
 const words = (text: string): number => text.split(/\s+/).length;
 
-const CHESS: [RegExp, Picture][] = [
-  [/small steps/, "king"], [/any way/, "queen"], [/tower/, "rook"], [/color/, "bishop"], [/jump/, "knight"], [/never go back/, "pawn"],
-];
 const TURNED: Record<string, string> = { "0": "0", "1": "1", "6": "9", "8": "8", "9": "6" };
 
 /** Works out the answer the way a person would: only from the clue and what is on show. */
@@ -23,12 +18,6 @@ const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown)
   "upside-down": (clue) => {
     const seen = clue.match(/\d+/)![0];
     return (item) => [...(item as string)].reverse().map((digit) => TURNED[digit]).join("") === seen;
-  },
-  "chess-club": (clue) => (item) => item === CHESS.find(([hint]) => hint.test(clue))![1],
-  "wet-floor": (_clue, { fish }) => {
-    // Which way each picture's left side points, seen by someone facing its wall.
-    const home = fish.filter(({ mesh }) => -Math.sin(mesh.rotation.y) * -1 * mesh.scaling.x < 0);
-    return (item) => item === home.length;
   },
   "motion-lights": (_clue, { choice, paint, update }) => {
     // Rest until the lights go out, then look at the walls.

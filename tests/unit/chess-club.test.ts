@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { makeRng } from "../../src/core/rng";
-import { chooseMove, legalMoves, same, type Piece } from "../../src/entities/chess";
+import { chooseMove, legalMoves, same, type Kind, type Piece } from "../../src/entities/chess";
 import { at, play, start } from "./players/chess-club";
 
 describe("chess moves", () => {
@@ -28,6 +28,72 @@ describe("chess moves", () => {
       const move = chooseMove(pieces, player, 1, rng, null)!;
       expect(same(move.to, player)).toBe(false);
       expect(move.through.some((square) => same(square, player))).toBe(false);
+    }
+  });
+});
+
+describe("the chess puzzle", () => {
+  /** What a person would say each riddle means. */
+  const READ: [RegExp, Kind][] = [
+    [/small steps|One step/, "king"], [/any way I like|Straight or slanted/, "queen"], [/tower|straight lines/, "rook"],
+    [/color|only go slanted/, "bishop"], [/jump|hooves/, "knight"],
+  ];
+
+  it("has exactly one symbol that each piece could reach, every time", () => {
+    const kinds = new Set<Kind>();
+    for (let i = 0; i < 150; i++) {
+      const { h, floor } = start(`walk-${i}`);
+      const { squares, symbols } = floor;
+      expect(new Set(squares.map(({ col, row }) => `${col},${row}`)).size).toBe(6);
+      for (const square of squares) expect(floor.board.pieces.some((piece) => same(piece, square))).toBe(false);
+      while (!floor.lock.open) {
+        expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
+        const [, from, riddle] = floor.clue!.match(/^From the (\w+): (.*)$/)!;
+        const fits = READ.filter(([hint]) => hint.test(riddle!));
+        expect(fits.length, riddle).toBe(1);
+        const kind = fits[0]![1];
+        kinds.add(kind);
+        const piece = { kind, ...squares[symbols.indexOf(from!)]! };
+        const reached = squares.filter((square) => legalMoves(piece, [piece]).some(({ to }) => same(to, square)));
+        expect(reached.length).toBe(1);
+        const { x, z } = at(reached[0]!);
+        h.player.place(x, 0, z, i);
+        floor.usables![0]!.use();
+      }
+      expect(h.pops).toEqual([]);
+    }
+    expect(kinds.size).toBe(5);
+  }, 20_000);
+
+  it("starts a new one after a wrong move, and offers the key only on a symbol", () => {
+    const { h, floor } = start();
+    h.game.timer.frozen = true;
+    h.run(1);
+    floor.nextStep!()!.use();
+    expect(floor.puzzle.step).toBe(1);
+    const right = floor.squares.indexOf(floor.squares[floor.puzzle.walk[1]!.to]!);
+    const wrong = floor.squares.findIndex((_, i) => i !== right && i !== floor.puzzle.walk[1]!.from);
+    const { x, z } = at(floor.squares[wrong]!);
+    h.player.place(x, 0, z, 2);
+    h.run(1 / 60);
+    expect(h.hud().prompt).toBe(`Claim the ${floor.symbols[wrong]}`);
+    h.run(1 / 60, {}, true);
+    expect(h.pops).toEqual(["-5"]);
+    expect(floor.puzzle.step).toBe(0);
+    expect(floor.lock.open).toBe(false);
+    h.player.place(0, 0, 1, 0);
+    h.run(1 / 60);
+    expect(h.hud().prompt).toBe("");
+  });
+
+  it("keeps every piece off the symbols, so they can always be reached", () => {
+    const { floor } = start();
+    const rng = makeRng("bars");
+    for (let i = 0; i < 400; i++) {
+      const move = chooseMove(floor.board.pieces, { col: Math.floor(rng() * 8), row: Math.floor(rng() * 8) }, 1, rng, null, 0.3, floor.squares);
+      if (!move) continue;
+      expect(floor.squares.some((square) => same(square, move.to))).toBe(false);
+      Object.assign(move.piece, move.to);
     }
   });
 });
