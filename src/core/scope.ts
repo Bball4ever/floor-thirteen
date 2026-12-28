@@ -27,8 +27,8 @@ export class Scope {
   /** Ceiling lamps waiting for the rest of the room, so they can keep out of its way. */
   private hanging: { mesh: Mesh; color: string; places: readonly Vec3[]; reach: Vec3 } | null = null;
 
-  /** Small still parts, waiting to be drawn together: everything of one color costs one draw. */
-  private readonly details = new Map<string, { color: string; glow: number; positions: number[]; normals: number[]; indices: number[] }>();
+  /** Small still parts, waiting to be drawn together, by how much they glow. The colors are painted on the corners, so everything else fits in one drawing. */
+  private readonly details = new Map<number, { positions: number[]; normals: number[]; colors: number[]; indices: number[] }>();
 
   constructor(readonly scene: Scene, readonly world: World) {}
 
@@ -102,18 +102,19 @@ export class Scope {
 
   /** A flat piece of a detail, with its corners in order around the edge, seen from outside. */
   private facet(color: string, glow: number, corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number]): void {
-    const key = `${color}/${glow}`;
-    let part = this.details.get(key);
-    if (!part) this.details.set(key, (part = { color, glow, positions: [], normals: [], indices: [] }));
+    let part = this.details.get(glow);
+    if (!part) this.details.set(glow, (part = { positions: [], normals: [], colors: [], indices: [] }));
+    const { r, g, b } = Color3.FromHexString(color);
     const first = part.positions.length / 3;
     for (const corner of corners) {
       part.positions.push(...corner);
       part.normals.push(...normal);
+      part.colors.push(r, g, b, 1);
     }
     for (let i = 2; i < corners.length; i++) part.indices.push(first, first + i - 1, first + i);
   }
 
-  /** A still box that nobody bumps into, drawn together with everything else of its color. */
+  /** A still box that nobody bumps into, drawn together with all the others. */
   detail({ minX: a, maxX: b, minY: c, maxY: d, minZ: e, maxZ: f }: Box, color: string, glow = 0): void {
     this.facet(color, glow, [[a, c, e], [a, d, e], [b, d, e], [b, c, e]], [0, 0, -1]);
     this.facet(color, glow, [[b, c, f], [b, d, f], [a, d, f], [a, c, f]], [0, 0, 1]);
@@ -141,12 +142,12 @@ export class Scope {
 
   /** Call once everything is built. */
   finishDetails(): void {
-    for (const { color, glow, positions, normals, indices } of this.details.values()) {
+    for (const [glow, { positions, normals, colors, indices }] of this.details) {
       const mesh = new Mesh("details", this.scene);
       const data = new VertexData();
-      Object.assign(data, { positions, normals, indices });
+      Object.assign(data, { positions, normals, colors, indices });
       data.applyToMesh(mesh);
-      this.own(mesh, color, glow).freezeWorldMatrix();
+      this.own(mesh, "#ffffff", glow).freezeWorldMatrix();
     }
     this.details.clear();
   }
