@@ -162,7 +162,9 @@ const quietPlease: FloorDef = {
       titles,
       pulled,
       lock,
-      clue: "Every story has an order. Pull mine from first to last.",
+      get clue() {
+        return lock.open ? "The end. Return your card at the front desk." : "Every story has an order. Pull mine from first to last.";
+      },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {

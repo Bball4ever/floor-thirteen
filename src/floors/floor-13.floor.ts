@@ -154,7 +154,7 @@ const floor13: FloorDef = {
       const [x, z, top] = TABLES[i]!;
       return { picture, home: { x, y: top + 0.25, z } };
     });
-    const padlock = new Padlock(ctx, riddleRng, "#ff7a3c", { ...PADLOCK, y: 1.2 }, tools, cardSpots);
+    const padlock = new Padlock(ctx, riddleRng, "#ff7a3c", { ...PADLOCK, y: 1.2 }, tools, cardSpots, () => announce());
 
     const shutters = new Shutters(ctx, GAPS, HEIGHT);
     shutters.openAll();
@@ -298,7 +298,11 @@ const floor13: FloorDef = {
       get carrying() {
         return padlock.things.carrying;
       },
-      outOfReach: () => (padlock.shut ? "Locked" : shrinking.outOfReach()),
+      outOfReach() {
+        // Between two pairs, everything waits. Or a quick grab would skip the pair that is about to begin.
+        if (!state.now && state.wait > 0) return "Not yet";
+        return padlock.shut ? "Locked" : shrinking.outOfReach();
+      },
       update(dt: number) {
         for (const choice of choices) choice.update(dt);
         if (!state.now) {
@@ -306,8 +310,8 @@ const floor13: FloorDef = {
           if (state.wait > 0) ctx.alert(0.55 + 0.45 * Math.cos(state.wait * Math.PI * 2));
           else {
             state.now = pairs[state.stage]!;
-            announce();
             for (const rule of state.now.rules) rule.start();
+            announce();
           }
         }
         for (const rule of state.now?.rules ?? []) rule.update(dt);
@@ -328,7 +332,11 @@ const floor13: FloorDef = {
         for (const rule of state.now?.rules ?? []) rule.onHit();
       },
     };
-    const announce = (): void => ctx.hint(pairs[state.stage]!.rules.map((rule) => rule.line).join("\n"));
+    const announce = (): void => {
+      // The padlock's line is only true while it is shut.
+      const opened = !!state.now && !padlock.shut;
+      ctx.hint(pairs[state.stage]!.rules.filter((rule) => !(opened && rule === rules.locked)).map((rule) => rule.line).join("\n"));
+    };
     return state;
   },
 };

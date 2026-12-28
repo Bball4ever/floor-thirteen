@@ -134,7 +134,9 @@ const chessClub: FloorDef = {
         const { x, z } = middle(square);
         if (!standsOn(square)) return { x, y: 0.3, z };
         const eye = player.eye();
-        return { x: eye.x + Math.sin(player.yaw) * 0.2, y: eye.y - Math.tan(player.pitch) * 0.2, z: eye.z + Math.cos(player.yaw) * 0.2 };
+        const ahead = CONFIG.chess.claimAhead;
+        const level = Math.cos(player.pitch) * ahead;
+        return { x: eye.x + Math.sin(player.yaw) * level, y: eye.y - Math.sin(player.pitch) * ahead, z: eye.z + Math.cos(player.yaw) * level };
       },
       label: `Claim the ${symbols[i]}`,
       use() {

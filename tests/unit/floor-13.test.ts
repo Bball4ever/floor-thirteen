@@ -209,12 +209,43 @@ describe("Floor 13's padlock", () => {
   }, 20_000);
 
   it("has its riddle on screen until it is open, and then the cards have theirs", () => {
-    const { floor } = during("locked+quiet");
+    const { h, floor } = during("locked+quiet");
+    expect(h.game.riddle).toContain(floor.now!.rules[0]!.line);
     expect(floor.clue).toBe(floor.padlock.clue);
     floor.nextStep!()!.use();
     floor.nextStep!()!.use();
     expect(floor.clue).not.toContain("padlock");
+    // Its own line stops being true, and the Librarian's doesn't.
+    expect(h.game.riddle).not.toContain(floor.now!.rules[0]!.line);
+    expect(h.game.riddle).toContain(floor.now!.rules[1]!.line);
     expect(floor.clue).toBeTruthy();
+  });
+
+  it("can't be worked from the ceiling", () => {
+    const { h, floor } = during("locked+gravity");
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      h.player.place(0, 0, 10, 0);
+      h.run(0.5);
+      expect(floor.usables!.length).toBe(h.player.gravity < 0 ? 0 : 5);
+      seen.add(`${h.player.gravity}`);
+    }
+    expect(seen.size).toBe(2);
+  });
+
+  it("can't be skipped by grabbing two cards in a row", () => {
+    const { h, floor } = start("quick");
+    floor.padlock.remove();
+    h.run(0.05);
+    h.game.takeCard();
+    h.run(0.05);
+    expect(floor.outOfReach!()).toBe("Not yet");
+    const { spot } = h.game.cards.find((card) => !card.taken)!;
+    hold(h, spot);
+    h.run(1 / 60, {}, true);
+    expect(h.game.cards.filter((card) => card.taken).length).toBe(1);
+    h.run(C.warning);
+    expect(floor.outOfReach!()).not.toBe("Not yet");
   });
 
   it("asks for one of the five things around, and none of those is ever on a stand", () => {

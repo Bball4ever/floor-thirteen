@@ -21,7 +21,7 @@ export class Padlock {
   readonly usable: Usable;
   private readonly shown: Mesh[];
 
-  constructor(private readonly ctx: FloorContext, rng: Rng, accent: string, at: Vec3, items: readonly { picture: Picture; home: Vec3 }[], stands: readonly Vec3[]) {
+  constructor(private readonly ctx: FloorContext, rng: Rng, accent: string, at: Vec3, items: readonly { picture: Picture; home: Vec3 }[], stands: readonly Vec3[], private readonly onOpen: () => void) {
     const { scope } = ctx;
     this.wish = pick(rng, items).picture;
     this.clue = `For the padlock: ${pick(rng, OBJECTS[this.wish]!)}`;
@@ -68,6 +68,7 @@ export class Padlock {
   private try(): void {
     if (this.things.carrying === this.wish) {
       this.remove();
+      this.onOpen();
       this.ctx.sound.ding();
       return this.ctx.say("Everything just unlocked.");
     }
@@ -77,7 +78,8 @@ export class Padlock {
   }
 
   get usables(): readonly Usable[] {
-    if (!this.shut) return [];
+    // Nothing on a table can be reached from the ceiling.
+    if (!this.shut || this.ctx.player.gravity < 0) return [];
     return this.things.held ? [...this.things.usables, this.usable] : this.things.usables;
   }
 
