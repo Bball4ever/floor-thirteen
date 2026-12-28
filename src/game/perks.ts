@@ -29,12 +29,14 @@ export interface Progress {
   /** Times the player walked out of the building. */
   wins: number;
   equipped: PerkId[];
+  /** Won in the lobby. Worn for the whole next run, on top of the others, even if still locked. */
+  gifts: PerkId[];
   /** Finished the practice floor. */
   practiced: boolean;
   difficulty: Difficulty;
 }
 
-export const FRESH: Progress = { floors: 0, wins: 0, equipped: [], practiced: false, difficulty: "normal" };
+export const FRESH: Progress = { floors: 0, wins: 0, equipped: [], gifts: [], practiced: false, difficulty: "normal" };
 
 /** Anyone who has cleared a real floor already knows how this works. */
 export function needsPractice({ floors, practiced }: Progress): boolean {
@@ -58,6 +60,11 @@ export function toggle(progress: Progress, id: PerkId): Progress {
   return { ...progress, equipped: [...equipped, id].slice(-slots(progress)) };
 }
 
+/** The real perks in a saved list. */
+export function perkIds(saved: unknown): PerkId[] {
+  return Array.isArray(saved) ? PERKS.map(({ id }) => id).filter((id) => saved.includes(id)) : [];
+}
+
 /** Keeps whatever makes sense from saved text, so old, broken or edited saves still load. */
 export function parseProgress(text: string | null): Progress {
   let saved: Partial<Record<keyof Progress, unknown>> | null = null;
@@ -68,7 +75,7 @@ export function parseProgress(text: string | null): Progress {
   }
   if (!saved || typeof saved !== "object") return FRESH;
   const count = (value: unknown): number => (Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0);
-  const progress: Progress = { floors: count(saved.floors), wins: count(saved.wins), equipped: [], practiced: saved.practiced === true, difficulty: isDifficulty(saved.difficulty) ? saved.difficulty : FRESH.difficulty };
+  const progress: Progress = { floors: count(saved.floors), wins: count(saved.wins), equipped: [], gifts: perkIds(saved.gifts), practiced: saved.practiced === true, difficulty: isDifficulty(saved.difficulty) ? saved.difficulty : FRESH.difficulty };
   // Put on again in the order they were worn, so the one worn longest still makes room first.
   const worn: unknown[] = Array.isArray(saved.equipped) ? saved.equipped : [];
   const owned = unlocked(progress).map((perk) => perk.id);
@@ -99,9 +106,16 @@ export class ProgressStore {
     return PERKS.find((perk) => perk.floors === this.current.floors);
   }
 
-  won(): void {
+  /** Counts a win, and keeps what the lobby gave for the next run. */
+  won(gifts: readonly PerkId[] = []): void {
     this.catchUp();
-    this.set({ ...this.current, wins: this.current.wins + 1 });
+    this.set({ ...this.current, wins: this.current.wins + 1, gifts: [...gifts] });
+  }
+
+  /** The run they were for has begun. It remembers them from here. */
+  useGifts(): void {
+    this.catchUp();
+    if (this.current.gifts.length) this.set({ ...this.current, gifts: [] });
   }
 
   finishedPractice(): void {

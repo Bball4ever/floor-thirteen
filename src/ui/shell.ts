@@ -123,7 +123,7 @@ export class Shell {
       if (this.starting) return;
       if (this.confirmFirst) {
         this.confirmFirst = false;
-        this.second.textContent = "Really quit?";
+        this.second.textContent = "Really leave?";
         return;
       }
       this.newRun();
@@ -173,7 +173,7 @@ export class Shell {
     this.practiceButton.hidden = !screen.practice;
     this.freshButton.hidden = !screen.fresh;
     this.second.hidden = !screen.toTitle;
-    this.second.textContent = screen.toTitle === "confirm" ? "Quit to title" : "Title";
+    this.second.textContent = screen.toTitle === "confirm" ? "Go to title menu" : "Title";
     this.confirmFirst = screen.toTitle === "confirm";
     this.details.hidden = !screen.details;
     this.details.replaceChildren(

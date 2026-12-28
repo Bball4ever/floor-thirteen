@@ -37,7 +37,7 @@ export class Portraits {
           if (person === mystery.manager) {
             this.found = person;
             sound.ding();
-            ctx.say("Correct. I was only a guest, too.");
+            ctx.say(this.firstTry ? "Correct. The doors will wait for you, once." : "Correct. I was only a guest, too.");
           } else {
             this.wrong.add(person);
             sound.thud();
@@ -48,6 +48,11 @@ export class Portraits {
     });
   }
 
+  /** Named without any guessing. */
+  get firstTry(): boolean {
+    return !!this.found && this.guesses === 1;
+  }
+
   /** Everyone who could still be it. */
   get left(): readonly Usable[] {
     return this.found ? [] : this.usables.filter(({ person }) => !this.wrong.has(person));
@@ -56,7 +61,7 @@ export class Portraits {
   get notebook() {
     const { found, mystery } = this;
     return {
-      title: found ? `The manager is ${found.name}.` : "Who runs this place? Name one.",
+      title: found ? `The manager is ${found.name}.` : "Who runs this place? Your first answer counts.",
       heading: "What the last guest wrote:", lines: mystery.pages, enough: false,
     };
   }

@@ -77,6 +77,8 @@ export interface GameParts {
   onPracticed?: () => void;
   /** What the player is wearing. Only changes between runs. */
   perks?: () => readonly PerkId[];
+  /** Perks the last lobby gave, for the next run only. */
+  gifts?: () => readonly PerkId[];
   /** Read when a run starts, and kept until it ends. */
   difficulty?: () => Difficulty;
   /** The run got somewhere worth remembering. */
@@ -125,6 +127,8 @@ export class Game {
   private jumped = false;
   /** Once-a-run perks that are already spent. */
   private readonly spent = new Set<PerkId>();
+  /** Perks from the last lobby, for this run only. */
+  gifts: readonly PerkId[] = [];
   private skipping = false;
   /** Who runs the building this time. */
   mystery!: Mystery;
@@ -186,6 +190,7 @@ export class Game {
   /** Goes back to a run from another visit, at the start of the floor it had reached. False if it can't be the same run anymore. */
   resume(saved: SavedRun): boolean {
     this.plan(saved.seed, saved.difficulty);
+    this.gifts = saved.gifts;
     const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
     if (!same) {
       this.startRun(saved.seed);
@@ -210,6 +215,7 @@ export class Game {
       losses: this.losses + Number(lost),
       skipped: this.run.flatMap((stop, at) => (stop.skipped ? [at] : [])),
       spent: [...this.spent],
+      gifts: [...this.gifts],
       floors: this.run.map(({ floor }) => floor.id),
     };
   }
@@ -228,6 +234,7 @@ export class Game {
     this.mystery = makeMystery(makeRng(`${seed}/manager`), this.run.filter(({ floor }) => !floor.final).length);
     this.jumped = false;
     this.spent.clear();
+    this.gifts = this.parts.gifts?.() ?? [];
   }
 
   /** Where the run picks up after losing: one floor back. The first floor, and a debug jump, start over as they are. */
@@ -249,7 +256,7 @@ export class Game {
   }
 
   private wears(perk: PerkId): boolean {
-    return this.parts.perks?.().includes(perk) ?? false;
+    return this.gifts.includes(perk) || (this.parts.perks?.().includes(perk) ?? false);
   }
 
   /** Uses up a once-a-run perk. False if they don't have it, or already used it. */

@@ -13,10 +13,10 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   // Quitting asks first, and resuming forgets the question.
   await page.keyboard.press("Escape");
   await second.click();
-  await expect(second).toHaveText("Really quit?");
+  await expect(second).toHaveText("Really leave?");
   await play(page);
   await page.keyboard.press("Escape");
-  await expect(second).toHaveText("Quit to title");
+  await expect(second).toHaveText("Go to title menu");
   await second.click();
   await second.click();
   await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");

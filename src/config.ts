@@ -362,6 +362,13 @@ export const CONFIG = {
     lastLook: 1.8,
     /** Each picture in a portrait, and how high up they hang. */
     portrait: { size: 0.52, y: 1.85 },
+    /** The most the bell ever has to be rung, and how long after the last ring someone answers. */
+    mostRings: 10,
+    bellWait: 1.8,
+    /** The first suitcase, how far apart they are, and how far one moves when it is loaded. */
+    bags: { x: -6.4, z: 5.1, apart: 0.55, out: 0.22 },
+    /** Standing this close to a puzzle opens the notebook at its note. */
+    near: 2.8,
   },
   /** `longList` is how many notes it takes before the notebook opens to two pages. */
   hud: { longList: 6, lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },

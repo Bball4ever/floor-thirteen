@@ -66,7 +66,7 @@ export class PerksMenu {
       const on = progress.equipped.includes(perk.id);
       button.disabled = left > 0;
       button.setAttribute("aria-pressed", String(on));
-      button.lastElementChild!.textContent = left > 0 ? `${left} more ${left === 1 ? "floor" : "floors"}` : on ? "Wearing" : "Wear";
+      button.lastElementChild!.textContent = progress.gifts.includes(perk.id) && !on ? "Free next run" : left > 0 ? `${left} more ${left === 1 ? "floor" : "floors"}` : on ? "Wearing" : "Wear";
     }
   }
 }

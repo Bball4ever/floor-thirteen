@@ -4,6 +4,7 @@ import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
 import { buildShell, ELEVATOR_FRONT } from "./kit";
 import { furnish } from "./furniture";
+import { BELL, BOOK, LobbyPuzzles, PLANTS } from "./lobby-puzzles";
 import { buildWayBack, Staff } from "./night-shift";
 import { Portraits } from "./portraits";
 import { shade, shape } from "./shapes";
@@ -62,8 +63,6 @@ function buildLobby(scope: Scope, look: typeof DAY): FloorInstance["bounds"] {
     slab("hedge", side * 4.5 - 2.4, side * 4.5 + 2.4, 0, 0.8, exit + 2, exit + 2.8, look.leaves, bright);
     const [inner, outer] = [ELEVATOR_FRONT.halfWidth, 7].map((x) => x * side).sort((a, b) => a - b) as [number, number];
     slab("back", inner, outer, 0, HEIGHT, 0, 0.02, look.wall, { solid: false, glow: 0.1 * glow, paint: { pattern: "wallpaper", accent: look.wood, height: HEIGHT } });
-    furnish(scope, { piece: "plant", x: side * 6.2, z: 1.2 });
-    furnish(scope, { piece: "plant", x: side * 6.2, z: exit - 0.8 });
     // Lamps down both sides of the carpet, and trees along the street.
     for (const z of [3, 6, 9]) {
       const [x, brass] = [side * 2.6, "#c99a3f"];
@@ -77,15 +76,16 @@ function buildLobby(scope: Scope, look: typeof DAY): FloorInstance["bounds"] {
       scope.round({ x: side * x, z, minY: 2.1 * size, maxY: 3.2 * size, low: 0.7 * size, high: 0.05 }, shade(look.leaves, 0.18), 0.1 * glow);
     }
   }
+  for (const plant of PLANTS) furnish(scope, { piece: "plant", ...plant });
   slab("back", -ELEVATOR_FRONT.halfWidth, ELEVATOR_FRONT.halfWidth, ELEVATOR_FRONT.height, HEIGHT, 0, 0.02, look.wall, { solid: false, glow: 0.1 * glow });
   slab("header", -7, 7, 3.2, HEIGHT, exit - 0.1, exit + 0.1, look.wood);
   slab("path", -1.4, 1.4, 0, 0.02, exit, bounds.maxZ, look.path, { solid: false, glow: 0.3 * glow });
   shape(scope, "counter", { minX: 3, maxX: 6, minY: 0, maxY: 1.18, minZ: 7, maxZ: 8 }, look.wood);
   // A bell nobody answers, and the guest book.
-  scope.round({ x: 3.5, z: 7.4, minY: 1.18, maxY: 1.22, low: 0.11, high: 0.11 }, "#3a2a1c");
-  scope.round({ x: 3.5, z: 7.4, minY: 1.22, maxY: 1.31, low: 0.1, high: 0.03 }, "#e8b04a", 0.2);
-  scope.detail({ minX: 4.6, maxX: 5.3, minY: 1.18, maxY: 1.21, minZ: 7.2, maxZ: 7.65 }, look.carpet);
-  scope.detail({ minX: 4.63, maxX: 5.27, minY: 1.21, maxY: 1.225, minZ: 7.23, maxZ: 7.62 }, "#fff6e0");
+  scope.round({ ...BELL, minY: 1.18, maxY: 1.22, low: 0.11, high: 0.11 }, "#3a2a1c");
+  scope.round({ ...BELL, minY: 1.22, maxY: 1.31, low: 0.1, high: 0.03 }, "#e8b04a", 0.2);
+  scope.detail({ minX: BOOK.x - 0.35, maxX: BOOK.x + 0.35, minY: 1.18, maxY: 1.21, minZ: BOOK.z - 0.22, maxZ: BOOK.z + 0.23 }, look.carpet);
+  scope.detail({ minX: BOOK.x - 0.32, maxX: BOOK.x + 0.32, minY: 1.21, maxY: 1.225, minZ: BOOK.z - 0.19, maxZ: BOOK.z + 0.2 }, "#fff6e0");
   const sun = scope.own(CreateCylinder("sun", { diameter: 3, height: 0.05, tessellation: 40 }, scope.scene), look.sun, 1);
   sun.rotation.x = Math.PI / 2;
   sun.position.set(2.5, 6, bounds.maxZ - 0.05);
@@ -101,17 +101,26 @@ function buildLobby(scope: Scope, look: typeof DAY): FloorInstance["bounds"] {
   return bounds;
 }
 
-/** The last puzzle of a run. It has no clock, and walking past it is fine. */
+/** The last puzzles of a run. They have no clock, and walking past them is fine. */
 function hangPortraits(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"]>, lobby: FloorInstance): FloorInstance {
   const portraits = new Portraits(ctx, ctx.mystery);
+  const puzzles = new LobbyPuzzles(ctx);
   const instance = {
     ...lobby,
     portraits,
+    puzzles,
+    update(dt: number) {
+      lobby.update(dt);
+      puzzles.update(dt);
+    },
+    get gifts() {
+      return [...(portraits.firstTry ? (["door-stop"] as const) : []), ...puzzles.gifts];
+    },
     get usables() {
-      return portraits.left;
+      return [...portraits.left, ...puzzles.usables];
     },
     get notebook() {
-      return portraits.notebook;
+      return puzzles.notebook ?? portraits.notebook;
     },
     get farewell() {
       return portraits.found ? { ...farewell, text: `${farewell.text} The manager waves.` } : farewell;
