@@ -141,16 +141,20 @@ test("surfaces are painted, and lamps go dark with the room", async ({ page }) =
     game.jumpTo("motion-lights");
     const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
     while (game.phase !== "floor") await wait(50);
-    const painted = ["ground", "wall-left", "ceiling", "shelf"].filter((name) => scene.getMeshByName(name)?.material.diffuseTexture);
+    const painted = ["ground", "wall-left", "ceiling", "wall"].filter((name) => scene.getMeshByName(name)?.material.diffuseTexture);
+    const colors = scene.getMeshByName("details")?.getVerticesData("color") ?? [];
+    const furniture = new Set(Array.from({ length: colors.length / 4 }, (_, i) => Array.from(colors.slice(i * 4, i * 4 + 3)).join())).size;
     const lamp = () => scene.getMeshByName("lamp").material.emissiveColor.r;
     const lit = lamp();
     // Standing still turns the lights off here.
     game.parts.player.place(0, 0, 2, 0);
     for (let i = 0; i < 100 && game.light > 0.3; i++) await wait(100);
     await wait(200);
-    return { painted, lit, dark: lamp(), light: game.light };
+    return { painted, furniture, lit, dark: lamp(), light: game.light };
   });
-  expect(look.painted).toEqual(["ground", "wall-left", "ceiling", "shelf"]);
+  expect(look.painted).toEqual(["ground", "wall-left", "ceiling", "wall"]);
+  // Furniture is drawn together, each piece in its own colors.
+  expect(look.furniture).toBeGreaterThan(5);
   expect(look.lit).toBeGreaterThan(0.5);
   expect(look.dark).toBeLessThan(look.lit / 2);
 });

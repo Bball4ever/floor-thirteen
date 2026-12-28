@@ -13,6 +13,7 @@ import { PictureSheet } from "../puzzles/pictures";
 import { ClueHunt } from "../puzzles/clue-hunt";
 import type { Place } from "./furniture";
 import { buildRope, buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
 const TILE = 2.5;
@@ -95,7 +96,7 @@ const chessClub: FloorDef = {
     );
 
     const cardSpots = [-8.5, -3.5, 1.5, 4, 8.5].map((x) => {
-      scope.box("table", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 1.05, minZ: 24.2, maxZ: 24.9 }, "#5d3a2a");
+      shape(scope, "table", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 1.05, minZ: 24.2, maxZ: 24.9 }, "#5d3a2a");
       return { x, y: 1.3, z: 24.5 };
     });
 

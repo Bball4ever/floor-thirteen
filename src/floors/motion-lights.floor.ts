@@ -9,6 +9,7 @@ import type { Picture } from "../puzzles/art";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { PictureSheet } from "../puzzles/pictures";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
 
 const HEIGHT = 3;
@@ -71,7 +72,7 @@ const motionLights: FloorDef = {
     buildShell(scope, bounds, HEIGHT, { floor: "#6d675d", wall: "#a89878", ceiling: "#8e8674", accent: "#e5c44c", ground: "carpet" });
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, maxY: number, color: string) =>
       scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color, PAINTS[name]);
-    for (const [minX, maxX, minZ, maxZ] of SHELVES) slab("shelf", minX, maxX, minZ, maxZ, 2.3, "#7c5a3c");
+    for (const [minX, maxX, minZ, maxZ] of SHELVES) shape(scope, "files", { minX, maxX, minY: 0, maxY: 2.3, minZ, maxZ }, "#7c5a3c");
 
     const places = WALLS.flatMap(({ z, doors }) => {
       let from: number = bounds.minX;
@@ -86,7 +87,7 @@ const motionLights: FloorDef = {
     const doors = shutters.all;
 
     const cardSpots = CARD_SPOTS.map(([x, z]) => {
-      slab("crate", x - 0.35, x + 0.35, z - 0.35, z + 0.35, 1.05, "#8a6a48");
+      shape(scope, "crate", { minX: x - 0.35, maxX: x + 0.35, minY: 0, maxY: 1.05, minZ: z - 0.35, maxZ: z + 0.35 }, "#8a6a48");
       return { x, y: 1.3, z };
     });
 

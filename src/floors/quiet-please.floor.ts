@@ -10,6 +10,7 @@ import { nameOfTale, TALES, type Tale } from "../puzzles/tales";
 import { Things } from "../puzzles/things";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
 /**
@@ -83,13 +84,7 @@ const quietPlease: FloorDef = {
       const from = open === "left" ? bounds.minX + WIDE : bounds.minX;
       const to = open === "right" ? bounds.maxX - WIDE : bounds.maxX;
       for (const [minX, maxX] of [[from, gap - GAP_HALF], [gap + GAP_HALF, to]] as const) {
-        scope.box("bookcase", { minX, maxX, minY: 0, maxY: 2.5, minZ: z - DEPTH, maxZ: z + DEPTH }, "#5b3b28");
-        [0.35, 0.95, 1.55, 2.15].forEach((y, i) => {
-          for (const side of [-1, 1]) {
-            const face = z + side * (DEPTH + 0.01);
-            scope.box("books", { minX: minX + 0.1, maxX: maxX - 0.1, minY: y - 0.17, maxY: y + 0.17, minZ: face - 0.02, maxZ: face + 0.02 }, COLORS[(i + piles.length) % 3]!, { solid: false });
-          }
-        });
+        shape(scope, "books", { minX, maxX, minY: 0, maxY: 2.5, minZ: z - DEPTH, maxZ: z + DEPTH }, "#5b3b28");
       }
       const box: Box = { minX: gap - 0.35, maxX: gap + 0.35, minY: 0, maxY: 0.6, minZ: z - 0.2, maxZ: z + 0.2 };
       const stack = [0, 1, 2, 3, 4].map((i) => {
@@ -101,7 +96,7 @@ const quietPlease: FloorDef = {
     }
 
     const cardSpots = CARD_SPOTS.map(([x, z]) => {
-      scope.box("table", { minX: x - 0.4, maxX: x + 0.4, minY: 0, maxY: 1.05, minZ: z - 0.4, maxZ: z + 0.4 }, "#5b3b28");
+      shape(scope, "table", { minX: x - 0.4, maxX: x + 0.4, minY: 0, maxY: 1.05, minZ: z - 0.4, maxZ: z + 0.4 }, "#5b3b28");
       return { x, y: 1.3, z };
     });
 
@@ -164,7 +159,7 @@ const quietPlease: FloorDef = {
 
     // Something from every story, lying around. Only three of them are wanted.
     const homes = shuffled(riddleRng, TABLES).map(([x, z]) => {
-      scope.box("table", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 0.8, minZ: z - 0.3, maxZ: z + 0.3 }, "#6b4a30");
+      shape(scope, "table", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 0.8, minZ: z - 0.3, maxZ: z + 0.3 }, "#6b4a30");
       scope.detail({ minX: x - 0.35, maxX: x + 0.35, minY: 0.8, maxY: 0.84, minZ: z - 0.35, maxZ: z + 0.35 }, "#96653c");
       return { x, y: 1.08, z };
     });

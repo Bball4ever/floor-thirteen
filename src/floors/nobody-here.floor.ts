@@ -9,6 +9,7 @@ import { lyingAround, POEM, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
 import type { Place } from "./furniture";
 import { buildRope, buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
 /** Too high to see over without jumping: minX, maxX, minZ, maxZ. */
@@ -48,9 +49,9 @@ const nobodyHere: FloorDef = {
     const c = CONFIG.nobody;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
-    for (const [minX, maxX, minZ, maxZ] of PARTITIONS) scope.box("partition", { minX, maxX, minY: 0, maxY: c.partition, minZ, maxZ }, "#5f8a83");
+    for (const [minX, maxX, minZ, maxZ] of PARTITIONS) shape(scope, "partition", { minX, maxX, minY: 0, maxY: c.partition, minZ, maxZ }, "#5f8a83");
     const stand = (x: number, z: number, half: number, color: string): void =>
-      void scope.box("desk", { minX: x - half, maxX: x + half, minY: 0, maxY: 1, minZ: z - 0.3, maxZ: z + 0.3 }, color);
+      shape(scope, "desk", { minX: x - half, maxX: x + half, minY: 0, maxY: 1, minZ: z - 0.3, maxZ: z + 0.3 }, color);
     for (const [x, z] of DESKS) stand(x, z, 0.45, "#8a5a3a");
     const cardSpots = CARD_STANDS.map(([x, z]) => {
       stand(x, z, 0.35, "#d9713c");

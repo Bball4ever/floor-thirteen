@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import type { Vec3 } from "../core/physics";
+import type { Box, Vec3 } from "../core/physics";
 import { makeRng, pick } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { Copycat } from "../entities/copycat";
@@ -17,6 +17,7 @@ import type { Picture } from "../puzzles/art";
 import { Padlock } from "../puzzles/padlock";
 import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { buildShell } from "./kit";
+import { shape, type Shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
 
 const HEIGHT = 3.6;
@@ -35,6 +36,11 @@ const WRECKAGE = [
   // The barrier from Upside Down, and one lost table.
   [-6, 0, 21, 21.6, 2.2, "#8a4b2a"], [6.5, 9.5, 31, 32, 0.95, "#8a6a48"], [1, 5, 35, 35.6, 2.2, "#8a4b2a"],
 ] as const;
+
+/** What each piece used to be. Anything else is a wall. */
+const LEFT_FROM: Partial<Record<string, Shape>> = {
+  "#878787": "goods", "#6b4a30": "books", "#5f8a83": "partition", "#7a5236": "desk", "#8a4b2a": "crate", "#8a6a48": "table",
+};
 
 /** One card lies in each third of the building, so all three trips are different. */
 const CARD_AREAS = [
@@ -99,7 +105,12 @@ const floor13: FloorDef = {
     const c = CONFIG.finale;
     const bounds = { minX: -15, maxX: 15, maxZ: 40 };
     buildShell(scope, bounds, HEIGHT, { floor: "#5d4a44", wall: "#8f7a5c", ceiling: "#6f6257", accent: "#ff7a3c", ground: "carpet" });
-    for (const [minX, maxX, minZ, maxZ, maxY, color] of WRECKAGE) scope.box("wreck", { minX, maxX, minY: 0, maxY, minZ, maxZ }, color);
+    for (const [minX, maxX, minZ, maxZ, maxY, color] of WRECKAGE) {
+      const box: Box = { minX, maxX, minY: 0, maxY, minZ, maxZ };
+      const kind = LEFT_FROM[color];
+      if (kind) shape(scope, kind, box, color === "#878787" ? "#8a6a4c" : color);
+      else scope.box("wreck", box, color, { paint: { pattern: "wallpaper", accent: color === "#d8c39a" ? "#8c3f4f" : "#e5c44c", height: HEIGHT } });
+    }
 
     // Flat leftovers: hotel carpet, chess squares, wet floor tiles and library books.
     const flat = (minX: number, maxX: number, minZ: number, maxZ: number, color: string, top = 0.012): void =>
@@ -129,7 +140,7 @@ const floor13: FloorDef = {
 
     const groups = CARD_AREAS.map((area) =>
       area.map(([x, z]): Vec3 => {
-        scope.box("stand", { minX: x - 0.25, maxX: x + 0.25, minY: 0, maxY: 1.1, minZ: z - 0.25, maxZ: z + 0.25 }, "#8a5a3c");
+        shape(scope, "stand", { minX: x - 0.25, maxX: x + 0.25, minY: 0, maxY: 1.1, minZ: z - 0.25, maxZ: z + 0.25 }, "#8a5a3c");
         return { x, y: 1.35, z };
       }),
     );
@@ -145,7 +156,7 @@ const floor13: FloorDef = {
       return taken[here] ? taken.indexOf(false) : here;
     };
 
-    scope.box("stand", { minX: PADLOCK.x - 0.3, maxX: PADLOCK.x + 0.3, minY: 0, maxY: 1, minZ: PADLOCK.z - 0.3, maxZ: PADLOCK.z + 0.3 }, "#8a5a3c");
+    shape(scope, "stand", { minX: PADLOCK.x - 0.3, maxX: PADLOCK.x + 0.3, minY: 0, maxY: 1, minZ: PADLOCK.z - 0.3, maxZ: PADLOCK.z + 0.3 }, "#8a5a3c");
     const tools = shuffled(riddleRng, TOOLS).map((picture, i) => {
       const [x, z, top] = TABLES[i]!;
       return { picture, home: { x, y: top + 0.25, z } };

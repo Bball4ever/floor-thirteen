@@ -282,6 +282,8 @@ export const CONFIG = {
     patternPixels: 128,
     /** How many meters of floor or wall one copy of each pattern covers. */
     patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, paneling: 0.8, ceiling: 1.2 },
+    /** Soft shadows around whatever stands on the floor: how far they reach, how dark, and how high above the floor they lie. */
+    shadow: { reach: 0.45, dark: 0.42, lift: 0.022 },
     lamps: { apart: 4.5, width: 1.2, depth: 0.6, headroom: 0.3, color: "#fff3d2" },
     poster: { width: 1.5, height: 0.9, eyeLine: 1.7, size: 0.16 },
   },

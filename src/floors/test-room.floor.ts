@@ -1,5 +1,6 @@
 import { overlaps, type Box } from "../core/physics";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { FloorDef } from "./types";
 
 /** Somewhere to win, lose and get hit. It leaves the live game once a real floor exists. */
@@ -26,7 +27,7 @@ const testRoom: FloorDef = {
       { x: 0, z: 12.5 },
       { x: 4.5, z: 9 },
     ].map(({ x, z }) => {
-      scope.box("stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.1, minZ: z - 0.3, maxZ: z + 0.3 }, "#8a8178");
+      shape(scope, "stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.1, minZ: z - 0.3, maxZ: z + 0.3 }, "#8a8178");
       return { x, y: 1.3, z };
     });
 
