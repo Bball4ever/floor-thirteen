@@ -3,6 +3,9 @@ import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import { makeGame, walkForCard } from "./harness";
 
+/** These cases only open through the floor's own rule, which this test switches off. Their own tests open them. */
+const OPENED_BY_RULE = new Set(["nobody-here"]);
+
 const words = (text: string): number => text.split(/\s+/).length;
 
 // Every floor file is checked, including ones added later.
@@ -46,7 +49,7 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
       h.game.cards.forEach((card, n) => (card.spot = groups[n]![i % groups[n]!.length]!));
       h.game.instance.update = () => {};
       // Locks are opened by pressing things on the way, or by the rule that was just switched off.
-      if (!h.game.instance.nextStep) h.game.instance.outOfReach = () => "";
+      if (OPENED_BY_RULE.has(floor.id) || !h.game.instance.nextStep) h.game.instance.outOfReach = () => "";
       for (const gate of h.game.instance.gates ?? []) h.world.solids.delete(gate);
       h.open();
       let left = 0;
