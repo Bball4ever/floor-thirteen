@@ -101,7 +101,7 @@ function enter(seed = "test") {
       expect(h.hud().carrying).toBe("fuse");
       const count = (name: string) => h.scene.meshes.filter((mesh) => mesh.name === name);
       const copies = (name: string) => (count(name)[0] as unknown as { thinInstanceCount: number }).thinInstanceCount;
-      const clocks = count("picture").filter(({ position, billboardMode }) => position.z < 8 && !billboardMode).length;
+      const clocks = count("picture").filter(({ position, billboardMode }) => position.z > 0 && position.z < 8 && !billboardMode).length;
       [clocks, copies("mug"), copies("pot")].forEach((times, i) => {
         for (let n = floor.dials[i]!.value; n < times; n++) press("Turn the dial", i);
       });
