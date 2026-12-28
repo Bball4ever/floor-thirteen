@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
-import longHallway, { WALKS, type WalkName } from "../../src/floors/long-hallway.floor";
+import longHallway, { confused, WALKS, type WalkName } from "../../src/floors/long-hallway.floor";
 import type { Usable } from "../../src/floors/types";
 import { sweepSpots } from "./drive";
 import { makeGame, turnTo } from "./harness";
@@ -117,6 +117,20 @@ describe("The Long Hallway", () => {
       }
       expect(a.position.x).toBeCloseTo(-b.position.x);
     });
+  });
+
+  it("puts two guests on every gate, and only one of them could have written the note", () => {
+    const sides = new Set<number>();
+    for (let i = 0; i < 80; i++) {
+      for (const { name, shown } of start(`gate-${i}`).floor.stretches) {
+        expect(new Set(shown).size).toBe(2);
+        expect(shown).toContain(name);
+        const other = shown.find((one) => one !== name)!;
+        expect(confused(name, other)).toBe(false);
+        sides.add(shown.indexOf(name));
+      }
+    }
+    expect(sides.size).toBe(2);
   });
 
   it("hides what each guest says before its own gate, and keeps it for the way home", () => {

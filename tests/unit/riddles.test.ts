@@ -44,7 +44,10 @@ const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown)
   },
   "budget-cuts": (_clue, { print }) => {
     // Both prints on a wall say the same, and each wall has its own part.
-    const [a, b, c, d] = print.map(({ text }) => text) as [string, string, string, string];
+    const [a, b, c, d, old, same] = print.map(({ text }) => text) as [string, string, string, string, string, string];
+    // Nobody from last year counts, and the note says so.
+    expect(old).toMatch(/^Last year/);
+    expect(old).toBe(same);
     expect([a, c]).toEqual([b, d]);
     expect([a.slice(0, 6), c.slice(0, 6)]).toEqual(["Part 1", "Part 2"]);
     const answer = readPrint([a, c]);

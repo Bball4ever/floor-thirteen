@@ -30,10 +30,13 @@ export const PILES: readonly { riddle: string; sink: readonly Picture[]; keep: r
   { riddle: "Everyone with a heartbeat gets a swim. Nobody else.", sink: ["crab", "frog", "fish", "giraffe", "ostrich"], keep: ["heart", "teddy", "bone", "balloon", "shoe"] },
   { riddle: "The sky fell down. Drop it a little further.", sink: ["moon", "star", "bolt"], keep: ["eye", "coin", "candle", "hat", "fish"] },
   { riddle: "The game is over. Let the pieces fall.", sink: ["king", "queen", "rook", "bishop", "knight", "pawn"], keep: ["coin", "book", "clock", "hat", "key"] },
-  { riddle: "Undress the floor. Drop whatever you could wear.", sink: ["shoe", "hat", "scarf", "tie", "glasses"], keep: ["comb", "needle", "umbrella", "teddy", "key"] },
+  { riddle: "Keep whatever goes on a head or a nose. Sink the other clothes.", sink: ["shoe", "scarf", "tie", "slipper"], keep: ["hat", "glasses", "comb", "needle", "umbrella"] },
   { riddle: "The work is done. Drop your tools.", sink: ["hammer", "saw", "scissors", "ladder"], keep: ["teddy", "egg", "coin", "book", "balloon"] },
-  { riddle: "Careful, sharp. Let go of anything that cuts or pokes.", sink: ["needle", "scissors", "saw"], keep: ["shoe", "egg", "hat", "teddy", "balloon"] },
-  { riddle: "This floor likes the dark. Sink every light.", sink: ["candle", "star", "bolt", "moon"], keep: ["eye", "clock", "hat", "key", "mug"] },
+  { riddle: "Careful, sharp. Let go of anything that cuts or pokes.", sink: ["needle", "scissors", "saw"], keep: ["shoe", "egg", "hammer", "ladder", "balloon"] },
+  { riddle: "This floor likes the dark. Sink every light.", sink: ["candle", "star", "bolt", "moon"], keep: ["eye", "clock", "hat", "glasses", "mug"] },
+  { riddle: "The kitchen is closed. Sink the food, and leave the dishes.", sink: ["apple", "egg", "beans"], keep: ["bowl", "mug", "bottle", "basket", "candle"] },
+  { riddle: "It has to have legs, and it has to be alive.", sink: ["crab", "frog", "giraffe", "ostrich"], keep: ["fish", "chair", "teddy", "ladder", "heart"] },
+  { riddle: "Only what you could open and close again.", sink: ["book", "umbrella", "scissors"], keep: ["egg", "apple", "hammer", "brick", "coin"] },
 ];
 
 export interface Layout {
@@ -197,7 +200,7 @@ const wetFloor: FloorDef = {
         if (lock.open) return ["There's always a second way home. Look for tiles nobody has touched."];
         if (!hunt.done) return hunt.hints;
         const [a, b, c] = shownPictures.map(nameOf);
-        return ["The note is about one kind of thing. Three of these are that kind.", `One of them is the ${a}.`, `Sink the ${a}, the ${b} and the ${c}.`];
+        return ["Read every word of the note. Three of these fit all of it.", `One of them is the ${a}.`, `Sink the ${a}, the ${b} and the ${c}.`];
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
