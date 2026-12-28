@@ -116,7 +116,7 @@ test("jumping between floors leaves no textures, materials or page listeners beh
     const { game, scene } = (window as any).__game;
     const seen = [];
     for (let i = 0; i < 4; i++) {
-      game.jumpTo(game.floor.id);
+      game.jumpTo(game.run[0].floor.id);
       await new Promise((done) => setTimeout(done, 200));
       seen.push([scene.textures.length, scene.materials.length, scene.meshes.length, (window as any).__listeners].join());
     }
