@@ -10,6 +10,8 @@ import { Scope } from "../core/scope";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
 import { hidingOn, type Hiding } from "../puzzles/story";
 import { findWallSpots, Secrets } from "../floors/secrets";
+import { BETWEEN } from "../floors/between";
+import { makeGuest } from "../puzzles/between";
 import { makeHatches } from "../puzzles/hatches";
 import { makeKeepsakes, withArticle, type Keepsake } from "../puzzles/keepsakes";
 import { makeMystery, type Mystery } from "../puzzles/manager";
@@ -144,6 +146,12 @@ export class Game {
   /** What the last guest hid on this floor, and on which floors it has been found. */
   private secrets: Secrets | null = null;
   private found = new Set<string>();
+  /** What the last guest was called. */
+  guest = "";
+  /** On the floor between, instead of the next one. */
+  private detour = false;
+  /** Has been all the way through the floor between, this run. */
+  metGuest = false;
   readonly desk = new FrontDesk();
   private scope: Scope | null = null;
   private phaseTime = 0;
@@ -189,6 +197,7 @@ export class Game {
   /** What the elevator is stopping at now. After the last floor, that's the way out. */
   private get stop(): Stop {
     if (this.inLobby) return { floor: this.parts.lobby!(), seconds: 0, rules: [] };
+    if (this.detour) return { floor: BETWEEN, seconds: 0, rules: [] };
     return this.run[this.cleared] ?? { floor: this.parts.ending!(), seconds: 0, rules: [] };
   }
 
@@ -211,6 +220,7 @@ export class Game {
     this.gifts = saved.gifts;
     this.cabin.restore(saved.opened);
     this.found = new Set(saved.found);
+    this.metGuest = saved.metGuest;
     const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
     if (!same) {
       this.startRun(saved.seed);
@@ -238,6 +248,7 @@ export class Game {
       gifts: [...this.gifts],
       opened: this.cabin.opened,
       found: [...this.found],
+      metGuest: this.metGuest,
       floors: this.run.map(({ floor }) => floor.id),
     };
   }
@@ -263,12 +274,21 @@ export class Game {
       keepsakes: this.keepsakes,
       hatches: makeHatches(makeRng(`${seed}/hatches`), this.keepsakes),
       say: (text) => this.announce(text),
+      offer: () => (this.detour ? (this.phase === "floor" ? "Leave this floor" : "") : this.phase === "ride" && !this.metGuest && !this.inLobby ? "Press 9½" : ""),
+      onButton: () => {
+        if (this.detour) return this.leave("closing");
+        this.detour = true;
+        this.board();
+        this.announce("There's no clock on this one. The button still works, if you want out.");
+      },
       onUse: () => {
         if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
       },
     });
     this.jumped = false;
     this.found.clear();
+    this.detour = this.metGuest = false;
+    this.guest = makeGuest(makeRng(`${seed}/guest`));
     this.spent.clear();
     this.gifts = this.parts.gifts?.() ?? [];
   }
@@ -306,7 +326,7 @@ export class Game {
   /** Can the player leave this floor out? Only from inside the elevator, and never the last one. */
   canSkip(): boolean {
     return (
-      this.phase === "floor" && !this.inLobby && !this.floor.final && !this.floor.peaceful && !this.hasCard &&
+      this.phase === "floor" && !this.inLobby && !this.detour && !this.floor.final && !this.floor.peaceful && !this.hasCard &&
       this.parts.player.pos.z < CONFIG.elevator.insideZ && this.wears("wrong-floor") && !this.spent.has("wrong-floor")
     );
   }
@@ -338,7 +358,7 @@ export class Game {
     if (!floor) throw new Error(`No floor called ${id}`);
     const refused = rules.find((rule) => !floor.allows.includes(rule.id));
     if (refused) throw new Error(`${floor.name} doesn't allow ${refused.name}`);
-    this.inLobby = false;
+    this.inLobby = this.detour = false;
     this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor, rules, this.mode), rules });
     this.jumped = this.altered = true;
     this.board();
@@ -581,6 +601,15 @@ export class Game {
           this.gifts = [...new Set([...this.gifts, ...(this.instance.gifts ?? [])])];
           this.board();
           this.parts.onCheckedIn?.();
+        } else if (this.phaseTime >= doorSeconds && this.detour) {
+          const { gifts = [] } = this.instance;
+          if (gifts.length) {
+            this.metGuest = true;
+            this.gifts = [...new Set([...this.gifts, ...gifts])];
+          }
+          this.detour = false;
+          this.board();
+          if (gifts.length) this.announce("Whoever lives there has very good eyes. Now you do too.");
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
@@ -693,6 +722,7 @@ export class Game {
     const context: FloorContext = {
       scope, player, rng, sound,
       mystery: this.mystery,
+      guest: this.guest,
       keepsakes: this.keepsakes,
       riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
@@ -736,7 +766,7 @@ export class Game {
   /** Puts what the last guest hid on this floor's walls. */
   private hide(scope: Scope, before: ReadonlySet<AbstractMesh>, rng: Rng): void {
     this.secrets = null;
-    if (this.inLobby || this.floor.peaceful || this.jumped) return;
+    if (this.inLobby || this.detour || this.floor.peaceful || this.jumped) return;
     const at = this.cleared + 1;
     const kinds = hidingOn(at).filter((kind) => !this.found.has(`${kind}-${at}`));
     if (!kinds.length) return;
@@ -788,7 +818,7 @@ export class Game {
     const untimed = peaceful || this.floor.timeless;
     const text = untimed ? "" : String(this.timer.shown);
     const urgent = !riding && !untimed && this.timer.urgent;
-    this.elevator.show(peaceful ? "▲ R" : riding ? `▲ ${this.cleared + 1}` : this.floor.timeless ? "L" : text, urgent);
+    this.elevator.show(peaceful ? "▲ R" : this.floor.sign ? this.floor.sign : riding ? `▲ ${this.cleared + 1}` : this.floor.timeless ? "L" : text, urgent);
     if (!riding) this.elevator.sign.set(this.riddle, "#3a2a1c");
     const { level, pan } = this.warning;
     this.parts.sound.scrape(level, pan);
@@ -804,7 +834,7 @@ export class Game {
       time: text,
       urgent,
       riddle: riding || this.phase === "won" ? "" : this.riddle,
-      place: riding ? (peaceful ? "Roof" : `Floor ${this.cleared + 1}`) : "",
+      place: riding ? (peaceful ? "Roof" : `Floor ${this.floor.sign ?? this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
       notebook: this.phase === "won" ? null : (this.cabin.notebook ?? (riding ? this.pages : (this.instance.notebook ?? null))),

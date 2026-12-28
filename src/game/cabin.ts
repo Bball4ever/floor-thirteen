@@ -18,9 +18,9 @@ const HATCH = { z: -0.62, apart: 0.5, wide: 0.42, low: 0.98, high: 1.28 };
 
 /** What was behind each hatch. */
 const FOUND = [
-  { picture: "candle", line: "A flashlight. Some blank things aren't blank." },
-  { picture: "key", line: "A screwdriver. The building won't miss it." },
-  { picture: "bolt", line: "A button marked 9½. Nobody mentioned a 9½." },
+  { mark: { picture: "candle" }, line: "A flashlight. Some blank things aren't blank." },
+  { mark: { picture: "key" }, line: "A screwdriver. The building won't miss it." },
+  { mark: { text: "9½" }, line: "A button marked 9½. Nobody mentioned a 9½." },
 ] as const;
 
 /** Where a keepsake stands on the shelves at the back of the elevator. */
@@ -33,6 +33,9 @@ export interface CabinParts {
   readonly keepsakes: readonly Keepsake[];
   readonly hatches: readonly Hatch[];
   say(text: string): void;
+  /** What the button marked 9½ would do now, or nothing if it has no reason to work. */
+  offer(): string;
+  onButton(): void;
   /** Something in here was used, so the elevator takes its time. */
   onUse(): void;
 }
@@ -50,6 +53,8 @@ export class Cabin {
   private readonly doors: readonly Mesh[];
   private readonly lights: readonly { readonly red: Mesh; readonly green: Mesh }[];
   private readonly screen: TextPanel | null = null;
+  /** The button behind the last hatch. */
+  private readonly halfway = { x: LEFT + 0.05, y: (HATCH.low + HATCH.high) / 2, z: HATCH.z };
 
   constructor(private readonly parts: CabinParts) {
     const { scope, keepsakes, hatches } = parts;
@@ -78,7 +83,7 @@ export class Cabin {
         return { spot, label: `Press ${digit}`, use: () => this.press(digit) };
       });
     } else this.keys = [];
-    const inside = hatches.length ? new PictureSheet(scope, FOUND.map(({ picture }) => ({ picture })), "#8a5a3c") : null;
+    const inside = hatches.length ? new PictureSheet(scope, FOUND.map(({ mark }) => mark), "#8a5a3c") : null;
     const middle = (i: number): number => HATCH.z - (hatches.length - 1 - i) * HATCH.apart;
     const boxAt = (i: number, inset: number, thick: number) => ({ minX: LEFT, maxX: LEFT + thick, minY: HATCH.low + inset, maxY: HATCH.high - inset, minZ: middle(i) - HATCH.wide / 2 + inset, maxZ: middle(i) + HATCH.wide / 2 - inset });
     this.doors = hatches.map((_, i) => {
@@ -125,7 +130,9 @@ export class Cabin {
   }
 
   get usables(): readonly Usable[] {
-    return [...this.backs.slice(0, this.count), ...(this.next ? this.keys : [])];
+    const offer = this.button ? this.parts.offer() : "";
+    const button: Usable[] = offer ? [{ spot: this.halfway, label: offer, use: () => this.parts.onButton() }] : [];
+    return [...this.backs.slice(0, this.count), ...(this.next ? this.keys : []), ...button];
   }
 
   private turnOver(i: number): void {

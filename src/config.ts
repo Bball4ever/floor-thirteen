@@ -349,6 +349,8 @@ export const CONFIG = {
     walk: 7,
     stepIn: 1.2,
   },
+  /** The hidden floor: how many windows across, how many beds, and seconds for a wall to sink. */
+  between: { mirror: 4, windows: 5, beds: 5, sink: 1.6 },
   /** Things the last guest hid on the walls of later floors. */
   secrets: {
     /** How far in they may be, and how far apart the places tried are. */

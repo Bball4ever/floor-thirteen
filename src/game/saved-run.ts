@@ -18,6 +18,8 @@ export interface SavedRun {
   opened: number;
   /** Hidden things found, such as "ink-4". */
   found: string[];
+  /** Has been through the floor between. */
+  metGuest: boolean;
   /** Every floor in order. If a new version would plan it differently, the save is no good. */
   floors: string[];
 }
@@ -37,13 +39,13 @@ export function parseRun(text: string | null): SavedRun | null {
     return null;
   }
   if (!saved || typeof saved !== "object") return null;
-  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, floors } = saved;
+  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, metGuest, floors } = saved;
   const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
   if (typeof seed !== "string" || !seed || !isDifficulty(difficulty) || !count(cleared) || !count(losses)) return null;
   const list = (value: unknown): value is unknown[] => Array.isArray(value);
   if (!list(floors) || !floors.every((id) => typeof id === "string") || cleared < 1 || cleared > floors.length) return null;
   if (!list(skipped) || !skipped.every((at) => count(at) && at < cleared) || !list(spent)) return null;
-  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [] };
+  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [], metGuest: metGuest === true };
 }
 
 const STORAGE_KEY = "floor-thirteen/run";
