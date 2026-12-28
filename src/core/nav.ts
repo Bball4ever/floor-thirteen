@@ -29,11 +29,28 @@ export class NavGrid {
     this.cols = Math.round((bounds.maxX - bounds.minX) / this.step);
     this.rows = Math.round(bounds.maxZ / this.step);
     this.free = new Uint8Array(this.cols * this.rows);
-    const boxes = [...solids];
+    this.free.fill(1);
+    const body = { minX: 0, maxX: 0, minY, maxY, minZ: 0, maxZ: 0 };
+    // Each solid only blocks the few cells near it, so go solid by solid instead of asking every cell about all of them.
+    for (const box of solids) {
+      if (minY >= box.maxY || maxY <= box.minY) continue;
+      const near = (at: number, from: number): number => Math.floor((at - from) / this.step - 0.5);
+      const [left, right] = [Math.max(0, near(box.minX - halfWidth, bounds.minX)), Math.min(this.cols - 1, near(box.maxX + halfWidth, bounds.minX) + 1)];
+      const [front, back] = [Math.max(0, near(box.minZ - halfWidth, 0)), Math.min(this.rows - 1, near(box.maxZ + halfWidth, 0) + 1)];
+      for (let row = front; row <= back; row++) {
+        for (let col = left; col <= right; col++) {
+          const cell = row * this.cols + col;
+          if (!this.free[cell]) continue;
+          const { x, z } = this.center(cell);
+          [body.minX, body.maxX, body.minZ, body.maxZ] = [x - halfWidth, x + halfWidth, z - halfWidth, z + halfWidth];
+          if (overlaps(body, box)) this.free[cell] = 0;
+        }
+      }
+    }
     for (let i = 0; i < this.free.length; i++) {
+      if (!this.free[i]) continue;
       const { x, z } = this.center(i);
-      const body = { minX: x - halfWidth, maxX: x + halfWidth, minY, maxY, minZ: z - halfWidth, maxZ: z + halfWidth };
-      this.free[i] = Number(allowed(x, z) && !boxes.some((box) => overlaps(body, box)));
+      if (!allowed(x, z)) this.free[i] = 0;
     }
   }
 

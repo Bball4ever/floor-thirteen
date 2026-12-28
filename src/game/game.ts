@@ -6,7 +6,8 @@ import { sightBlocked, type Vec3, type World } from "../core/physics";
 import type { Intent, Player } from "../core/player";
 import { makeRng, pick } from "../core/rng";
 import { Scope } from "../core/scope";
-import type { Decoy, FloorContext, FloorDef, FloorInstance, Usable } from "../floors/types";
+import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
+import { makeMystery, type Mystery } from "../puzzles/manager";
 import type { LiveRule, StackedRule } from "../rules/types";
 import type { HudPort, HudState } from "../ui/hud";
 import type { Difficulty, Mode } from "./difficulty";
@@ -119,6 +120,8 @@ export class Game {
   /** Once-a-run perks that are already spent. */
   private readonly spent = new Set<PerkId>();
   private skipping = false;
+  /** Who runs the building this time. */
+  mystery!: Mystery;
   readonly desk = new FrontDesk();
   private scope: Scope | null = null;
   private phaseTime = 0;
@@ -173,6 +176,7 @@ export class Game {
     this.cleared = this.losses = 0;
     this.mode = CONFIG.difficulty[this.parts.difficulty?.() ?? "normal"];
     this.run = planRun(seed, this.parts.floors, this.mode);
+    this.mystery = makeMystery(makeRng(`${seed}/manager`), this.run.filter(({ floor }) => !floor.final).length);
     this.jumped = false;
     this.spent.clear();
     this.board();
@@ -437,6 +441,7 @@ export class Game {
       case "floor":
         if (this.floor.peaceful) {
           this.instance.update(dt);
+          if (interact) this.interact();
           if (player.pos.z > (this.instance.exit ?? CONFIG.lobby.exit)) {
             this.enter("won");
             sound.ding();
@@ -583,6 +588,7 @@ export class Game {
     const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}${again}`);
     const context: FloorContext = {
       scope, player, rng, sound,
+      mystery: this.mystery,
       riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
       canBeHit: () => this.canBeHit(),
@@ -610,6 +616,13 @@ export class Game {
     const { cardGroups, cardSpots } = this.instance;
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);
     this.show();
+  }
+
+  /** One page for every floor behind you, to read on the way up. */
+  private get pages(): Notebook | null {
+    if (this.practicing) return null;
+    const lines = this.mystery.pages.slice(0, this.cleared);
+    return { title: "Somebody runs this place. Find out who.", heading: lines.length ? "" : "The last guest left a page on every floor.", lines, enough: false };
   }
 
   /** Good Eyes: cards are drawn over everything else, and larger. Fakes too. */
@@ -659,7 +672,7 @@ export class Game {
       place: riding ? (peaceful ? "Lobby" : this.practicing ? "Practice" : `Floor ${this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
-      notebook: riding || this.phase === "won" ? null : (this.instance.notebook ?? null),
+      notebook: riding ? this.pages : this.phase === "won" ? null : (this.instance.notebook ?? null),
       desk: this.phase === "floor" ? this.desk.state : null,
       stamina: this.parts.player.stamina,
       ...this.prompt(),

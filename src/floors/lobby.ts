@@ -4,7 +4,8 @@ import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
 import { buildShell } from "./kit";
 import { buildWayBack, Staff } from "./night-shift";
-import type { FloorDef, FloorInstance } from "./types";
+import { Portraits } from "./portraits";
+import type { FloorContext, FloorDef, FloorInstance } from "./types";
 
 const HEIGHT = 4;
 const DOOR = 1.4;
@@ -72,6 +73,25 @@ function buildLobby(scope: Scope, look: typeof DAY): FloorInstance["bounds"] {
   return bounds;
 }
 
+/** The last puzzle of a run. It has no clock, and walking past it is fine. */
+function hangPortraits(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"]>, lobby: FloorInstance): FloorInstance {
+  const portraits = new Portraits(ctx, ctx.mystery);
+  const instance = {
+    ...lobby,
+    portraits,
+    get usables() {
+      return portraits.left;
+    },
+    get notebook() {
+      return portraits.notebook;
+    },
+    get farewell() {
+      return portraits.found ? { ...farewell, text: `${farewell.text} The manager waves.` } : farewell;
+    },
+  };
+  return instance;
+}
+
 /** The way out. Not a floor: nothing here is broken, and it is never part of the shuffle. */
 export const LOBBY: FloorDef = {
   id: "lobby",
@@ -82,8 +102,8 @@ export const LOBBY: FloorDef = {
   allows: [],
   peaceful: true,
   farewell: { title: "You checked out", text: "Behind you, the elevator dings. It would like you back." },
-  build({ scope }) {
-    return { bounds: buildLobby(scope, DAY), height: HEIGHT, cardSpots: [], update() {} };
+  build(ctx) {
+    return hangPortraits(ctx, LOBBY.farewell!, { bounds: buildLobby(ctx.scope, DAY), height: HEIGHT, cardSpots: [], update() {} });
   },
 };
 
@@ -98,6 +118,6 @@ export const NIGHT_LOBBY: FloorDef = {
     const lift = exit + CONFIG.nightShift.walk;
     buildWayBack(ctx.scope, lift, { halfWidth: bounds.maxX, hedge: NIGHT.leaves });
     const staff = new Staff(ctx);
-    return { bounds, height: HEIGHT, cardSpots: [], exit: lift + CONFIG.nightShift.stepIn, update: () => staff.update(), staff } as FloorInstance;
+    return hangPortraits(ctx, NIGHT_LOBBY.farewell!, { bounds, height: HEIGHT, cardSpots: [], exit: lift + CONFIG.nightShift.stepIn, update: () => staff.update(), staff } as FloorInstance);
   },
 };

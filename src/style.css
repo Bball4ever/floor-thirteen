@@ -107,3 +107,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #desk p { margin: 0; padding: 0.1rem 0.8rem 0.5rem; text-align: left; background: rgb(20 17 15 / 0.9); border-radius: 0 0 6px 6px; }
 #desk span { display: inline-block; margin-top: 0.35rem; padding: 0.15rem 0.55rem; white-space: pre; color: #d9cbb2; background: rgb(20 17 15 / 0.7); border-radius: 4px; }
 #desk.stuck span { color: #231f1c; background: #e8b04a; }
+#notebook.long { width: min(44rem, 60vw); max-height: 47vh; font-size: clamp(0.74rem, 2.1vh, 0.95rem); }
+#notebook.long ol { columns: 2; column-gap: 1.2rem; }
+#notebook.long li { break-inside: avoid; }

@@ -179,11 +179,12 @@ export class Hud implements HudPort {
     this.written = now;
     this.notebook.hidden = !notebook;
     if (!notebook) return;
-    const { heading, lines, enough } = notebook;
-    setText(this.notebook.querySelector("b")!, `Notes: ${lines.length}.${enough ? " You have what you need." : ""}`);
+    const { title, heading, lines, enough } = notebook;
+    setText(this.notebook.querySelector("b")!, title ?? `Notes: ${lines.length}.${enough ? " You have what you need." : ""}`);
     const page = this.notebook.querySelector("p")!;
     setText(page, heading);
     page.hidden = !heading;
+    this.notebook.classList.toggle("long", lines.length > CONFIG.hud.longList);
     // Only new clues are added, so only they light up.
     const list = this.notebook.querySelector("ol")!;
     if (lines.length < list.children.length) list.replaceChildren();
