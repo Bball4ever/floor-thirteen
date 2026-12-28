@@ -274,7 +274,11 @@ Zane asked for a check of every room, no more banners on the walls, clues you ha
 
 30. **The clue hunt (done):** hiding places and the notebook, first in Lost and Found and Nobody Here.
 31. **Clues to find, part 2 (done):** a real shop window for the Department Store, and hidden clues in Upside Down, Chess Club and Wet Floor. Chess Club's wall charts become a rulebook on a table.
-32. **The library escape room:** Quiet Please is rebuilt around stories nearly everyone knows. Every book also has a summary on its back cover, so nobody needs to have read it. The noise meter and the Librarian stay.
+32. **The library escape room (done):** Quiet Please is rebuilt around stories nearly everyone knows. Every book also has a summary on its back cover, shown when you walk up to it, so nobody needs to have read it. The noise meter and the Librarian stay. Six of nine stories are out each visit.
+    1. Three torn pages are hidden, each with a famous line. Pull out the books they came from, in page order.
+    2. Those three stories each lost something. Bring the right thing to each book. Three other things are lying around, too.
+    3. The last bookcase asks for three numbers, one from each of the other stories. Then it slides open, and the keycard is behind it.
+    - Every wrong try costs 5 seconds and makes noise. Pulling books and putting things down makes a little, and a knocked-over pile nearly fills the meter. Fallen piles are stacked again when you aren't near.
 33. **Clues to find, part 3:** Perfectly Normal Office, Budget Cuts and The Long Hallway. The last joke posters go.
 34. **A better look:** brighter ceilings, soft shadows under things, and real furniture in place of plain blocks.
 
@@ -371,3 +375,4 @@ Used unless Zane says otherwise.
 - **Step 29, Floor 13 stays the right way up:** the three pairs with Gravity Flip are gone. Eight are left, and a visit still gets four.
 - **Step 30, The clue hunt:** eight kinds of furniture to search, a notebook on the screen, and hidden clues in Lost and Found and Nobody Here.
 - **Step 31, Clues to find, part 2:** a shop window onto the street, two new things to search, and hidden clues in four more rooms.
+- **Step 32, The library escape room:** nine stories with summaries, torn pages, lost things, three dials and a secret bookcase.

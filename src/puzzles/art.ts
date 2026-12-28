@@ -192,6 +192,67 @@ const DRAW = {
     line(p, [32, 41], [68, 41]);
     line(p, [32, 58], [68, 58]);
   },
+  // Things that belong in a story.
+  bowl(p) {
+    for (const x of [36, 50, 64]) line(p, [x, 34], [x - 5, 24], [x + 5, 16], [x, 6]);
+    oval(p, "#4f7a9a", 50, 46, 40, 40, 0, Math.PI);
+    oval(p, "#f0dcae", 50, 46, 40, 9);
+    box(p, "#3a5f7a", 34, 84, 32, 7);
+  },
+  brick(p) {
+    shape(p, "#d9694a", [[8, 40], [28, 24], [94, 24], [74, 40]]);
+    shape(p, "#a8412f", [[74, 40], [94, 24], [94, 60], [74, 78]]);
+    box(p, "#c2553a", 8, 40, 66, 38);
+    for (const x of [24, 41, 58]) oval(p, "#8a3426", x, 59, 5, 9);
+  },
+  slipper(p) {
+    shape(p, "#cfeaf2", [[12, 26], [30, 24], [48, 50], [78, 58], [92, 70], [84, 78], [46, 76], [28, 56], [24, 88], [14, 88]]);
+    line(p, [22, 34], [40, 60], [70, 68]);
+    for (const [x, y] of [[84, 30], [62, 18]] as const) shape(p, "#fff8e6", [[x, y - 11], [x + 4, y - 3], [x + 11, y], [x + 4, y + 3], [x, y + 11], [x - 4, y + 3], [x - 11, y], [x - 4, y - 3]]);
+  },
+  basket(p) {
+    oval(p, null, 50, 48, 32, 38, Math.PI, Math.PI * 2);
+    shape(p, "#fff8e6", [[20, 48], [34, 34], [50, 44], [66, 34], [80, 48]]);
+    shape(p, "#c98f4e", [[12, 48], [88, 48], [78, 90], [22, 90]]);
+    for (const y of [62, 76]) line(p, [16, y], [84, y]);
+    for (const x of [34, 50, 66]) line(p, [x, 48], [x, 90]);
+  },
+  apple(p) {
+    p.beginPath();
+    p.moveTo(50, 30);
+    p.bezierCurveTo(26, 14, 6, 38, 18, 66);
+    p.bezierCurveTo(28, 92, 40, 92, 50, 86);
+    p.bezierCurveTo(60, 92, 72, 92, 82, 66);
+    p.bezierCurveTo(94, 38, 74, 14, 50, 30);
+    p.fillStyle = "#c93a32";
+    p.fill();
+    p.stroke();
+    line(p, [50, 32], [54, 10]);
+    shape(p, "#5f9a4a", [[54, 18], [70, 6], [78, 14], [66, 22]]);
+  },
+  beans(p) {
+    for (const [x, y, color] of [[30, 34, "#7fb35a"], [68, 28, "#c2477f"], [36, 70, "#e8b04a"], [72, 66, "#4f7a9a"]] as const) {
+      oval(p, color, x, y, 19, 13);
+      oval(p, "#fff8e6", x, y - 5, 5, 3);
+    }
+  },
+  gingerbread(p) {
+    for (const [x, y] of [[20, 48], [80, 48], [36, 86], [64, 86]] as const) oval(p, "#b0733c", x, y, 11, 10);
+    p.fillStyle = "#b0733c";
+    p.fillRect(20, 42, 60, 14);
+    oval(p, "#b0733c", 50, 62, 20, 25);
+    oval(p, "#b0733c", 50, 24, 19);
+    for (const x of [43, 57]) dot(p, x, 20);
+    oval(p, null, 50, 24, 9, 9, 0.3, Math.PI - 0.3);
+    for (const y of [54, 66, 78]) oval(p, "#fff8e6", 50, y, 3.5);
+  },
+  medal(p) {
+    shape(p, "#4f7a9a", [[24, 4], [44, 4], [58, 44], [44, 48]]);
+    shape(p, "#c9502f", [[76, 4], [56, 4], [42, 44], [56, 48]]);
+    oval(p, "#e8b04a", 50, 68, 27);
+    oval(p, "#f4d48a", 50, 68, 19);
+    line(p, [44, 62], [51, 56], [51, 80]);
+  },
   // Chess pieces.
   king(p) {
     foot(p);
