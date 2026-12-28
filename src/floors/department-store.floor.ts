@@ -63,8 +63,9 @@ const BELL = { x: -1.8, z: 27.3 };
 
 /** Where the window dresser may have left the instructions. */
 const HIDING: readonly Place[] = [
-  { piece: "suitcase", x: -11.4, z: 3.5, turn: 3 }, { piece: "armchair", x: 11.3, z: 2.6, turn: 1 }, { piece: "carton", x: -4, z: 5.6 }, { piece: "crate", x: 4, z: 11.5, turn: 2 },
-  { piece: "bin", x: 0, z: 12.4 }, { piece: "coat", x: -11.5, z: 18, turn: 3 }, { piece: "cabinet", x: 11.5, z: 17.3, turn: 1 },
+  // All of it tall. Nobody gets to climb out of reach of the staff.
+  { piece: "wardrobe", x: -11.6, z: 3.5, turn: 3 }, { piece: "mirror", x: 11.6, z: 2.6, turn: 1 }, { piece: "coat", x: -4, z: 5.6 }, { piece: "mirror", x: 4, z: 11.5, turn: 2 },
+  { piece: "cabinet", x: 0, z: 12.4 }, { piece: "wardrobe", x: 11.6, z: 17.3, turn: 1 }, { piece: "coat", x: -11.6, z: 18, turn: 3 },
 ];
 const JOKES = ["Everything must go. Some of it already has.", "Fitting rooms closed. Something fit.", "Our staff have excellent posture.", "Sold out. We can't say of what."];
 
@@ -121,7 +122,7 @@ const departmentStore: FloorDef = {
       frame(from, to, 1.1, 1.2, 0.2, "#e8b04a");
     }
     for (let i = 0; i < 18; i++) frame(left - 0.75 + i * 0.494, left - 0.75 + (i + 1) * 0.494, top + 0.1, top + 0.4, 0.45, i % 2 ? "#f0e2c4" : "#1fa79b");
-    scope.box("stage", { minX: left - 0.1, maxX: right + 0.1, minY: 0, maxY: 0.14, minZ: 26.82, maxZ: back }, "#a98a62", { paint: { pattern: "planks", accent: "#1fa79b" } });
+    scope.box("stage", { minX: left - 0.1, maxX: right + 0.1, minY: 0, maxY: 0.08, minZ: 26.82, maxZ: back }, "#a98a62", { solid: false, paint: { pattern: "planks", accent: "#1fa79b" } });
 
     // Three dummies to dress, and more clothes than they need.
     const cream = "#f0e2c4";

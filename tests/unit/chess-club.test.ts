@@ -3,7 +3,7 @@ import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { makeRng } from "../../src/core/rng";
 import { chooseMove, legalMoves, same, type Kind, type Piece } from "../../src/entities/chess";
-import { at, play, start } from "./players/chess-club";
+import { at, findAll, play, start } from "./players/chess-club";
 
 describe("chess moves", () => {
   it("follow the real rules", () => {
@@ -46,29 +46,45 @@ describe("the chess puzzle", () => {
       const { squares, symbols } = floor;
       expect(new Set(squares.map(({ col, row }) => `${col},${row}`)).size).toBe(6);
       for (const square of squares) expect(floor.board.pieces.some((piece) => same(piece, square))).toBe(false);
-      while (!floor.lock.open) {
-        expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
-        const [, from, riddle] = floor.clue!.match(/^From the (\w+): (.*)$/)!;
+      expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
+      findAll(floor);
+      expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
+      let from = floor.clue!.match(/^Start on the (\w+)\./)![1]!;
+      const pages = floor.notebook!.lines;
+      expect(pages.length).toBe(3);
+      for (const [n, page] of pages.entries()) {
+        const [, order, riddle] = page.match(/^Move (\d), from .*:\n(.*)$/)!;
+        expect(Number(order)).toBe(n + 1);
+        expect(riddle!.split(" ").length).toBeLessThan(15);
         const fits = READ.filter(([hint]) => hint.test(riddle!));
         expect(fits.length, riddle).toBe(1);
         const kind = fits[0]![1];
         kinds.add(kind);
-        const piece = { kind, ...squares[symbols.indexOf(from!)]! };
+        const piece = { kind, ...squares[symbols.indexOf(from)]! };
         const reached = squares.filter((square) => legalMoves(piece, [piece]).some(({ to }) => same(to, square)));
         expect(reached.length).toBe(1);
         const { x, z } = at(reached[0]!);
         h.player.place(x, 0, z, i);
         floor.usables![0]!.use();
+        from = symbols[squares.indexOf(reached[0]!)]!;
       }
+      expect(floor.lock.open).toBe(true);
       expect(h.pops).toEqual([]);
     }
     expect(kinds.size).toBe(5);
   }, 20_000);
 
-  it("starts a new one after a wrong move, and offers the key only on a symbol", () => {
+  it("starts over after a wrong move, and offers the key only on a symbol", () => {
     const { h, floor } = start();
     h.game.timer.frozen = true;
     h.run(1);
+    // Nothing can be claimed before every page is found.
+    const first = at(floor.squares[floor.puzzle.walk[0]!.to]!);
+    h.player.place(first.x, 0, first.z, 2);
+    h.run(1 / 60);
+    expect(h.hud().prompt).toBe("Find every move first");
+    findAll(floor);
+    const { walk } = floor.puzzle;
     floor.nextStep!()!.use();
     expect(floor.puzzle.step).toBe(1);
     const right = floor.squares.indexOf(floor.squares[floor.puzzle.walk[1]!.to]!);
@@ -79,7 +95,9 @@ describe("the chess puzzle", () => {
     expect(h.hud().prompt).toBe(`Claim the ${floor.symbols[wrong]}`);
     h.run(1 / 60, {}, true);
     expect(h.pops).toEqual(["-5"]);
+    // Back to the first move of the same three, so the pages still count.
     expect(floor.puzzle.step).toBe(0);
+    expect(floor.puzzle.walk).toBe(walk);
     expect(floor.lock.open).toBe(false);
     h.player.place(0, 0, 1, 0);
     h.run(1 / 60);
@@ -88,6 +106,7 @@ describe("the chess puzzle", () => {
 
   it("offers the key however far up or down they look", () => {
     const { h, floor } = start();
+    findAll(floor);
     const { x, z } = at(floor.squares[floor.puzzle.walk[0]!.to]!);
     for (const pitch of [-CONFIG.camera.maxPitch, -1, 0, 1, CONFIG.camera.maxPitch]) {
       h.player.place(x, 0, z, 2);

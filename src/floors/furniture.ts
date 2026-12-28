@@ -3,7 +3,7 @@ import type { Box, Vec3 } from "../core/physics";
 import type { Scope } from "../core/scope";
 
 /** Things to look in, under and behind. */
-export type Piece = "plant" | "bin" | "cabinet" | "crate" | "suitcase" | "armchair" | "carton" | "coat";
+export type Piece = "plant" | "bin" | "cabinet" | "crate" | "suitcase" | "armchair" | "carton" | "coat" | "wardrobe" | "mirror";
 
 export interface Place {
   piece: Piece;
@@ -112,6 +112,26 @@ const DESIGNS: Record<Piece, Design> = {
       [[-0.16, -0.06, 0.95, 1.07, -0.19, -0.18], "#33506f"], [[0.06, 0.16, 0.95, 1.07, -0.19, -0.18], "#33506f"],
     ],
     rounds: [[0, 0, 0, 0.05, 0.24, 0.22, WOOD.dark], [0, 0, 0.05, 1.8, 0.03, 0.03, WOOD.main], [0, 0, 1.8, 1.88, 0.06, 0.02, WOOD.light]],
+  },
+  wardrobe: {
+    label: "Look in the wardrobe",
+    spot: [0, 1.2, -0.42],
+    solids: [[-0.5, 0.5, 0, 2, -0.3, 0.3]],
+    parts: [
+      [[-0.5, 0.5, 0.08, 1.94, -0.22, 0.3], WOOD.main], [[-0.54, 0.54, 1.94, 2.02, -0.33, 0.32], WOOD.light], [[-0.52, 0.52, 0, 0.08, -0.3, 0.3], WOOD.dark],
+      [[-0.48, 0, 0.12, 1.9, -0.28, -0.22], WOOD.light], [[-0.4, -0.08, 0.22, 0.9, -0.29, -0.28], WOOD.main], [[-0.4, -0.08, 1.02, 1.8, -0.29, -0.28], WOOD.main],
+      [[0.02, 0.46, 0.12, 1.9, -0.225, -0.22], WOOD.dark], [[0.08, 0.2, 0.7, 1.6, -0.24, -0.225], "#b0413a"], [[0.24, 0.38, 0.8, 1.6, -0.24, -0.225], "#3f5f86"],
+    ],
+    lid: { part: [0.01, 0.48, 0.12, 1.9, -0.28, -0.25], color: WOOD.light, handle: [0.05, 0.08, 0.95, 1.1, -0.31, -0.28], to: [0.4, 0, -0.02] },
+  },
+  mirror: {
+    label: "Look behind the mirror",
+    spot: [0, 1.2, -0.3],
+    solids: [[-0.4, 0.4, 0, 1.8, -0.14, 0.14]],
+    parts: [
+      [[-0.38, 0.38, 0.14, 1.78, -0.03, 0.03], WOOD.dark], [[-0.32, 0.32, 0.2, 1.72, -0.035, -0.03], "#b9d3d6"], [[-0.2, -0.1, 0.5, 1.5, -0.04, -0.035], "#dcebec"], [[-0.05, 0, 0.6, 1.4, -0.04, -0.035], "#dcebec"],
+      [[-0.42, -0.34, 0, 0.9, -0.03, 0.03], WOOD.main], [[0.34, 0.42, 0, 0.9, -0.03, 0.03], WOOD.main], [[-0.44, -0.32, 0, 0.06, -0.16, 0.16], WOOD.main], [[0.32, 0.44, 0, 0.06, -0.16, 0.16], WOOD.main],
+    ],
   },
 };
 
