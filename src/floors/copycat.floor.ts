@@ -3,7 +3,7 @@ import { CONFIG } from "../config";
 import type { Vec3 } from "../core/physics";
 import { Copycat } from "../entities/copycat";
 import { GlassCase } from "../puzzles/case";
-import { buildShell, hangPosters } from "./kit";
+import { buildShell } from "./kit";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 2.9;
@@ -54,10 +54,6 @@ const copycat: FloorDef = {
     const { scope, player, sound } = ctx;
     const bounds = { minX: -8, maxX: 8, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#a8653f", wall: "#d9b36c", ceiling: "#efe3c6", accent: "#c2477f", ground: "carpet" });
-    hangPosters(scope, bounds, "#c2477f", [
-      { wall: "door", along: -2.7, text: "Employees of the month:\nyou, and you." },
-      { wall: "door", along: 2.7, text: "Be yourself.\nSomebody has to be." },
-    ]);
     for (const [minX, maxX, minZ, maxZ] of WALLS) {
       scope.box("wall", { minX, maxX, minY: 0, maxY: HEIGHT, minZ, maxZ }, "#d9b36c", { paint: { pattern: "wallpaper", accent: "#c2477f", height: HEIGHT } });
       scope.box("trim", { minX: minX - 0.02, maxX: maxX + 0.02, minY: 0.9, maxY: 1.05, minZ: minZ - 0.02, maxZ: maxZ + 0.02 }, "#8a4b2a", { solid: false });

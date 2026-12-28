@@ -7,6 +7,7 @@ import { CONFIG } from "../../src/config";
 import { secondsAt } from "../../src/game/run";
 import type { Picture } from "../../src/puzzles/art";
 import { OBJECTS } from "../../src/puzzles/riddles";
+import type { ClueHunt } from "../../src/puzzles/clue-hunt";
 import { makeGame, turnTo } from "./harness";
 
 it("Perfectly Normal Office never does anything to anyone, however they behave", () => {
@@ -58,7 +59,9 @@ type Room = FloorInstance & {
   things: Record<Kind, unknown[]>;
   dials: { kind: Kind; value: number }[];
   doors: { open: boolean }[];
-  sheets: { note: { text: string } }[];
+  times: string[];
+  hunt: ClueHunt;
+  timeHunt: ClueHunt;
   riddles: string[];
   hides: { riddle: string };
   lock: { open: boolean };
@@ -89,7 +92,8 @@ function enter(seed = "test") {
   /** Solves each room from what can be seen in it, and nothing else. */
   const solve = [
     () => {
-      const fits = HIDES.filter(([hint]) => hint.test(floor.hides.riddle));
+      while (!floor.hunt.done) press(floor.hunt.step!.label, floor.usables!.filter(({ label }) => label === floor.hunt.step!.label).indexOf(floor.hunt.step!));
+      const fits = HIDES.filter(([hint]) => hint.test(floor.notebook!.lines[0]!));
       expect(fits.length).toBe(1);
       press(new RegExp(`the ${fits[0]![1]}$`));
       expect(h.hud().carrying).toBe("key");
@@ -105,10 +109,11 @@ function enter(seed = "test") {
       expect(h.hud().carrying).toBe(null);
     },
     () => {
-      expect(floor.sheets.filter(({ note }) => /cold/.test(note.text)).length).toBe(1);
+      while (!floor.timeHunt.done) press(floor.timeHunt.step!.label, floor.usables!.filter(({ label }) => label === floor.timeHunt.step!.label).indexOf(floor.timeHunt.step!));
+      expect(floor.notebook!.lines.length).toBe(2);
       press("Pick up the candle");
       press("Hold the candle to the page");
-      const read = (pattern: RegExp) => floor.sheets.map(({ note }) => note.text.match(pattern)).find(Boolean)!;
+      const read = (pattern: RegExp) => floor.notebook!.lines.map((line) => line.match(pattern)).find(Boolean)!;
       const [, talk, side] = read(/opens (\d+) hours? (before|after)/);
       const total = Number(read(/arrives at (\d+)/)[1]) + Number(read(/starts (\d+) hour/)[1]) + Number(talk) * (side === "before" ? -1 : 1);
       const due = ((total + 11) % 12) + 1;
@@ -160,8 +165,9 @@ it("charges for every wrong try, and keeps the doors shut", () => {
   press("The drawer needs a key");
   press("The fuse is missing");
   expect(h.pops).toEqual([]);
+  while (!floor.hunt.done) floor.hunt.step!.use();
   const right = h.game.instance.nextStep!()!.label;
-  press(floor.usables!.find(({ label }) => label.startsWith("Look") && label !== right)!.label);
+  press(floor.usables!.find(({ label }) => /^Look (under|behind) the/.test(label) && label !== right)!.label);
   expect(h.pops).toEqual(["-5"]);
   press(right);
   press("Unlock the drawer");

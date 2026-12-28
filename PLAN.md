@@ -279,7 +279,7 @@ Zane asked for a check of every room, no more banners on the walls, clues you ha
     2. Those three stories each lost something. Bring the right thing to each book. Three other things are lying around, too.
     3. The last bookcase asks for three numbers, one from each of the other stories. Then it slides open, and the keycard is behind it.
     - Every wrong try costs 5 seconds and makes noise. Pulling books and putting things down makes a little, and a knocked-over pile nearly fills the meter. Fallen piles are stacked again when you aren't near.
-33. **Clues to find, part 3:** Perfectly Normal Office, Budget Cuts and The Long Hallway. The last joke posters go.
+33. **Clues to find, part 3 (done):** In Perfectly Normal Office, the riddle about the key and two of the notes about the time are hidden. In Budget Cuts, two memos are taped under desks, where only small people can read them. In The Long Hallway, a guest left something before each gate, with what they have to say. The last joke posters are gone, except in the practice room, and their lines moved into the elevator and the empty hiding places.
 34. **A better look:** brighter ceilings, soft shadows under things, and real furniture in place of plain blocks.
 
 ## Maybe later
@@ -376,3 +376,4 @@ Used unless Zane says otherwise.
 - **Step 30, The clue hunt:** eight kinds of furniture to search, a notebook on the screen, and hidden clues in Lost and Found and Nobody Here.
 - **Step 31, Clues to find, part 2:** a shop window onto the street, two new things to search, and hidden clues in four more rooms.
 - **Step 32, The library escape room:** nine stories with summaries, torn pages, lost things, three dials and a secret bookcase.
+- **Step 33, Clues to find, part 3:** hidden clues in the last three rooms, and no more posters on the walls.

@@ -84,10 +84,9 @@ export function drive<T extends FloorInstance>(
     const { x, z } = player.pos;
     // Whatever has to be pressed comes before the card.
     const step = game.instance.nextStep?.() ?? null;
-    const sign = game.hasCard ? null : study.goal;
     // Anyone busy getting away has no time to read.
     const reading = !plan.goal && study.reading(DT);
-    const aim = sign ?? step?.spot ?? game.cardSpot;
+    const aim = step?.spot ?? game.cardSpot;
     if (state.time >= thinkAt) {
       thinkAt = state.time + THINK;
       plan = coming;
@@ -113,7 +112,7 @@ export function drive<T extends FloorInstance>(
     h.run(
       DT,
       still ? {} : { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: plan.sprint ?? false, jump: plan.jump ?? false },
-      !sign && (step ? game.canUse(step) : game.canTakeCard()),
+      step ? game.canUse(step) : game.canTakeCard(),
       1 / DT,
     );
     state.time += DT;

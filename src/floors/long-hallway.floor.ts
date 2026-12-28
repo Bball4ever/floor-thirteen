@@ -2,12 +2,13 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
 import type { Player } from "../core/player";
-import { TextPanel } from "../core/text-panel";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
+import { ClueHunt } from "../puzzles/clue-hunt";
 import { PictureSheet } from "../puzzles/pictures";
+import type { Place } from "./furniture";
 import { ELEVATOR_FRONT } from "./kit";
-import type { FloorDef } from "./types";
+import type { FloorDef, Usable } from "./types";
 
 const LAMP = "#f2dc9b";
 const HALF = 1.75;
@@ -19,6 +20,14 @@ const ROOM = { halfWidth: 4, to: 38 };
 const REPEAT = 2;
 /** Half the width of the way through each gate. The pictures hang on both sides of it. */
 const GATE = 0.75;
+
+/** Left behind before each gate. One of the two holds what the guest in the picture has to say. */
+const HIDING: readonly (readonly Place[])[] = [
+  [{ piece: "suitcase", x: -1.5, z: 2.6, turn: 3 }, { piece: "plant", x: 1.4, z: 3.8 }],
+  [{ piece: "bin", x: -1.45, z: 13.7 }, { piece: "coat", x: 1.4, z: 13.4, turn: 1 }],
+  [{ piece: "plant", x: -1.4, z: 22.4 }, { piece: "suitcase", x: 1.5, z: 22.8, turn: 1 }],
+];
+const JOKES = ["A guest left this behind. The guest was also left.", "Do not disturb. It took hours to settle.", "Housekeeping has been here. Housekeeping never left."];
 
 interface Walk {
   picture: Picture;
@@ -123,16 +132,14 @@ const longHallway: FloorDef = {
           const wing = { minX: Math.min(side * GATE, side * HALF), maxX: Math.max(side * GATE, side * HALF), minY: 0, maxY: HEIGHT, minZ: Math.min(near, far), maxZ: Math.max(near, far) };
           scope.box("gate", wing, colors.trim);
           const at = { x: (side * (GATE + HALF)) / 2, y: 1.6, z: far + out * 0.02 };
-          const facing = out < 0 ? 0 : Math.PI;
-          // The picture is on the left and its riddle is on the right, whichever way someone comes.
-          if (side === out) sheet.flat(i, at, facing, 0.9);
-          else new TextPanel(scope, `caption-${i}`, { width: 0.9, height: 0.9, size: 0.12, background: "#f2ead2", frame: "#8c3f4f", at, facing }).set(WALKS[name].caption, "#4a2a2a");
+          sheet.flat(i, at, out < 0 ? 0 : Math.PI, 0.9);
         }
         scope.box("frame", { minX: -HALF, maxX: HALF, minY: HEIGHT - 0.2, maxY: HEIGHT, minZ: z - 0.55, maxZ: z + 0.55 }, colors.trim, { solid: false });
       }
       return { from, to, name, sliding, slid: 0 };
     });
     scope.dimWithRoom(LAMP, 0.8);
+    const hunts = walks.map((name, i) => new ClueHunt(ctx, HIDING[i]!, [`Gate ${i + 1}: \u201c${WALKS[name].caption}\u201d`], [JOKES[i]!]));
 
     const cardSpots = [[-2.8, 36.5], [0, 37], [2.8, 36.5], [2.8, 33.5]].map(([x, z]) => {
       scope.box("table", { minX: x! - 0.35, maxX: x! + 0.35, minY: 0, maxY: 1.05, minZ: z! - 0.35, maxZ: z! + 0.35 }, "#6e3a2a");
@@ -145,6 +152,18 @@ const longHallway: FloorDef = {
       height: HEIGHT,
       cardSpots,
       stretches,
+      hunts,
+      get notebook() {
+        return { heading: "", total: hunts.length, lines: hunts.flatMap(({ notebook }) => notebook.lines) };
+      },
+      get clue() {
+        return hunts.every(({ done }) => done) ? "Each gate has its own guest. Walk like they do." : "Guests left things by each gate. Have a look.";
+      },
+      get usables(): readonly Usable[] {
+        return hunts.flatMap(({ usables }) => usables);
+      },
+      /** Whatever is lying before the next gate. */
+      nextStep: () => hunts.find((hunt, i) => !hunt.done && player.pos.z < c.stretches[i]!.from && player.pos.z > (c.stretches[i - 1]?.to ?? -Infinity))?.step ?? null,
       // Only in the far room. In the hall you can't look where you're going.
       roam: (_x: number, z: number) => z > END,
       update() {
