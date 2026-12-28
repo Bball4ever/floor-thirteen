@@ -65,6 +65,13 @@ export class PictureSheet {
     return mesh;
   }
 
+  /** Lying on the floor, the right way up for someone coming from the elevator. */
+  lying(i: number, at: Vec3, size: number): Mesh {
+    const mesh = this.flat(i, at, 0, size);
+    mesh.rotation.x = Math.PI / 2;
+    return mesh;
+  }
+
   /** Flat on a wall. `facing` is which way someone looks to see it: 0 is toward +z. */
   flat(i: number, at: Vec3, facing: number, size: number): Mesh {
     const mesh = this.add(CreatePlane("picture", { size }, this.scope.scene), at);

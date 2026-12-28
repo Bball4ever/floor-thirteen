@@ -4,7 +4,7 @@ import { FLOORS } from "../../src/floors";
 import { makeGame, walkForCard } from "./harness";
 
 /** These cases only open through the floor's own rule, which this test switches off. Their own tests open them. */
-const OPENED_BY_RULE = new Set(["nobody-here"]);
+const OPENED_BY_RULE = new Set(["nobody-here", "wet-floor"]);
 
 const words = (text: string): number => text.split(/\s+/).length;
 

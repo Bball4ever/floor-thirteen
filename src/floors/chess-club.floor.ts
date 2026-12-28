@@ -5,10 +5,13 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Box, Vec3 } from "../core/physics";
 import { chooseMove, legalMoves, same, SIZE, type Kind, type Move, type Piece, type Square } from "../entities/chess";
-import { CardChoice, shuffled } from "../puzzles/card-choice";
-import type { Picture } from "../puzzles/art";
+import { pick } from "../core/rng";
+import { shuffled } from "../puzzles/card-choice";
+import { GlassCase } from "../puzzles/case";
+import { pickSquares, pickWalk, type Hop } from "../puzzles/chess-walk";
+import { PictureSheet } from "../puzzles/pictures";
 import { buildRope, buildShell, hangPosters } from "./kit";
-import type { Decoy, FloorDef } from "./types";
+import type { FloorDef, Usable } from "./types";
 
 const TILE = 2.5;
 /** Where the board starts. */
@@ -38,15 +41,16 @@ const OUTLINES: Record<Kind, readonly (readonly [number, number])[]> = {
   knight: [[0.46, 0], [0.46, 0.2], [0.28, 0.4], [0.24, 0.8], [0, 0.85]],
 };
 
-/** Each is true of only one piece. Watching the board is a good way to check. */
-const RIDDLES = {
-  king: "The whole game is about me, and I only take small steps.",
-  queen: "I go any way I like, as far as I like.",
-  rook: "I'm a tower. I go far, but never cut a corner.",
-  bishop: "I'll never leave the color I started on.",
-  knight: "Nothing blocks my way. I jump right over it.",
-  pawn: "I can never go back. One day I might wear a crown.",
-} satisfies Partial<Record<Picture, string>>;
+/** Each is true of only one piece. The charts on the walls show how all of them move. */
+const RIDDLES: Record<Kind, readonly string[]> = {
+  king: ["Everything is about me, yet I only take small steps.", "One step at a time, any way at all."],
+  queen: ["I go any way I like, as far as I like.", "Straight or slanted, I never stop until I want to."],
+  rook: ["I'm a tower. I go far, but never cut a corner.", "I'm a castle that slides in straight lines."],
+  bishop: ["I'll never leave the color I started on.", "However far I go, I only go slanted."],
+  knight: ["Nothing blocks my way. I jump right over it.", "Two ahead, one aside, and I land on my hooves."],
+};
+const CHART: readonly Kind[] = ["king", "queen", "rook", "bishop", "knight"];
+const SYMBOLS = ["star", "moon", "heart", "bolt", "eye", "fish"] as const;
 
 const middle = ({ col, row }: Square): { x: number; z: number } => ({
   x: LEFT + (col + 0.5) * TILE,
@@ -60,14 +64,14 @@ const chessClub: FloorDef = {
   riddle: "You move, they move.\nNobody said you were the king.",
   accent: "#7b3f61",
   allows: ["bad-lights"],
-  timeBonus: CONFIG.chess.timeBonus + CONFIG.puzzle.think,
+  timeBonus: CONFIG.chess.timeBonus,
   build(ctx) {
     const { scope, player, sound, rng, riddleRng } = ctx;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };
     buildShell(scope, bounds, 4, { floor: "#4a3b35", wall: "#8c6b58", ceiling: "#d8c8a4", accent: "#7b3f61", ground: "planks" });
     hangPosters(scope, bounds, "#7b3f61", [
       { wall: "door", along: -2.7, text: "Quiet, please.\nThe pieces are thinking." },
-      { wall: "door", along: 2.7, text: "Pawn shop:\none floor down." },
+      { wall: "door", along: 2.7, text: "Start where it says.\nMove like it moves.\nClaim where you land." },
       { wall: "left", along: 12, text: "Club motto:\nit's only a game." },
     ]);
 
@@ -90,7 +94,61 @@ const chessClub: FloorDef = {
       return { x, y: 1.3, z: 24.5 };
     });
 
-    const choice = new CardChoice(scope, "#7b3f61", cardSpots, shuffled(riddleRng, Object.keys(RIDDLES) as (keyof typeof RIDDLES)[]).slice(0, cardSpots.length), (picture) => ({ picture }));
+    const lock = new GlassCase(ctx);
+
+    // How everyone moves, by the elevator and again across the board.
+    const charts = new PictureSheet(scope, CHART.flatMap((kind) => [{ picture: kind }, { moves: kind }]), "#7b3f61");
+    for (const { z, facing, from } of [{ z: 0.03, facing: Math.PI, from: 4.3 }, { z: 25.97, facing: 0, from: -2.6 }]) {
+      CHART.forEach((_, i) => {
+        const x = from + i * 1.3;
+        charts.flat(i * 2, { x, y: 2.75, z }, facing, 0.6);
+        charts.flat(i * 2 + 1, { x, y: 1.85, z }, facing, 1.1);
+      });
+    }
+
+    // Six squares with symbols. You are a piece, you stand on one, and only one other can be reached.
+    const { hops } = CONFIG.chess;
+    const squares = pickSquares(riddleRng, SYMBOLS.length, hops, START.map(([, col, row]) => ({ col, row })));
+    const symbols = shuffled(riddleRng, SYMBOLS);
+    const marks = new PictureSheet(scope, symbols.map((picture) => ({ picture })), "#7b3f61");
+    squares.forEach((square, i) => {
+      const { x, z } = middle(square);
+      marks.lying(i, { x, y: 0.025, z }, 1.7);
+      // And one up high, to find it from anywhere.
+      marks.cube(i, { x, y: 2.95, z }, 0.55);
+    });
+    const puzzle = { walk: [] as Hop[], step: 0, riddle: "" };
+    const ask = (): void => {
+      puzzle.riddle = pick(riddleRng, RIDDLES[puzzle.walk[puzzle.step]!.kind]);
+    };
+    const begin = (): void => {
+      puzzle.walk = pickWalk(riddleRng, squares, hops);
+      puzzle.step = 0;
+      ask();
+    };
+    begin();
+    const standsOn = ({ col, row }: Square): boolean => Math.floor((player.pos.x - LEFT) / TILE) === col && Math.floor((player.pos.z - NEAR) / TILE) === row;
+    const claims = squares.map((square, i): Usable => ({
+      /** Standing on the square is enough, whichever way they look. */
+      get spot() {
+        const { x, z } = middle(square);
+        if (!standsOn(square)) return { x, y: 0.3, z };
+        const eye = player.eye();
+        return { x: eye.x + Math.sin(player.yaw) * 0.2, y: eye.y - Math.tan(player.pitch) * 0.2, z: eye.z + Math.cos(player.yaw) * 0.2 };
+      },
+      label: `Claim the ${symbols[i]}`,
+      use() {
+        if (puzzle.walk[puzzle.step]!.to !== i) {
+          ctx.mistake();
+          ctx.say("That was no legal move. Start again.");
+          return begin();
+        }
+        puzzle.step++;
+        sound.flip();
+        if (puzzle.step === hops) lock.unlock();
+        else ask();
+      },
+    }));
 
     const pieces = START.map(([kind, col, row]) => ({ kind, col, row }) as Piece);
     const plain = scope.material("#2b2430");
@@ -148,7 +206,7 @@ const chessClub: FloorDef = {
         glow.position.z = z;
       }
     };
-    const plan = (): void => show(chooseMove(pieces, board.at, ctx.hasCard() ? -1 : 1, rng, last, CONFIG.chess.boldness));
+    const plan = (): void => show(chooseMove(pieces, board.at, ctx.hasCard() ? -1 : 1, rng, last, CONFIG.chess.boldness, squares));
 
     const finishSlide = (): void => {
       if (!slide) return;
@@ -210,20 +268,25 @@ const chessClub: FloorDef = {
       height: 4,
       cardSpots,
       board,
-      choice,
+      lock,
+      squares,
+      symbols,
+      puzzle,
       get clue() {
-        return RIDDLES[choice.item];
+        if (lock.open) return "Good game. Take your prize.";
+        return `From the ${symbols[puzzle.walk[puzzle.step]!.from]}: ${puzzle.riddle}`;
       },
-      cardPlaced: (spot: Vec3) => choice.place(spot),
-      get decoys() {
-        return choice.decoys;
+      cardPlaced: (spot: Vec3) => lock.place(spot),
+      outOfReach: () => lock.outOfReach(),
+      get usables() {
+        const { step, walk } = puzzle;
+        // Nobody claims the square they start from.
+        return lock.open ? [] : claims.filter((_, i) => i !== walk[step]!.from && standsOn(squares[i]!));
       },
-      onDecoy: (decoy: Decoy) => choice.take(decoy),
-      alsoGlow: choice.cards,
+      nextStep: () => (lock.open ? null : claims[puzzle.walk[puzzle.step]!.to]!),
       gates: [rope.box],
       update(dt: number) {
         rope.update(dt);
-        choice.update(dt);
         board.shownFor += dt;
         if (slide) {
           slide.time += dt;

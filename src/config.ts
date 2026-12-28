@@ -126,8 +126,10 @@ export const CONFIG = {
     inset: 0.2,
   },
   chess: {
-    /** Extra time for Chess Club, where watching is slow. */
-    timeBonus: 15,
+    /** Extra time for Chess Club, where watching is slow and there are three moves to make. */
+    timeBonus: 75,
+    /** Right moves in a row that open the case. */
+    hops: 3,
     slideSeconds: 0.35,
     knightLift: 1.2,
     /** Chance that a move goes for the squares around the player. The rest just wander closer. */
@@ -203,8 +205,12 @@ export const CONFIG = {
     /** Chance that a tile nobody needs is already gone. */
     missing: 0.25,
     depth: 8,
-    /** Fish on the walls, how many might be going the right way, and how big each picture is. */
-    fish: { total: 10, counts: [2, 3, 4, 5, 6], size: 1 },
+    /** Extra time to work out what to sink and how to get home. */
+    timeBonus: 40,
+    /** Pictures to sink, pictures to leave alone, and how big they are. */
+    targets: 3,
+    others: 5,
+    markSize: 0.85,
     /** Falling this far counts. */
     fallen: -2,
   },

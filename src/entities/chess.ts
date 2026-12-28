@@ -61,13 +61,13 @@ export function legalMoves(piece: Piece, pieces: readonly Piece[]): Move[] {
  * The next move to show. A bold move goes for a square the player is about to need: one beside
  * them, most of all one on the way to where they're going. Other moves keep two squares away.
  */
-export function chooseMove(pieces: readonly Piece[], player: Square, forward: 1 | -1, rng: Rng, last: Piece | null, boldness = 1): Move | null {
+export function chooseMove(pieces: readonly Piece[], player: Square, forward: 1 | -1, rng: Rng, last: Piece | null, boldness = 1, barred: readonly Square[] = []): Move | null {
   const bold = rng() < boldness;
   let best: Move[] = [];
   let bestScore = -Infinity;
   for (const piece of pieces) {
     for (const move of legalMoves(piece, pieces)) {
-      if (move.through.some((square) => same(square, player)) || same(move.to, player)) continue;
+      if (move.through.some((square) => same(square, player)) || same(move.to, player) || barred.some((square) => same(square, move.to))) continue;
       const ahead = (move.to.row - player.row) * forward;
       const side = Math.abs(move.to.col - player.col);
       const away = steps(move.to, player);

@@ -1,18 +1,92 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { makeRng } from "../../src/core/rng";
-import wetFloor, { layTiles } from "../../src/floors/wet-floor.floor";
+import wetFloor, { layTiles, PILES } from "../../src/floors/wet-floor.floor";
 import { tally } from "./drive";
 import { makeGame } from "./harness";
-import { play, separateRoutes } from "./players/wet-floor";
+import { play, separateRoutes, type Instance } from "./players/wet-floor";
 
 describe("Wet Floor", () => {
-  it("always has two separate ways across, and rows where you must choose", () => {
+  it("can always be solved: a way out past every target, and another way home, without a wrong tile", () => {
+    let wandering = 0;
     for (let i = 0; i < 300; i++) {
-      const tiles = layTiles(makeRng(`tiles-${i}`), CONFIG.wetFloor.missing);
+      const { tiles, ways, targets, others } = layTiles(makeRng(`tiles-${i}`), CONFIG.wetFloor.missing);
       expect(separateRoutes(tiles), `seed ${i}`).toBeGreaterThanOrEqual(2);
       for (const row of [3, 7, 10]) expect(tiles[row]!.filter(Boolean).length).toBe(2);
+      for (const way of ways) {
+        expect(way[0]![0]).toBe(0);
+        expect(way.at(-1)![0]).toBe(11);
+        way.forEach(([row, col], n) => {
+          expect(tiles[row]![col]).toBe(true);
+          if (n) expect(Math.abs(row - way[n - 1]![0]) + Math.abs(col - way[n - 1]![1])).toBe(1);
+        });
+        expect(new Set(way.map(String)).size).toBe(way.length);
+        // No tile touches one from earlier or from the other way, except the one before it.
+        way.forEach(([row, col], n) => way.slice(n + 2).forEach(([r, c]) => expect(Math.abs(row - r) + Math.abs(col - c), `seed ${i}`).toBeGreaterThan(1)));
+        wandering += Number(way.length > 14);
+      }
+      const [out, home] = ways.map((way) => new Set(way.map(String))) as [Set<string>, Set<string>];
+      expect([...out].filter((tile) => home.has(tile))).toEqual([]);
+      expect(new Set(targets.map(String)).size).toBe(CONFIG.wetFloor.targets);
+      for (const tile of targets) expect(out.has(String(tile))).toBe(true);
+      expect(others.length).toBe(CONFIG.wetFloor.others);
+      for (const tile of others) expect(out.has(String(tile)) || home.has(String(tile))).toBe(false);
     }
+    expect(wandering).toBeGreaterThan(200);
+  });
+
+  it("has riddles that never fit something they should leave alone", () => {
+    for (const { riddle, sink, keep } of PILES) {
+      expect(riddle.split(" ").length).toBeLessThan(15);
+      expect(sink.length).toBeGreaterThanOrEqual(CONFIG.wetFloor.targets);
+      expect(keep.length).toBeGreaterThanOrEqual(CONFIG.wetFloor.others);
+      expect(new Set([...sink, ...keep]).size).toBe(sink.length + keep.length);
+    }
+    expect(new Set(PILES.map(({ riddle }) => riddle)).size).toBe(PILES.length);
+  });
+
+  it("opens the case once the right three are gone, and charges only for standing on a wrong one", () => {
+    const h = makeGame([wetFloor]);
+    h.open();
+    const floor = h.game.instance as Instance;
+    const right = floor.tiles.filter(({ mark }) => mark?.right);
+    const wrong = floor.tiles.filter(({ mark }) => mark && !mark.right);
+    expect([right.length, wrong.length]).toEqual([3, 5]);
+    expect(floor.clue).toBe(floor.pile.riddle);
+    // Touching the edge of a wrong one from beside it.
+    h.player.place(wrong[0]!.x - 0.95, 0, wrong[0]!.z, 0);
+    h.run(1 / 60);
+    expect(h.pops).toEqual([]);
+    for (const [i, tile] of [wrong[1]!, ...right].entries()) {
+      expect(h.game.instance.outOfReach!()).toBe("Locked");
+      h.player.place(tile.x, 0, tile.z, 0);
+      h.run(1 / 30);
+      expect(h.pops).toEqual(["-5"]);
+      expect(floor.lock.open).toBe(i === 3);
+    }
+    expect(h.game.instance.outOfReach!()).toBe("");
+    // Falling brings the tiles back, but the case stays open and nothing is charged anymore.
+    h.run(3);
+    expect(h.player.pos.z).toBeLessThan(0.1);
+    h.player.place(wrong[1]!.x, 0, wrong[1]!.z, 0);
+    const pops = h.pops.length;
+    h.run(0.1);
+    expect(h.pops.length).toBe(pops);
+    expect(floor.lock.open).toBe(true);
+  });
+
+  it("starts the sinking over after a fall, so nobody can get stuck", () => {
+    const h = makeGame([wetFloor]);
+    h.open();
+    const floor = h.game.instance as Instance;
+    const [first] = floor.tiles.filter(({ mark }) => mark?.right);
+    h.player.place(first!.x, 0, first!.z, 0);
+    h.run(0.1);
+    expect(first!.mark!.done).toBe(true);
+    h.run(3);
+    expect(h.player.pos.z).toBeLessThan(0.1);
+    expect(floor.tiles.some(({ mark }) => mark?.done)).toBe(false);
+    expect(floor.lock.open).toBe(false);
   });
 
   it("drops a tile soon after it is stepped on, but not under someone who keeps walking", () => {
