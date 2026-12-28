@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import longHallway, { WALKS, type WalkName } from "../../src/floors/long-hallway.floor";
+import type { Usable } from "../../src/floors/types";
 import { sweepSpots } from "./drive";
 import { makeGame, turnTo } from "./harness";
 import { type Instance, MOVES, play } from "./players/long-hallway";
@@ -20,7 +21,16 @@ function start(seed = "test") {
     h.player.pitch = pitch;
     for (let i = 0; i < seconds * 60; i++) h.run(1 / 60, { forward: Math.cos(turn), strafe: -Math.sin(turn), jump, sprint });
   };
-  return { h, floor, go };
+  const press = (usable: Usable): void => {
+    const { x, y, z } = usable.spot;
+    h.player.place(x * 0.2, 0, z - 0.6, 0);
+    h.run(1 / 60);
+    turnTo(h.player, x, y, z);
+    h.run(1 / 60);
+    expect(h.hud().prompt).toBe(usable.label);
+    h.run(1 / 60, {}, true);
+  };
+  return { h, floor, go, press };
 }
 
 describe("The Long Hallway", () => {
@@ -91,20 +101,38 @@ describe("The Long Hallway", () => {
     expect(took).toBeGreaterThan(30);
   }, 60_000);
 
-  it("shows the right picture and caption to whoever comes, on both ends of every stretch", () => {
+  it("shows the picture on both sides of every gate, to whoever comes from either end", () => {
     const { h, floor } = start();
     const pictures = h.scene.meshes.filter((mesh) => mesh.name === "picture");
-    expect(pictures.length).toBe(6);
+    expect(pictures.length).toBe(12);
     floor.stretches.forEach(({ from, to }, i) => {
-      const [near, far] = [pictures[i * 2]!, pictures[i * 2 + 1]!];
-      expect(near.position.z).toBeLessThan(from);
-      expect(near.rotation.y).toBe(0);
-      expect(far.position.z).toBeGreaterThan(to);
-      expect(far.rotation.y).toBeCloseTo(Math.PI);
-      // On the reader's left, both times.
-      expect(near.position.x).toBeLessThan(0);
-      expect(far.position.x).toBeGreaterThan(0);
+      const [a, b, c, d] = pictures.slice(i * 4, i * 4 + 4) as [typeof pictures[0], typeof pictures[0], typeof pictures[0], typeof pictures[0]];
+      for (const near of [a, b]) {
+        expect(near.position.z).toBeLessThan(from);
+        expect(near.rotation.y).toBe(0);
+      }
+      for (const far of [c, d]) {
+        expect(far.position.z).toBeGreaterThan(to);
+        expect(far.rotation.y).toBeCloseTo(Math.PI);
+      }
+      expect(a.position.x).toBeCloseTo(-b.position.x);
     });
+  });
+
+  it("hides what each guest says before its own gate, and keeps it for the way home", () => {
+    const { h, floor, press } = start();
+    floor.hunts.forEach((hunt, i) => {
+      const { from, name } = floor.stretches[i]!;
+      h.player.place(0, 0, from - 1, 0);
+      for (const { usable } of hunt.places) {
+        expect(usable.spot.z).toBeLessThan(from - 0.5);
+        expect(usable.spot.z).toBeGreaterThan(i ? floor.stretches[i - 1]!.to : 0);
+      }
+      while (!hunt.done) press(hunt.step!);
+      expect(floor.notebook!.lines.length).toBe(i + 1);
+      expect(floor.notebook!.lines[i]).toBe(`Gate ${i + 1}: \u201c${WALKS[name].caption}\u201d`);
+    });
+    expect(h.pops).toEqual([]);
     for (const { caption } of Object.values(WALKS)) expect(caption.split(" ").length).toBeLessThan(15);
   });
 

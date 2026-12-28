@@ -59,8 +59,8 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   let goal = cardSpots[0]!;
   let hitsGoingHome = 0;
 
-  /** The next sign or thing to press, before the card. */
-  const errand = () => (game.hasCard ? null : (study.goal ?? game.instance.nextStep?.()?.spot ?? null));
+  /** The next thing to press, before the card. */
+  const errand = () => (game.hasCard ? null : (game.instance.nextStep?.()?.spot ?? null));
 
   for (let t = 0; game.phase === "floor"; t += DT) {
     const { x, z } = player.pos;
@@ -110,7 +110,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
     const relative = heading - player.yaw;
     const intent = { forward: Math.cos(relative), strafe: Math.sin(relative), sprint: true };
     const [carrying, before] = [game.hasCard, h.pops.length];
-    const step = study.goal ? null : game.instance.nextStep?.();
+    const step = game.instance.nextStep?.();
     const still = study.reading(DT) || t < reads;
     h.run(DT, still ? {} : intent, step ? game.canUse(step) : game.canTakeCard(), 1 / DT);
     if (carrying) hitsGoingHome += h.pops.length - before;

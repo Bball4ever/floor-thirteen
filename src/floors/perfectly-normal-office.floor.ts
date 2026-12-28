@@ -7,9 +7,11 @@ import { canSee } from "../core/view";
 import { shuffled } from "../puzzles/card-choice";
 import type { Picture } from "../puzzles/art";
 import { GlassCase } from "../puzzles/case";
+import { ClueHunt } from "../puzzles/clue-hunt";
 import { PictureSheet } from "../puzzles/pictures";
 import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { nameOf, Things } from "../puzzles/things";
+import type { Place } from "./furniture";
 import { buildShell } from "./kit";
 import type { FloorDef, Usable } from "./types";
 
@@ -47,7 +49,8 @@ const FUSE_BOX = { x: 4.3, y: 1.4, z: 7.9 };
 
 /** On the table in the second room. Only one of them is any help. */
 const TABLE_TOP = [-5.4, -3.5, -1.6].map((x) => ({ x, y: 1, z: 12.1 }));
-const COLD_NOTE = "This page is cold.\nIt has nothing to say to you.";
+const COLD_NOTE = "This page is cold.\nIt has nothing\nto say to you.";
+const COLD_PAGE = { at: { x: 5, y: 1.6, z: 8.23 }, facing: Math.PI, spot: { x: 5, y: 1.6, z: 8.35 } };
 
 /** Crates around the last room, with something on each. */
 const CRATES = [[-8.4, 17.2], [-8.4, 22.6], [8.4, 18], [8.2, 23.4], [2.6, 23.2], [-4, 16.8]] as const;
@@ -57,14 +60,18 @@ const SHELVES = [
   { x: 5, z: 16.6, facing: Math.PI, wall: { x: 5, z: 16.23 } },
   { x: 8.6, z: 20.6, facing: Math.PI / 2, wall: { x: 8.97, z: 20.6 } },
 ] as const;
+/** How many notes it takes to know what time the second door opens. */
+const TIME_NOTES = 3;
 const LEVER = { x: -0.6, y: 1.3, z: 23.8 };
 
-const SIGNS = [
-  "NOTHING HAS HAPPENED HERE\nin 0 days",
-  "Please do not look behind you.\nThere is no reason to.",
-  "This floor is safe.\nThank you for asking.",
-  "Reminder: the noise is normal.",
-] as const;
+/** Where the riddle about the key may be, and two of the notes about the time. No plants or bins: those count for something here. */
+const KEY_HIDING: readonly Place[] = [
+  { piece: "cabinet", x: -7, z: 7.5 }, { piece: "suitcase", x: 8.7, z: 5.9, turn: 1 }, { piece: "carton", x: -8.4, z: 2.2, turn: 3 }, { piece: "armchair", x: 8.4, z: 2, turn: 1 },
+];
+const TIME_HIDING: readonly Place[] = [
+  { piece: "cabinet", x: 7.6, z: 8.7, turn: 2 }, { piece: "crate", x: -8.4, z: 9.2 }, { piece: "armchair", x: 8.4, z: 14, turn: 1 }, { piece: "coat", x: -6.4, z: 15.6 }, { piece: "suitcase", x: 1.4, z: 8.5, turn: 2 },
+];
+const JOKES = ["Nothing has happened here in 0 days.", "Please do not look behind you. There is no reason to.", "This floor is safe. Thank you for asking.", "Reminder: the noise is normal.", "A form for requesting this form."];
 
 const office: FloorDef = {
   id: "perfectly-normal-office",
@@ -150,7 +157,7 @@ const office: FloorDef = {
       return dial;
     });
     const hides = pick(riddleRng, HIDING);
-    panel("key-riddle", { x: -8.97, y: 1.9, z: 4 }, 2, 0.8, 0.15, "#f7efd8", -Math.PI / 2).set(`THE KEY IS WITH ME\n${hides.riddle}`, "#3a2a1c");
+    const keyHunt = new ClueHunt(ctx, KEY_HIDING, [`The key is with me.\n${hides.riddle}`], JOKES.slice(0, 3));
     scope.box("rug", { minX: -0.8, maxX: 0.8, minY: 0, maxY: 0.02, minZ: 3.4, maxZ: 5 }, "#9a3f4a", { solid: false });
     scope.box("bin", { minX: -3.2, maxX: -2.8, minY: 0, maxY: 0.55, minZ: 2.8, maxZ: 3.2 }, "#6b7a80");
     scope.box("lamp", { minX: 2.96, maxX: 3.04, minY: 0, maxY: 1.4, minZ: 2.96, maxZ: 3.04 }, "#3a2a1c");
@@ -225,21 +232,16 @@ const office: FloorDef = {
     const pinned = shuffled(riddleRng, notes);
     // One of them is in ink that only shows when it's warm.
     const cold = Math.floor(riddleRng() * pinned.length);
-    const sheets = [
-      { at: { x: -8.97, y: 1.6, z: 13.5 }, facing: -Math.PI / 2, spot: { x: -8.85, y: 1.6, z: 13.5 } },
-      { at: { x: 8.97, y: 1.6, z: 10.5 }, facing: Math.PI / 2, spot: { x: 8.85, y: 1.6, z: 10.5 } },
-      { at: { x: 5, y: 1.6, z: 8.23 }, facing: Math.PI, spot: { x: 5, y: 1.6, z: 8.35 } },
-    ].map(({ at, facing, spot }, i) => {
-      const note = panel(`note-${i}`, at, 1.7, 0.8, 0.17, i === cold ? "#cfe0ea" : "#ffe98a", facing);
-      note.set(i === cold ? COLD_NOTE : pinned[i]!, "#3a2a1c");
-      return { note, spot };
-    });
+    const { at, facing, spot } = COLD_PAGE;
+    const page = panel("cold-page", at, 1.1, 0.8, 0.13, "#cfe0ea", facing);
+    page.set(COLD_NOTE, "#3a2a1c");
+    const timeHunt = new ClueHunt(ctx, TIME_HIDING, pinned.filter((_, i) => i !== cold), JOKES.slice(3));
     let warmed = false;
     const others = shuffled(riddleRng, ["bottle", "comb", "coin", "umbrella", "glasses"] as const).slice(0, TABLE_TOP.length - 1);
     const onTable = shuffled(riddleRng, ["candle", ...others] as Picture[]);
     const table = new Things(ctx, onTable.map((picture, i) => ({ picture, home: TABLE_TOP[i]! })));
     const warmNote: Usable = {
-      spot: sheets[cold]!.spot,
+      spot,
       get label() {
         return table.held ? `Hold the ${nameOf(table.held.picture)} to the page` : "The page is cold";
       },
@@ -252,7 +254,7 @@ const office: FloorDef = {
         }
         table.spend();
         warmed = true;
-        sheets[cold]!.note.set(pinned[cold]!, "#3a2a1c");
+        page.set(pinned[cold]!.replace(/(.{8,}?) /g, "$1\n"), "#3a2a1c");
         sound.flip();
         ctx.say("The page warmed up to you.");
       },
@@ -318,35 +320,26 @@ const office: FloorDef = {
       return { x, y: 1.25, z };
     });
 
-    const first = Math.floor(rng() * SIGNS.length);
-    [
-      { at: { x: 6.5, y: 1.9, z: 7.97 }, facing: 0 },
-      { at: { x: -5, y: 1.9, z: 15.97 }, facing: 0 },
-      { at: { x: -6.8, y: 1.9, z: 23.97 }, facing: 0 },
-    ].forEach((place, i) => {
-      const sign = new TextPanel(scope, `sign-${i}`, { width: 2.2, height: 0.9, size: 0.15, background: "#f2ead2", ...place });
-      sign.set(SIGNS[(first + i) % SIGNS.length]!, "#4a3b2a");
-    });
-
     const room = (): number => doors.filter((door) => door.open).length;
     const inRoom: readonly (() => readonly Usable[])[] = [
       () => [
+        ...keyHunt.usables,
         ...(found.picture || found.looked.has(hides.name) ? [] : hiding.filter(({ name }) => !found.looked.has(name))),
         ...(found.picture === "fuse" ? [] : [openDrawer]),
         ...dials.map(({ usable }) => usable), fuseBox,
       ],
-      () => [...(warmed ? [] : [...table.usables, warmNote]), turnClock, tryDoor],
+      () => [...timeHunt.usables, ...(warmed ? [] : [...table.usables, warmNote]), turnClock, tryDoor],
       () => (lock.open ? [] : [...things3.usables, lever]),
     ];
     const steps: readonly (() => Usable | null)[] = [
       () => {
-        if (!found.picture) return hiding.find(({ name }) => name === hides.name)!;
+        if (!found.picture) return keyHunt.step ?? hiding.find(({ name }) => name === hides.name)!;
         if (found.picture === "key") return openDrawer;
         return dials.find(({ kind, value }) => value !== things[kind].length)?.usable ?? fuseBox;
       },
       () => {
         if (!warmed) return table.carrying === "candle" ? warmNote : table.find("candle").usable;
-        return shown === due ? tryDoor : turnClock;
+        return timeHunt.step ?? (shown === due ? tryDoor : turnClock);
       },
       () => (lock.open ? null : (things3.stepToward(answers) ?? lever)),
     ];
@@ -388,14 +381,22 @@ const office: FloorDef = {
       pictures,
       things3,
       table,
-      sheets,
+      get times() {
+        return [...timeHunt.notebook.lines, ...(warmed ? [pinned[cold]!] : [])];
+      },
       hides,
       lock,
+      hunt: keyHunt,
+      timeHunt,
+      get notebook() {
+        if (room() === 0) return found.picture ? null : keyHunt.notebook;
+        return room() === 1 ? { heading: "", total: TIME_NOTES, lines: instance.times } : null;
+      },
       get time() {
         return time12.text;
       },
       get clue() {
-        const first = found.picture === "fuse" ? "The fuse box only cares how many." : found.picture ? "Small key. Small lock." : "Something in here is hiding a key.";
+        const first = found.picture === "fuse" ? "The fuse box only cares how many." : found.picture ? "Small key. Small lock." : keyHunt.done ? "Something in here is hiding a key." : "Somebody wrote down where the key is. Then hid that, too.";
         const second = warmed ? "This door waits for the right time. Three notes know it." : "Three notes know the time. One is giving you the cold shoulder.";
         return [first, second, "Three shelves, three riddles, six things. Then the lever."][room()]!;
       },

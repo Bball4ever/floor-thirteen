@@ -375,8 +375,8 @@ export const CONFIG = {
     /** Extra time for Budget Cuts, where small legs make a second trip slow. */
     timeBonus: 40,
     smallest: 0.25,
-    /** The fine print. It can't be seen by anyone bigger than `hidden`, and is clear below `clear`. */
-    print: { width: 1.3, height: 0.42, y: 0.32, size: 0.17, hidden: 0.75, clear: 0.6 },
+    /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, are clear below `clear`, and can be read from this close. */
+    print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6, range: 2.2 },
     shrinkSeconds: 12,
     /** Smaller than this, the card is too high up. */
     cardSize: 0.5,

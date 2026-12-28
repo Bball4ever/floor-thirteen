@@ -1,9 +1,10 @@
 import longHallway, { type WalkName } from "../../../src/floors/long-hallway.floor";
 import type { FloorInstance } from "../../../src/floors/types";
+import type { ClueHunt } from "../../../src/puzzles/clue-hunt";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 
-export type Instance = FloorInstance & { stretches: { from: number; to: number; name: WalkName; sliding: { mesh: { position: { z: number } } }[] }[] };
+export type Instance = FloorInstance & { hunts: ClueHunt[]; stretches: { from: number; to: number; name: WalkName; sliding: { mesh: { position: { z: number } } }[] }[] };
 
 /** What someone who has understood each picture does. */
 export const MOVES: Record<WalkName, Plan> = {
@@ -21,6 +22,7 @@ export const play = (seed: string, spot: number, extra: Extra = {}) =>
     let think = 2 + rng() * 2;
     return (): Plan => {
       const { z } = h.player.pos;
+      if (floor.nextStep!()) return {};
       const next = floor.stretches.find(({ from, to }) => z > from - 0.8 && z < to + 0.8);
       if (!next) return { sprint: true };
       if (known.has(next.name)) return MOVES[next.name];

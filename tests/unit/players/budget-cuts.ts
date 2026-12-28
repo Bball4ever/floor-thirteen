@@ -1,11 +1,12 @@
 import { CONFIG } from "../../../src/config";
-import budgetCuts, { PRINT } from "../../../src/floors/budget-cuts.floor";
+import budgetCuts from "../../../src/floors/budget-cuts.floor";
 import type { FloorInstance } from "../../../src/floors/types";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame } from "../harness";
 
 export type Instance = FloorInstance & {
+  memos: { x: number; z: number; found: boolean }[];
   chairs: { x: number; z: number; hunting: boolean; huntedFor: number }[];
   cups: { x: number; z: number; gone: number }[];
 };
@@ -24,13 +25,14 @@ export const play = (drinks: boolean) => (seed: string, spot: number, extra: Ext
       const small = size < C.stepSize + 0.1;
       const avoid = drinks && small ? (cx: number, cz: number) => floor.chairs.some((chair) => Math.hypot(chair.x - cx, chair.z - cz) < 1.5) : undefined;
       const { cardSpot, hasCard } = h.game;
-      const print = [...PRINT].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).find((at) => z < at.z);
-      if (reading > 0 && print) {
+      const print = floor.memos.find(({ found }) => !found);
+      if (print && !hasCard) {
         const at = { x: print.x, z: print.z - 1 };
         if (Math.hypot(at.x - x, at.z - z) > 0.7) return { goal: at, sprint: true, patient: true };
-        if (size < C.print.clear) reading -= 0.25;
-        return { wait: true };
+        // Turns toward the desk and waits to be small enough.
+        return { goal: { x: print.x, z: print.z - 0.6 }, sprint: false };
       }
+      if (!hasCard && (reading -= 0.25) > 0) return { avoid, patient: true, goal: { x, z } };
       const near = (cup: { x: number; z: number }): number => Math.hypot(cup.x - x, cup.z - z);
       const cup = floor.cups.filter((c) => c.gone === 0).sort((a, b) => near(a) - near(b))[0];
       const needsCup = !hasCard && size < C.cardSize + 0.12 && Math.hypot(cardSpot.x - x, cardSpot.z - z) < 7;
