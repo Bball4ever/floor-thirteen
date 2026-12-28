@@ -29,8 +29,8 @@ export const play = (drinks: boolean) => (seed: string, spot: number, extra: Ext
       if (print && !hasCard) {
         const at = { x: print.x, z: print.z - 1 };
         if (Math.hypot(at.x - x, at.z - z) > 0.7) return { goal: at, sprint: true, patient: true };
-        // Turns toward the desk and waits to be small enough.
-        return { goal: { x: print.x, z: print.z - 0.6 }, sprint: false };
+        // Waits to be small enough, then takes a quick look under the desk, even with a mannequin around.
+        return { goal: { x: print.x, z: print.z - 0.6 }, sprint: false, oblivious: size < C.print.clear };
       }
       if (!hasCard && (reading -= 0.25) > 0) return { avoid, patient: true, goal: { x, z } };
       const near = (cup: { x: number; z: number }): number => Math.hypot(cup.x - x, cup.z - z);
