@@ -298,7 +298,7 @@ Rules for all of it: one answer per puzzle, nothing you have to know from outsid
 38. **The Long Hallway, Wet Floor and Budget Cuts, harder (done):** two pictures on every gate, near misses among the tiles, and memos that are out of date.
 39. **Who runs this place (done):** each cleared floor gives one line about whoever is in charge. In the lobby, you say who it is.
 40. **Pick up where you left off (done):** a run survives closing the tab.
-41. **Another look at the graphics:** whatever still looks plain.
+41. **Another look at the graphics (done):** whatever still looks plain.
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -402,3 +402,4 @@ Used unless Zane says otherwise.
 - **Step 38, The Long Hallway, Wet Floor and Budget Cuts:** two guests on every gate, tiles that almost fit, and memos with numbers that don't count.
 - **Step 39, Who runs this place:** a page from the last guest after every floor, and six portraits in the lobby.
 - **Step 40, Pick up where you left off:** close the tab and the title offers "Continue", at the start of the floor you had reached.
+- **Step 41, Another look at the graphics:** a real hotel lobby by day and night, boxes on the shop shelves, a paneled barrier, and marks where the pictures were sold.

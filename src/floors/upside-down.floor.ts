@@ -7,6 +7,7 @@ import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { ClueHunt } from "../puzzles/clue-hunt";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
+import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
 
 const TILE = 2;
@@ -123,7 +124,7 @@ const upsideDown: FloorDef = {
     scope.copies(pad, "#e9d9a8", pads, 0.1);
 
     const barrier: Box = { minX: bounds.minX, maxX: bounds.maxX, minY: 0, ...BARRIER };
-    scope.box("barrier", barrier, "#8a4b2a");
+    shape(scope, "counter", barrier, "#8a4b2a");
 
     const cardSpots = CARD_SPOTS.map(([x, z]) => {
       // Hung halfway up, so it can be reached from the floor and from the ceiling.

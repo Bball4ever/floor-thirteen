@@ -110,6 +110,14 @@ const budgetCuts: FloorDef = {
       }
       slab("wall", from, bounds.maxX, z - 0.12, z + 0.12, 0, HEIGHT, "#c2a878");
     }
+    // The pictures were sold. The wallpaper behind them never saw the sun.
+    for (const { z, door, crawl } of WALLS) {
+      for (const [x, half] of [[-8, 0.7], [-4.6, 0.5], [-1.6, 0.6], [2, 0.5], [5, 0.7], [8.2, 0.5]] as const) {
+        if (Math.abs(x - door) < 1.4 + half || Math.abs(x - crawl) < 1.2 + half) continue;
+        scope.detail({ minX: x - half, maxX: x + half, minY: 1.4, maxY: 2.3, minZ: z - 0.125, maxZ: z - 0.12 }, "#dccba0", 0, "s");
+        scope.detail({ minX: x - 0.015, maxX: x + 0.015, minY: 2.34, maxY: 2.38, minZ: z - 0.15, maxZ: z - 0.12 }, "#4f3a2c");
+      }
+    }
     const desk = (x: number, z: number, top: number): void => {
       slab("desk", x - 1, x + 1, z - 0.45, z + 0.45, top - 0.08, top, "#7a5236");
       // Legs only, so a small person can walk underneath.

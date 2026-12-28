@@ -156,9 +156,9 @@ function fill(scope: Scope, { minX, maxX, minY, maxY, minZ, maxZ }: Box, color: 
     for (let i = 0; i < bays; i++) {
       for (const side of [-1, 1] as const) {
         /** Things stand between the board in the middle and this edge. */
-        const place = (u0: number, u1: number, high: number, back: number, tint: string): void => {
+        const place = (u0: number, u1: number, high: number, back: number, tint: string, low = 0): void => {
           const edge = side < 0 ? near + back : far - back;
-          put(u0, u1, base, base + high, Math.min(edge, middle), Math.max(edge, middle), tint, (alongX ? "ew" : "ns") + "u" + (alongX ? (side < 0 ? "s" : "n") : side < 0 ? "w" : "e"));
+          put(u0, u1, base + low, base + high, Math.min(edge, middle), Math.max(edge, middle), tint, (alongX ? "ew" : "ns") + "u" + (alongX ? (side < 0 ? "s" : "n") : side < 0 ? "w" : "e"));
         };
         stock(kind, rng, from + i * bay + 0.04, from + (i + 1) * bay - 0.04, gap - 0.05, place);
       }
@@ -167,15 +167,23 @@ function fill(scope: Scope, { minX, maxX, minY, maxY, minZ, maxZ }: Box, color: 
 }
 
 /** Fills one shelf from left to right. */
-function stock(kind: "goods" | "books" | "files", rng: Rng, from: number, to: number, room: number, place: (u0: number, u1: number, high: number, back: number, tint: string) => void): void {
+function stock(kind: "goods" | "books" | "files", rng: Rng, from: number, to: number, room: number, place: (u0: number, u1: number, high: number, back: number, tint: string, low?: number) => void): void {
   const colors = { goods: GOODS, books: BOOKS, files: FILES }[kind];
   const some = (least: number, most: number): number => least + rng() * (most - least);
   for (let at = from + 0.02; ; ) {
-    const width = kind === "books" ? some(0.07, 0.15) : kind === "files" ? some(0.18, 0.4) : some(0.14, 0.34);
+    const width = kind === "books" ? some(0.07, 0.15) : kind === "files" ? some(0.18, 0.4) : some(0.2, 0.42);
     if (at + width > to) return;
     // A gap here and there, where somebody took something.
     if (rng() > (kind === "books" ? 0.08 : 0.2)) {
-      place(at, at + width - 0.008, room * some(kind === "goods" ? 0.35 : 0.68, 0.95), some(0.02, 0.09), colors[Math.floor(rng() * colors.length)]!);
+      const color = (): string => colors[Math.floor(rng() * colors.length)]!;
+      const high = room * some(kind === "goods" ? 0.35 : 0.68, 0.95);
+      const back = some(0.02, 0.09);
+      const tint = color();
+      // Goods are boxes with lids, or folded things in piles.
+      const lid = kind === "goods" && rng() < 0.5;
+      const under = kind !== "goods" ? high : high * (lid ? 0.72 : 0.5);
+      place(at, at + width - 0.008, under, back, tint);
+      if (under < high) place(at + (lid ? -0.01 : 0.02), at + width - (lid ? -0.002 : 0.03), high, back + (lid ? -0.012 : 0.02), lid ? shade(tint, 0.35) : color(), under);
     }
     at += width + (kind === "books" ? 0 : 0.03);
   }
