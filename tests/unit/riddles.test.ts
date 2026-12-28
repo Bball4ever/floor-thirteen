@@ -20,7 +20,6 @@ const TURNED: Record<string, string> = { "0": "0", "1": "1", "6": "9", "8": "8",
 
 /** Works out the answer the way a person would: only from the clue and what is on show. */
 const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown) => boolean> = {
-  "department-store": (clue) => (item) => OBJECTS[item as Picture]!.includes(clue),
   "upside-down": (clue) => {
     const seen = clue.match(/\d+/)![0];
     return (item) => [...(item as string)].reverse().map((digit) => TURNED[digit]).join("") === seen;
@@ -111,7 +110,7 @@ describe.each(Object.keys(SOLVERS))("the riddle on %s", (id) => {
 });
 
 it("Good Eyes lights up every card, so it never gives the answer away", () => {
-  const h = makeGame([floorCalled("department-store")], { perks: ["good-eyes"] });
+  const h = makeGame([floorCalled("upside-down")], { perks: ["good-eyes"] });
   h.open();
   h.run(0.5);
   const lit = () => h.scene.meshes.filter((mesh) => mesh.renderingGroupId === 1 && mesh.isEnabled()).length;

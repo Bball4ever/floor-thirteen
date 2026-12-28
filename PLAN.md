@@ -255,7 +255,7 @@ Where this differs from anything above, this section wins.
 - Floors get more time where the puzzle needs it. A wrong answer costs 5 seconds unless it says otherwise above.
 
 22. **Objects, and a better escape room (done).**
-23. **Department Store:** dress the window.
+23. **Department Store (done):** dress the window.
 24. **Nobody Here.**
 25. **Chess Club and Wet Floor.**
 26. **Harder puzzles and more riddles** on the other floors.
@@ -345,3 +345,4 @@ Used unless Zane says otherwise.
 - **Step 20, The escape room:** Perfectly Normal Office is three locked rooms: count things for the dials, set a clock from three notes, then answer three riddles by pressing pictures. At least 240 seconds, and nothing to hurt you.
 - **Step 21, Floor 13 riddles:** all 11 stands have a card and their own picture, and each of the three real keycards has a riddle. The one on screen is for the part of the building you're in. 150 seconds instead of 120.
 - **Step 22, Objects, and a better escape room:** things to pick up and carry, shown on the screen. The office now needs a hidden key, a fuse, a warmed page and three things on the right shelves. Eight new objects, and a third riddle for each old one.
+- **Step 23, Department Store:** three mannequins, three dummies to dress, five pieces of clothing and three signs that only work together. Ringing the bell opens the one case and sends the mannequins to wait on the way home, a little faster.

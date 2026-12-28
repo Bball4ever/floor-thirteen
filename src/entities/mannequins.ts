@@ -56,6 +56,8 @@ export class Mannequins {
   private readonly chase: Field;
   private readonly cost: Uint8Array;
   private untilReplan = 0;
+  /** They are in a hurry: a little faster, and quicker to notice you looked away. */
+  hurry = false;
   /** False while they are off the floor. */
   here = true;
 
@@ -229,7 +231,7 @@ export class Mannequins {
 
     // Near the doorway they lose interest and drift home, so they never crowd the elevator.
     if (playerIsSafe) {
-      for (const one of this.all) if (one.unseen >= c.wakeDelay) this.walk(one, one.homeField, one.home, dt);
+      for (const one of this.all) if (one.unseen >= this.wakeDelay) this.walk(one, one.homeField, one.home, dt);
       return;
     }
     // While you can't be hit they wait, and only then start noticing that you looked away.
@@ -248,7 +250,7 @@ export class Mannequins {
     for (const one of this.all) {
       if (one.unseen === 0) continue;
       // The warning starts as soon as you look away, before it can move or touch you.
-      if (one.unseen >= c.wakeDelay) {
+      if (one.unseen >= this.wakeDelay) {
         this.walk(one, this.chase, player.pos, dt);
         if (this.touching(one)) {
           this.ctx.hit();
@@ -290,6 +292,16 @@ export class Mannequins {
     return !sightBlocked(chest, { x: one.x, y: this.chest, z: one.z }, scope.world);
   }
 
+  private get speed(): number {
+    const { speed, hurried } = CONFIG.mannequins;
+    return this.hurry ? hurried.speed : speed;
+  }
+
+  private get wakeDelay(): number {
+    const { wakeDelay, hurried } = CONFIG.mannequins;
+    return this.hurry ? hurried.wakeDelay : wakeDelay;
+  }
+
   private get chest(): number {
     return this.direction > 0 ? 1 : (this.options.height ?? 0) - 1;
   }
@@ -299,7 +311,7 @@ export class Mannequins {
     if (!to) return;
     const distance = Math.hypot(to.x - one.x, to.z - one.z);
     if (distance < 1e-3) return;
-    const step = Math.min(distance, CONFIG.mannequins.speed * (this.options.tireless ? 1 : this.ctx.player.stride) * dt);
+    const step = Math.min(distance, this.speed * (this.options.tireless ? 1 : this.ctx.player.stride) * dt);
     const heading = Math.atan2(to.x - one.x, to.z - one.z);
     // If the straight way is taken, slip around it. Each one prefers its own side.
     for (const turn of [0, 0.25, 0.5, -0.25, -0.5]) {

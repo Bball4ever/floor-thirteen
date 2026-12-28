@@ -1,3 +1,4 @@
+import type { Vec3 } from "../../src/core/physics";
 import type { Harness } from "./harness";
 
 /** How long a test player stands and reads before going anywhere on a floor with something to work out. */
@@ -10,4 +11,38 @@ export function mayMisread(h: Harness, rng: () => number): number {
   if (!h.game.instance.clue || rng() >= MISREADS) return 0;
   h.game.mistake();
   return 1;
+}
+
+/** How long one sign takes, once it is close enough to read, and how close that is. */
+const SIGN_SECONDS = 2.5;
+const SIGN_RANGE = 2.6;
+
+/** Walks to every sign on the floor before trying anything, nearest first. */
+export class Study {
+  private readonly unread: Vec3[];
+  private spent = 0;
+
+  constructor(private readonly h: Harness) {
+    this.unread = [...(h.game.instance.notes ?? [])];
+  }
+
+  /** Where the next sign is, or null once they are all read. */
+  get goal(): Vec3 | null {
+    const { x, z } = this.h.player.pos;
+    this.unread.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+    return this.unread[0] ?? null;
+  }
+
+  /** Call every frame. True while standing at a sign. */
+  reading(dt: number): boolean {
+    const { goal } = this;
+    const { x, z } = this.h.player.pos;
+    if (!goal || Math.hypot(goal.x - x, goal.z - z) > SIGN_RANGE) return false;
+    this.spent += dt;
+    if (this.spent >= SIGN_SECONDS) {
+      this.spent = 0;
+      this.unread.shift();
+    }
+    return true;
+  }
 }

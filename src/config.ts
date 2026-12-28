@@ -414,8 +414,8 @@ export const CONFIG = {
     rope: 1.5,
   },
   mannequins: {
-    /** Extra time for the Department Store. */
-    timeBonus: 30,
+    /** Extra time for the Department Store, with five trips to make while they hunt you. */
+    timeBonus: 105,
     /** Faster than walking, slower than sprinting. */
     speed: 4.6,
     /** How long one must be out of sight before it moves. Checking often keeps them still. */
@@ -432,6 +432,8 @@ export const CONFIG = {
     closeIn: 2.2,
     /** This close, with a clear line, they walk straight at you. */
     lastStep: 1.5,
+    /** Once the Department Store's bell has rung. Still slower than a sprint. */
+    hurried: { speed: 5, wakeDelay: 0.8 },
     /** They never come this close to the doorway. */
     doorRadius: 3,
     /** How much longer a step through the player's view feels to them. 1 would walk straight in. */

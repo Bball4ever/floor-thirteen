@@ -4,7 +4,7 @@ import { makeRng, type Rng } from "../../src/core/rng";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import type { StackedRule } from "../../src/rules/types";
 import { makeGame, turnTo, type Harness } from "./harness";
-import { mayMisread, READS } from "./reading";
+import { mayMisread, READS, Study } from "./reading";
 import { watchFor, withInstincts } from "./instincts";
 
 /** What a bot decides to do next. */
@@ -70,6 +70,7 @@ export function drive<T extends FloorInstance>(
   game.timer.reset(options.seconds);
   const state: Drive<T> = { h, floor: game.instance as T, rng: makeRng(`drive/${options.seed}`), time: 0 };
   const misread = mayMisread(h, makeRng(`misread/${options.seed}`));
+  const study = new Study(h);
   const reads = game.instance.clue ? READS : 0;
   const brain = makeBrain(state);
   let coming = brain();
@@ -83,7 +84,9 @@ export function drive<T extends FloorInstance>(
     const { x, z } = player.pos;
     // Whatever has to be pressed comes before the card.
     const step = game.instance.nextStep?.() ?? null;
-    const aim = step?.spot ?? game.cardSpot;
+    const sign = game.hasCard ? null : study.goal;
+    const reading = !!sign && study.reading(DT);
+    const aim = sign ?? step?.spot ?? game.cardSpot;
     if (state.time >= thinkAt) {
       thinkAt = state.time + THINK;
       plan = coming;
@@ -105,11 +108,11 @@ export function drive<T extends FloorInstance>(
     const relative = heading - player.yaw;
     // Boxed in by places it refuses to go: better to stand than to walk into one.
     const cutOff = plan.patient && plan.avoid && z > 0.5 && field[grid.cell(x, z)] === -1 && !plan.avoid(x, z);
-    const still = state.time < reads || plan.wait || cutOff || (Math.hypot(to.x - x, to.z - z) < 0.15 && to === goal);
+    const still = state.time < reads || reading || plan.wait || cutOff || (Math.hypot(to.x - x, to.z - z) < 0.15 && to === goal);
     h.run(
       DT,
       still ? {} : { forward: Math.cos(relative), strafe: Math.sin(relative) * player.gravity, sprint: plan.sprint ?? false, jump: plan.jump ?? false },
-      step ? game.canUse(step) : game.canTakeCard(),
+      !sign && (step ? game.canUse(step) : game.canTakeCard()),
       1 / DT,
     );
     state.time += DT;

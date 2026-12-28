@@ -32,10 +32,11 @@ export class Things {
   readonly slots: readonly Slot[];
   held: Thing | null = null;
 
-  constructor(private readonly ctx: FloorContext, items: readonly { picture: Picture; home: Vec3 }[], slots: readonly Vec3[] = [], size: number = CONFIG.puzzle.thing) {
+  /** `worn` moves a thing within its slot, like a hat up to a head. */
+  constructor(private readonly ctx: FloorContext, items: readonly { picture: Picture; home: Vec3 }[], slots: readonly Vec3[] = [], private readonly worn?: (picture: Picture, slot: Vec3) => Vec3) {
     const sheet = new PictureSheet(ctx.scope, items.map(({ picture }) => ({ picture })), "", null);
     this.all = items.map(({ picture, home }, i) => {
-      const mesh = sheet.flat(i, home, 0, size);
+      const mesh = sheet.flat(i, home, 0, CONFIG.puzzle.thing);
       // Paper cutouts that always face you.
       mesh.billboardMode = Mesh.BILLBOARDMODE_Y;
       const thing: Thing = {
@@ -102,6 +103,10 @@ export class Things {
     if (slot.thing) this.lay(slot.thing, slot.thing.home);
     slot.thing = this.held;
     this.lay(this.held, slot.spot);
+    if (this.worn) {
+      const { x, y, z } = this.worn(this.held.picture, slot.spot);
+      this.held.mesh.position.set(x, y, z);
+    }
     this.held = null;
     this.ctx.sound.flip();
   }
