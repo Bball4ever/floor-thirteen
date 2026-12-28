@@ -34,7 +34,8 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
     h.game.timer.reset(0);
     h.run(2);
     h.game.startRun("again");
-    expect(h.census()).toEqual(fresh(0, "again"));
+    // A real run has a safe on its first floor. A jump hides nothing.
+    expect(h.census()).toEqual(makeGame([floor], { seed: "again" }).census());
     h.game.jumpTo(floor.id);
     expect(h.census()).toEqual(fresh(0, "again"));
   });

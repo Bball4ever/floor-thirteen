@@ -152,7 +152,7 @@ export class Secrets {
     const keys = new PictureSheet(scope, teaser.choices.map((choice) => ({ text: String(choice) })), "#c99a3f");
     return teaser.choices.map((choice, i) => {
       const spot = beside((i - 1.5) * 0.135, -0.16);
-      keys.flat(i, spot, at.facing, 0.12);
+      keys.flat(i, spot, at.facing, 0.12).name = "safe-key";
       return {
         spot, label: `Answer ${choice}`,
         use: () => {
