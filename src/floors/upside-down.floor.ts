@@ -1,9 +1,10 @@
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CONFIG } from "../config";
-import { overlaps, type Box } from "../core/physics";
+import { overlaps, type Box, type Vec3 } from "../core/physics";
 import { GravityFlip } from "../entities/gravity-flip";
+import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { buildShell, hangPosters } from "./kit";
-import type { FloorDef } from "./types";
+import type { Decoy, FloorDef } from "./types";
 
 const TILE = 2;
 const HEIGHT = 4.2;
@@ -39,6 +40,11 @@ const CARD_SPOTS = [
   [-4, 25],
 ] as const;
 
+/** Numbers that turn into each other when the reader is upside down. */
+const TWINS = [
+  ["16", "91"], ["19", "61"], ["68", "89"], ["98", "86"], ["66", "99"], ["18", "81"],
+] as const;
+
 const center = (col: number, row: number): { x: number; z: number } => ({ x: (col - 3) * TILE, z: (row + 0.5) * TILE });
 
 const upsideDown: FloorDef = {
@@ -48,10 +54,10 @@ const upsideDown: FloorDef = {
   riddle: "What goes up must come down.\nThen up. Then down.",
   accent: "#e07b39",
   allows: ["mannequins", "copycat"],
-  timeBonus: CONFIG.gravityFlip.timeBonus,
+  timeBonus: CONFIG.gravityFlip.timeBonus + CONFIG.puzzle.think,
   stackedBonus: CONFIG.gravityFlip.stackedBonus,
   build(ctx) {
-    const { scope, player } = ctx;
+    const { scope, player, riddleRng } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };
     buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles", lamps: false });
     hangPosters(scope, bounds, "#e07b39", [
@@ -100,16 +106,33 @@ const upsideDown: FloorDef = {
       return { x, y: HEIGHT / 2, z };
     });
 
+    // Two whole pairs, so the number in the clue is often hanging there as a trap, and half of a third.
+    const [a, b, c] = shuffled(riddleRng, TWINS);
+    const numbers = shuffled(riddleRng, [...a!, ...b!, c![riddleRng() < 0.5 ? 0 : 1]]);
+    const choice = new CardChoice(scope, "#e07b39", cardSpots, numbers, (text) => ({ text }), CONFIG.gravityFlip.numberAbove);
+
     const flip = new GravityFlip(ctx);
     const instance = {
       bounds,
       height: HEIGHT,
       cardSpots,
+      choice,
+      get clue() {
+        const twins = TWINS.find((pair) => (pair as readonly string[]).includes(choice.item))!;
+        return `From the ceiling, my number is ${twins[0] === choice.item ? twins[1] : twins[0]}.`;
+      },
+      cardPlaced: (spot: Vec3) => choice.place(spot),
+      get decoys() {
+        return choice.decoys;
+      },
+      onDecoy: (decoy: Decoy) => choice.take(decoy),
+      alsoGlow: choice.cards,
       gates: [barrier],
       flip,
       // One flip behind, so a copy is always on the other side of the room from someone waiting.
       copyDelay: CONFIG.gravityFlip.every,
       update(dt: number) {
+        choice.update(dt);
         flip.update(dt);
         const body = player.box();
         if (hazards.some((hazard) => overlaps(body, hazard))) ctx.hit();

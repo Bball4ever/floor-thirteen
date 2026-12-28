@@ -90,10 +90,16 @@ export const CONFIG = {
     reach: 1.9,
     /** How far off center the card can be, in degrees. */
     aimDegrees: 25,
-    /** After grabbing a fake, this long until the next grab. */
-    fakeWait: 0.8,
+    /** After grabbing a fake, this long until the next grab. Long enough that guessing is slower than thinking. */
+    fakeWait: 3,
     /** Half the size of a card lying among others, for telling which one is being looked at. */
     face: { halfWidth: 0.2, halfHeight: 0.135 },
+  },
+  /** Riddles, pictures and locks. */
+  puzzle: {
+    /** Extra seconds for a floor with a riddle to solve while things chase you. */
+    think: 15,
+    picture: { pixels: 256, border: 0.04, cube: 0.5, above: 0.75 },
   },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
@@ -107,6 +113,8 @@ export const CONFIG = {
     warning: 2,
     /** Closer to the elevator than this, down is always down. */
     normalBelowZ: 1.5,
+    /** How far above its card each number hangs. */
+    numberAbove: 0.6,
     flippedAboveZ: 1.8,
   },
   spikes: {
@@ -176,6 +184,8 @@ export const CONFIG = {
     /** Chance that a tile nobody needs is already gone. */
     missing: 0.25,
     depth: 8,
+    /** Fish on the walls, how many might be going the right way, and how big each picture is. */
+    fish: { total: 10, counts: [2, 3, 4, 5, 6], size: 1 },
     /** Falling this far counts. */
     fallen: -2,
   },
@@ -361,6 +371,8 @@ export const CONFIG = {
     tooClose: 0.9,
     /** Nobody starts talking to someone standing at the elevator. */
     doorway: 4,
+    /** Less than other riddles get, or running past everyone would pay off. */
+    timeBonus: 3,
     /** The rope across the way in. */
     rope: 1.5,
   },

@@ -124,7 +124,7 @@ describe("Chess Club", () => {
 
   it.each([0, 1, 2, 3, 4])("is fair to a watcher and rough on everyone else, keycard spot %i", (spot) => {
     const tally = (watches: number, sprint: boolean) => {
-      const all = Array.from({ length: 16 }, (_, i) => play(watches, sprint)(`${spot}-${i}`, spot));
+      const all = Array.from({ length: 48 }, (_, i) => play(watches, sprint)(`${spot}-${i}`, spot));
       return {
         cleared: all.filter((r) => r.cleared).length / all.length,
         unhurt: all.filter((r) => r.cleared && !r.hits).length / all.length,
@@ -135,5 +135,5 @@ describe("Chess Club", () => {
     expect(careful.unhurt).toBeGreaterThanOrEqual(0.35);
     expect(tally(0, false).unhurt).toBeLessThanOrEqual(0.2);
     expect(tally(0, true).unhurt).toBeLessThanOrEqual(0.2);
-  }, 60_000);
+  }, 120_000);
 });

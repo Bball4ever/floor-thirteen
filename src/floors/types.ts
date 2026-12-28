@@ -1,3 +1,4 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { GameSound } from "../audio/sound";
 import type { Box, Vec3 } from "../core/physics";
 import type { Player } from "../core/player";
@@ -59,8 +60,14 @@ export interface FloorInstance {
   ground?(x: number, z: number): boolean;
   /** Why the card can't be taken right now, as a short prompt, or an empty string. */
   outOfReach?(): string;
+  /** What to work out, written under the riddle. Under 15 words, one line. May change as the floor goes on. */
+  clue?: string;
+  /** Tells the floor which of its spots holds the real card, before the doors open. */
+  cardPlaced?(spot: Vec3): void;
   /** Fake cards that can be picked up like the real one. The floor draws them. */
   decoys?: readonly Decoy[];
+  /** Everything that lights up with the real card when Good Eyes is on, so the perk never gives an answer away. */
+  alsoGlow?: readonly Mesh[];
   /** Called when the player takes a fake. */
   onDecoy?(decoy: Decoy): void;
   /** True if the floor draws the real card itself. */
@@ -81,6 +88,8 @@ export interface FloorContext {
   readonly scope: Scope;
   readonly player: Player;
   readonly rng: Rng;
+  /** Separate dice for puzzles, so what a riddle asks never changes what an enemy does. */
+  readonly riddleRng: Rng;
   readonly sound: GameSound;
   /** Width of the view divided by its height. */
   aspect(): number;

@@ -120,7 +120,6 @@ const lostAndFound: FloorDef = {
         mesh.position.set(spot.x, spot.y, spot.z);
         mesh.isPickable = false;
         mesh.material = faces;
-        mesh.freezeWorldMatrix();
         scope.onDispose(() => mesh.dispose());
         cards.push({ spot, taken: false, color, symbol: Math.floor(kind / STRIPES.length), stripes: (kind % STRIPES.length) + 1, mesh });
       });
@@ -150,6 +149,7 @@ const lostAndFound: FloorDef = {
       height: 3.2,
       cardSpots: [real.spot],
       drawsCard: true,
+      alsoGlow: cards.map((card) => card.mesh),
       decoys,
       cards,
       wanted,

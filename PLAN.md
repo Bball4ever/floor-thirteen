@@ -154,7 +154,7 @@ Perks unlock from your total floors cleared across every run. You equip one befo
 | 8 | Thick Skin | First hit each run costs no time |
 | 15 | Coffee | Sprint recharges faster |
 | 25 | Door Stop | Once per run, hitting zero gives you 10 more seconds |
-| 40 | Good Eyes | The keycard glows through walls for 3 seconds when the doors open |
+| 40 | Good Eyes | Every card, real or fake, glows through walls for 3 seconds when the doors open |
 | 60 | Wrong Floor | Skip one floor per run. Doesn't work on 13. |
 
 ## Look and sound
@@ -203,6 +203,38 @@ Zane's picks after the first full version:
 14. **Gentle first floor (done):** a short practice floor with nothing dangerous on it. New players get it before Floor 1, and anyone can pick it from the title screen. It doesn't count toward the run or perks.
 15. **Easy, Normal and Hard (done):** picked on the title screen. Normal is the game as it was.
 16. **A different ending (done)** from the second win on. The lobby is dark, the staff watch you leave, and the street has been replaced by another elevator.
+
+Zane's picks after playing the finished game ("solving the puzzles is the most fun part, it's like an online escape room"):
+
+### Puzzles on every floor
+Enemies stay exactly as they are. Every floor also gets something to work out. Answers change with the seed, so a floor can't be memorized. Where these differ from the tables above, this section wins.
+
+| Floor | Puzzle | Wrong answer |
+|---|---|---|
+| Department Store | Five stands, each with a card and a picture of an object. A "what am I?" riddle fits one. | Fake card, 5 seconds |
+| Upside Down | Every card has a number. The clue gives the number as the ceiling sees it, so 16 is 91. | Fake card, 5 seconds |
+| Chess Club | Every card has a chess piece. The clue is a riddle about how one of them moves. | Fake card, 5 seconds |
+| Perfectly Normal Office | A real escape room with three locked rooms, no danger and 240 seconds or more. Count things for a code, set a clock from a memo, then press pictures in the order of three riddles. | 5 seconds for each wrong try |
+| Motion Lights | Every card has a symbol. The right one is on the walls in paint that only shows in the dark. | Fake card, 5 seconds |
+| Quiet Please | Three books must be pulled in the order of a story. That opens the case with the card. Pulling makes noise. | 5 seconds, and noise |
+| Wet Floor | Fish are painted on the walls. The number swimming toward the elevator is the number of the card. | Fake card, 5 seconds |
+| Budget Cuts | The fine print near the floor is only readable while small. It's a sum that gives the number of the card. | Fake card, 5 seconds |
+| Copycat | Two floor buttons must be down at once. Your copy presses one while you press the other. | Wasted time |
+| The Long Hallway | Three stretches that never end unless you move like the picture beside them: backward, sideways, hopping, looking up or looking down. The old signs are gone. | Wasted time |
+| Lost and Found | 60 cards, mixed up and scattered. Three posters each give a riddle: one for color, one for shape, one for stripes. | Fake card, 5 seconds |
+| Small Talk | Every desk has a portrait. Gossip says whose desk it is, by glasses, hat and mustache. | Fake card, 5 seconds |
+| Floor 13 | Every keycard has its own "what am I?" riddle, with fakes on the other stands. | Fake card, 5 seconds |
+
+- The clue is written under the floor's riddle, in under 15 words, unless finding it is the puzzle.
+- Thinking takes time, so floors get a time bonus, kept in the config file.
+- A solved lock stays solved after a hit. The keycard still goes back.
+- Nothing is told by color alone.
+
+17. **Riddle cards (done):** pictures and cards drawn in code, clues on screen, and the puzzles for Department Store, Upside Down, Chess Club, Wet Floor and Small Talk.
+18. **The Long Hallway and Lost and Found**, rebuilt as puzzles.
+19. **Puzzles that use the floor's own rule:** Motion Lights, Quiet Please, Budget Cuts and Copycat.
+20. **The escape room:** Perfectly Normal Office.
+21. **Floor 13 riddles.**
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -282,3 +314,4 @@ Used unless Zane says otherwise.
 - **Step 14, Gentle first floor:** a safe room before Floor 1 for new players. It teaches jumping, looking around, the keycard, the clock and getting back, using only signs. There's a Practice button on the title screen.
 - **Step 15, Easy, Normal and Hard:** three buttons on the title and end screens, saved in the browser. Hard first added extra rules. Now it takes 10 seconds off every floor instead.
 - **Step 16, A different ending:** from the second win on, the lobby comes back at night, with staff who move only when you look away, and a new end screen. The first win is the same as before.
+- **Step 17, Riddle cards:** five floors now have a card on every stand, each under a picture, and a riddle that fits only one. A wrong card costs 5 seconds and makes you wait 3 before trying another. Good Eyes now lights up every card, so it can't give the answer away.
