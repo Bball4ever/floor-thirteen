@@ -54,7 +54,7 @@ test("reduced motion replaces the gravity roll with a blink", async ({ page }) =
 
 const STACKED = [
   "upside-down", "chess-club", "motion-lights", "quiet-please", "wet-floor",
-  "budget-cuts", "copycat", "long-hallway", "lost-and-found", "small-talk",
+  "budget-cuts", "copycat", "long-hallway", "lost-and-found", "nobody-here",
 ];
 
 // Two extra rules where the floor allows them, in a real browser. One page each, so a slow computer

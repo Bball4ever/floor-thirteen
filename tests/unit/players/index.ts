@@ -5,8 +5,8 @@ import { play as copycat } from "./copycat";
 import { play as longHallway } from "./long-hallway";
 import { play as lostAndFound } from "./lost-and-found";
 import { play as motionLights } from "./motion-lights";
+import { play as nobodyHere } from "./nobody-here";
 import { play as quietPlease } from "./quiet-please";
-import { play as smallTalk } from "./small-talk";
 import { play as upsideDown } from "./upside-down";
 import { play as wetFloor } from "./wet-floor";
 
@@ -23,5 +23,5 @@ export const CAREFUL: Record<string, Play> = {
   copycat: copycat(true),
   "long-hallway": longHallway,
   "lost-and-found": lostAndFound,
-  "small-talk": smallTalk(true, false),
+  "nobody-here": nobodyHere(true),
 };

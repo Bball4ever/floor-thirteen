@@ -385,33 +385,19 @@ export const CONFIG = {
     earshot: 7,
     replanSeconds: 0.25,
   },
-  smallTalk: {
-    sees: 5,
-    /** Half the width of their view, in degrees. */
-    halfAngle: 27,
-    /** Running this close makes them turn to look. */
-    hears: 9,
-    notice: 0.35,
-    /** After one conversation, nobody can start another for this long. */
-    quiet: 4.5,
-    /** How long politeness keeps you there. */
-    hold: 4,
-    walk: 1.4,
-    turn: 1.8,
-    /** How long they stand and stare at the end of each walk. */
-    pause: 1.4,
+  /** Nobody Here. */
+  nobody: {
+    /** Extra time for three notes, one errand and being caught on purpose. */
+    timeBonus: 45,
+    /** Slower than walking, but it never stops, and it comes for whoever stands still. */
+    speed: 2.6,
+    halfWidth: 0.3,
+    earshot: 9,
+    doorRadius: 3,
     partition: 1.8,
-    redrawSeconds: 0.06,
-    /** Height they look at. Below the top of the partitions, so those hide you. */
-    eyeLine: 1,
-    /** This close they notice you from any side. */
-    tooClose: 0.9,
-    /** Nobody starts talking to someone standing at the elevator. */
-    doorway: 4,
-    /** Less than other riddles get, or running past everyone would pay off. */
-    timeBonus: 3,
     /** The rope across the way in. */
     rope: 1.5,
+    prints: { width: 0.13, length: 0.3, stride: 0.42, apart: 0.24, count: 24, fades: 5 },
   },
   mannequins: {
     /** Extra time for the Department Store, with five trips to make while they hunt you. */

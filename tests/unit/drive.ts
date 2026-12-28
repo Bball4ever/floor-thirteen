@@ -85,7 +85,8 @@ export function drive<T extends FloorInstance>(
     // Whatever has to be pressed comes before the card.
     const step = game.instance.nextStep?.() ?? null;
     const sign = game.hasCard ? null : study.goal;
-    const reading = !!sign && study.reading(DT);
+    // Anyone busy getting away has no time to read.
+    const reading = !!sign && !plan.goal && study.reading(DT);
     const aim = sign ?? step?.spot ?? game.cardSpot;
     if (state.time >= thinkAt) {
       thinkAt = state.time + THINK;

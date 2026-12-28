@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
-import type { Face, Picture } from "../../src/puzzles/art";
+import type { Picture } from "../../src/puzzles/art";
 import type { CardChoice } from "../../src/puzzles/card-choice";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
@@ -45,10 +45,6 @@ const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown)
     const answer = text.includes("cut in half") ? a / 2 + b : text.includes("chairs") ? a - b - c : a * b - c;
     expect(words(text)).toBeLessThan(15);
     return (item) => item === answer;
-  },
-  "small-talk": (clue) => (item) => {
-    const { glasses, hat, mustache } = item as Face;
-    return glasses === /need help seeing/.test(clue) && hat === /hide/.test(clue) && mustache === /never shave/.test(clue);
   },
 };
 
