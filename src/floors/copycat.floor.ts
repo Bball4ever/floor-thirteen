@@ -33,8 +33,14 @@ const CARD_SPOTS = [
   [6.8, 21.5],
 ] as const;
 
-/** Two floor buttons, too far apart for one person and close enough for one person and their copy. */
-export const BUTTONS = [{ x: -2.4, z: 10.9 }, { x: 2.6, z: 10.9 }] as const;
+/**
+ * Two pairs of floor buttons, one on each side of the first room. Each is too far apart for one person and
+ * close enough for one person and their copy. Both are before the narrow way, so the copy is never left behind.
+ */
+export const PAIRS = [
+  [{ x: -6.6, z: 7.6 }, { x: -2.4, z: 11.2 }],
+  [{ x: 2, z: 7.6 }, { x: 6.4, z: 11.2 }],
+] as const;
 
 const copycat: FloorDef = {
   id: "copycat",
@@ -45,7 +51,7 @@ const copycat: FloorDef = {
   allows: ["mannequins", "gravity-flip", "bad-lights"],
   timeBonus: CONFIG.copycat.timeBonus,
   build(ctx) {
-    const { scope, player } = ctx;
+    const { scope, player, sound } = ctx;
     const bounds = { minX: -8, maxX: 8, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#a8653f", wall: "#d9b36c", ceiling: "#efe3c6", accent: "#c2477f", ground: "carpet" });
     hangPosters(scope, bounds, "#c2477f", [
@@ -63,22 +69,28 @@ const copycat: FloorDef = {
     const copy = new Copycat(ctx, "#c2477f");
     const lock = new GlassCase(ctx);
     const [up, down] = [scope.material("#c2477f", 0.3), scope.material("#fff3d2", 0.9)];
-    const buttons = BUTTONS.map(({ x, z }) => {
+    const pairs = PAIRS.map((pair) => ({ done: false, buttons: pair.map(({ x, z }) => {
       const mesh = scope.own(CreateCylinder("button", { diameter: CONFIG.copycat.button * 2, height: 0.08, tessellation: 24 }, scope.scene), "#c2477f", 0.3);
       mesh.position.set(x, 0.04, z);
       // Straight above counts too, for when an added rule puts people on the ceiling.
       const under = (at: { x: number; z: number } | null): boolean => !!at && Math.hypot(at.x - x, at.z - z) < CONFIG.copycat.button;
       return { x, z, mesh, under };
-    });
+    }) }));
     const press = (): void => {
-      if (lock.open) return;
-      const pressed = buttons.map(({ mesh, under }) => {
-        const on = under(player.pos) || under(copy.at);
-        mesh.material = on ? down : up;
-        mesh.position.y = on ? 0.01 : 0.04;
-        return on;
-      });
-      if (pressed.every(Boolean)) lock.unlock();
+      for (const pair of pairs) {
+        if (pair.done) continue;
+        const pressed = pair.buttons.map(({ mesh, under }) => {
+          const on = under(player.pos) || under(copy.at);
+          mesh.material = on ? down : up;
+          mesh.position.y = on ? 0.01 : 0.04;
+          return on;
+        });
+        if (!pressed.every(Boolean)) continue;
+        // A finished pair stays down and lit.
+        pair.done = true;
+        if (pairs.every(({ done }) => done)) lock.unlock();
+        else sound.flip();
+      }
     };
     const instance = {
       bounds,
@@ -86,9 +98,10 @@ const copycat: FloorDef = {
       cardSpots,
       copy,
       lock,
-      buttons,
+      pairs,
       get clue() {
-        return lock.open ? undefined : "Both buttons at once. Luckily, you're not alone.";
+        if (lock.open) return undefined;
+        return pairs.some(({ done }) => done) ? "One more pair, on the other side." : "Two pairs of buttons. Press each pair together. You're not alone.";
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),

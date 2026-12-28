@@ -46,3 +46,12 @@ export class Study {
     return true;
   }
 }
+
+/** Does the sum in the two parts of the fine print, the way a person would. */
+export function readPrint([first, then]: readonly [string, string]): number {
+  const numbers = (text: string): [number, number] => text.replace(/Part \d:/, "").match(/\d+/g)?.map(Number) as [number, number];
+  const [a, b] = numbers(first);
+  const start = first.includes("cut in half") ? a / 2 : first.includes("teams") ? a * b : a - b;
+  if (then.includes("half")) return start / 2;
+  return then.includes("quit") ? start - numbers(then)[0] : start + numbers(then)[0];
+}

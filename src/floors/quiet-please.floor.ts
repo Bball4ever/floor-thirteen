@@ -39,14 +39,16 @@ const DESKS = [
   { x: 8.5, z: 15 },
 ];
 
-/** Three titles each, from the beginning of the story to its end. */
+/** Four titles each, from the beginning of the story to its end. */
 export const STORIES = [
-  ["SEED", "TREE", "PAPER"], ["DAWN", "NOON", "DUSK"], ["CRAWL", "WALK", "RUN"], ["FLOUR", "DOUGH", "BREAD"], ["SPARK", "FIRE", "ASH"], ["BABY", "TEEN", "ADULT"],
+  ["SEED", "TREE", "PAPER", "BOOK"], ["DAWN", "NOON", "DUSK", "NIGHT"], ["CRAWL", "WALK", "JOG", "SPRINT"], ["WHEAT", "FLOUR", "DOUGH", "BREAD"],
+  ["MATCH", "SPARK", "FIRE", "ASH"], ["BABY", "CHILD", "TEEN", "ADULT"], ["SHEEP", "WOOL", "YARN", "SCARF"], ["CLOUD", "RAIN", "PUDDLE", "SPLASH"],
+  ["BREAKFAST", "LUNCH", "DINNER", "DESSERT"], ["EGG", "TADPOLE", "FROGLET", "FROG"],
 ] as const;
-/** Where the three books stand, all in the middle of the library. */
-const LECTERNS = [[-5.5, 15], [0, 15], [5.5, 15]] as const;
+/** Where the books stand: three in the middle of the library, and one on the way there. */
+const LECTERNS = [[-5.5, 15], [0, 15], [5.5, 15], [-1.5, 9]] as const;
 
-const COLORS = ["#8a3b32", "#3f5d4a", "#b98a3e"];
+const COLORS = ["#8a3b32", "#3f5d4a", "#b98a3e", "#4b5f86"];
 
 const quietPlease: FloorDef = {
   id: "quiet-please",
@@ -120,7 +122,7 @@ const quietPlease: FloorDef = {
           bookNoise += c.book;
           if (pulled.length < story.length) return;
           if (pulled.every((one, at) => one === story[at])) return lock.unlock();
-          // Judged only once all three are out, so there is nothing to learn from the first wrong one.
+          // Judged only once all of them are out, so there is nothing to learn from the first wrong one.
           ctx.mistake();
           sound.thud();
           bookNoise += c.wrongStory;

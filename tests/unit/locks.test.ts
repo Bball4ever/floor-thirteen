@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import budgetCuts, { finePrint } from "../../src/floors/budget-cuts.floor";
-import copycat, { BUTTONS } from "../../src/floors/copycat.floor";
+import copycat, { PAIRS } from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
 import quietPlease, { STORIES } from "../../src/floors/quiet-please.floor";
 import type { Stalker } from "../../src/entities/stalker";
 import type { FloorDef, FloorInstance, Usable } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
 import { makeGame, turnTo } from "./harness";
+import { readPrint } from "./reading";
 
 function start<T>(floor: FloorDef, seed = "test") {
   const h = makeGame([floor], { seed });
@@ -44,7 +45,7 @@ describe("the books in Quiet Please", () => {
       for (const title of floor.story) pull(h, floor, title);
       expect(floor.lock.open).toBe(true);
       expect(h.pops).toEqual([]);
-      // Three calm pulls never bring her.
+      // Four calm pulls never bring her.
       expect(floor.noise).toBeLessThan(CONFIG.library.loud);
       orders.add(floor.titles.map((title) => floor.story.indexOf(title)).join());
       h.run(CONFIG.floor.safeStart);
@@ -55,16 +56,17 @@ describe("the books in Quiet Please", () => {
       h.run(1 / 60, {}, true);
       expect(h.game.hasCard).toBe(true);
     }
-    expect(orders.size).toBe(6);
+    expect(orders.size).toBeGreaterThan(12);
   });
 
-  it("say nothing until all three are out, then charge once and go back", () => {
+  it("say nothing until all four are out, then charge once and go back", () => {
     const { h, floor } = start<Library>(quietPlease);
     const wrong = [...floor.story].reverse();
     pull(h, floor, wrong[0]!);
     pull(h, floor, wrong[1]!);
-    expect(h.pops).toEqual([]);
     pull(h, floor, wrong[2]!);
+    expect(h.pops).toEqual([]);
+    pull(h, floor, wrong[3]!);
     h.run(0.05);
     expect(h.pops).toEqual(["-5"]);
     expect(floor.pulled).toEqual([]);
@@ -77,7 +79,7 @@ describe("the books in Quiet Please", () => {
   it("stand in the Librarian's way, too", () => {
     const { h, floor } = start<Library & { librarian: Stalker }>(quietPlease);
     const stands = h.scene.meshes.filter((mesh) => mesh.name === "lectern").map((mesh) => mesh.position);
-    expect(stands.length).toBe(3);
+    expect(stands.length).toBe(4);
     for (const stand of stands) {
       floor.librarian.place(stand.x, stand.z + 1.5);
       // On the other side, so the straight way is through it.
@@ -100,8 +102,9 @@ describe("the books in Quiet Please", () => {
 });
 
 describe("the buttons in Copycat", () => {
-  type Office = { lock: { open: boolean }; copy: { at: object | null } };
-  const [a, b] = BUTTONS;
+  type Office = { lock: { open: boolean }; pairs: { done: boolean }[]; copy: { at: object | null } };
+  const [first, second] = PAIRS;
+  const [a, b] = first;
   const walk = (h: Game, x: number, z: number, sprint = false): void => {
     for (let i = 0; i < 600 && Math.hypot(h.player.pos.x - x, h.player.pos.z - z) > 0.15; i++) {
       h.player.yaw = Math.atan2(x - h.player.pos.x, z - h.player.pos.z);
@@ -109,9 +112,13 @@ describe("the buttons in Copycat", () => {
     }
   };
 
-  it.each([[a, b], [b, a]])("open the case with one person and their copy, whichever comes first", (first, second) => {
+  it.each([
+    [0, a, b], [0, b, a], [1, second[0], second[1]], [1, second[1], second[0]],
+  ] as const)("finish pair %i with one person and their copy, whichever comes first", (pair, first, second) => {
     const { h, floor } = start<Office>(copycat);
-    h.player.place(first.x, 0, 8, 0);
+    // The other pair is done already.
+    floor.pairs[1 - pair]!.done = true;
+    h.player.place(first.x, 0, first.z, 0);
     walk(h, first.x, first.z);
     walk(h, second.x, second.z);
     expect(floor.lock.open).toBe(false);
@@ -121,9 +128,21 @@ describe("the buttons in Copycat", () => {
     // Nobody had to be touched, and there is still time to step away.
     expect(h.pops).toEqual([]);
     expect(h.game.instance.clue).toBeUndefined();
-    walk(h, second.x, second.z - 2.5);
+    walk(h, second.x, second.z + (second.z > 9 ? -2.7 : 2.9));
     h.run(2);
     expect(h.pops).toEqual([]);
+  });
+
+  it("need both pairs, and a finished pair stays finished after a hit", () => {
+    const { h, floor } = start<Office>(copycat);
+    h.player.place(a.x, 0, a.z, 0);
+    walk(h, b.x, b.z);
+    h.run(CONFIG.copycat.delay - 1);
+    expect(floor.pairs.map(({ done }) => done)).toEqual([true, false]);
+    expect(floor.lock.open).toBe(false);
+    h.game.hit();
+    expect(floor.pairs[0]!.done).toBe(true);
+    expect(h.game.instance.clue).toContain("One more");
   });
 
   it("never open for one person alone, however fast", () => {
@@ -134,8 +153,11 @@ describe("the buttons in Copycat", () => {
       update(dt);
       (floor as unknown as { copy: { reset(): void } }).copy.reset();
     };
-    h.player.place(a.x, 0, a.z, 0);
-    for (let i = 0; i < 6; i++) walk(h, (i % 2 ? a : b).x, a.z, true);
+    for (const [a, b] of PAIRS) {
+      h.player.place(a.x, 0, a.z, 0);
+      for (let i = 0; i < 6; i++) walk(h, (i % 2 ? a : b).x, a.z, true);
+    }
+    expect(floor.pairs.some(({ done }) => done)).toBe(false);
     expect(floor.lock.open).toBe(false);
   });
 });
@@ -149,7 +171,7 @@ describe("the paint in Motion Lights", () => {
     h.player.place(0, 0, 7.4, 0);
     h.run(1.2);
     expect(floor.dark).toBe(true);
-    expect(shown()).toBe(floor.paint.length);
+    expect(shown()).toBe(floor.paint.length * 2);
     h.player.place(0, 0, 4, 0);
     h.run(0.6, { strafe: 1 });
     expect(floor.dark).toBe(false);
@@ -161,10 +183,12 @@ describe("the fine print in Budget Cuts", () => {
   it("comes out right for every number, in good English", () => {
     const rng = makeRng("sums");
     for (let n = 2; n <= 9; n++) for (let i = 0; i < 40; i++) {
-      const text = finePrint(n, rng);
-      const [x, y, z] = text.match(/\d+/g)!.map(Number) as [number, number, number];
-      expect(text.includes("cut in half") ? x / 2 + y : text.includes("chairs") ? x - y - z : x * y - z, text).toBe(n);
-      for (const count of [x, y, z]) if (count !== undefined) expect(count).toBeGreaterThan(0);
+      const parts = finePrint(n, rng);
+      const text = parts.join(" ");
+      expect(readPrint(parts), text).toBe(n);
+      for (const count of text.match(/\d+/g)!) expect(Number(count)).toBeGreaterThan(0);
+      expect(text).not.toMatch(/\b1 (people|teams)|\b1 of them quit/);
+      for (const part of parts) expect(part.split(" ").length, part).toBeLessThan(15);
     }
   });
 
