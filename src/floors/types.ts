@@ -67,6 +67,10 @@ export interface FloorInstance {
   nextStep?(): Usable | null;
   /** Where clues hang on this floor. Tests send their players there to read first. */
   notes?: readonly Vec3[];
+  /** The clues found so far, kept at the side of the screen. */
+  notebook?: Notebook | null;
+  /** The places to search on this floor. Tests check that each can be reached. */
+  hunt?: { readonly places: readonly { readonly usable: Usable; readonly clue: number | null; readonly searched: boolean }[]; readonly jokes: readonly string[]; readonly done: boolean; readonly step: Usable | null; readonly usables: readonly Usable[]; readonly notebook: Notebook };
   /** What the player is carrying, besides keycards. */
   carrying?: Picture | null;
   /** What to work out, written under the riddle. Under 15 words, one line. May change as the floor goes on. */
@@ -87,6 +91,15 @@ export interface FloorInstance {
   onCard?(found: number): void;
   /** Runs after a hit lands and the player is back at the doorway. */
   onHit?(): void;
+}
+
+export interface Notebook {
+  /** Written in it from the start. */
+  readonly heading: string;
+  /** Clues found so far. */
+  readonly lines: readonly string[];
+  /** How many clues there are in all. */
+  readonly total: number;
 }
 
 export interface Usable {

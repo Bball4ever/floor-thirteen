@@ -18,7 +18,7 @@ describe("Lost and Found", () => {
       const real = floor.cards.filter((card) => !floor.decoys!.includes(card));
       expect(real.length).toBe(1);
       expect(h.game.cardSpot).toEqual(real[0]!.spot);
-      // Only from what is written on the posters.
+      // Only from what the verses say.
       const fits = floor.cards.filter((card) =>
         has(Object.values(VERSES.color)[card.color]!, floor.wanted) &&
         has(Object.values(VERSES.symbol)[card.symbol]!, floor.wanted) &&
@@ -116,18 +116,17 @@ describe("Lost and Found", () => {
     expect(h.pops).toEqual(["-5"]);
   });
 
-  it("leaves room to stand in front of every card and every poster", () => {
+  it("leaves room to stand in front of every card", () => {
     for (let i = 0; i < 15; i++) {
       const { h, floor } = start(`room-${i}`);
       const grid = new NavGrid(floor.bounds, h.world.solids, 0.32, undefined, undefined, 0.1);
       const field = grid.fieldTo(0, 0.7);
       const open = (x: number, z: number): void => expect(field[grid.cell(x, z)], `${i}: ${x},${z}`).toBeGreaterThanOrEqual(0);
       for (const card of floor.cards) open(beside(card).x, beside(card).z);
-      for (const { x, z } of floor.posters) open(Math.max(-7, Math.min(7, x)), z - 1);
     }
   });
 
-  it("can be searched in time by someone who reads all three verses", () => {
+  it("can be searched in time by someone who finds all three verses", () => {
     expect(tally(30, 0, play).cleared).toBeGreaterThanOrEqual(0.7);
   }, 60_000);
 });

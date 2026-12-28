@@ -7,9 +7,10 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import { pick } from "../core/rng";
 import type { Scope } from "../core/scope";
-import { TextPanel } from "../core/text-panel";
 import { shuffled } from "../puzzles/card-choice";
-import { buildShell, hangPosters } from "./kit";
+import { ClueHunt } from "../puzzles/clue-hunt";
+import type { Place } from "./furniture";
+import { buildShell } from "./kit";
 import type { Decoy, FloorDef } from "./types";
 
 /** The name is printed on every card, so nobody has to tell the colors apart. */
@@ -57,6 +58,15 @@ export const VERSES = {
     ["One stripe for you, and then two more for me.\nAdd them together. The number is ____.", "Not one little pig, and not two, you'll agree.\nMy stripes match the story. The number is ____."],
   ],
 } as const;
+
+/** Where a verse may be hidden. */
+const HIDING: readonly Place[] = [
+  { piece: "suitcase", x: -5.6, z: 0.8, turn: 2 }, { piece: "coat", x: 5.6, z: 0.6, turn: 2 }, { piece: "carton", x: -7.5, z: 7.65, turn: 3 },
+  { piece: "bin", x: 7.6, z: 11.95 }, { piece: "crate", x: -7.5, z: 16.25, turn: 3 }, { piece: "cabinet", x: 2.5, z: 21.5 }, { piece: "armchair", x: -6.6, z: 21.2 },
+];
+const JOKES = [
+  "Lost: sense of direction. Reward: directions.", "Unclaimed items become furniture.", "Somebody lost this empty space. They want it back.", "Nothing here. It was lost, too.",
+];
 
 interface Card extends Decoy {
   /** -1 on the side of its table nearest the elevator, 1 on the far side. */
@@ -124,10 +134,6 @@ const lostAndFound: FloorDef = {
     const { scope, rng, riddleRng, sound } = ctx;
     const bounds = { minX: -8, maxX: 8, maxZ: 22 };
     buildShell(scope, bounds, 3.2, { floor: "#7c6a55", wall: "#b9c4b0", ceiling: "#e6dfcc", accent: "#4d7fa8", ground: "tiles" });
-    hangPosters(scope, bounds, "#4d7fa8", [
-      { wall: "door", along: -2.7, text: "Lost: sense of direction.\nReward: directions." },
-      { wall: "door", along: 2.7, text: "Unclaimed items\nbecome furniture." },
-    ]);
     const faces = paintFaces(scope);
 
     const cards: Card[] = [];
@@ -163,19 +169,7 @@ const lostAndFound: FloorDef = {
       pick(riddleRng, VERSES.symbol[SYMBOLS[real.symbol]!]),
       pick(riddleRng, VERSES.stripes[real.stripes - 1]!),
     ];
-    // One verse each, in three different corners of the room.
-    const posters = [
-      { at: { x: -2.6, y: 1.6, z: 2.6 }, facing: 0 },
-      { at: { x: 7.98, y: 1.7, z: 11.9 }, facing: Math.PI / 2 },
-      { at: { x: -2.5, y: 1.7, z: 21.98 }, facing: 0 },
-    ];
-    shuffled(riddleRng, wanted).forEach((text, i) => {
-      const place = posters[i]!;
-      new TextPanel(scope, `poster-${i}`, { ...CONFIG.lostAndFound.poster, background: "#f7efd8", frame: "#4d7fa8", ...place }).set(`LOST: ONE CARD\n${text}`, "#3a2a1c");
-      if (i > 0) return;
-      const { x, z } = place.at;
-      scope.box("board", { minX: x - 1.1, maxX: x + 1.1, minY: 0, maxY: 2.3, minZ: z + 0.01, maxZ: z + 0.07 }, "#8a6a48");
-    });
+    const hunt = new ClueHunt(ctx, HIDING, wanted, JOKES);
 
     const decoys = cards.filter((card) => card !== real);
     const instance = {
@@ -187,9 +181,18 @@ const lostAndFound: FloorDef = {
       decoys,
       cards,
       tables,
-      posters: posters.map(({ at }) => at),
       wanted,
-      clue: "Three verses describe it. The last words are lost, too.",
+      hunt,
+      get notebook() {
+        return hunt.notebook;
+      },
+      get usables() {
+        return hunt.usables;
+      },
+      nextStep: () => hunt.step,
+      get clue() {
+        return hunt.done ? "The last word of each verse is lost, too." : "Three verses describe it. Somebody lost those as well.";
+      },
       onDecoy(decoy: Decoy) {
         (decoy as Card).mesh.setEnabled(false);
         sound.creak();

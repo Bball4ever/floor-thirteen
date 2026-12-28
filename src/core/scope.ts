@@ -1,11 +1,22 @@
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
 import { drawPaint, fitPaint, type Paint } from "./paint";
 import { overlaps, type Box, type Vec3, type World } from "./physics";
+
+/** Something round, standing up. */
+export interface Round {
+  x: number;
+  z: number;
+  minY: number;
+  maxY: number;
+  low: number;
+  high: number;
+}
 
 /** Owns everything built for one place. Disposing the scope removes all of it. */
 export class Scope {
@@ -15,6 +26,9 @@ export class Scope {
   private readonly lit: { material: StandardMaterial; color: Color3 }[] = [];
   /** Ceiling lamps waiting for the rest of the room, so they can keep out of its way. */
   private hanging: { mesh: Mesh; color: string; places: readonly Vec3[]; reach: Vec3 } | null = null;
+
+  /** Small still parts, waiting to be drawn together: everything of one color costs one draw. */
+  private readonly details = new Map<string, { color: string; glow: number; positions: number[]; normals: number[]; indices: number[] }>();
 
   constructor(readonly scene: Scene, readonly world: World) {}
 
@@ -86,6 +100,57 @@ export class Scope {
     return mesh;
   }
 
+  /** A flat piece of a detail, with its corners in order around the edge, seen from outside. */
+  private facet(color: string, glow: number, corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number]): void {
+    const key = `${color}/${glow}`;
+    let part = this.details.get(key);
+    if (!part) this.details.set(key, (part = { color, glow, positions: [], normals: [], indices: [] }));
+    const first = part.positions.length / 3;
+    for (const corner of corners) {
+      part.positions.push(...corner);
+      part.normals.push(...normal);
+    }
+    for (let i = 2; i < corners.length; i++) part.indices.push(first, first + i - 1, first + i);
+  }
+
+  /** A still box that nobody bumps into, drawn together with everything else of its color. */
+  detail({ minX: a, maxX: b, minY: c, maxY: d, minZ: e, maxZ: f }: Box, color: string, glow = 0): void {
+    this.facet(color, glow, [[a, c, e], [a, d, e], [b, d, e], [b, c, e]], [0, 0, -1]);
+    this.facet(color, glow, [[b, c, f], [b, d, f], [a, d, f], [a, c, f]], [0, 0, 1]);
+    this.facet(color, glow, [[a, c, f], [a, d, f], [a, d, e], [a, c, e]], [-1, 0, 0]);
+    this.facet(color, glow, [[b, c, e], [b, d, e], [b, d, f], [b, c, f]], [1, 0, 0]);
+    this.facet(color, glow, [[a, d, e], [a, d, f], [b, d, f], [b, d, e]], [0, 1, 0]);
+    this.facet(color, glow, [[a, c, f], [a, c, e], [b, c, e], [b, c, f]], [0, -1, 0]);
+  }
+
+  /** A still round post or cone: `low` and `high` are how wide it is at `minY` and `maxY`. */
+  round({ x, z, minY, maxY, low, high }: Round, color: string, glow = 0, sides = 10): void {
+    const ring = (y: number, radius: number): [number, number, number][] =>
+      Array.from({ length: sides }, (_, i) => [x + Math.sin((i / sides) * Math.PI * 2) * radius, y, z + Math.cos((i / sides) * Math.PI * 2) * radius]);
+    const [bottom, top] = [ring(minY, low), ring(maxY, high)];
+    const slope = (low - high) / (maxY - minY);
+    const size = Math.hypot(1, slope);
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      const angle = ((i + 0.5) / sides) * Math.PI * 2;
+      this.facet(color, glow, [bottom[j]!, top[j]!, top[i]!, bottom[i]!], [Math.sin(angle) / size, slope / size, Math.cos(angle) / size]);
+    }
+    if (high > 0) this.facet(color, glow, top, [0, 1, 0]);
+    if (low > 0) this.facet(color, glow, bottom.reverse(), [0, -1, 0]);
+  }
+
+  /** Call once everything is built. */
+  finishDetails(): void {
+    for (const { color, glow, positions, normals, indices } of this.details.values()) {
+      const mesh = new Mesh("details", this.scene);
+      const data = new VertexData();
+      Object.assign(data, { positions, normals, indices });
+      data.applyToMesh(mesh);
+      this.own(mesh, color, glow).freezeWorldMatrix();
+    }
+    this.details.clear();
+  }
+
   /** Lamps, all one shape. `reach` is how far each needs to be clear, from its middle, on each side. */
   hangLamps(mesh: Mesh, color: string, places: readonly Vec3[], reach: Vec3): void {
     this.hanging = { mesh, color, places, reach };
@@ -121,6 +186,7 @@ export class Scope {
     while (this.cleanups.length) this.cleanups.pop()!();
     this.materials.clear();
     this.lit.length = 0;
+    this.details.clear();
     this.hanging = null;
   }
 }

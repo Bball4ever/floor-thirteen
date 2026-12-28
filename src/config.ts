@@ -362,7 +362,6 @@ export const CONFIG = {
   lostAndFound: {
     /** Extra time to find three verses, finish them, and find one card. */
     timeBonus: 45,
-    poster: { width: 2.1, height: 1.3, size: 0.105 },
     cards: 60,
   },
   budget: {
@@ -398,9 +397,6 @@ export const CONFIG = {
   nobody: {
     /** Extra time for a poem, three riddles, one errand and being caught on purpose. */
     timeBonus: 65,
-    /** The poem, and the riddles for its missing words. */
-    poem: { width: 3.8, height: 1.5, size: 0.095 },
-    word: { width: 2.2, height: 0.9, size: 0.17 },
     /** Slower than walking, but it never stops, and it comes for whoever stands still. */
     speed: 2.3,
     halfWidth: 0.3,

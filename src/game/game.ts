@@ -582,6 +582,7 @@ export class Game {
     };
     this.instance = floor.build(context);
     scope.finishLamps();
+    scope.finishDetails();
     this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}${again}`) }, this.instance));
     const { cardGroups, cardSpots } = this.instance;
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);
@@ -635,6 +636,7 @@ export class Game {
       place: riding ? (peaceful ? "Lobby" : this.practicing ? "Practice" : `Floor ${this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
+      notebook: riding || this.phase === "won" ? null : (this.instance.notebook ?? null),
       stamina: this.parts.player.stamina,
       ...this.prompt(),
     });
