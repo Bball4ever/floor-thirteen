@@ -78,7 +78,10 @@ describe.each(ALL)("%s", (_name, floor, rules) => {
     expect(h.census()).toEqual(clean);
     h.game.jumpTo(floor.id);
     expect(h.game.live).toEqual([]);
-    expect(h.census()).toEqual(makeGame([floor]).census());
+    // Jumping hides no secrets, so compare it with a game that has only ever jumped here once.
+    const fresh = makeGame([floor]);
+    fresh.game.jumpTo(floor.id);
+    expect(h.census()).toEqual(fresh.census());
   });
 });
 

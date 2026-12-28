@@ -96,6 +96,22 @@ describe("what the last guest hid", () => {
     expect(h.pops.length).toBe(5);
   });
 
+  it("everything hidden is cleaned up with its floor", () => {
+    const h = at(9, "tidy", 3);
+    const board = (): void => (h.game as unknown as { board(): void }).board();
+    // Boarding shuts the doors, which are solid.
+    board();
+    const clean = h.census();
+    for (let i = 0; i < 3; i++) board();
+    expect(h.census()).toEqual(clean);
+    for (const { usables } of hidden(h.game)!.all) usables[0]!.use();
+    h.game.jumpTo(h.game.floor.id);
+    const jumped = h.census();
+    h.game.jumpTo(h.game.floor.id);
+    expect(h.census()).toEqual(jumped);
+    expect(jumped.meshes).toBeLessThan(clean.meshes);
+  });
+
   it("needs the right tool", () => {
     const h = at(7, "tools", 0);
     for (const { kind, usables } of hidden(h.game)!.all) if (kind === "ink" || kind === "panel") usables[0]!.use();

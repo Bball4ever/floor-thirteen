@@ -175,7 +175,7 @@ const upsideDown: FloorDef = {
       get hints() {
         if (!hunt.done) return hunt.hints;
         const [a, b] = choice.item.parts;
-        return ["Whoever wrote these was standing on the ceiling. You weren't.", `Turn each number upside down first. Then ${sum.plainly}.`, `Turned over, they are ${a} and ${b}. The card says ${choice.item.total}.`];
+        return ["Whoever wrote these was standing on the ceiling. You weren't.", `Turn each number upside down. Then ${sum.plainly}.`, `Turned over, they are ${a} and ${b}. The card says ${choice.item.total}.`];
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);
