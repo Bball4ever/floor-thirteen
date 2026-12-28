@@ -297,7 +297,7 @@ Rules for all of it: one answer per puzzle, nothing you have to know from outsid
 37. **Copycat and Motion Lights, harder (done):** pictures on the buttons and a riddle for which two belong together. In Motion Lights, sentences in the dark that are all false.
 38. **The Long Hallway, Wet Floor and Budget Cuts, harder (done):** two pictures on every gate, near misses among the tiles, and memos that are out of date.
 39. **Who runs this place (done):** each cleared floor gives one line about whoever is in charge. In the lobby, you say who it is.
-40. **Pick up where you left off:** a run survives closing the tab.
+40. **Pick up where you left off (done):** a run survives closing the tab.
 41. **Another look at the graphics:** whatever still looks plain.
 
 ## Maybe later
@@ -401,3 +401,4 @@ Used unless Zane says otherwise.
 - **Step 37, Copycat and Motion Lights:** four pictures a side with one riddle about two of them, and three lies to turn around.
 - **Step 38, The Long Hallway, Wet Floor and Budget Cuts:** two guests on every gate, tiles that almost fit, and memos with numbers that don't count.
 - **Step 39, Who runs this place:** a page from the last guest after every floor, and six portraits in the lobby.
+- **Step 40, Pick up where you left off:** close the tab and the title offers "Continue", at the start of the floor you had reached.

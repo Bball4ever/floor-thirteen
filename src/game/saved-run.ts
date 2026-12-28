@@ -1,0 +1,75 @@
+import { isDifficulty, type Difficulty } from "./difficulty";
+import { PERKS, type PerkId } from "./perks";
+
+/** Enough to build the same run again, up to the last floor you reached. */
+export interface SavedRun {
+  seed: string;
+  difficulty: Difficulty;
+  cleared: number;
+  losses: number;
+  /** Places in the run that a perk went past. */
+  skipped: number[];
+  /** Once-a-run perks that are used up. */
+  spent: PerkId[];
+  /** Every floor in order. If a new version would plan it differently, the save is no good. */
+  floors: string[];
+}
+
+type Fields = Partial<Record<keyof SavedRun, unknown>>;
+
+/** Reads saved text. Anything broken or edited into nonsense counts as no save at all. */
+export function parseRun(text: string | null): SavedRun | null {
+  let saved: Fields | null;
+  try {
+    saved = JSON.parse(text ?? "null") as Fields | null;
+  } catch {
+    return null;
+  }
+  if (!saved || typeof saved !== "object") return null;
+  const { seed, difficulty, cleared, losses, skipped, spent, floors } = saved;
+  const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+  if (typeof seed !== "string" || !seed || !isDifficulty(difficulty) || !count(cleared) || !count(losses)) return null;
+  const list = (value: unknown): value is unknown[] => Array.isArray(value);
+  if (!list(floors) || !floors.every((id) => typeof id === "string") || cleared < 1 || cleared > floors.length) return null;
+  if (!list(skipped) || !skipped.every((at) => count(at) && at < cleared) || !list(spent)) return null;
+  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: PERKS.map(({ id }) => id).filter((id) => spent.includes(id)) };
+}
+
+const STORAGE_KEY = "floor-thirteen/run";
+
+/** The one run that can be gone back to. */
+export class RunStore {
+  private current = parseRun(read());
+
+  get value(): SavedRun | null {
+    return this.current;
+  }
+
+  /** Keeps how far a run got. A new run only takes an old one's place once it has cleared a floor. */
+  keep(run: SavedRun): void {
+    if (run.cleared > 0) this.set(run);
+    else if (run.seed === this.current?.seed) this.clear();
+  }
+
+  clear(): void {
+    this.set(null);
+  }
+
+  private set(run: SavedRun | null): void {
+    this.current = run;
+    try {
+      if (run) localStorage.setItem(STORAGE_KEY, JSON.stringify(run));
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Saving can be blocked, such as in private windows. It still counts until the page closes.
+    }
+  }
+}
+
+function read(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}

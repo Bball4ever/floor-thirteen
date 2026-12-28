@@ -20,6 +20,14 @@ export interface Screen {
   perks?: boolean;
   /** Offers the practice floor. */
   practice?: boolean;
+  /** The main button goes on with an old run, so offer a new one too. */
+  fresh?: boolean;
+}
+
+/** A run to go back to: where it is, and what takes you there. */
+export interface Unfinished {
+  text: string;
+  resume(): void;
 }
 
 /**
@@ -45,7 +53,10 @@ export class Shell {
   private readonly perks: PerksMenu;
   private readonly perksButton = byId("perks-button");
   private readonly practiceButton = byId("practice-button");
+  private readonly freshButton = byId("fresh-button");
   private readonly difficulty = byId("difficulty");
+  /** The title is showing, or was before the settings opened. */
+  private atTitle = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -55,9 +66,13 @@ export class Shell {
     private readonly onChange: (running: boolean) => void,
     /** Sets up a fresh run, on the practice floor first if asked or if the player is new. */
     private readonly newRun: (practice?: boolean) => void,
+    private readonly unfinished: () => Unfinished | null,
+    onErase: () => void,
   ) {
-    this.settings = new SettingsMenu(store, () => progress.reset(), () => {
+    this.settings = new SettingsMenu(store, onErase, () => {
       this.main.hidden = false;
+      // Erasing the save takes the old run with it.
+      if (this.atTitle && !this.freshButton.hidden && !this.unfinished()) this.showTitle();
       byId("settings-button").focus();
     });
     this.perks = new PerksMenu(progress, () => {
@@ -103,6 +118,7 @@ export class Shell {
     });
     this.button.addEventListener("click", () => void this.start());
     this.practiceButton.addEventListener("click", () => void this.start(() => this.newRun(true)));
+    this.freshButton.addEventListener("click", () => void this.start(() => this.newRun()));
     this.second.addEventListener("click", () => {
       if (this.starting) return;
       if (this.confirmFirst) {
@@ -131,11 +147,21 @@ export class Shell {
   }
 
   showTitle(): void {
-    this.show({ title: "Floor Thirteen", text: "Your stay has been extended.", button: "Play", perks: true, practice: true });
+    const old = this.unfinished();
+    this.show({
+      title: "Floor Thirteen",
+      text: old?.text ?? "Your stay has been extended.",
+      button: old ? "Continue" : "Play",
+      action: old?.resume,
+      fresh: !!old,
+      perks: true,
+      practice: true,
+    });
+    this.atTitle = true;
   }
 
   show(screen: Screen): void {
-    this.running = false;
+    this.running = this.atTitle = false;
     this.input.enabled = false;
     this.input.clear();
     this.action = screen.action;
@@ -145,6 +171,7 @@ export class Shell {
     this.perksButton.hidden = !screen.perks;
     this.difficulty.hidden = !screen.perks;
     this.practiceButton.hidden = !screen.practice;
+    this.freshButton.hidden = !screen.fresh;
     this.second.hidden = !screen.toTitle;
     this.second.textContent = screen.toTitle === "confirm" ? "Quit to title" : "Title";
     this.confirmFirst = screen.toTitle === "confirm";
@@ -176,6 +203,7 @@ export class Shell {
     this.starting = true;
     this.button.blur();
     this.practiceButton.blur();
+    this.freshButton.blur();
     let locked = await this.requestLock();
     // Chrome refuses to lock again for about a second after Esc, so keep trying briefly.
     for (let i = 0; !locked && this.lockWorked && i < 8; i++) {
