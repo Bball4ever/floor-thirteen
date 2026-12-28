@@ -132,7 +132,7 @@ const chessClub: FloorDef = {
     const walk = pickWalk(riddleRng, squares, hops);
     const puzzle = { walk, step: 0, riddles: walk.map(({ kind }) => pick(riddleRng, RIDDLES[kind])) };
     const pages = puzzle.riddles.map((riddle, i) => `Move ${i + 1}, from ${i ? "there" : `the ${symbols[walk[0]!.from]}`}:\n${riddle}`);
-    const hunt = new ClueHunt(ctx, HIDING, pages, JOKES);
+    const hunt = new ClueHunt(ctx, HIDING, pages, JOKES, { spares: shuffled(riddleRng, CHART).slice(0, 2).map((kind) => `From last week's game:\n${pick(riddleRng, RIDDLES[kind])}`) });
     const standsOn = ({ col, row }: Square): boolean => Math.floor((player.pos.x - LEFT) / TILE) === col && Math.floor((player.pos.z - NEAR) / TILE) === row;
     const claims = squares.map((square, i): Usable => ({
       /** Standing on the square is enough, whichever way they look. */

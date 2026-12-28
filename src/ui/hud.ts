@@ -179,8 +179,8 @@ export class Hud implements HudPort {
     this.written = now;
     this.notebook.hidden = !notebook;
     if (!notebook) return;
-    const { heading, lines, total } = notebook;
-    setText(this.notebook.querySelector("b")!, `Clues found: ${lines.length} of ${total}`);
+    const { heading, lines, enough } = notebook;
+    setText(this.notebook.querySelector("b")!, `Notes: ${lines.length}.${enough ? " You have what you need." : ""}`);
     const page = this.notebook.querySelector("p")!;
     setText(page, heading);
     page.hidden = !heading;

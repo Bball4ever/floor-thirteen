@@ -61,7 +61,7 @@ function start(seed = "test") {
   const parts = [
     () => {
       while (!floor.hunt.done) press(floor.hunt.step!);
-      const pages = floor.hunt.notebook.lines;
+      const pages = floor.hunt.notebook.lines.filter((line) => line.startsWith("Page")).sort();
       expect(pages.length).toBe(3);
       for (const page of pages) {
         const from = TALES.filter(({ quote }) => page.includes(quote));

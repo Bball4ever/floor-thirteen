@@ -93,7 +93,7 @@ function enter(seed = "test") {
   const solve = [
     () => {
       while (!floor.hunt.done) press(floor.hunt.step!.label, floor.usables!.filter(({ label }) => label === floor.hunt.step!.label).indexOf(floor.hunt.step!));
-      const fits = HIDES.filter(([hint]) => hint.test(floor.notebook!.lines[0]!));
+      const fits = HIDES.filter(([hint]) => hint.test(floor.notebook!.lines.find((line) => line.startsWith("The key is with me."))!));
       expect(fits.length).toBe(1);
       press(new RegExp(`the ${fits[0]![1]}$`));
       expect(h.hud().carrying).toBe("key");
@@ -110,10 +110,11 @@ function enter(seed = "test") {
     },
     () => {
       while (!floor.timeHunt.done) press(floor.timeHunt.step!.label, floor.usables!.filter(({ label }) => label === floor.timeHunt.step!.label).indexOf(floor.timeHunt.step!));
-      expect(floor.notebook!.lines.length).toBe(2);
+      expect(floor.notebook!.lines.filter((line) => !/^(Yesterday|Last week)/.test(line)).length).toBe(2);
+      expect(floor.notebook!.enough).toBe(false);
       press("Pick up the candle");
       press("Hold the candle to the page");
-      const read = (pattern: RegExp) => floor.notebook!.lines.map((line) => line.match(pattern)).find(Boolean)!;
+      const read = (pattern: RegExp) => floor.notebook!.lines.filter((line) => !/^(Yesterday|Last week)/.test(line)).map((line) => line.match(pattern)).find(Boolean)!;
       const [, talk, side] = read(/opens (\d+) hours? (before|after)/);
       const total = Number(read(/arrives at (\d+)/)[1]) + Number(read(/starts (\d+) hour/)[1]) + Number(talk) * (side === "before" ? -1 : 1);
       const due = ((total + 11) % 12) + 1;

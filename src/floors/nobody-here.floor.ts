@@ -3,6 +3,7 @@ import type { Vec3 } from "../core/physics";
 import { buildFigure } from "../entities/figure";
 import { Footprints } from "../entities/footprints";
 import { Stalker } from "../entities/stalker";
+import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { ClueHunt } from "../puzzles/clue-hunt";
 import { lyingAround, POEM, writePoem } from "../puzzles/poem";
@@ -34,6 +35,8 @@ const HIDING: readonly Place[] = [
   { piece: "cabinet", x: -8.6, z: 0.5, turn: 2 }, { piece: "plant", x: 8.6, z: 0.7 }, { piece: "armchair", x: -9.4, z: 16, turn: 3 }, { piece: "crate", x: 9.4, z: 10.5, turn: 1 },
   { piece: "bin", x: 0, z: 25.3 }, { piece: "coat", x: -5.4, z: 20 }, { piece: "carton", x: 5.4, z: 20 },
 ];
+/** Riddles for blanks the poem doesn't have. It stops at three. */
+const STRAYS = ["(4) I have hands, but I never wave.", "(5) The more of me you take, the more you leave behind.", "(6) I have a neck and no head.", "(7) I get wetter the more I dry."];
 const JOKES = ["Everyone has gone home. Nobody stayed late.", "Be kind to Nobody.", "Nothing here. Nobody checked first.", "Empty. Nobody was hoping for a snack."];
 
 const nobodyHere: FloorDef = {
@@ -60,7 +63,7 @@ const nobodyHere: FloorDef = {
 
     const poem = writePoem(riddleRng);
     const { wish } = poem;
-    const hunt = new ClueHunt(ctx, HIDING, poem.riddles.map((riddle, i) => `(${i + 1}) ${riddle}`), JOKES, { heading: POEM });
+    const hunt = new ClueHunt(ctx, HIDING, poem.riddles.map((riddle, i) => `(${i + 1}) ${riddle}`), JOKES, { heading: POEM, spares: shuffled(riddleRng, STRAYS).slice(0, 2) });
     const things = new Things(ctx, lyingAround(riddleRng).map((picture, i) => ({ picture, home: { x: DESKS[i]![0], y: 1.25, z: DESKS[i]![1] } })));
     const lock = new GlassCase(ctx);
     // Guessing would skip the whole poem, so nothing can be taken before every word is found.

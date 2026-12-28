@@ -28,6 +28,15 @@ describe("what the building says", () => {
     expect(new Set(posters).size).toBe(posters.length);
   });
 
+  it("writes short notes, whether they matter or not", () => {
+    for (const floor of FLOORS) {
+      for (let i = 0; i < 5; i++) {
+        const { hunt } = makeGame([floor], { seed: `notes-${i}` }).game.instance;
+        for (const note of hunt?.spares ?? []) for (const line of note.split("\n")) expect(words(line), line).toBeLessThan(15);
+      }
+    }
+  });
+
   it("changes each time the doors close without you", () => {
     const h = makeGame([office]);
     const lines = new Set<string>();

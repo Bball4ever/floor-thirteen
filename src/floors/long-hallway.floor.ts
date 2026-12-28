@@ -162,7 +162,7 @@ const longHallway: FloorDef = {
       stretches,
       hunts,
       get notebook() {
-        return { heading: "", total: hunts.length, lines: hunts.flatMap(({ notebook }) => notebook.lines) };
+        return { heading: "", enough: hunts.every(({ done }) => done), lines: hunts.flatMap(({ notebook }) => notebook.lines) };
       },
       get clue() {
         return hunts.every(({ done }) => done) ? "Each gate has its own guest. Walk like they do." : "Guests left things by each gate. Have a look.";

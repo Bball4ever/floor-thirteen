@@ -157,7 +157,7 @@ const wetFloor: FloorDef = {
     });
 
     const lock = new GlassCase(ctx);
-    const hunt = new ClueHunt(ctx, HIDING, [pile.riddle], JOKES);
+    const hunt = new ClueHunt(ctx, HIDING, [`Today:\n${pile.riddle}`], JOKES, { spares: [`Yesterday:\n${pick(riddleRng, PILES.filter((one) => one !== pile)).riddle}`] });
     const left = (): number => tiles.filter(({ mark }) => mark?.right && !mark.done).length;
 
     const reset = (): void => {

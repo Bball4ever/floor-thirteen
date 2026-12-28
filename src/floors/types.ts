@@ -70,7 +70,7 @@ export interface FloorInstance {
   /** The clues found so far, kept at the side of the screen. */
   notebook?: Notebook | null;
   /** The places to search on this floor. Tests check that each can be reached. */
-  hunt?: { readonly places: readonly { readonly usable: Usable; readonly clue: number | null; readonly searched: boolean }[]; readonly jokes: readonly string[]; readonly done: boolean; readonly step: Usable | null; readonly usables: readonly Usable[]; readonly notebook: Notebook };
+  hunt?: { readonly places: readonly { readonly usable: Usable; readonly clue: number | null; readonly spare: string | null; readonly searched: boolean }[]; readonly jokes: readonly string[]; readonly spares: readonly string[]; readonly done: boolean; readonly step: Usable | null; readonly usables: readonly Usable[]; readonly notebook: Notebook };
   /** What the player is carrying, besides keycards. */
   carrying?: Picture | null;
   /** What to work out, written under the riddle. Under 15 words, one line. May change as the floor goes on. */
@@ -96,10 +96,10 @@ export interface FloorInstance {
 export interface Notebook {
   /** Written in it from the start. */
   readonly heading: string;
-  /** Clues found so far. */
+  /** Notes found so far. They are all true, but they don't all matter. */
   readonly lines: readonly string[];
-  /** How many clues there are in all. */
-  readonly total: number;
+  /** Is there enough here to work it out? */
+  readonly enough: boolean;
 }
 
 export interface Usable {

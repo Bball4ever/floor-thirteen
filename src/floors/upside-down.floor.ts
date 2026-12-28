@@ -137,7 +137,10 @@ const upsideDown: FloorDef = {
 
     // What they say depends on which card is real, and that is settled after the furniture is in place.
     const numbers: string[] = ["", ""];
-    const hunt = new ClueHunt(ctx, HIDING, numbers, JOKES, { heading: "Written by someone on the ceiling. Add up what they meant." });
+    const hunt = new ClueHunt(ctx, HIDING, numbers, JOKES, {
+      heading: "Two notes were written on the ceiling.\nAdd up what they meant.",
+      spares: [`${pick(riddleRng, TWINS.flat())}\n(written on the floor)`],
+    });
     const flip = new GravityFlip(ctx);
     const instance = {
       bounds,
@@ -162,7 +165,7 @@ const upsideDown: FloorDef = {
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);
-        choice.item.parts.forEach((part, i) => (numbers[i] = `This one says ${turned(part)}.`));
+        choice.item.parts.forEach((part, i) => (numbers[i] = `${turned(part)}\n(written on the ceiling)`));
       },
       get decoys() {
         return choice.decoys;

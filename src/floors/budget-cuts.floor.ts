@@ -185,7 +185,7 @@ const budgetCuts: FloorDef = {
         return memos.every(({ found }) => found) ? "Work it out. The answer is over a card." : "Two memos are stuck under desks. Get down to their level.";
       },
       get notebook() {
-        return { heading: "", total: memos.length, lines: memos.flatMap(({ found }, i) => (found ? [sums[choice.answer]![i]!] : [])) };
+        return { heading: "", enough: memos.every(({ found }) => found), lines: memos.flatMap(({ found }, i) => (found ? [sums[choice.answer]![i]!] : [])) };
       },
       get hints() {
         const next = memos.find(({ found }) => !found);

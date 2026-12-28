@@ -21,8 +21,14 @@ describe.each(HUNTS.map((floor) => [floor.name, floor] as const))("the clues in 
     for (let i = 0; i < 25; i++) {
       const { places, notebook } = makeGame([floor], { seed: `hide-${i}` }).game.instance.hunt!;
       const clues = places.flatMap(({ clue }) => (clue === null ? [] : [clue]));
-      expect([...clues].sort()).toEqual(Array.from({ length: notebook.total }, (_, n) => n));
-      expect(places.length).toBeGreaterThan(notebook.total);
+      expect([...clues].sort()).toEqual(Array.from({ length: clues.length }, (_, n) => n));
+      expect(clues.length).toBeGreaterThan(0);
+      expect(places.length).toBeGreaterThan(clues.length);
+      // Some places have a note that doesn't matter, and some have nothing.
+      const spares = places.flatMap(({ spare }) => (spare === null ? [] : [spare]));
+      expect(new Set(spares).size).toBe(spares.length);
+      expect(places.length).toBeGreaterThanOrEqual(clues.length + spares.length);
+      for (const place of places) expect(place.clue === null || place.spare === null).toBe(true);
       expect(notebook.lines).toEqual([]);
       layouts.add(places.map(({ clue }) => clue).join());
     }
@@ -32,12 +38,14 @@ describe.each(HUNTS.map((floor) => [floor.name, floor] as const))("the clues in 
   it("fill the notebook one at a time, and looking in the wrong place costs no time", () => {
     const { h, hunt } = start("fill");
     const lines: string[] = [];
-    for (const { usable, clue, searched } of hunt.places) {
+    for (const { usable, clue, spare, searched } of hunt.places) {
       expect(searched).toBe(false);
       if (hunt.done) break;
       usable.use();
       usable.use();
-      if (clue !== null) lines.push("found");
+      if (clue !== null || spare !== null) lines.push("found");
+      expect(hunt.notebook.enough).toBe(hunt.done);
+      if (spare !== null) expect(hunt.notebook.lines.at(-1)).toBe(spare);
       expect(hunt.notebook.lines.length).toBe(lines.length);
       expect(hunt.usables).not.toContain(usable);
     }

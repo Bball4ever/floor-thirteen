@@ -18,7 +18,7 @@ const TURNED: Record<string, string> = { "0": "0", "1": "1", "6": "9", "8": "8",
 const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown) => boolean> = {
   "upside-down": (_clue, { choice, hunt }) => {
     for (const { usable } of hunt!.places) usable.use();
-    const seen = hunt!.notebook.lines.join(" ").match(/\d+/g)!;
+    const seen = hunt!.notebook.lines.filter((line) => line.includes("on the ceiling")).join(" ").match(/\d+/g)!;
     expect(seen.length).toBe(2);
     const turn = (text: string): number => Number([...text].reverse().map((digit) => TURNED[digit]).join(""));
     // Adding first and turning the total over is the wrong order, and there is no card for it.
