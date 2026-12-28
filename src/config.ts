@@ -349,6 +349,22 @@ export const CONFIG = {
     walk: 7,
     stepIn: 1.2,
   },
+  /** Things the last guest hid on the walls of later floors. */
+  secrets: {
+    /** How far in they may be, and how far apart the places tried are. */
+    from: 1.4,
+    to: 9,
+    apart: 0.7,
+    height: 1.3,
+    /** Nothing else to press may be closer than this. */
+    clear: 1.3,
+    /** Where someone stands to reach one. */
+    stand: 0.8,
+    aimDegrees: 14,
+    /** Seconds back for finding one. */
+    ink: 8,
+    panel: 12,
+  },
   lobby: {
     /** How far the front door is from the elevator, and where a run starts. */
     exit: 12,

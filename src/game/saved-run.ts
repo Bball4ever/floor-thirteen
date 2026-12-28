@@ -1,4 +1,5 @@
 import { isDifficulty, type Difficulty } from "./difficulty";
+import { hidingOn } from "../puzzles/story";
 import { perkIds, type PerkId } from "./perks";
 
 /** Enough to build the same run again, up to the last floor you reached. */
@@ -15,9 +16,15 @@ export interface SavedRun {
   gifts: PerkId[];
   /** Hatches opened in the elevator. */
   opened: number;
+  /** Hidden things found, such as "ink-4". */
+  found: string[];
   /** Every floor in order. If a new version would plan it differently, the save is no good. */
   floors: string[];
 }
+
+/** Only names that could be real, once each. */
+const hiddenThings = (found: readonly unknown[]): string[] =>
+  [...new Set(found)].filter((one): one is string => typeof one === "string" && hidingOn(Number(one.split("-")[1])).some((kind) => one === `${kind}-${Number(one.split("-")[1])}`));
 
 type Fields = Partial<Record<keyof SavedRun, unknown>>;
 
@@ -30,13 +37,13 @@ export function parseRun(text: string | null): SavedRun | null {
     return null;
   }
   if (!saved || typeof saved !== "object") return null;
-  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, floors } = saved;
+  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, floors } = saved;
   const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
   if (typeof seed !== "string" || !seed || !isDifficulty(difficulty) || !count(cleared) || !count(losses)) return null;
   const list = (value: unknown): value is unknown[] => Array.isArray(value);
   if (!list(floors) || !floors.every((id) => typeof id === "string") || cleared < 1 || cleared > floors.length) return null;
   if (!list(skipped) || !skipped.every((at) => count(at) && at < cleared) || !list(spent)) return null;
-  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0 };
+  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [] };
 }
 
 const STORAGE_KEY = "floor-thirteen/run";

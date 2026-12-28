@@ -70,6 +70,8 @@ export interface FloorInstance {
   roam?(x: number, z: number): boolean;
   /** Solids that only block some of the time. The floor's own test proves the way past them. */
   gates?: readonly Box[];
+  /** True this far in if the walls are not what they seem, so nothing can hang there. */
+  slides?(z: number): boolean;
   /** False over a hole. Left out when the whole floor is solid ground. */
   ground?(x: number, z: number): boolean;
   /** Why the card can't be taken right now, as a short prompt, or an empty string. */

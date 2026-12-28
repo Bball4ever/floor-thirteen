@@ -1,12 +1,15 @@
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { GameSound } from "../audio/sound";
 import { CONFIG } from "../config";
 import { sightBlocked, type Vec3, type World } from "../core/physics";
 import type { Intent, Player } from "../core/player";
-import { makeRng, pick } from "../core/rng";
+import { makeRng, pick, type Rng } from "../core/rng";
 import { Scope } from "../core/scope";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
+import { hidingOn, type Hiding } from "../puzzles/story";
+import { findWallSpots, Secrets } from "../floors/secrets";
 import { makeHatches } from "../puzzles/hatches";
 import { makeKeepsakes, withArticle, type Keepsake } from "../puzzles/keepsakes";
 import { makeMystery, type Mystery } from "../puzzles/manager";
@@ -138,6 +141,9 @@ export class Game {
   /** What each floor of this run leaves you with, whether or not you have it yet. */
   keepsakes: readonly Keepsake[] = [];
   cabin!: Cabin;
+  /** What the last guest hid on this floor, and on which floors it has been found. */
+  private secrets: Secrets | null = null;
+  private found = new Set<string>();
   readonly desk = new FrontDesk();
   private scope: Scope | null = null;
   private phaseTime = 0;
@@ -204,6 +210,7 @@ export class Game {
     this.plan(saved.seed, saved.difficulty);
     this.gifts = saved.gifts;
     this.cabin.restore(saved.opened);
+    this.found = new Set(saved.found);
     const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
     if (!same) {
       this.startRun(saved.seed);
@@ -230,6 +237,7 @@ export class Game {
       spent: [...this.spent],
       gifts: [...this.gifts],
       opened: this.cabin.opened,
+      found: [...this.found],
       floors: this.run.map(({ floor }) => floor.id),
     };
   }
@@ -260,6 +268,7 @@ export class Game {
       },
     });
     this.jumped = false;
+    this.found.clear();
     this.spent.clear();
     this.gifts = this.parts.gifts?.() ?? [];
   }
@@ -415,6 +424,10 @@ export class Game {
       [best, bestAim] = [card, aim];
     };
     if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable);
+    // Looking right at one beats everything else. On some floors, there is always something just ahead.
+    const straight = Math.cos((CONFIG.secrets.aimDegrees * Math.PI) / 180);
+    const secret = this.phase === "floor" && this.secrets?.usables.find(({ spot }) => this.aimAt(spot) > straight && !sightBlocked(this.parts.player.eye(), spot, this.parts.world));
+    if (secret) return secret;
     if (!out) return best;
     for (const card of this.cards) if (!card.taken) consider(card.spot, card);
     for (const decoy of this.instance.decoys ?? []) if (!decoy.taken) consider(decoy.spot, decoy);
@@ -701,15 +714,42 @@ export class Game {
       hasCard: () => this.hasCard,
     };
     this.cabin.show(this.inLobby ? 0 : this.cleared);
+    const before = new Set(scene.meshes);
     this.instance = floor.build(context);
     scope.finishLamps();
     scope.finishDetails();
     scope.finishShadows(this.instance.height, (x, z) => this.instance.ground?.(x, z) ?? true);
     this.live = rules.map((rule) => rule.attach({ ...context, rng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/${rule.id}${again}`) }, this.instance));
+    this.hide(scope, before, makeRng(`${this.seed}/${this.cleared}/secrets${again}`));
     const { cardGroups, cardSpots } = this.instance;
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);
     this.show();
     this.remember();
+  }
+
+  /** How many of each kind of hidden thing this run has found. */
+  get finds(): Record<Hiding, number> {
+    const count = (kind: Hiding): number => [...this.found].filter((one) => one.startsWith(kind)).length;
+    return { ink: count("ink"), panel: count("panel") };
+  }
+
+  /** Puts what the last guest hid on this floor's walls. */
+  private hide(scope: Scope, before: ReadonlySet<AbstractMesh>, rng: Rng): void {
+    this.secrets = null;
+    if (this.inLobby || this.floor.peaceful || this.jumped) return;
+    const at = this.cleared + 1;
+    const kinds = hidingOn(at).filter((kind) => !this.found.has(`${kind}-${at}`));
+    if (!kinds.length) return;
+    const spots = findWallSpots(scope, this.instance, scope.scene.meshes.filter((mesh) => !before.has(mesh)), rng, kinds.length);
+    const onFound = (kind: Hiding): void => {
+      this.found.add(`${kind}-${at}`);
+      const seconds = CONFIG.secrets[kind];
+      this.timer.give(seconds);
+      this.parts.hud.pop(`+${seconds}`);
+      this.parts.sound.ding();
+      this.remember();
+    };
+    this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, say: (text) => this.announce(text), onFound }, kinds, spots);
   }
 
   /** One page for every floor behind you, to read on the way up. */

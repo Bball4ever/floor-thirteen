@@ -26,6 +26,10 @@ export class FloorTimer {
     return this.shown < before && this.urgent && this.left > 0;
   }
 
+  give(seconds: number): void {
+    this.left += seconds;
+  }
+
   take(seconds: number): void {
     if (!this.frozen) this.left = Math.max(0, this.left - seconds);
   }
