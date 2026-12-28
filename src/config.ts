@@ -166,10 +166,12 @@ export const CONFIG = {
     window: 1,
     fadeSeconds: 0.4,
     dark: 0.14,
-    /** How big each wrong answer is painted on the walls. */
-    paintSize: 1.1,
+    /** Each sentence on the walls, and from how far and how straight on it can be read. */
+    writing: { width: 1.7, height: 0.85, apart: 1.9, size: 0.2, range: 6, facing: 0.6 },
     /** How long it must be dark before a door trusts that nobody is there. */
     doorWait: 0.7,
+    /** An added copy hangs back a little longer here, where every door makes you wait. */
+    copyDelay: 14,
     doorRange: 3,
     /** Share of the way a door opens each second. */
     doorSpeed: 5,
@@ -227,8 +229,12 @@ export const CONFIG = {
   },
   copycat: {
     /** Extra time for the two pairs of buttons, and how wide each is from its middle. */
-    timeBonus: 45,
+    timeBonus: 50,
     button: 0.7,
+    /** Two that don't belong together count as a mistake after this long. Walking over them doesn't. */
+    wrongAfter: 0.6,
+    /** The picture above each button. */
+    picture: { y: 2.3, size: 0.62 },
     delay: 5,
     /** It fades in this long before its first step, and can't hurt anyone until then. */
     appears: 1.5,

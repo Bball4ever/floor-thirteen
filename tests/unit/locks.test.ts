@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import budgetCuts, { finePrint } from "../../src/floors/budget-cuts.floor";
-import copycat, { PAIRS } from "../../src/floors/copycat.floor";
+import copycat, { SIDES } from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
-import type { FloorDef, FloorInstance } from "../../src/floors/types";
+import { COUPLES } from "../../src/puzzles/couples";
+import type { Picture } from "../../src/puzzles/art";
+import type { FloorDef, FloorInstance, Notebook } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
 import { makeGame } from "./harness";
 import { readPrint } from "./reading";
@@ -17,9 +19,8 @@ function start<T>(floor: FloorDef, seed = "test") {
 type Game = ReturnType<typeof start>["h"];
 
 describe("the buttons in Copycat", () => {
-  type Office = { lock: { open: boolean }; pairs: { done: boolean }[]; copy: { at: object | null } };
-  const [first, second] = PAIRS;
-  const [a, b] = first;
+  type Office = { lock: { open: boolean }; pairs: { done: boolean; riddle: string; all: Spot[]; buttons: Spot[] }[]; copy: { at: object | null } };
+  type Spot = { x: number; z: number; picture: Picture; right: boolean };
   const walk = (h: Game, x: number, z: number, sprint = false): void => {
     for (let i = 0; i < 600 && Math.hypot(h.player.pos.x - x, h.player.pos.z - z) > 0.15; i++) {
       h.player.yaw = Math.atan2(x - h.player.pos.x, z - h.player.pos.z);
@@ -28,9 +29,10 @@ describe("the buttons in Copycat", () => {
   };
 
   it.each([
-    [0, a, b], [0, b, a], [1, second[0], second[1]], [1, second[1], second[0]],
-  ] as const)("finish pair %i with one person and their copy, whichever comes first", (pair, first, second) => {
+    [0, 0], [0, 1], [1, 0], [1, 1],
+  ] as const)("finish side %i with one person and their copy, whichever comes first (%i)", (pair, which) => {
     const { h, floor } = start<Office>(copycat);
+    const [first, second] = [floor.pairs[pair]!.buttons[which]!, floor.pairs[pair]!.buttons[1 - which]!];
     // The other pair is done already.
     floor.pairs[1 - pair]!.done = true;
     h.player.place(first.x, 0, first.z, 0);
@@ -43,13 +45,16 @@ describe("the buttons in Copycat", () => {
     // Nobody had to be touched, and there is still time to step away.
     expect(h.pops).toEqual([]);
     expect(h.game.instance.clue).toBeUndefined();
-    walk(h, second.x, second.z + (second.z > 9 ? -2.7 : 2.9));
+    // To the side of where the copy is coming from.
+    if (first.x === second.x) walk(h, second.x + (Math.abs(second.x) < 5 ? 2.6 : -2.6) * Math.sign(second.x), second.z);
+    else walk(h, second.x, second.z + (second.z > 9 ? -2.7 : 2.9));
     h.run(2);
     expect(h.pops).toEqual([]);
   });
 
   it("need both pairs, and a finished pair stays finished after a hit", () => {
     const { h, floor } = start<Office>(copycat);
+    const [a, b] = floor.pairs[0]!.buttons as [Spot, Spot];
     h.player.place(a.x, 0, a.z, 0);
     walk(h, b.x, b.z);
     h.run(CONFIG.copycat.delay - 1);
@@ -57,7 +62,41 @@ describe("the buttons in Copycat", () => {
     expect(floor.lock.open).toBe(false);
     h.game.hit();
     expect(floor.pairs[0]!.done).toBe(true);
-    expect(h.game.instance.clue).toContain("One more");
+    expect(h.game.instance.clue).toBe(floor.pairs[1]!.riddle);
+  });
+
+  it("cost time when two that don't belong together are held down, once each time", () => {
+    const { h, floor } = start<Office>(copycat);
+    const { all } = floor.pairs[0]!;
+    const wrong = all.find(({ right }) => !right)!;
+    const other = all.find((one) => one !== wrong && one.right)!;
+    h.player.place(other.x, 0, other.z, 0);
+    h.run(1);
+    walk(h, wrong.x, wrong.z);
+    h.run(CONFIG.copycat.delay - 1);
+    expect(h.pops).toEqual(["-5"]);
+    expect(floor.pairs[0]!.done).toBe(false);
+  });
+
+  it("have a riddle that fits two of the four pictures on each side, and never the same picture twice", () => {
+    const riddles = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const { h, floor } = start<Office>(copycat, `couple-${i}`);
+      const pictures = floor.pairs.flatMap(({ all }) => all.map(({ picture }) => picture));
+      expect(new Set(pictures).size).toBe(8);
+      floor.pairs.forEach(({ riddle, all, buttons }, side) => {
+        const couple = COUPLES.find((one) => one.riddle === riddle)!;
+        expect(buttons.map(({ picture }) => picture).sort()).toEqual([...couple.both].sort());
+        for (const { picture } of all) expect(couple.never ?? []).not.toContain(picture);
+        expect(riddle.split(" ").length, riddle).toBeLessThan(15);
+        // The riddle on screen is about the side they are on.
+        const { x, z } = SIDES[side]![0];
+        h.player.place(x, 0, z, 0);
+        expect(floor.clue).toBe(riddle);
+        riddles.add(riddle);
+      });
+    }
+    expect(riddles.size).toBe(COUPLES.length);
   });
 
   it("never open for one person alone, however fast", () => {
@@ -68,29 +107,42 @@ describe("the buttons in Copycat", () => {
       update(dt);
       (floor as unknown as { copy: { reset(): void } }).copy.reset();
     };
-    for (const [a, b] of PAIRS) {
+    for (const { buttons } of floor.pairs) {
+      const [a, b] = buttons as [Spot, Spot];
       h.player.place(a.x, 0, a.z, 0);
-      for (let i = 0; i < 6; i++) walk(h, (i % 2 ? a : b).x, a.z, true);
+      for (let i = 0; i < 6; i++) walk(h, (i % 2 ? a : b).x, (i % 2 ? a : b).z, true);
     }
     expect(floor.pairs.some(({ done }) => done)).toBe(false);
     expect(floor.lock.open).toBe(false);
   });
 });
 
-describe("the paint in Motion Lights", () => {
-  type Dark = { dark: boolean; paint: { isEnabled(): boolean }[][] };
+describe("the writing in Motion Lights", () => {
+  type Dark = { dark: boolean; paint: { panel: { shown: boolean } }[][]; notebook: Notebook };
   it("shows only while the lights are off", () => {
     const { h, floor } = start<Dark>(motionLights);
-    const shown = () => floor.paint.flat().filter((copy) => copy.isEnabled()).length;
+    const shown = () => floor.paint.flat().filter(({ panel }) => panel.shown).length;
     expect(shown()).toBe(0);
     h.player.place(0, 0, 7.4, 0);
     h.run(1.2);
     expect(floor.dark).toBe(true);
     expect(shown()).toBe(floor.paint.length * 2);
+    // Read, so remembered, and only what this wall says.
+    expect(floor.notebook.lines.length).toBe(2);
+    expect(floor.notebook.enough).toBe(false);
     h.player.place(0, 0, 4, 0);
     h.run(0.6, { strafe: 1 });
     expect(floor.dark).toBe(false);
     expect(shown()).toBe(0);
+    expect(floor.notebook.lines.length).toBe(2);
+  });
+
+  it("isn't remembered by someone who never looked", () => {
+    const { h, floor } = start<Dark>(motionLights);
+    h.player.place(0, 0, 7.4, Math.PI);
+    h.run(1.5);
+    expect(floor.dark).toBe(true);
+    expect(floor.notebook.lines).toEqual([]);
   });
 });
 

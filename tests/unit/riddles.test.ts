@@ -3,11 +3,13 @@ import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import type { CardChoice } from "../../src/puzzles/card-choice";
+import type { Picture } from "../../src/puzzles/art";
+import { FACTS } from "../../src/puzzles/lies";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
 import { readPrint } from "./reading";
 
-type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { isEnabled(): boolean; position: { x: number } }[][]; print: { text: string }[] };
+type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { panel: { text: string } }[][]; lies: unknown[]; print: { text: string }[] };
 
 const floorCalled = (id: string): FloorDef => FLOORS.find((floor) => floor.id === id)!;
 const words = (text: string): number => text.split(/\s+/).length;
@@ -25,21 +27,20 @@ const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown)
     expect((choice.items as { total: number }[]).map(({ total }) => total)).not.toContain(turn(String(Number(seen[0]) + Number(seen[1]))));
     return (item) => (item as { total: number }).total === turn(seen[0]!) + turn(seen[1]!);
   },
-  "motion-lights": (_clue, { choice, paint, update }) => {
-    // Rest until the lights go out, then look at the walls. Everything there is wrong.
-    for (let i = 0; i < 180; i++) update(1 / 60);
-    const shown = paint.map((copies) => copies.flatMap((copy, i) => (copy.isEnabled() ? [i] : [])));
-    for (const lies of shown) expect(lies.length).toBe(2);
+  "motion-lights": (_clue, { paint, lies }) => {
+    const said = paint.map((panels) => panels.map(({ panel }) => panel.text));
     // One wall isn't enough, and the two on the way are.
-    const wrong = new Set([...shown[0]!, ...shown[1]!]);
-    expect(wrong.size).toBe(4);
-    for (const lie of shown[2]!) expect(wrong.has(lie)).toBe(true);
-    // Side by side, never on top of each other.
-    paint.forEach((copies, at) => {
-      const [a, b] = shown[at]!.map((i) => copies[i]!.position.x) as [number, number];
-      expect(Math.abs(a - b)).toBeGreaterThan(CONFIG.motionLights.paintSize);
+    expect(new Set(said[0]).size).toBe(2);
+    expect(new Set([...said[0]!, ...said[1]!]).size).toBe(3);
+    for (const line of said[2]!) expect([...said[0]!, ...said[1]!]).toContain(line);
+    for (const [i, line] of said.flat().entries()) expect(words(line), `${i}`).toBeLessThan(15);
+    expect(lies.length).toBe(3);
+    // Every sentence is false, so a yes means no, and a no means yes.
+    const allowed = [...new Set(said.flat())].map((line) => {
+      const fact = FACTS.find(({ yes, no }) => line === yes || line === no)!;
+      return (item: unknown) => fact.of.includes(item as Picture) === (line === fact.no);
     });
-    return (item) => !wrong.has(choice.items.indexOf(item));
+    return (item) => allowed.every((fits) => fits(item));
   },
   "budget-cuts": (_clue, { print }) => {
     // Both prints on a wall say the same, and each wall has its own part.

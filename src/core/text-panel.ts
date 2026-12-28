@@ -30,6 +30,11 @@ export class TextPanel {
   private readonly material: StandardMaterial;
   private readonly texture: DynamicTexture | null = null;
 
+  /** Where it hangs. */
+  get at(): Vec3 {
+    return this.options.at;
+  }
+
   constructor(scope: Scope, name: string, private readonly options: PanelOptions) {
     const { width, height, at, facing } = options;
     const plane = (this.plane = CreatePlane(name, { width, height }, scope.scene));
@@ -52,6 +57,10 @@ export class TextPanel {
       plane.dispose();
       material.dispose(true, true);
     });
+  }
+
+  get shown(): boolean {
+    return this.plane.isEnabled();
   }
 
   /** 1 is as clear as day, and 0 is gone. */
