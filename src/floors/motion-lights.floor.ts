@@ -1,13 +1,13 @@
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
 import type { Vec3 } from "../core/physics";
+import { TextPanel } from "../core/text-panel";
 import { buildFigure } from "../entities/figure";
 import { MotionSensor } from "../entities/motion-sensor";
 import { Shutters } from "../entities/shutters";
 import { Stalker } from "../entities/stalker";
-import type { Picture } from "../puzzles/art";
-import { CardChoice, shuffled } from "../puzzles/card-choice";
-import { PictureSheet } from "../puzzles/pictures";
+import { CardChoice } from "../puzzles/card-choice";
+import { pickSubjects, threeLies, type Lie } from "../puzzles/lies";
 import { nameOf } from "../puzzles/things";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
@@ -43,9 +43,10 @@ const CARD_SPOTS = [
   [7.5, 18.5],
 ] as const;
 
-const SYMBOLS: readonly Picture[] = ["moon", "star", "bolt", "heart", "eye"];
-/** Where wrong answers are painted, two at each, on the walls people have to rest beside. */
-const GLOWS = [{ x: 0, z: 8.33 }, { x: -2.75, z: 15.83 }, { x: 0, z: 25.98 }] as const;
+/** Where the dark writes, two sentences at each, on the walls people have to rest beside. `lies` are which two. */
+const WRITING = [
+  { x: 0, z: 8.33, lies: [0, 1] }, { x: -2.75, z: 15.83, lies: [2, 0] }, { x: 0, z: 25.98, lies: [1, 2] },
+] as const;
 
 const HOMES = [
   { x: 9, z: 15 },
@@ -92,18 +93,33 @@ const motionLights: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    const choice = new CardChoice(scope, "#e5c44c", cardSpots, shuffled(riddleRng, SYMBOLS), (picture) => ({ picture }));
-    // Paint nobody can see until the lights go out.
-    const glow = new PictureSheet(scope, choice.items.map((picture) => ({ picture })), "#4f9a6a", "#b7ffd9");
-    const paint = GLOWS.map(({ x, z }) => choice.items.map((_, i) => glow.flat(i, { x, y: 1.6, z }, 0, c.paintSize)));
-    /** The wrong ones at each place. Nobody sees all four without resting at both walls on the way. */
-    const lies: number[][] = [];
+    const choice = new CardChoice(scope, "#e5c44c", cardSpots, pickSubjects(riddleRng, CARD_SPOTS.length), (picture) => ({ picture }));
+    // Writing nobody can see until the lights go out.
+    const { width, height, apart, size } = c.writing;
+    const paint = WRITING.map(({ x, z, lies: which }) =>
+      which.map((lie, side) => ({ lie, panel: new TextPanel(scope, "dark-writing", { width, height, size, at: { x: x + (side - 0.5) * apart, y: 1.6, z }, facing: 0, background: "#1d3a2b", frame: "#4f9a6a" }) })));
+    /** Three sentences, all false, that only fit the real card. Nobody has all of them without resting at both walls on the way. */
+    let lies: readonly Lie[] = [];
+    const seen: number[] = [];
     const layOut = (): void => {
-      const wrong = shuffled(riddleRng, choice.items.flatMap((_, i) => (i === choice.answer ? [] : [i])));
-      lies.splice(0, lies.length, wrong.slice(0, 2), wrong.slice(2), [wrong[0]!, wrong[2]!]);
-      GLOWS.forEach(({ x }, at) => lies[at]!.forEach((lie, side) => (paint[at]![lie]!.position.x = x + (side - 0.5) * c.paintSize * 1.3)));
+      lies = threeLies(riddleRng, choice.items, choice.item)!;
+      seen.length = 0;
+      for (const { lie, panel } of paint.flat()) panel.set(lies[lie]!.text, "#b7ffd9");
     };
-    const showPaint = (): void => paint.forEach((copies, at) => copies.forEach((copy, i) => copy.setEnabled(sensor.dark && lies[at]!.includes(i))));
+    const showPaint = (): void => {
+      const { x, z } = ctx.player.pos;
+      paint.forEach((panels, at) => {
+        for (const { lie, panel } of panels) {
+          panel.fade(sensor.dark ? 1 : 0);
+          if (!sensor.dark || seen.includes(lie)) continue;
+          // Looking at it from the front is enough to remember it.
+          const [dx, dz] = [panel.at.x - x, WRITING[at]!.z - z];
+          const away = Math.hypot(dx, dz);
+          const facing = (Math.sin(ctx.player.yaw) * dx + Math.cos(ctx.player.yaw) * dz) / away;
+          if (dz > 0 && away < c.writing.range && facing > c.writing.facing) seen.push(lie);
+        }
+      });
+    };
 
     const shapes = HOMES.map((home) => {
       const mesh = buildFigure(scope, "shape", "#1a1714", { eyes: "#d8d2a0" });
@@ -121,9 +137,15 @@ const motionLights: FloorDef = {
       doors,
       choice,
       paint,
-      clue: "The dark only tells lies, a few at a time.",
+      clue: "The dark writes on the walls. Every word of it is a lie.",
+      get lies() {
+        return lies;
+      },
+      get notebook() {
+        return { heading: "The dark said this, so none of it is true:", lines: seen.map((lie) => lies[lie]!.text), enough: seen.length === lies.length };
+      },
       get hints() {
-        return ["Stand still by a wall until it's dark. Then look at that wall.", "Whatever glows in the dark is wrong. Cross it off.", `It's the card under the ${nameOf(choice.item)}.`];
+        return ["Stand still by a wall until it's dark. Then read that wall.", "All of it is false. Turn every sentence around, then look at the cards.", `It's the card under the ${nameOf(choice.item)}.`];
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);

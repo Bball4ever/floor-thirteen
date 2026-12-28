@@ -3,6 +3,9 @@ import { CONFIG } from "../config";
 import type { Vec3 } from "../core/physics";
 import { Copycat } from "../entities/copycat";
 import { GlassCase } from "../puzzles/case";
+import { pickQuartets } from "../puzzles/couples";
+import { PictureSheet } from "../puzzles/pictures";
+import { nameOf } from "../puzzles/things";
 import { buildShell } from "./kit";
 import { sconces, shape } from "./shapes";
 import type { FloorDef } from "./types";
@@ -26,6 +29,9 @@ const WALLS = [
   [5.1, 5.5, 20, 23],
 ] as const;
 
+/** Where the first wall ends, and the buttons begin. */
+const SIDES_FROM = 6.4;
+
 const CARD_SPOTS = [
   [-6.8, 21.5],
   [-6.8, 17.5],
@@ -35,12 +41,12 @@ const CARD_SPOTS = [
 ] as const;
 
 /**
- * Two pairs of floor buttons, one on each side of the first room. Each is too far apart for one person and
- * close enough for one person and their copy. Both are before the narrow way, so the copy is never left behind.
+ * Four floor buttons on each side of the first room, and two of them belong together. Any two are too far apart for one
+ * person and close enough for one person and their copy. All are before the narrow way, so the copy is never left behind.
  */
-export const PAIRS = [
-  [{ x: -6.6, z: 7.6 }, { x: -2.4, z: 11.2 }],
-  [{ x: 2, z: 7.6 }, { x: 6.4, z: 11.2 }],
+export const SIDES = [
+  [{ x: -6.6, z: 7.6 }, { x: -2.4, z: 7.6 }, { x: -6.6, z: 11.2 }, { x: -2.4, z: 11.2 }],
+  [{ x: 2, z: 7.6 }, { x: 6.4, z: 7.6 }, { x: 2, z: 11.2 }, { x: 6.4, z: 11.2 }],
 ] as const;
 
 const copycat: FloorDef = {
@@ -52,7 +58,8 @@ const copycat: FloorDef = {
   allows: ["mannequins", "gravity-flip", "bad-lights"],
   timeBonus: CONFIG.copycat.timeBonus,
   build(ctx) {
-    const { scope, player, sound } = ctx;
+    const { scope, player, sound, riddleRng } = ctx;
+    const c = CONFIG.copycat;
     const bounds = { minX: -8, maxX: 8, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#a8653f", wall: "#d9b36c", ceiling: "#efe3c6", accent: "#c2477f", ground: "carpet" });
     for (const [minX, maxX, minZ, maxZ] of WALLS) {
@@ -67,28 +74,47 @@ const copycat: FloorDef = {
     const copy = new Copycat(ctx, "#c2477f");
     const lock = new GlassCase(ctx);
     const [up, down] = [scope.material("#c2477f", 0.3), scope.material("#fff3d2", 0.9)];
-    const pairs = PAIRS.map((pair) => ({ done: false, buttons: pair.map(({ x, z }) => {
-      const mesh = scope.own(CreateCylinder("button", { diameter: CONFIG.copycat.button * 2, height: 0.08, tessellation: 24 }, scope.scene), "#c2477f", 0.3);
-      mesh.position.set(x, 0.04, z);
-      // Straight above counts too, for when an added rule puts people on the ceiling.
-      const under = (at: { x: number; z: number } | null): boolean => !!at && Math.hypot(at.x - x, at.z - z) < CONFIG.copycat.button;
-      return { x, z, mesh, under };
-    }) }));
-    const press = (): void => {
+    const quartets = pickQuartets(riddleRng, SIDES.length);
+    const sheet = new PictureSheet(scope, quartets.flatMap(({ shown }) => shown.map((picture) => ({ picture }))), "#c2477f");
+    const pairs = SIDES.map((side, at) => {
+      const { both, shown, riddle } = quartets[at]!;
+      const all = side.map(({ x, z }, i) => {
+        const mesh = scope.own(CreateCylinder("button", { diameter: c.button * 2, height: 0.08, tessellation: 24 }, scope.scene), "#c2477f", 0.3);
+        mesh.position.set(x, 0.04, z);
+        sheet.cube(at * side.length + i, { x, y: c.picture.y, z }, c.picture.size);
+        // Straight above counts too, for when an added rule puts people on the ceiling.
+        const under = (at: { x: number; z: number } | null): boolean => !!at && Math.hypot(at.x - x, at.z - z) < c.button;
+        return { x, z, mesh, under, picture: shown[i]!, right: both.includes(shown[i]!) };
+      });
+      return { done: false, riddle, all, /** The two that belong together. */ buttons: all.filter(({ right }) => right), /** How long two wrong ones have been down. */ wrong: 0 };
+    });
+    const press = (dt: number): void => {
       for (const pair of pairs) {
         if (pair.done) continue;
-        const pressed = pair.buttons.map(({ mesh, under }) => {
+        const pressed = pair.all.filter(({ mesh, under }) => {
           const on = under(player.pos) || under(copy.at);
           mesh.material = on ? down : up;
           mesh.position.y = on ? 0.01 : 0.04;
           return on;
         });
-        if (!pressed.every(Boolean)) continue;
-        // A finished pair stays down and lit.
-        pair.done = true;
-        if (pairs.every(({ done }) => done)) lock.unlock();
-        else sound.flip();
+        const before = pair.wrong;
+        if (pressed.length < 2) pair.wrong = 0;
+        else if (pressed.every(({ right }) => right)) {
+          // A finished pair stays down and lit.
+          pair.done = true;
+          if (pairs.every(({ done }) => done)) lock.unlock();
+          else sound.flip();
+        } else if ((pair.wrong += dt) >= c.wrongAfter && before < c.wrongAfter) {
+          ctx.mistake();
+          ctx.say("Those two have never met.");
+        }
       }
+    };
+    /** The side they are on, unless it is finished. Nothing until they are past the first wall. */
+    const asking = () => {
+      if (player.pos.z < SIDES_FROM && !pairs.some(({ done }) => done)) return undefined;
+      const here = pairs[player.pos.x < -1 ? 0 : 1]!;
+      return here.done ? pairs.find(({ done }) => !done) : here;
     };
     const instance = {
       bounds,
@@ -99,18 +125,20 @@ const copycat: FloorDef = {
       pairs,
       get clue() {
         if (lock.open) return undefined;
-        return pairs.some(({ done }) => done) ? "One more pair, on the other side." : "Two pairs of buttons. Press each pair together. You're not alone.";
+        return asking()?.riddle ?? "On each side, two of four belong together. Press both at once.";
       },
       get hints() {
         if (lock.open) return ["Your copy walks exactly where you walked. Go home another way."];
-        const more = pairs.some(({ done }) => done) ? "One pair to go. " : "";
-        return [`${more}One person can't be in two places. There are two of you.`, "Stand on one button, then walk to the other and wait.", "Your copy gets there five seconds after you. Step aside before it reaches you."];
+        const pair = asking();
+        if (!pair) return ["Go around the first wall, on either side.", "Your copy walks wherever you walked, five seconds later. So it can press buttons."];
+        const [one, other] = pair.buttons.map(({ picture }) => nameOf(picture));
+        return ["Each half of the riddle is one of the four pictures.", `One of them is the ${one}.`, `Stand on the ${one}, then the ${other}. Your copy gets the first one.`];
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       update(dt: number) {
         copy.update(dt);
-        press();
+        press(dt);
       },
       onHit: () => copy.reset(),
     };
