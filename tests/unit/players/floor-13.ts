@@ -6,6 +6,7 @@ import type { Mannequins } from "../../../src/entities/mannequins";
 import type { Librarian } from "../../../src/entities/librarian";
 import type { MotionSensor } from "../../../src/entities/motion-sensor";
 import type { Shrinking } from "../../../src/entities/shrinking";
+import type { Padlock } from "../../../src/puzzles/padlock";
 import type { Shutter } from "../../../src/entities/shutters";
 import type { Stalker } from "../../../src/entities/stalker";
 import floor13 from "../../../src/floors/floor-13.floor";
@@ -17,7 +18,7 @@ import { mayMisread } from "../reading";
 type Pair = { name: string; rules: { line: string }[] };
 export type Instance = FloorInstance & {
   crowd: Mannequins; copy: Copycat; flip: GravityFlip; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
-  librarian: Librarian; shrinking: Shrinking; pairs: Pair[]; stage: number; now: Pair | undefined; wait: number;
+  padlock: Padlock; librarian: Librarian; shrinking: Shrinking; pairs: Pair[]; stage: number; now: Pair | undefined; wait: number;
 };
 const WALLS = [12.6, 26.2];
 
@@ -57,7 +58,9 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
       // The harness looks at the first card left, so put the one it is going for first.
       if (found) game.cards.sort((a, b) => Number(b === found) - Number(a === found));
       const unseen = [...floor.cardSpots].filter((spot) => !checked.has(spot)).sort((a, b) => away(a) - away(b))[0];
-      const target = game.hasCard ? { x: 0, z: 0.25 } : (found?.spot ?? unseen ?? game.cardSpot);
+      // While everything is locked, only the right tool and the padlock matter.
+      const step = floor.nextStep!()?.spot;
+      const target = game.hasCard ? { x: 0, z: 0.25 } : (step ?? found?.spot ?? unseen ?? game.cardSpot);
 
       const shapes = floor.shapes.filter((shape) => shape.mesh.isEnabled());
       const avoid = minds && shapes.length ? (cx: number, cz: number): boolean => shapes.some((shape) => Math.hypot(shape.x - cx, shape.z - cz) < 1.1) : undefined;
@@ -84,7 +87,7 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
         goAt ||= state.time + 0.3 * rng();
         return state.time < goAt ? { wait: true } : { goal: { x: door.x, z: wall - side * 1.5 }, avoid, sprint };
       }
-      return { goal: game.hasCard || found ? undefined : target, avoid, sprint };
+      return { goal: game.hasCard || found || step ? undefined : target, avoid, sprint };
     };
     return () => ({ ...decide(), oblivious: !minds });
   });

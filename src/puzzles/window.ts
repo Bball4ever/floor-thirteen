@@ -19,14 +19,15 @@ export function outfits(clothes: readonly Picture[]): Outfit[] {
 function everySign(clothes: readonly Picture[]): Sign[] {
   const signs: Sign[] = [];
   for (const a of clothes) {
+    const is = a === "glasses" ? "are" : "is";
     signs.push(
-      { text: `The ${a} is at one end.`, fits: (o) => o[0] === a || o[2] === a },
-      { text: `The ${a} is in the window, but not on the left.`, fits: (o) => o.indexOf(a) > 0 },
-      { text: `The ${a} is in the window, but not on the right.`, fits: (o) => o[0] === a || o[1] === a },
+      { text: `The ${a} ${is} at one end.`, fits: (o) => o[0] === a || o[2] === a },
+      { text: `The ${a} ${is} in the window, but not on the left.`, fits: (o) => o.indexOf(a) > 0 },
+      { text: `The ${a} ${is} in the window, but not on the right.`, fits: (o) => o[0] === a || o[1] === a },
     );
     for (const b of clothes) {
       if (a === b) continue;
-      signs.push({ text: `The ${a} is somewhere to the left of the ${b}.`, fits: (o) => o.includes(a) && o.indexOf(a) < o.indexOf(b) });
+      signs.push({ text: `The ${a} ${is} somewhere to the left of the ${b}.`, fits: (o) => o.includes(a) && o.indexOf(a) < o.indexOf(b) });
       if (a > b) continue;
       signs.push(
         { text: `The ${a} and the ${b} stand side by side.`, fits: (o) => o.includes(a) && o.includes(b) && (o[1] === a || o[1] === b) },

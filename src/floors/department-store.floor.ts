@@ -134,6 +134,7 @@ const departmentStore: FloorDef = {
         if (!things.full) return sound.thud();
         if (things.holds(outfit)) {
           lock.unlock();
+          things.letGo();
           // Between the card and the way out, so walking home backward is no way to keep an eye on them.
           mannequins.sendHome();
           mannequins.hurry = true;
@@ -153,7 +154,9 @@ const departmentStore: FloorDef = {
       outfit,
       signs,
       lock,
-      clue: "Dress the window. Three signs know how. Then ring the bell.",
+      get clue() {
+        return lock.open ? "The window is perfect. So is the exit." : "Dress the window. Three signs know how. Then ring the bell.";
+      },
       get carrying() {
         return things.carrying;
       },

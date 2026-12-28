@@ -15,6 +15,8 @@ import copycatRule from "../rules/copycat.rule";
 import gravityRule from "../rules/gravity-flip.rule";
 import mannequinRule from "../rules/mannequins.rule";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
+import type { Picture } from "../puzzles/art";
+import { Padlock } from "../puzzles/padlock";
 import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { buildShell } from "./kit";
 import type { Decoy, FloorDef } from "./types";
@@ -69,6 +71,16 @@ const PAIRS = [
   ["copy", "gravity"],
   ["copy", "lights"],
 ] as const;
+
+/** Rules that go with a locked building. Never the mannequins, who leave nobody time to carry things. */
+const LOCKED = ["quiet", "gravity", "shrinking", "copy", "lights"] as const;
+type RuleName = (typeof PAIRS)[number][number] | "locked";
+
+/** Things that might open the padlock, on the desks and the lost table. None of them is ever on a stand. */
+const TOOLS: readonly Picture[] = ["key", "scissors", "hammer", "needle", "candle"];
+const TABLES = [[-2, 16, 0.85], [10.5, 21.5, 0.85], [-9, 36.5, 0.85], [10, 8, 0.85], [8, 31.5, 0.95]] as const;
+/** In the middle of the building. */
+const PADLOCK = { x: 0.8, z: 19 } as const;
 
 interface Rule {
   line: string;
@@ -127,7 +139,7 @@ const floor13: FloorDef = {
     );
     const cardSpots = groups.flat();
     // No picture twice, so each riddle fits one stand in the whole building.
-    const pictures = shuffled(riddleRng, OBJECT_NAMES);
+    const pictures = shuffled(riddleRng, OBJECT_NAMES.filter((name) => !TOOLS.includes(name)));
     const choices = groups.map((spots) => new CardChoice(scope, "#ff7a3c", spots, pictures.splice(0, spots.length), (picture) => ({ picture })));
     const riddles = choices.map(({ items }) => items.map((picture) => pick(riddleRng, OBJECTS[picture]!)));
     const taken = groups.map(() => false);
@@ -136,6 +148,13 @@ const floor13: FloorDef = {
       const here = THIRDS.filter((z) => player.pos.z > z).length;
       return taken[here] ? taken.indexOf(false) : here;
     };
+
+    scope.box("stand", { minX: PADLOCK.x - 0.3, maxX: PADLOCK.x + 0.3, minY: 0, maxY: 1, minZ: PADLOCK.z - 0.3, maxZ: PADLOCK.z + 0.3 }, "#8a5a3c");
+    const tools = shuffled(riddleRng, TOOLS).map((picture, i) => {
+      const [x, z, top] = TABLES[i]!;
+      return { picture, home: { x, y: top + 0.25, z } };
+    });
+    const padlock = new Padlock(ctx, riddleRng, "#ff7a3c", { ...PADLOCK, y: 1.2 }, tools, cardSpots, () => announce());
 
     const shutters = new Shutters(ctx, GAPS, HEIGHT);
     shutters.openAll();
@@ -153,7 +172,15 @@ const floor13: FloorDef = {
     };
     const showShapes = (on: boolean): void => shapes.forEach((shape) => shape.mesh.setEnabled(on));
 
-    const rules: Record<(typeof PAIRS)[number][number], Rule> = {
+    const rules: Record<RuleName, Rule> = {
+      locked: {
+        line: "Nothing here opens without me.",
+        start: () => padlock.lock(),
+        update() {},
+        stop: () => padlock.remove(),
+        // What you carried goes back where it was. What you opened stays open.
+        onHit: () => padlock.things.letGo(),
+      },
       staff: {
         line: mannequinRule.line,
         start: () => crowd.appear(),
@@ -218,9 +245,10 @@ const floor13: FloorDef = {
 
     // Its own dice, so where the player stands never changes what comes next.
     const orderRng = makeRng(`rules/${rng()}`);
-    const left = PAIRS.map((names) => ({ name: names.join("+"), rules: names.map((name) => rules[name]) }));
-    // One to start with, and one for every keycard.
-    const pairs = Array.from({ length: groups.length + 1 }, () => left.splice(Math.floor(orderRng() * left.length), 1)[0]!);
+    const pairOf = (names: readonly RuleName[]) => ({ name: names.join("+"), rules: names.map((name) => rules[name]) });
+    // One to start with, and one for every keycard. One of them is locked, but not the last, when there is nothing left to lock.
+    const pairs = shuffled(orderRng, PAIRS).slice(0, groups.length).map(pairOf);
+    pairs.splice(Math.floor(orderRng() * groups.length), 0, pairOf(["locked", pick(orderRng, LOCKED)]));
 
     const state = {
       bounds,
@@ -230,6 +258,7 @@ const floor13: FloorDef = {
       doors: shutters.all,
       choices,
       get clue() {
+        if (padlock.shut) return padlock.clue;
         const area = asking();
         return riddles[area]?.[choices[area]!.answer];
       },
@@ -261,7 +290,19 @@ const floor13: FloorDef = {
       now: undefined as (typeof pairs)[number] | undefined,
       /** Seconds until the next pair begins. */
       wait: 0,
-      outOfReach: () => shrinking.outOfReach(),
+      padlock,
+      get usables() {
+        return padlock.usables;
+      },
+      nextStep: () => padlock.step,
+      get carrying() {
+        return padlock.things.carrying;
+      },
+      outOfReach() {
+        // Between two pairs, everything waits. Or a quick grab would skip the pair that is about to begin.
+        if (!state.now && state.wait > 0) return "Not yet";
+        return padlock.shut ? "Locked" : shrinking.outOfReach();
+      },
       update(dt: number) {
         for (const choice of choices) choice.update(dt);
         if (!state.now) {
@@ -269,8 +310,8 @@ const floor13: FloorDef = {
           if (state.wait > 0) ctx.alert(0.55 + 0.45 * Math.cos(state.wait * Math.PI * 2));
           else {
             state.now = pairs[state.stage]!;
-            announce();
             for (const rule of state.now.rules) rule.start();
+            announce();
           }
         }
         for (const rule of state.now?.rules ?? []) rule.update(dt);
@@ -291,7 +332,11 @@ const floor13: FloorDef = {
         for (const rule of state.now?.rules ?? []) rule.onHit();
       },
     };
-    const announce = (): void => ctx.hint(pairs[state.stage]!.rules.map((rule) => rule.line).join("\n"));
+    const announce = (): void => {
+      // The padlock's line is only true while it is shut.
+      const opened = !!state.now && !padlock.shut;
+      ctx.hint(pairs[state.stage]!.rules.filter((rule) => !(opened && rule === rules.locked)).map((rule) => rule.line).join("\n"));
+    };
     return state;
   },
 };

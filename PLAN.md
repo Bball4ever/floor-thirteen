@@ -38,7 +38,7 @@ Treat these as settled. Don't ask about them again.
 | 1 to 4 | 75 seconds |
 | 5 to 8 | 60 seconds |
 | 9 to 12 | 45 seconds |
-| 13 | 150 seconds |
+| 13 | 175 seconds |
 
 Floors 1 to 12 each have only their own rule, in every mode. Rules first meet on Floor 13. (Zane's change: later floors used to get extra rules on top.)
 
@@ -130,7 +130,7 @@ When gravity flips, enemies flip too.
 ## Floor 13
 - Looks like a wrecked mix of the floors you just cleared.
 - Needs 3 keycards instead of 1.
-- Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, so a visit gets 4 of these 6 and never the same one twice. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
+- Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, so a visit gets 4 of these and never the same one twice. Exactly one of the 4 is a Locked pair, and never the last. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
 
 | Pair | Why it's trouble |
 |---|---|
@@ -140,7 +140,13 @@ When gravity flips, enemies flip too.
 | Mannequins + Copycat | You want to look behind you and keep moving. |
 | Copycat + Gravity Flip | Your copy repeats your path on the ceiling too. |
 | Copycat + Motion Lights | Doors only open if you stand still in the dark. |
+| Locked + Quiet Please | Every trip with a tool is a long, quiet walk. |
+| Locked + Gravity Flip | You can't reach a table from the ceiling. |
+| Locked + Budget Cuts | Small people can't reach the tables either. |
+| Locked + Copycat | Carrying things back and forth means crossing your own path. |
+| Locked + Motion Lights | Stop to think, and it gets dark. |
 
+- **Locked:** a padlock in the middle of the building keeps every stand shut. Its riddle says which of the five things on the tables opens it. (Zane's idea: the escape room, with anything but the mannequins.)
 - There are never any spikes. Losing a keycard doesn't bring an old pair back.
 - **Ending:** the doors open on a sunny, normal lobby. You walk out the front door. Behind you, the elevator dings.
 - **Ending from the second win on:** the same lobby at night. Mannequins line the carpet and turn to face you whenever you look away. They never hurt you. Outside the front door is another elevator, and you got the job.
@@ -259,7 +265,7 @@ Where this differs from anything above, this section wins.
 24. **Nobody Here (done).**
 25. **Chess Club and Wet Floor (done).**
 26. **Harder puzzles and more riddles** on the other floors (done).
-27. **Floor 13:** the Locked pairs.
+27. **Floor 13:** the Locked pairs (done).
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -349,3 +355,4 @@ Used unless Zane says otherwise.
 - **Step 24, Nobody Here:** replaces Small Talk. Three notes, six things to bring, and one invisible somebody who only wants one of them.
 - **Step 25, Chess Club and Wet Floor:** one locked keycard each. Chess is three moves in a row between six symbols, with charts on the walls. Wet Floor is three pictures to sink out of eight, with a way home that is always there if you keep it.
 - **Step 26, harder puzzles:** two numbers to turn and add in Upside Down, wrong answers split over the walls in Motion Lights, four books in Quiet Please, a sum in two parts in Budget Cuts, two pairs of buttons in Copycat, and 20 more riddles.
+- **Step 27, Floor 13's padlock:** every visit has one pair where all the stands are locked, and a riddle says which tool opens them. 175 seconds instead of 150.

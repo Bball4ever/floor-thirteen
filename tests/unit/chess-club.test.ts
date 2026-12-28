@@ -86,6 +86,17 @@ describe("the chess puzzle", () => {
     expect(h.hud().prompt).toBe("");
   });
 
+  it("offers the key however far up or down they look", () => {
+    const { h, floor } = start();
+    const { x, z } = at(floor.squares[floor.puzzle.walk[0]!.to]!);
+    for (const pitch of [-CONFIG.camera.maxPitch, -1, 0, 1, CONFIG.camera.maxPitch]) {
+      h.player.place(x, 0, z, 2);
+      h.player.pitch = pitch;
+      h.run(1 / 60);
+      expect(h.hud().prompt, `${pitch}`).toContain("Claim the");
+    }
+  });
+
   it("keeps every piece off the symbols, so they can always be reached", () => {
     const { floor } = start();
     const rng = makeRng("bars");

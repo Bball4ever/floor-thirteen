@@ -24,15 +24,19 @@ function start(seed = "test", sound = SILENT) {
   return { h, floor: h.game.instance as unknown as Instance };
 }
 
-const PAIRS = ["staff+quiet", "staff+gravity", "staff+shrinking", "staff+copy", "copy+gravity", "copy+lights"];
+const LOCKED = ["locked+quiet", "locked+gravity", "locked+shrinking", "locked+copy", "locked+lights"];
+const PAIRS = ["staff+quiet", "staff+gravity", "staff+shrinking", "staff+copy", "copy+gravity", "copy+lights", ...LOCKED];
 /** Pairs in the order this seed gives them. They are settled before the doors open, so there is no need to ride there. */
 const order = (seed: string): string[] => (makeGame([floor13], { seed }).game.instance as unknown as Instance).pairs.map((pair) => pair.name);
 /** Three calm seconds, and the step in which the next pair begins. */
 const CALM = C.warning + 0.05;
 
 /** Out on the floor, just as this pair begins. */
+const firsts: string[] = [];
 function during(name: string, sound = SILENT) {
-  const seed = Array.from({ length: 200 }, (_, i) => `turn-${i}`).find((one) => order(one)[0] === name)!;
+  // Building a whole visit just to see its first pair is slow, so each seed is only ever tried once.
+  while (!firsts.includes(name)) firsts.push(order(`turn-${firsts.length}`)[0]!);
+  const seed = `turn-${firsts.indexOf(name)}`;
   const started = start(seed, sound);
   started.h.run(0.05);
   expect(started.floor.now!.name).toBe(name);
@@ -41,12 +45,12 @@ function during(name: string, sound = SILENT) {
 }
 
 describe("Floor 13's place in a run", () => {
-  it("is always last, after 12 other floors, with 150 seconds and no stacked rules", () => {
+  it("is always last, after 12 other floors, with 175 seconds and no stacked rules", () => {
     for (let i = 0; i < 50; i++) {
       const run = planRun(`last-${i}`, FLOORS);
       expect(run.length).toBe(13);
       expect(run.findIndex((stop) => stop.floor.final)).toBe(12);
-      expect(run[12]).toMatchObject({ seconds: 150, rules: [] });
+      expect(run[12]).toMatchObject({ seconds: 175, rules: [] });
     }
   });
 
@@ -126,6 +130,8 @@ describe("Floor 13's riddles", () => {
   it("ask about a card that is still out there, wherever you go and whatever you drop", () => {
     const { h, floor } = start();
     const asks = (z: number): string => {
+      // The padlock's own riddle goes first, so have it solved.
+      floor.padlock.remove();
       h.player.place(0, 0, z, 0);
       return floor.clue!;
     };
@@ -154,19 +160,151 @@ describe("Floor 13's riddles", () => {
   });
 });
 
+describe("Floor 13's padlock", () => {
+  const hold = (h: ReturnType<typeof start>["h"], spot: { x: number; y: number; z: number }): void => {
+    h.player.place(spot.x, 0, spot.z - 1.1, 0);
+    turnTo(h.player, spot.x, spot.y, spot.z);
+    h.run(1 / 60);
+  };
+
+  it("keeps every stand shut, real or fake, until the right thing is brought to it", () => {
+    const { h, floor } = during("locked+quiet");
+    const { padlock } = floor;
+    for (const { spot } of [...h.game.cards, ...floor.decoys!]) {
+      hold(h, spot);
+      expect(h.hud().prompt).toBe("Locked");
+      h.run(1 / 60, {}, true);
+    }
+    expect([h.pops, h.game.cards.some((card) => card.taken)]).toEqual([[], false]);
+
+    const wrong = padlock.things.all.find((thing) => thing.picture !== padlock.wish)!;
+    hold(h, wrong.home);
+    h.run(1 / 60, {}, true);
+    h.run(1 / 60);
+    expect(h.hud().carrying).toBe(wrong.picture);
+    hold(h, padlock.usable.spot);
+    expect(h.hud().prompt).toContain("Try the");
+    h.run(1 / 60, {}, true);
+    h.run(1 / 60);
+    expect(h.pops).toEqual(["-5"]);
+    expect([h.hud().carrying, padlock.shut, wrong.at]).toEqual([null, true, wrong.home]);
+
+    for (const press of [0, 1]) {
+      expect(padlock.shut, `${press}`).toBe(true);
+      hold(h, floor.nextStep!()!.spot);
+      h.run(1 / 60, {}, true);
+    }
+    expect(padlock.shut).toBe(false);
+    expect(floor.nextStep!()).toBeNull();
+    h.run(1 / 60);
+    expect(h.hud().carrying).toBeNull();
+    // Open for good, even after a hit.
+    h.run(CONFIG.floor.safeStart);
+    h.player.place(0, 0, 10, 0);
+    h.game.hit();
+    expect(floor.outOfReach!()).toBe("");
+    hold(h, h.game.cardSpot);
+    h.run(1 / 60, {}, true);
+    expect(h.game.cards.filter((card) => card.taken).length).toBe(1);
+  }, 20_000);
+
+  it("has its riddle on screen until it is open, and then the cards have theirs", () => {
+    const { h, floor } = during("locked+quiet");
+    expect(h.game.riddle).toContain(floor.now!.rules[0]!.line);
+    expect(floor.clue).toBe(floor.padlock.clue);
+    floor.nextStep!()!.use();
+    floor.nextStep!()!.use();
+    expect(floor.clue).not.toContain("padlock");
+    // Its own line stops being true, and the Librarian's doesn't.
+    expect(h.game.riddle).not.toContain(floor.now!.rules[0]!.line);
+    expect(h.game.riddle).toContain(floor.now!.rules[1]!.line);
+    expect(floor.clue).toBeTruthy();
+  });
+
+  it("can't be worked from the ceiling", () => {
+    const { h, floor } = during("locked+gravity");
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      h.player.place(0, 0, 10, 0);
+      h.run(0.5);
+      expect(floor.usables!.length).toBe(h.player.gravity < 0 ? 0 : 5);
+      seen.add(`${h.player.gravity}`);
+    }
+    expect(seen.size).toBe(2);
+  });
+
+  it("can't be skipped by grabbing two cards in a row", () => {
+    const { h, floor } = start("quick");
+    floor.padlock.remove();
+    h.run(0.05);
+    h.game.takeCard();
+    h.run(0.05);
+    expect(floor.outOfReach!()).toBe("Not yet");
+    const { spot } = h.game.cards.find((card) => !card.taken)!;
+    hold(h, spot);
+    h.run(1 / 60, {}, true);
+    expect(h.game.cards.filter((card) => card.taken).length).toBe(1);
+    h.run(C.warning);
+    expect(floor.outOfReach!()).not.toBe("Not yet");
+  });
+
+  it("asks for one of the five things around, and none of those is ever on a stand", () => {
+    const wishes = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const { padlock, choices } = makeGame([floor13], { seed: `lock-${i}` }).game.instance as unknown as Instance;
+      const riddle = padlock.clue.replace("For the padlock: ", "");
+      expect(padlock.clue.split(" ").length, padlock.clue).toBeLessThan(15);
+      expect(OBJECT_NAMES.filter((name) => OBJECTS[name]!.includes(riddle))).toEqual([padlock.wish]);
+      const around = padlock.things.all.map((thing) => thing.picture);
+      expect(new Set(around).size).toBe(5);
+      expect(around).toContain(padlock.wish);
+      for (const choice of choices) for (const picture of choice.items) expect(around).not.toContain(picture);
+      wishes.add(padlock.wish);
+    }
+    expect(wishes.size).toBe(5);
+  }, 20_000);
+
+  it("puts what you carry back when you are hit, and when the pair is over", () => {
+    const { h, floor } = during("locked+quiet");
+    const { things } = floor.padlock;
+    h.run(CONFIG.floor.safeStart);
+    things.take(things.all[0]!);
+    h.player.place(0, 0, 10, 0);
+    expect(h.game.hit()).toBe(true);
+    expect([things.held, things.all[0]!.at]).toEqual([null, things.all[0]!.home]);
+    things.take(things.all[1]!);
+    h.game.takeCard();
+    expect([floor.carrying, floor.usables, floor.padlock.shut]).toEqual([null, [], false]);
+  });
+
+  it("can be reached with both feet on the floor from every side people come from", () => {
+    const { h, floor } = during("locked+quiet");
+    const w = CONFIG.player.halfWidth;
+    for (const { x, z } of [floor.padlock.usable.spot, ...floor.padlock.things.all.map((thing) => thing.home)]) {
+      const open = [[0, -1.2], [0, 1.2]].filter(([dx, dz]) => {
+        const body = { minX: x + dx! - w, maxX: x + dx! + w, minY: 0.1, maxY: 1.7, minZ: z + dz! - w, maxZ: z + dz! + w };
+        return ![...h.world.solids].some((solid) => overlaps(body, solid));
+      });
+      expect(open.length, `${x},${z}`).toBe(2);
+    }
+  });
+});
+
 describe("Floor 13's pairs of rules", () => {
-  it("come from the plan's six, four a visit, never one twice, and the seed decides", () => {
+  it("come from the plan's lists, four a visit, never one twice, one of them locked but never the last", () => {
     const seen = new Set<string>();
     const orders = new Set<string>();
     for (let i = 0; i < 40; i++) {
       const pairs = order(`pairs-${i}`);
+      expect(pairs.filter((name) => LOCKED.includes(name)).length).toBe(1);
+      expect(LOCKED).not.toContain(pairs[3]);
       expect(pairs.length).toBe(4);
       expect(new Set(pairs).size).toBe(4);
       for (const pair of pairs) seen.add(pair);
       orders.add(pairs.join());
     }
     expect([...seen].sort()).toEqual([...PAIRS].sort());
-    expect(orders.size).toBeGreaterThan(25);
+    expect(orders.size).toBeGreaterThan(30);
     expect(order("a")).toEqual(order("a"));
   }, 20_000);
 
@@ -203,7 +341,7 @@ describe("Floor 13's pairs of rules", () => {
     const first = floor.now;
     h.run(100, {}, false, 20);
     expect(floor.now).toBe(first);
-  });
+  }, 20_000);
 
   it("don't go back when a hit takes a card, and don't restart when it's found again", () => {
     const { h, floor } = start("dropped");
@@ -230,6 +368,9 @@ describe("Floor 13's pairs of rules", () => {
         expect(h.world.movers.size, name).toBe(has("staff") ? C.mannequins : 0);
         expect(floor.shapes.every((shape) => shape.mesh.isEnabled()), name).toBe(has("lights"));
         expect(floor.shapes.some((shape) => shape.mesh.isEnabled()), name).toBe(has("lights"));
+        expect(floor.padlock.shut, name).toBe(has("locked"));
+        expect(floor.padlock.things.all.some((thing) => thing.mesh.isEnabled()), name).toBe(has("locked"));
+        expect(h.scene.meshes.some((mesh) => mesh.name === "padlock" && mesh.isEnabled()), name).toBe(has("locked"));
         expect(h.hud().meter !== null, name).toBe(has("quiet"));
         expect(floor.shrinking.cups.some((cup) => cup.mesh.isEnabled()), name).toBe(has("shrinking"));
         if (!has("copy")) expect(floor.copy.visible, name).toBe(false);
@@ -275,7 +416,7 @@ describe("Floor 13's pairs of rules", () => {
       floor.crowd.appear();
       for (const one of floor.crowd.all) expect(Math.hypot(one.x - h.player.pos.x, one.z - h.player.pos.z)).toBeGreaterThanOrEqual(CONFIG.stacked.fromPlayer - 0.01);
     }
-  });
+  }, 20_000);
 
   it("can't touch anyone in the elevator", () => {
     for (const name of PAIRS) {
@@ -284,7 +425,7 @@ describe("Floor 13's pairs of rules", () => {
       h.run(60, {}, false, 20);
       expect(h.pops, name).toEqual([]);
     }
-  }, 20_000);
+  }, 60_000);
 
   it("never depend on where the player stands", () => {
     const from = (x: number, z: number): string[] => {

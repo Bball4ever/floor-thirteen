@@ -41,7 +41,7 @@ export const CONFIG = {
     /** Losing a floor sends you this many back. */
     floorsBack: 1,
     /** Starting time on Floor 13. */
-    finalSeconds: 150,
+    finalSeconds: 175,
     /** Starting time by place in the run. */
     tiers: [
       { upTo: 4, seconds: 75 },
@@ -130,6 +130,8 @@ export const CONFIG = {
     timeBonus: 75,
     /** Right moves in a row that open the case. */
     hops: 3,
+    /** How far ahead of the eyes a symbol can be claimed, so any way of looking works. */
+    claimAhead: 0.2,
     slideSeconds: 0.35,
     knightLift: 1.2,
     /** Chance that a move goes for the squares around the player. The rest just wander closer. */

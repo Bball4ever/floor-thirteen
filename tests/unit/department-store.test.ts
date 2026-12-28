@@ -360,10 +360,10 @@ describe("dressing the window", () => {
 
   /** What each kind of sign means, written separately from the floor's own rules. */
   const READ: [RegExp, (at: (name: string) => number, a: string, b: string) => boolean][] = [
-    [/^The (\w+) is at one end\.$/, (at, a) => at(a) === 1 || at(a) === 3],
-    [/^The (\w+) is in the window, but not on the left\.$/, (at, a) => at(a) > 1],
-    [/^The (\w+) is in the window, but not on the right\.$/, (at, a) => at(a) === 1 || at(a) === 2],
-    [/^The (\w+) is somewhere to the left of the (\w+)\.$/, (at, a, b) => at(a) > 0 && at(b) > at(a)],
+    [/^The (\w+) (?:is|are) at one end\.$/, (at, a) => at(a) === 1 || at(a) === 3],
+    [/^The (\w+) (?:is|are) in the window, but not on the left\.$/, (at, a) => at(a) > 1],
+    [/^The (\w+) (?:is|are) in the window, but not on the right\.$/, (at, a) => at(a) === 1 || at(a) === 2],
+    [/^The (\w+) (?:is|are) somewhere to the left of the (\w+)\.$/, (at, a, b) => at(a) > 0 && at(b) > at(a)],
     [/^The (\w+) and the (\w+) stand side by side\.$/, (at, a, b) => at(a) > 0 && at(b) > 0 && Math.abs(at(a) - at(b)) === 1],
     [/^The (\w+) and the (\w+) are both here, but never side by side\.$/, (at, a, b) => at(a) > 0 && at(b) > 0 && Math.abs(at(a) - at(b)) === 2],
   ];
@@ -386,6 +386,7 @@ describe("dressing the window", () => {
       for (const sign of signs) {
         expect(solve(signs.filter((one) => one !== sign)).length).toBeGreaterThan(1);
         expect(sign.split(" ").length).toBeLessThan(15);
+        expect(sign).not.toMatch(/glasses is|(?<!glasses) are (?!both)/);
         kinds.add(READ.findIndex(([shape]) => shape.test(sign)));
       }
       answers.add(outfit.join());
@@ -428,6 +429,9 @@ describe("dressing the window", () => {
       expect(Math.abs(z - spot.z)).toBeLessThan(0.5);
     });
     expect(h.pops).toEqual(["-5"]);
+    expect(h.game.instance.outOfReach!()).toBe("");
+    expect(h.game.instance.carrying).toBeNull();
+    expect(h.game.instance.clue).not.toContain("bell");
     expect(h.game.instance.outOfReach!()).toBe("");
     h.run(CONFIG.floor.safeStart);
     h.player.place(0, 0, 3, 0);
