@@ -33,7 +33,9 @@ export class Study {
 }
 
 /** Does the sum in the two parts of the fine print, the way a person would. */
-export function readPrint([first, then]: readonly [string, string]): number {
+export function readPrint(parts: readonly [string, string]): number {
+  // Only people count, and they are always on the first line.
+  const [first, then] = parts.map((part) => part.split("\n")[0]) as [string, string];
   const numbers = (text: string): [number, number] => text.replace(/Part \d:/, "").match(/\d+/g)?.map(Number) as [number, number];
   const [a, b] = numbers(first);
   const start = first.includes("cut in half") ? a / 2 : first.includes("teams") ? a * b : a - b;

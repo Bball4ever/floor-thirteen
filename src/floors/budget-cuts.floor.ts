@@ -42,6 +42,12 @@ const CHAIR_HALF = 0.32;
 /** Which desks may have the first memo taped underneath, and which the second. */
 const MEMOS = [[0, 1], [2, 3, 4]] as const;
 
+/** Useless numbers for the two parts. None of them are people. */
+export const CLUTTER = [
+  ["We also had 3 printers.", "There were 6 chairs.", "Parking has 4 spaces.", "It was the 2nd of May."],
+  ["So did 2 printers.", "The plant got a raise of 5 cents.", "Lunch is now 7 minutes.", "The coffee lost 2 flavors."],
+] as const;
+
 /** A short sum that comes out at `n`, in two parts. Neither says anything useful without the other. */
 export function finePrint(n: number, rng: Rng): [string, string] {
   const some = (least: number, most: number): number => least + Math.floor(rng() * (most - least + 1));
@@ -56,7 +62,8 @@ export function finePrint(n: number, rng: Rng): [string, string] {
     `Our staff of ${before * 2} was cut in half.`,
     ...[3, 4, 5].filter((teams) => before % teams === 0 && before > teams).map((teams) => `We had ${teams} teams, with ${before / teams} people in each.`),
   ];
-  return [`Part 1: ${pick(rng, first)}`, `Part 2: ${then}`];
+  // Every memo mentions something that isn't a person, and doesn't matter.
+  return [`Part 1: ${pick(rng, first)}\n${pick(rng, CLUTTER[0])}`, `Part 2: ${then}\n${pick(rng, CLUTTER[1])}`];
 }
 
 interface Chair {
@@ -119,12 +126,18 @@ const budgetCuts: FloorDef = {
     const choice = new CardChoice(scope, "#b8573a", cardSpots, shuffled(riddleRng, [2, 3, 4, 5, 6, 7, 8, 9]).slice(0, cardSpots.length), (count) => ({ text: String(count) }));
     const sums = choice.items.map((count) => finePrint(count, riddleRng));
     const { width, height, y, size: letters } = c.print;
-    const memos = MEMOS.map((desks) => {
-      const [x, z] = DESKS[pick(riddleRng, desks)]!;
-      return { x, z, found: false };
-    });
+    /** From a year ago, so nobody on it still counts. */
+    const old = `Last year: We had ${10 + Math.floor(riddleRng() * 15)} people.\nEverybody was happy.`;
+    const at = MEMOS.map((desks) => pick(riddleRng, desks));
+    const memos = at.map((desk) => ({ x: DESKS[desk]![0], z: DESKS[desk]![1], found: false }));
+    // Taped under one of the desks that are left on the way.
+    const stale = DESKS[pick(riddleRng, MEMOS.flat().filter((desk) => !at.includes(desk)))]!;
+    const papers = [...memos, { x: stale[0], z: stale[1], found: false }];
+    /** The papers, in the order they were found. */
+    const read: number[] = [];
+    const says = (i: number): string => sums[choice.answer]![i] ?? old;
     // One on each side of the middle, so it can be read from the front and the back.
-    const print = memos.flatMap(({ x, z }, i) => [-1, 1].map((side) =>
+    const print = papers.flatMap(({ x, z }, i) => [-1, 1].map((side) =>
       new TextPanel(scope, `print-${i}-${side}`, { width, height, size: letters, background: "#f7efd8", frame: "#b8573a", at: { x, y, z: z + side * 0.02 }, facing: side < 0 ? 0 : Math.PI })));
 
     const nav = new NavGrid(bounds, scope.world.solids, CHAIR_HALF, (x, z) => Math.hypot(x, z) >= c.doorRadius);
@@ -185,7 +198,7 @@ const budgetCuts: FloorDef = {
         return memos.every(({ found }) => found) ? "Work it out. The answer is over a card." : "Two memos are stuck under desks. Get down to their level.";
       },
       get notebook() {
-        return { heading: "", enough: memos.every(({ found }) => found), lines: memos.flatMap(({ found }, i) => (found ? [sums[choice.answer]![i]!] : [])) };
+        return { heading: "", enough: memos.every(({ found }) => found), lines: read.map(says) };
       },
       get hints() {
         const next = memos.find(({ found }) => !found);
@@ -198,7 +211,7 @@ const budgetCuts: FloorDef = {
       cardPlaced(spot: Vec3) {
         choice.place(spot);
         print.forEach((panel, i) => {
-          panel.set(sums[choice.answer]![i < 2 ? 0 : 1], "#3a2a1c");
+          panel.set(says(Math.floor(i / 2)), "#3a2a1c");
           panel.fade(0);
         });
       },
@@ -215,11 +228,12 @@ const budgetCuts: FloorDef = {
         // Too small for big people to make out.
         const clear = Math.max(0, Math.min(1, (c.print.hidden - player.size) / (c.print.hidden - c.print.clear)));
         for (const panel of print) panel.fade(clear);
-        if (clear === 1) for (const memo of memos) {
+        if (clear === 1) for (const [i, memo] of papers.entries()) {
           const [dx, dz] = [memo.x - player.pos.x, memo.z - player.pos.z];
           const away = Math.hypot(dx, dz);
           if (memo.found || away > c.print.range || (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) < away * 0.7) continue;
           memo.found = true;
+          read.push(i);
           sound.pickup();
         }
         for (const chair of chairs) roll(chair, dt);

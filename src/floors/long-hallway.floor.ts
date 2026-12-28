@@ -2,6 +2,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
 import type { Player } from "../core/player";
+import { pick } from "../core/rng";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { ClueHunt } from "../puzzles/clue-hunt";
@@ -29,6 +30,9 @@ const HIDING: readonly (readonly Place[])[] = [
   [{ piece: "plant", x: -1.4, z: 22.4 }, { piece: "suitcase", x: 1.5, z: 22.8, turn: 1 }],
 ];
 const JOKES = ["A guest left this behind. The guest was also left.", "Do not disturb. It took hours to settle.", "Housekeeping has been here. Housekeeping never left."];
+
+/** The other guest on a gate. The note there has to settle it, and a rower's feet never touch the ground either. */
+export const confused = (name: WalkName, other: WalkName): boolean => name === other || (name === "frog" && other === "rower");
 
 interface Walk {
   picture: Picture;
@@ -110,7 +114,8 @@ const longHallway: FloorDef = {
     // The rower is always one of the three.
     const others = shuffled(riddleRng, (Object.keys(WALKS) as WalkName[]).filter((name) => name !== "rower"));
     const walks = shuffled(riddleRng, ["rower", ...others.slice(0, c.stretches.length - 1)] as WalkName[]);
-    const sheet = new PictureSheet(scope, walks.map((name) => ({ picture: WALKS[name].picture })), "#8c3f4f");
+    const gates = walks.map((name) => shuffled(riddleRng, [name, pick(riddleRng, (Object.keys(WALKS) as WalkName[]).filter((other) => !confused(name, other)))]));
+    const sheet = new PictureSheet(scope, gates.flat().map((name) => ({ picture: WALKS[name].picture })), "#8c3f4f");
 
     const stretches = c.stretches.map(({ from, to }, i) => {
       // Everything that slides: hotel doors, lamps and stripes on the carpet.
@@ -140,11 +145,12 @@ const longHallway: FloorDef = {
           const wing = { minX: Math.min(side * GATE, side * HALF), maxX: Math.max(side * GATE, side * HALF), minY: 0, maxY: HEIGHT, minZ: Math.min(near, far), maxZ: Math.max(near, far) };
           scope.box("gate", wing, colors.trim);
           const at = { x: (side * (GATE + HALF)) / 2, y: 1.6, z: far + out * 0.02 };
-          sheet.flat(i, at, out < 0 ? 0 : Math.PI, 0.9);
+          // The same one stays on the same wall, coming and going.
+          sheet.flat(i * 2 + (side < 0 ? 0 : 1), at, out < 0 ? 0 : Math.PI, 0.9);
         }
         scope.box("frame", { minX: -HALF, maxX: HALF, minY: HEIGHT - 0.2, maxY: HEIGHT, minZ: z - 0.55, maxZ: z + 0.55 }, colors.trim, { solid: false });
       }
-      return { from, to, name, sliding, slid: 0 };
+      return { from, to, name, /** Who is on the gate, from left to right. */ shown: gates[i]!, sliding, slid: 0 };
     });
     scope.dimWithRoom(LAMP, 0.8);
     const hunts = walks.map((name, i) => new ClueHunt(ctx, HIDING[i]!, [`Gate ${i + 1}: \u201c${WALKS[name].caption}\u201d`], [JOKES[i]!]));
@@ -165,13 +171,13 @@ const longHallway: FloorDef = {
         return { heading: "", enough: hunts.every(({ done }) => done), lines: hunts.flatMap(({ notebook }) => notebook.lines) };
       },
       get clue() {
-        return hunts.every(({ done }) => done) ? "Each gate has its own guest. Walk like they do." : "Guests left things by each gate. Have a look.";
+        return hunts.every(({ done }) => done) ? "One guest on each gate wrote a note. Walk like that one does." : "Two guests on every gate, and only one way through. Find the notes.";
       },
       get hints() {
         const next = c.stretches.findIndex(({ to }) => player.pos.z < to);
         if (next < 0) return [];
         const { caption, plainly } = WALKS[walks[next]!];
-        return [`Gate ${next + 1} has a picture. How does that one get around?`, caption, plainly];
+        return [`Gate ${next + 1} has two pictures. Only one of them could have written the note.`, caption, plainly];
       },
       get usables(): readonly Usable[] {
         return hunts.flatMap(({ usables }) => usables);

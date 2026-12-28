@@ -4,7 +4,7 @@ import type { ClueHunt } from "../../../src/puzzles/clue-hunt";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 
-export type Instance = FloorInstance & { hunts: ClueHunt[]; stretches: { from: number; to: number; name: WalkName; sliding: { mesh: { position: { z: number } } }[] }[] };
+export type Instance = FloorInstance & { hunts: ClueHunt[]; stretches: { from: number; to: number; name: WalkName; shown: readonly WalkName[]; sliding: { mesh: { position: { z: number } } }[] }[] };
 
 /** What someone who has understood each picture does. */
 export const MOVES: Record<WalkName, Plan> = {
