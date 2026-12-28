@@ -3,11 +3,9 @@ import { CONFIG } from "../../src/config";
 import budgetCuts, { finePrint } from "../../src/floors/budget-cuts.floor";
 import copycat, { PAIRS } from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
-import quietPlease, { STORIES } from "../../src/floors/quiet-please.floor";
-import type { Stalker } from "../../src/entities/stalker";
-import type { FloorDef, FloorInstance, Usable } from "../../src/floors/types";
+import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
-import { makeGame, turnTo } from "./harness";
+import { makeGame } from "./harness";
 import { readPrint } from "./reading";
 
 function start<T>(floor: FloorDef, seed = "test") {
@@ -17,89 +15,6 @@ function start<T>(floor: FloorDef, seed = "test") {
   return { h, floor: h.game.instance as FloorInstance & T };
 }
 type Game = ReturnType<typeof start>["h"];
-const face = (h: Game, { x, y, z }: { x: number; y: number; z: number }): void => {
-  h.player.place(x, 0, z - 1.1, 0);
-  h.run(0.05);
-  turnTo(h.player, x, y, z);
-};
-
-describe("the books in Quiet Please", () => {
-  type Library = { story: string[]; titles: string[]; pulled: string[]; lock: { open: boolean }; noise: number; usables: Usable[] };
-  const pull = (h: Game, floor: Library, title: string): void => {
-    const usable = floor.usables.find((_, i) => floor.titles.filter((one) => !floor.pulled.includes(one))[i] === title)!;
-    face(h, usable.spot);
-    h.run(1 / 60);
-    expect(h.hud()).toMatchObject({ prompt: "Pull the book", promptKey: "interact" });
-    h.run(1 / 60, {}, true);
-  };
-
-  it("open the case when pulled in the order of the story, and it stays open after a hit", () => {
-    const orders = new Set<string>();
-    for (let i = 0; i < 30; i++) {
-      const { h, floor } = start<Library>(quietPlease, `story-${i}`);
-      expect(STORIES.map((one) => one.join())).toContain(floor.story.join());
-      face(h, h.game.cardSpot);
-      h.run(1 / 60, {}, true);
-      expect(h.hud()).toMatchObject({ prompt: "Locked", promptKey: "" });
-      expect(h.game.hasCard).toBe(false);
-      for (const title of floor.story) pull(h, floor, title);
-      expect(floor.lock.open).toBe(true);
-      expect(h.pops).toEqual([]);
-      // Four calm pulls never bring her.
-      expect(floor.noise).toBeLessThan(CONFIG.library.loud);
-      orders.add(floor.titles.map((title) => floor.story.indexOf(title)).join());
-      h.run(CONFIG.floor.safeStart);
-      h.player.place(0, 0, 5, 0);
-      h.game.hit();
-      expect(floor.lock.open).toBe(true);
-      face(h, h.game.cardSpot);
-      h.run(1 / 60, {}, true);
-      expect(h.game.hasCard).toBe(true);
-    }
-    expect(orders.size).toBeGreaterThan(12);
-  });
-
-  it("say nothing until all four are out, then charge once and go back", () => {
-    const { h, floor } = start<Library>(quietPlease);
-    const wrong = [...floor.story].reverse();
-    pull(h, floor, wrong[0]!);
-    pull(h, floor, wrong[1]!);
-    pull(h, floor, wrong[2]!);
-    expect(h.pops).toEqual([]);
-    pull(h, floor, wrong[3]!);
-    h.run(0.05);
-    expect(h.pops).toEqual(["-5"]);
-    expect(floor.pulled).toEqual([]);
-    expect(floor.lock.open).toBe(false);
-    expect(floor.noise).toBeGreaterThan(CONFIG.library.wrongStory);
-    for (const title of floor.story) pull(h, floor, title);
-    expect(floor.lock.open).toBe(true);
-  });
-
-  it("stand in the Librarian's way, too", () => {
-    const { h, floor } = start<Library & { librarian: Stalker }>(quietPlease);
-    const stands = h.scene.meshes.filter((mesh) => mesh.name === "lectern").map((mesh) => mesh.position);
-    expect(stands.length).toBe(4);
-    for (const stand of stands) {
-      floor.librarian.place(stand.x, stand.z + 1.5);
-      // On the other side, so the straight way is through it.
-      h.player.place(stand.x, 0, stand.z - 1.5, 0);
-      for (let i = 0; i < 120; i++) {
-        floor.librarian.chase(1 / 60);
-        const inside = Math.abs(floor.librarian.x - stand.x) < 0.35 && Math.abs(floor.librarian.z - stand.z) < 0.3;
-        expect(inside, `${stand.x}`).toBe(false);
-      }
-    }
-  });
-
-  it("go back after a hit if the story wasn't finished", () => {
-    const { h, floor } = start<Library>(quietPlease);
-    pull(h, floor, floor.story[0]!);
-    h.run(CONFIG.floor.safeStart);
-    h.game.hit();
-    expect(floor.pulled).toEqual([]);
-  });
-});
 
 describe("the buttons in Copycat", () => {
   type Office = { lock: { open: boolean }; pairs: { done: boolean }[]; copy: { at: object | null } };

@@ -178,15 +178,22 @@ export const CONFIG = {
   },
   stalkerReplanSeconds: 0.2,
   library: {
-    /** Extra time to read four titles and pull four books. */
-    timeBonus: 40,
-    /** Noise from one book, and from putting them all back in the wrong story. */
+    /** An escape room needs time, and quiet ones even more. */
+    timeBonus: 230,
+    /** How close to a book its back cover can be read. */
+    readRange: 1.9,
+    /** Noise from one book, from putting something down, and from getting it wrong. */
     book: 0.2,
+    thing: 0.1,
     wrongStory: 0.4,
+    /** How fast the secret bookcases slide. */
+    slideSpeed: 1.2,
     sprintFills: 3,
     jump: 0.35,
-    /** Two in a row must overflow the meter, even at a walk. */
-    pile: 0.7,
+    /** One nearly fills the meter, so anything else soon after brings her. */
+    pile: 0.9,
+    /** Somebody stacks a fallen pile again this long after, once you are this far away. */
+    restack: { seconds: 5, away: 5 },
     /** Past this the meter turns red and she shushes. */
     loud: 0.7,
     drains: 8,

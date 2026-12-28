@@ -2,12 +2,20 @@ import { CONFIG } from "../../../src/config";
 import type { Box } from "../../../src/core/physics";
 import type { Stalker } from "../../../src/entities/stalker";
 import quietPlease from "../../../src/floors/quiet-please.floor";
-import type { FloorInstance } from "../../../src/floors/types";
+import type { FloorInstance, Usable } from "../../../src/floors/types";
+import type { ClueHunt } from "../../../src/puzzles/clue-hunt";
+import type { Tale } from "../../../src/puzzles/tales";
+import type { Things } from "../../../src/puzzles/things";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame } from "../harness";
 
-export type Instance = FloorInstance & { noise: number; chasing: boolean; librarian: Stalker; piles: { box: Box; down: boolean }[] };
+export type Instance = FloorInstance & {
+  noise: number; chasing: boolean; librarian: Stalker; piles: { box: Box; down: boolean }[];
+  hunt: ClueHunt; lock: { open: boolean }; books: { tale: Tale; x: number; z: number; usable: Usable }[]; torn: Tale[]; asked: Tale[]; things: Things;
+  dials: { value: number | null; usable: Usable }[]; stage: { pulled: Tale[]; pagesBack: boolean; thingsBack: boolean };
+  secret: { mesh: { position: { x: number } }; open: number }[];
+};
 export const SECONDS = secondsAt(12, quietPlease);
 export const C = CONFIG.library;
 
