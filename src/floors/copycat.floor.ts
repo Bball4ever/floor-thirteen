@@ -101,6 +101,11 @@ const copycat: FloorDef = {
         if (lock.open) return undefined;
         return pairs.some(({ done }) => done) ? "One more pair, on the other side." : "Two pairs of buttons. Press each pair together. You're not alone.";
       },
+      get hints() {
+        if (lock.open) return ["Your copy walks exactly where you walked. Go home another way."];
+        const more = pairs.some(({ done }) => done) ? "One pair to go. " : "";
+        return [`${more}One person can't be in two places. There are two of you.`, "Stand on one button, then walk to the other and wait.", "Your copy gets there five seconds after you. Step aside before it reaches you."];
+      },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       update(dt: number) {

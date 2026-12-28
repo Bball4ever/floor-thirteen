@@ -292,6 +292,12 @@ const chessClub: FloorDef = {
         if (!hunt.done) return "You are a piece, too. Three pages know which.";
         return `Start on the ${symbols[walk[0]!.from]}. Move like each page says. Claim where you land.`;
       },
+      get hints() {
+        if (lock.open) return ["Watch the red square. That's where the next piece lands."];
+        if (!hunt.done) return hunt.hints;
+        const { kind, to } = puzzle.walk[puzzle.step]!;
+        return [`Move ${puzzle.step + 1} is about a piece. The rulebook shows how they all move.`, `For this move, you're a ${kind}.`, `Go stand on the ${symbols[to]}, and claim it.`];
+      },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {

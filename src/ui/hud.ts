@@ -3,6 +3,7 @@ import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
 import { drawMark, type Picture } from "../puzzles/art";
 import { nameOf } from "../puzzles/things";
 import type { Notebook } from "../floors/types";
+import type { DeskState } from "../game/front-desk";
 import { byId } from "./shell";
 
 export interface HudState {
@@ -17,6 +18,8 @@ export interface HudState {
   carrying: Picture | null;
   /** Clues found so far, on floors that hide them. */
   notebook: Notebook | null;
+  /** Hints from the front desk, bought and for sale. */
+  desk: DeskState | null;
   stamina: number;
   prompt: string;
   /** The key that does what the prompt says, if one does. */
@@ -59,12 +62,14 @@ export class Hud implements HudPort {
 
   private readonly carrying: HTMLElement;
   private readonly notebook: HTMLElement;
+  private readonly desk: HTMLElement;
   /** What the notebook says now. */
   private written = "";
   /** What the carried picture shows now. */
   private drawn: Picture | null = null;
 
   private keys = { interact: "", skip: "", "": "" };
+  private helpKey = "";
 
   constructor() {
     byId("hud").innerHTML = `
@@ -82,6 +87,7 @@ export class Hud implements HudPort {
       </div>
       <div id="carrying" hidden><canvas width="128" height="128"></canvas><span></span></div>
       <div id="notebook" hidden><b></b><p></p><ol></ol></div>
+      <div id="desk" hidden><b>Front desk</b><p></p><span></span></div>
       <div id="dot"></div>
       <div id="prompt"></div>
       <p id="line"></p>
@@ -95,6 +101,7 @@ export class Hud implements HudPort {
     this.cardCount = byId("card-count");
     this.carrying = byId("carrying");
     this.notebook = byId("notebook");
+    this.desk = byId("desk");
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
     this.meter = byId("meter");
@@ -121,6 +128,7 @@ export class Hud implements HudPort {
     setText(this.cardCount, many);
     this.carry(state.carrying);
     this.write(state.notebook);
+    this.ring(state.desk);
     this.timer.hidden = !state.time;
     const key = this.keys[state.promptKey];
     setText(this.prompt, key ? `${key}  ${state.prompt}` : state.prompt);
@@ -151,6 +159,20 @@ export class Hud implements HudPort {
     setText(this.carrying.querySelector("span")!, nameOf(picture));
   }
 
+  private ring(desk: DeskState | null): void {
+    const { text = "", cost = null, stuck = false } = desk ?? {};
+    this.desk.hidden = !text && cost === null;
+    this.desk.classList.toggle("stuck", stuck);
+    (this.desk.firstElementChild as HTMLElement).hidden = !text;
+    const said = this.desk.querySelector("p")!;
+    setText(said, text);
+    said.hidden = !text;
+    const offer = cost === null ? "" : `${this.helpKey}  ${text ? "Ask again" : stuck ? "Stuck? Ask the front desk" : "Ask the front desk"} (-${cost})`;
+    const sold = this.desk.querySelector("span")!;
+    setText(sold, offer);
+    sold.hidden = !offer;
+  }
+
   private write(notebook: Notebook | null): void {
     const now = notebook ? JSON.stringify(notebook) : "";
     if (now === this.written) return;
@@ -173,6 +195,7 @@ export class Hud implements HudPort {
 
   apply(settings: Settings): void {
     this.keys = { interact: keyLabel(settings.keys.interact), skip: keyLabel(settings.keys.skip), "": "" };
+    this.helpKey = keyLabel(settings.keys.help);
     this.riddle.style.setProperty("--size", String(settings.riddleSize));
     byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));
   }

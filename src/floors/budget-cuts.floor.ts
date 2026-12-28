@@ -7,6 +7,7 @@ import { pick, type Rng } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { Shrinking } from "../entities/shrinking";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
+import { whereabouts } from "../puzzles/clue-hunt";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
@@ -185,6 +186,14 @@ const budgetCuts: FloorDef = {
       },
       get notebook() {
         return { heading: "", total: memos.length, lines: memos.flatMap(({ found }, i) => (found ? [sums[choice.answer]![i]!] : [])) };
+      },
+      get hints() {
+        const next = memos.find(({ found }) => !found);
+        if (next) {
+          const left = memos.filter(({ found }) => !found).length;
+          return [`${left} still hidden. You're shrinking. Down there, you see more.`, "Wait until you're shorter than a desk. Then look under one.", `Look under the desk ${whereabouts(next.x, next.z)}.`];
+        }
+        return ["Part 1 gives you a number. Part 2 changes it.", "Only count people. Nothing else on those memos matters.", `The answer is ${choice.item}.`];
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);

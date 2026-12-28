@@ -8,6 +8,7 @@ import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { PictureSheet } from "../puzzles/pictures";
 import { ClueHunt } from "../puzzles/clue-hunt";
+import { nameOf } from "../puzzles/things";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
@@ -191,6 +192,12 @@ const wetFloor: FloorDef = {
       nextStep: () => hunt.step,
       get clue() {
         return lock.open ? "All gone. Mind the way home." : hunt.done ? "Step on the right ones, and let them go." : "Some of these want to sink. A note by the door says which.";
+      },
+      get hints() {
+        if (lock.open) return ["There's always a second way home. Look for tiles nobody has touched."];
+        if (!hunt.done) return hunt.hints;
+        const [a, b, c] = shownPictures.map(nameOf);
+        return ["The note is about one kind of thing. Three of these are that kind.", `One of them is the ${a}.`, `Sink the ${a}, the ${b} and the ${c}.`];
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),

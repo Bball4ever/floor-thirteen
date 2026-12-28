@@ -104,6 +104,8 @@ export const CONFIG = {
     /** How big something you can carry is. */
     thing: 0.42,
   },
+  /** Hints, for whoever is stuck: what the first, second and third cost, and after how long the offer lights up. */
+  frontDesk: { costs: [5, 10, 15], stuckAfter: 40 },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
   gravityFlip: {
