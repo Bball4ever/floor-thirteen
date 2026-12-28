@@ -91,3 +91,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 .perk-list b { font-weight: normal; }
 .perk-list span { font-size: 0.9rem; }
 .perk-list i { font-style: normal; text-align: right; }
+#carrying { position: absolute; top: 5.4rem; right: 1.2rem; min-width: 5rem; padding: 0.3rem 0.5rem; text-align: center; background: rgb(247 239 216 / 0.92); color: #33241a; border-radius: 6px; }
+#carrying[hidden] { display: none; }
+#carrying canvas { display: block; width: 3.6rem; height: 3.6rem; margin: 0 auto; }

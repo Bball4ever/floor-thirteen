@@ -13,11 +13,11 @@ import { drawMark, type Mark } from "./art";
 
 const PAPER = "#f7efd8";
 
-/** Several pictures on one sheet, so a whole floor's worth costs one material. */
+/** Several pictures on one sheet, so a whole floor's worth costs one material. With no paper, each is cut out along its outline. */
 export class PictureSheet {
   private readonly material: StandardMaterial;
 
-  constructor(private readonly scope: Scope, private readonly marks: readonly Mark[], frame: string, paper: string = PAPER) {
+  constructor(private readonly scope: Scope, private readonly marks: readonly Mark[], frame: string, paper: string | null = PAPER) {
     const { pixels, border } = CONFIG.puzzle.picture;
     this.material = new StandardMaterial("pictures", scope.scene);
     this.material.disableLighting = true;
@@ -28,13 +28,17 @@ export class PictureSheet {
       const pen = texture.getContext() as CanvasRenderingContext2D;
       marks.forEach((mark, i) => {
         const edge = pixels * border;
-        pen.fillStyle = frame;
-        pen.fillRect(i * pixels, 0, pixels, pixels);
-        pen.fillStyle = paper;
-        pen.fillRect(i * pixels + edge, edge, pixels - edge * 2, pixels - edge * 2);
+        if (paper) {
+          pen.fillStyle = frame;
+          pen.fillRect(i * pixels, 0, pixels, pixels);
+          pen.fillStyle = paper;
+          pen.fillRect(i * pixels + edge, edge, pixels - edge * 2, pixels - edge * 2);
+        }
         drawMark(pen, mark, i * pixels + edge * 2, edge * 2, pixels - edge * 4);
       });
       texture.update();
+      // No paper: only the drawing itself shows.
+      texture.hasAlpha = !paper;
       this.material.diffuseTexture = this.material.emissiveTexture = texture;
     }
     scope.onDispose(() => this.material.dispose(true, true));

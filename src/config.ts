@@ -101,6 +101,8 @@ export const CONFIG = {
     think: 15,
     picture: { pixels: 256, border: 0.04, cube: 0.5, above: 0.75 },
     caseSize: 0.5,
+    /** How big something you can carry is. */
+    thing: 0.42,
   },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
@@ -136,8 +138,8 @@ export const CONFIG = {
     lineSlack: 0.35,
   },
   office: {
-    /** An escape room needs time: 240 seconds or more, even at the end of a run on Hard. */
-    timeBonus: 205,
+    /** An escape room needs time: 280 seconds or more, even at the end of a run on Hard. */
+    timeBonus: 245,
     /** How many of each thing there can be to count. */
     count: { least: 2, most: 6 },
     /** How fast an unlocked door sinks into the floor. */

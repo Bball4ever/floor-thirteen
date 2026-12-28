@@ -4,6 +4,7 @@ import type { Box, Vec3 } from "../core/physics";
 import type { Player } from "../core/player";
 import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
+import type { Picture } from "../puzzles/art";
 import type { RuleId } from "../rules/types";
 
 /**
@@ -64,6 +65,8 @@ export interface FloorInstance {
   usables?: readonly Usable[];
   /** The next right thing to press, or nothing when that part is done. Tests use it to prove a floor can be solved. */
   nextStep?(): Usable | null;
+  /** What the player is carrying, besides keycards. */
+  carrying?: Picture | null;
   /** What to work out, written under the riddle. Under 15 words, one line. May change as the floor goes on. */
   clue?: string;
   /** Tells the floor which of its spots holds the real card, before the doors open. */

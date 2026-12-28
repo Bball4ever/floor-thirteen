@@ -1,5 +1,7 @@
 import { CONFIG } from "../config";
 import { keyLabel, wantsReducedMotion, type Settings } from "../core/settings";
+import { drawMark, type Picture } from "../puzzles/art";
+import { nameOf } from "../puzzles/things";
 import { byId } from "./shell";
 
 export interface HudState {
@@ -10,6 +12,8 @@ export interface HudState {
   place: string;
   /** Keycards found, out of the ones this floor needs. */
   cards: { found: number; needed: number };
+  /** What is in the player's hand, besides keycards. */
+  carrying: Picture | null;
   stamina: number;
   prompt: string;
   /** The key that does what the prompt says, if one does. */
@@ -50,6 +54,10 @@ export class Hud implements HudPort {
   private readonly left: HTMLElement;
   private readonly right: HTMLElement;
 
+  private readonly carrying: HTMLElement;
+  /** What the carried picture shows now. */
+  private drawn: Picture | null = null;
+
   private keys = { interact: "", skip: "", "": "" };
 
   constructor() {
@@ -66,6 +74,7 @@ export class Hud implements HudPort {
       <div id="card" aria-label="Keycard not found">
         <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg><span id="card-count"></span>
       </div>
+      <div id="carrying" hidden><canvas width="128" height="128"></canvas><span></span></div>
       <div id="dot"></div>
       <div id="prompt"></div>
       <p id="line"></p>
@@ -77,6 +86,7 @@ export class Hud implements HudPort {
     this.place = byId("place");
     this.card = byId("card");
     this.cardCount = byId("card-count");
+    this.carrying = byId("carrying");
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
     this.meter = byId("meter");
@@ -101,6 +111,7 @@ export class Hud implements HudPort {
     const label = many ? `Keycards found: ${many}` : found ? "Keycard found" : "Keycard not found";
     if (this.card.getAttribute("aria-label") !== label) this.card.setAttribute("aria-label", label);
     setText(this.cardCount, many);
+    this.carry(state.carrying);
     this.timer.hidden = !state.time;
     const key = this.keys[state.promptKey];
     setText(this.prompt, key ? `${key}  ${state.prompt}` : state.prompt);
@@ -117,6 +128,18 @@ export class Hud implements HudPort {
     this.right.style.opacity = state.shadowRight.toFixed(2);
     this.stamina.classList.toggle("on", state.stamina < 1);
     (this.stamina.firstElementChild as HTMLElement).style.transform = `scaleX(${state.stamina.toFixed(2)})`;
+  }
+
+  private carry(picture: Picture | null): void {
+    if (picture === this.drawn) return;
+    this.drawn = picture;
+    this.carrying.hidden = !picture;
+    if (!picture) return;
+    const canvas = this.carrying.querySelector("canvas")!;
+    const pen = canvas.getContext("2d")!;
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    drawMark(pen, { picture }, 4, 4, canvas.width - 8);
+    setText(this.carrying.querySelector("span")!, nameOf(picture));
   }
 
   apply(settings: Settings): void {
