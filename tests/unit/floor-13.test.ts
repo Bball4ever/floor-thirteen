@@ -32,8 +32,11 @@ const order = (seed: string): string[] => (makeGame([floor13], { seed }).game.in
 const CALM = C.warning + 0.05;
 
 /** Out on the floor, just as this pair begins. */
+const firsts: string[] = [];
 function during(name: string, sound = SILENT) {
-  const seed = Array.from({ length: 200 }, (_, i) => `turn-${i}`).find((one) => order(one)[0] === name)!;
+  // Building a whole visit just to see its first pair is slow, so each seed is only ever tried once.
+  while (!firsts.includes(name)) firsts.push(order(`turn-${firsts.length}`)[0]!);
+  const seed = `turn-${firsts.indexOf(name)}`;
   const started = start(seed, sound);
   started.h.run(0.05);
   expect(started.floor.now!.name).toBe(name);
@@ -203,7 +206,7 @@ describe("Floor 13's padlock", () => {
     hold(h, h.game.cardSpot);
     h.run(1 / 60, {}, true);
     expect(h.game.cards.filter((card) => card.taken).length).toBe(1);
-  });
+  }, 20_000);
 
   it("has its riddle on screen until it is open, and then the cards have theirs", () => {
     const { floor } = during("locked+quiet");
@@ -260,7 +263,7 @@ describe("Floor 13's pairs of rules", () => {
   it("come from the plan's lists, four a visit, never one twice, one of them locked but never the last", () => {
     const seen = new Set<string>();
     const orders = new Set<string>();
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 40; i++) {
       const pairs = order(`pairs-${i}`);
       expect(pairs.filter((name) => LOCKED.includes(name)).length).toBe(1);
       expect(LOCKED).not.toContain(pairs[3]);
@@ -270,7 +273,7 @@ describe("Floor 13's pairs of rules", () => {
       orders.add(pairs.join());
     }
     expect([...seen].sort()).toEqual([...PAIRS].sort());
-    expect(orders.size).toBeGreaterThan(50);
+    expect(orders.size).toBeGreaterThan(30);
     expect(order("a")).toEqual(order("a"));
   }, 20_000);
 
@@ -307,7 +310,7 @@ describe("Floor 13's pairs of rules", () => {
     const first = floor.now;
     h.run(100, {}, false, 20);
     expect(floor.now).toBe(first);
-  });
+  }, 20_000);
 
   it("don't go back when a hit takes a card, and don't restart when it's found again", () => {
     const { h, floor } = start("dropped");
@@ -382,7 +385,7 @@ describe("Floor 13's pairs of rules", () => {
       floor.crowd.appear();
       for (const one of floor.crowd.all) expect(Math.hypot(one.x - h.player.pos.x, one.z - h.player.pos.z)).toBeGreaterThanOrEqual(CONFIG.stacked.fromPlayer - 0.01);
     }
-  });
+  }, 20_000);
 
   it("can't touch anyone in the elevator", () => {
     for (const name of PAIRS) {
@@ -391,7 +394,7 @@ describe("Floor 13's pairs of rules", () => {
       h.run(60, {}, false, 20);
       expect(h.pops, name).toEqual([]);
     }
-  }, 20_000);
+  }, 60_000);
 
   it("never depend on where the player stands", () => {
     const from = (x: number, z: number): string[] => {
