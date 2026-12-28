@@ -249,7 +249,7 @@ Where this differs from anything above, this section wins.
   1. A riddle says what the key is hidden under. Looking in the wrong place costs 5 seconds. The key opens a drawer with a fuse in it. Counting things opens the fuse box. The fuse opens the door.
   2. Two notes can be read, and the third is blank until it is warmed. The three together give the time for the clock on the door.
   3. Six objects lie around the room. Three stands each have a riddle. Put the right object on each and pull the lever.
-- **Department Store.** Three mannequins instead of eleven. Five pieces of clothing are lying around, and two of them belong to nobody. The dummies stand on plinths and never move. Three signs give clues about which window dummy wears what. Dress all three, then ring the bell. That opens the case with the only keycard.
+- **Department Store.** Three mannequins instead of eleven. Five pieces of clothing are lying around, and two of them belong to nobody. The dummies stand on plinths and never move. Three hidden notes give clues about which dummy in the shop window wears what. Dress all three, then ring the bell. That opens the case with the only keycard.
 - **Chess Club.** One keycard, in a locked case. Six squares on the board have symbols. A riddle says which piece you are and where you start, and you claim the one symbol that piece could move to. The other pieces don't count for this, and they never stand on a symbol. Three moves in a row open the case. A wrong one starts a new puzzle. Being captured doesn't. Charts by the door show how every piece moves.
 - **Wet Floor.** One keycard, in a locked case. Some tiles have pictures. A riddle says what kind of thing to sink. Sinking all three opens the case, and sinking a wrong one costs 5 seconds. There is always a way to sink all three and still walk home. Only the tile under your middle counts as sunk by you. A fall brings every tile and picture back, but an open case stays open.
 - **Nobody Here** replaces Small Talk. Something invisible hunts you, and only its footprints show. A poem in the notebook is missing three words, and a riddle for each word is hidden somewhere in the room. Nothing can be picked up until all three are found. All three words together fit only one of the six things on the desks. Carry that thing and let it catch you: it calms down and the case opens. The wrong thing is a normal hit, and goes back where it was. It is slower than walking, so signs can be read.
@@ -266,16 +266,17 @@ Where this differs from anything above, this section wins.
 28. **A poem and rhymes (done):** Nobody Here and Lost and Found.
 29. **Floor 13 stays the right way up (done).**
 
-### Steps 30 to 33: find the clues, and a better look (Zane's request)
+### Steps 30 to 34: find the clues, and a better look (Zane's request)
 Zane asked for a check of every room, no more banners on the walls, clues you have to find, and better graphics that stay simple. Every room had a puzzle already, but most clues could be read off a wall without looking for them.
 - Clues hide in things you can search: drawers, bins, plants, crates, suitcases, armchairs, boxes and coats. Where they are changes every visit, and some places are empty. An empty one costs nothing but the walk, and the building makes a joke, which is where the old joke posters went.
 - Each clue found goes into a notebook at the bottom left of the screen, and stays there after a hit.
 - What a lock or a dial is for may still be written on it. That is a question, not a clue.
 
 30. **The clue hunt (done):** hiding places and the notebook, first in Lost and Found and Nobody Here.
-31. **Clues to find, part 2:** a real shop window for the Department Store, and hidden clues in Upside Down, Chess Club, Wet Floor and Quiet Please.
-32. **Clues to find, part 3:** Perfectly Normal Office, Budget Cuts and The Long Hallway. The last joke posters go.
-33. **A better look:** brighter ceilings, soft shadows under things, and real furniture in place of plain blocks.
+31. **Clues to find, part 2 (done):** a real shop window for the Department Store, and hidden clues in Upside Down, Chess Club and Wet Floor. Chess Club's wall charts become a rulebook on a table.
+32. **The library escape room:** Quiet Please is rebuilt around stories nearly everyone knows. Every book also has a summary on its back cover, so nobody needs to have read it. The noise meter and the Librarian stay.
+33. **Clues to find, part 3:** Perfectly Normal Office, Budget Cuts and The Long Hallway. The last joke posters go.
+34. **A better look:** brighter ceilings, soft shadows under things, and real furniture in place of plain blocks.
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -369,3 +370,4 @@ Used unless Zane says otherwise.
 - **Step 28, A poem and rhymes:** Nobody Here is one poem with three missing words instead of three hints, and it moves a little slower so there is time to read. Lost and Found's posters are 24 rhyming verses that leave out the last word.
 - **Step 29, Floor 13 stays the right way up:** the three pairs with Gravity Flip are gone. Eight are left, and a visit still gets four.
 - **Step 30, The clue hunt:** eight kinds of furniture to search, a notebook on the screen, and hidden clues in Lost and Found and Nobody Here.
+- **Step 31, Clues to find, part 2:** a shop window onto the street, two new things to search, and hidden clues in four more rooms.

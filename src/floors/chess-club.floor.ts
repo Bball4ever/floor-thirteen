@@ -8,9 +8,11 @@ import { chooseMove, legalMoves, same, SIZE, type Kind, type Move, type Piece, t
 import { pick } from "../core/rng";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
-import { pickSquares, pickWalk, type Hop } from "../puzzles/chess-walk";
+import { pickSquares, pickWalk } from "../puzzles/chess-walk";
 import { PictureSheet } from "../puzzles/pictures";
-import { buildRope, buildShell, hangPosters } from "./kit";
+import { ClueHunt } from "../puzzles/clue-hunt";
+import type { Place } from "./furniture";
+import { buildRope, buildShell } from "./kit";
 import type { FloorDef, Usable } from "./types";
 
 const TILE = 2.5;
@@ -41,7 +43,7 @@ const OUTLINES: Record<Kind, readonly (readonly [number, number])[]> = {
   knight: [[0.46, 0], [0.46, 0.2], [0.28, 0.4], [0.24, 0.8], [0, 0.85]],
 };
 
-/** Each is true of only one piece. The charts on the walls show how all of them move. */
+/** Each is true of only one piece. The rulebook shows how all of them move. */
 const RIDDLES: Record<Kind, readonly string[]> = {
   king: ["Everything is about me, yet I only take small steps.", "One step at a time, any way at all."],
   queen: ["I go any way I like, as far as I like.", "Straight or slanted, I never stop until I want to."],
@@ -51,6 +53,15 @@ const RIDDLES: Record<Kind, readonly string[]> = {
 };
 const CHART: readonly Kind[] = ["king", "queen", "rook", "bishop", "knight"];
 const SYMBOLS = ["star", "moon", "heart", "bolt", "eye", "fish"] as const;
+
+/** The table by the elevator with the rules on it. */
+const RULEBOOK = { from: 3.4, apart: 1.05, z: 0.5, top: 0.85 };
+/** Where the pages with the moves may be: along both ends, never on the board. */
+const HIDING: readonly Place[] = [
+  { piece: "armchair", x: -8.9, z: 0.6, turn: 2 }, { piece: "bin", x: -6, z: 0.5 }, { piece: "coat", x: -3, z: 0.4, turn: 2 }, { piece: "plant", x: 9.5, z: 0.5 },
+  { piece: "carton", x: -6, z: 25.5 }, { piece: "cabinet", x: -1, z: 25.6 }, { piece: "suitcase", x: 6.2, z: 25.6 },
+];
+const JOKES = ["Quiet, please. The pieces are thinking.", "Club motto: it's only a game.", "Nothing. The pieces saw that.", "A lost pawn's sandwich. Leave it."];
 
 const middle = ({ col, row }: Square): { x: number; z: number } => ({
   x: LEFT + (col + 0.5) * TILE,
@@ -69,12 +80,6 @@ const chessClub: FloorDef = {
     const { scope, player, sound, rng, riddleRng } = ctx;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };
     buildShell(scope, bounds, 4, { floor: "#4a3b35", wall: "#8c6b58", ceiling: "#d8c8a4", accent: "#7b3f61", ground: "planks" });
-    hangPosters(scope, bounds, "#7b3f61", [
-      { wall: "door", along: -2.7, text: "Quiet, please.\nThe pieces are thinking." },
-      { wall: "door", along: 2.7, text: "Start where it says.\nMove like it moves.\nClaim where you land." },
-      { wall: "left", along: 12, text: "Club motto:\nit's only a game." },
-    ]);
-
     const rope = buildRope(scope, bounds, NEAR - 0.3, "#7b3f61");
 
     const light: { x: number; y: number; z: number }[] = [];
@@ -96,15 +101,21 @@ const chessClub: FloorDef = {
 
     const lock = new GlassCase(ctx);
 
-    // How everyone moves, by the elevator and again across the board.
-    const charts = new PictureSheet(scope, CHART.flatMap((kind) => [{ picture: kind }, { moves: kind }]), "#7b3f61");
-    for (const { z, facing, from } of [{ z: 0.03, facing: Math.PI, from: 4.3 }, { z: 25.97, facing: 0, from: -2.6 }]) {
-      CHART.forEach((_, i) => {
-        const x = from + i * 1.3;
-        charts.flat(i * 2, { x, y: 2.75, z }, facing, 0.6);
-        charts.flat(i * 2 + 1, { x, y: 1.85, z }, facing, 1.1);
-      });
-    }
+    // The club rulebook, open on a table by the elevator: a little piece behind a picture of how it moves.
+    const charts = new PictureSheet(scope, CHART.map((kind) => ({ moves: kind })), "#7b3f61");
+    const { from, apart, z: tableZ, top } = RULEBOOK;
+    scope.box("rulebook", { minX: from - 0.55, maxX: from + apart * (CHART.length - 1) + 0.55, minY: 0, maxY: top, minZ: tableZ - 0.35, maxZ: tableZ + 0.45 }, "#5d3a2a");
+    CHART.forEach((kind, i) => {
+      const x = from + i * apart;
+      charts.lying(i, { x, y: top + 0.01, z: tableZ + 0.05 }, 0.72).rotation.y = Math.PI;
+      const model = scope.own(CreateLathe("model", { shape: OUTLINES[kind].map(([r, y]) => new Vector3(r * 0.24, y * 0.24, 0)), tessellation: 12 }, scope.scene), "#e6d6b4", 0.1);
+      model.position.set(x, top, tableZ - 0.24);
+      if (kind === "knight") {
+        const [mx, my, mz] = [x, top, tableZ - 0.24];
+        scope.detail({ minX: mx - 0.03, maxX: mx + 0.03, minY: my + 0.18, maxY: my + 0.42, minZ: mz - 0.04, maxZ: mz + 0.05 }, "#e6d6b4", 0.1);
+        scope.detail({ minX: mx - 0.028, maxX: mx + 0.028, minY: my + 0.33, maxY: my + 0.4, minZ: mz - 0.02, maxZ: mz + 0.13 }, "#e6d6b4", 0.1);
+      }
+    });
 
     // Six squares with symbols. You are a piece, you stand on one, and only one other can be reached.
     const { hops } = CONFIG.chess;
@@ -117,16 +128,10 @@ const chessClub: FloorDef = {
       // And one up high, to find it from anywhere.
       marks.cube(i, { x, y: 2.95, z }, 0.55);
     });
-    const puzzle = { walk: [] as Hop[], step: 0, riddle: "" };
-    const ask = (): void => {
-      puzzle.riddle = pick(riddleRng, RIDDLES[puzzle.walk[puzzle.step]!.kind]);
-    };
-    const begin = (): void => {
-      puzzle.walk = pickWalk(riddleRng, squares, hops);
-      puzzle.step = 0;
-      ask();
-    };
-    begin();
+    const walk = pickWalk(riddleRng, squares, hops);
+    const puzzle = { walk, step: 0, riddles: walk.map(({ kind }) => pick(riddleRng, RIDDLES[kind])) };
+    const pages = puzzle.riddles.map((riddle, i) => `Move ${i + 1}, from ${i ? "there" : `the ${symbols[walk[0]!.from]}`}:\n${riddle}`);
+    const hunt = new ClueHunt(ctx, HIDING, pages, JOKES);
     const standsOn = ({ col, row }: Square): boolean => Math.floor((player.pos.x - LEFT) / TILE) === col && Math.floor((player.pos.z - NEAR) / TILE) === row;
     const claims = squares.map((square, i): Usable => ({
       /** Standing on the square is enough, whichever way they look. */
@@ -138,17 +143,20 @@ const chessClub: FloorDef = {
         const level = Math.cos(player.pitch) * ahead;
         return { x: eye.x + Math.sin(player.yaw) * level, y: eye.y - Math.sin(player.pitch) * ahead, z: eye.z + Math.cos(player.yaw) * level };
       },
-      label: `Claim the ${symbols[i]}`,
+      get label() {
+        return hunt.done ? `Claim the ${symbols[i]}` : "Find every move first";
+      },
       use() {
+        if (!hunt.done) return sound.thud();
         if (puzzle.walk[puzzle.step]!.to !== i) {
           ctx.mistake();
           ctx.say("That was no legal move. Start again.");
-          return begin();
+          puzzle.step = 0;
+          return;
         }
         puzzle.step++;
         sound.flip();
         if (puzzle.step === hops) lock.unlock();
-        else ask();
       },
     }));
 
@@ -274,18 +282,23 @@ const chessClub: FloorDef = {
       squares,
       symbols,
       puzzle,
+      hunt,
+      get notebook() {
+        return lock.open ? null : hunt.notebook;
+      },
       get clue() {
         if (lock.open) return "Good game. Take your prize.";
-        return `From the ${symbols[puzzle.walk[puzzle.step]!.from]}: ${puzzle.riddle}`;
+        if (!hunt.done) return "You are a piece, too. Three pages know which.";
+        return `Start on the ${symbols[walk[0]!.from]}. Move like each page says. Claim where you land.`;
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {
         const { step, walk } = puzzle;
         // Nobody claims the square they start from.
-        return lock.open ? [] : claims.filter((_, i) => i !== walk[step]!.from && standsOn(squares[i]!));
+        return lock.open ? [] : [...hunt.usables, ...claims.filter((_, i) => i !== walk[step]!.from && standsOn(squares[i]!))];
       },
-      nextStep: () => (lock.open ? null : claims[puzzle.walk[puzzle.step]!.to]!),
+      nextStep: () => (lock.open ? null : (hunt.step ?? claims[puzzle.walk[puzzle.step]!.to]!)),
       gates: [rope.box],
       update(dt: number) {
         rope.update(dt);

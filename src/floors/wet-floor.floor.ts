@@ -7,7 +7,9 @@ import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { PictureSheet } from "../puzzles/pictures";
-import { buildShell, hangPosters } from "./kit";
+import { ClueHunt } from "../puzzles/clue-hunt";
+import type { Place } from "./furniture";
+import { buildShell } from "./kit";
 import type { FloorDef } from "./types";
 
 const TILE = 1.5;
@@ -19,7 +21,7 @@ const LEFT = (-COLS / 2) * TILE;
 /** Rows with only two tiles, so each crossing uses one of them up. */
 const CHOKES = [3, 7, 10];
 
-type Place = readonly [row: number, col: number];
+type Spot = readonly [row: number, col: number];
 
 /** What to sink. Everything in `sink` fits the riddle, and nothing in `keep` does. */
 export const PILES: readonly { riddle: string; sink: readonly Picture[]; keep: readonly Picture[] }[] = [
@@ -35,11 +37,11 @@ export const PILES: readonly { riddle: string; sink: readonly Picture[]; keep: r
 export interface Layout {
   tiles: boolean[][];
   /** Two ways across that share no tile. One passes every target, and the other is left for the way home. */
-  ways: [Place[], Place[]];
+  ways: [Spot[], Spot[]];
   /** Tiles that must be sunk. */
-  targets: Place[];
+  targets: Spot[];
   /** Tiles with something else on them, never on either way. */
-  others: Place[];
+  others: Spot[];
 }
 
 /** Which tiles exist, by row then column, and what goes where. Solvable by the way it is made. */
@@ -47,7 +49,7 @@ export function layTiles(rng: Rng, missing: number): Layout {
   const { targets, others } = CONFIG.wetFloor;
   const tiles = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => rng() >= missing));
   const between = (min: number, max: number): number => min + Math.floor(rng() * (max - min + 1));
-  const ways: [Place[], Place[]] = [[], []];
+  const ways: [Spot[], Spot[]] = [[], []];
   // The two middle columns keep the ways apart, so brushing past one never spoils the other.
   const lanes = [between(0, 2), between(5, 7)];
   const straight = [true, true];
@@ -73,7 +75,7 @@ export function layTiles(rng: Rng, missing: number): Layout {
     return pick(rng, ways[0].filter(([row]) => row > from && row < to));
   });
   const used = new Set([...ways[0], ...ways[1]].map(String));
-  const free: Place[] = [];
+  const free: Spot[] = [];
   for (let row = 0; row < ROWS; row++) {
     if (!CHOKES.includes(row)) for (let col = 0; col < COLS; col++) if (!used.has(String([row, col]))) free.push([row, col]);
   }
@@ -81,6 +83,12 @@ export function layTiles(rng: Rng, missing: number): Layout {
   for (const [row, col] of rest) tiles[row]![col] = true;
   return { tiles, ways, targets: sunk, others: rest };
 }
+
+/** All on the near ledge, so nobody has to use up a tile before they know what to sink. */
+const HIDING: readonly Place[] = [
+  { piece: "bin", x: -5.5, z: 0.5 }, { piece: "plant", x: -3, z: 0.5 }, { piece: "crate", x: 3, z: 0.5, turn: 2 }, { piece: "cabinet", x: 5.5, z: 0.5, turn: 2 },
+];
+const JOKES = ["Pool closed. There was never a pool.", "Wet paint on the ceiling. Probably paint.", "Dry in here. How embarrassing."];
 
 interface Tile {
   x: number;
@@ -108,10 +116,6 @@ const wetFloor: FloorDef = {
     const c = CONFIG.wetFloor;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: FAR + 4 };
     buildShell(scope, bounds, 3.6, { floor: "#cfc4a8", wall: "#7fb3b5", ceiling: "#e8e2d0", accent: "#3a8fb7", ground: "tiles" }, { from: NEAR, to: FAR, depth: c.depth });
-    hangPosters(scope, bounds, "#3a8fb7", [
-      { wall: "door", along: -2.7, text: "Pool closed.\nThere was never a pool." },
-      { wall: "door", along: 2.7, text: "Wet paint on the ceiling.\nProbably paint." },
-    ]);
     scope.box("deep", { minX: LEFT, maxX: -LEFT, minY: -c.depth - 0.2, maxY: -c.depth, minZ: NEAR, maxZ: FAR }, "#10151a");
 
     const tiles: Tile[] = [];
@@ -151,6 +155,7 @@ const wetFloor: FloorDef = {
     });
 
     const lock = new GlassCase(ctx);
+    const hunt = new ClueHunt(ctx, HIDING, [pile.riddle], JOKES);
     const left = (): number => tiles.filter(({ mark }) => mark?.right && !mark.done).length;
 
     const reset = (): void => {
@@ -175,8 +180,16 @@ const wetFloor: FloorDef = {
       tiles,
       pile,
       lock,
+      hunt,
+      get notebook() {
+        return lock.open ? null : hunt.notebook;
+      },
+      get usables() {
+        return lock.open ? [] : hunt.usables;
+      },
+      nextStep: () => hunt.step,
       get clue() {
-        return lock.open ? "All gone. Mind the way home." : pile.riddle;
+        return lock.open ? "All gone. Mind the way home." : hunt.done ? "Step on the right ones, and let them go." : "Some of these want to sink. A note by the door says which.";
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),

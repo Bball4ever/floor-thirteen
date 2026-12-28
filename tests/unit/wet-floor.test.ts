@@ -52,7 +52,8 @@ describe("Wet Floor", () => {
     const right = floor.tiles.filter(({ mark }) => mark?.right);
     const wrong = floor.tiles.filter(({ mark }) => mark && !mark.right);
     expect([right.length, wrong.length]).toEqual([3, 5]);
-    expect(floor.clue).toBe(floor.pile.riddle);
+    while (!floor.hunt.done) floor.hunt.step!.use();
+    expect(floor.notebook!.lines).toEqual([floor.pile.riddle]);
     // Touching the edge of a wrong one from beside it.
     h.player.place(wrong[0]!.x - 0.95, 0, wrong[0]!.z, 0);
     h.run(1 / 60);
