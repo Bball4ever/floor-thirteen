@@ -5,6 +5,7 @@ import type { Player } from "../core/player";
 import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
 import type { Picture } from "../puzzles/art";
+import type { Mystery } from "../puzzles/manager";
 import type { RuleId } from "../rules/types";
 
 /**
@@ -49,6 +50,8 @@ export interface FloorInstance {
   /** Spots in groups, when the floor needs one keycard from each of them. */
   cardGroups?: readonly (readonly Vec3[])[];
   update(dt: number): void;
+  /** The end screen, if what happened here changes it. */
+  farewell?: FloorDef["farewell"];
   /** Peaceful places only: how far in counts as leaving, if not the front door. */
   exit?: number;
   /** How far behind an added copy walks here, in seconds, when the usual delay would be unfair. */
@@ -94,6 +97,8 @@ export interface FloorInstance {
 }
 
 export interface Notebook {
+  /** In place of how many notes there are. */
+  readonly title?: string;
   /** Written in it from the start. */
   readonly heading: string;
   /** Notes found so far. They are all true, but they don't all matter. */
@@ -115,6 +120,8 @@ export interface Decoy {
 }
 
 export interface FloorContext {
+  /** Who runs the building, for the whole run. */
+  readonly mystery: Mystery;
   /** Build everything through this and it is cleaned up for you. */
   readonly scope: Scope;
   readonly player: Player;

@@ -106,7 +106,8 @@ describe.each(HUNTS.map((floor) => [floor.name, floor] as const))("the clues in 
 it("fills the notebook on screen only while out on the floor", () => {
   const h = makeGame([HUNTS[0]!]);
   h.run(0.1);
-  expect(h.hud().notebook).toBe(null);
+  // On the way up it is about who runs the building, never about the floor.
+  expect(h.hud().notebook!.title).toContain("runs this place");
   h.open();
-  expect(h.hud().notebook!.lines).toEqual([]);
+  expect(h.hud().notebook).toEqual(h.game.instance.notebook);
 });

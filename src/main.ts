@@ -15,6 +15,7 @@ import { SettingsStore, wantsReducedMotion } from "./core/settings";
 import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
 import { LOBBY, NIGHT_LOBBY } from "./floors/lobby";
+import type { Portraits } from "./floors/portraits";
 import { PRACTICE } from "./floors/practice";
 import { RULES } from "./rules";
 import { needsPractice, ProgressStore } from "./game/perks";
@@ -83,8 +84,8 @@ const game = new Game({
   onWon: () => {
     progress.won();
     shell.show({
-      ...game.floor.farewell!,
-      details: runDetails(),
+      ...(game.instance.farewell ?? game.floor.farewell!),
+      details: [...runDetails(), ["The manager", whoWasIt()]],
       button: "Go again",
       action: () => startRun(),
       toTitle: "yes",
@@ -92,6 +93,14 @@ const game = new Game({
     });
   },
 });
+
+/** How the last puzzle went. Never the answer, for anyone who wants to try again. */
+function whoWasIt(): string {
+  const { portraits } = game.instance as { portraits?: Portraits };
+  if (!portraits?.found) return "Still a mystery";
+  const { guesses } = portraits;
+  return guesses === 1 ? "Named on the first try" : `Named in ${guesses} tries`;
+}
 
 function runDetails(): [string, string][] {
   return [

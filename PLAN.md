@@ -145,7 +145,7 @@ When gravity flips, enemies flip too.
 
 - **Locked:** a padlock in the middle of the building keeps every stand shut. Its riddle says which of the five things on the tables opens it. (Zane's idea: the escape room, with anything but the mannequins.)
 - Nothing ever turns upside down. (Zane's change: gravity used to be in three of the pairs.) There are never any spikes. Losing a keycard doesn't bring an old pair back.
-- **Ending:** the doors open on a sunny, normal lobby. You walk out the front door. Behind you, the elevator dings.
+- **Ending:** the doors open on a sunny, normal lobby, with portraits of everyone who works there. Name the manager, or walk past. You walk out the front door. Behind you, the elevator dings.
 - **Ending from the second win on:** the same lobby at night. Mannequins line the carpet and turn to face you whenever you look away. They never hurt you. Outside the front door is another elevator, and you got the job.
 
 ## Perks
@@ -296,7 +296,7 @@ Rules for all of it: one answer per puzzle, nothing you have to know from outsid
 36. **Useless information (done):** true notes that don't matter, mixed in with the ones that do. The notebook stops saying how many clues there are, and says when you have enough.
 37. **Copycat and Motion Lights, harder (done):** pictures on the buttons and a riddle for which two belong together. In Motion Lights, sentences in the dark that are all false.
 38. **The Long Hallway, Wet Floor and Budget Cuts, harder (done):** two pictures on every gate, near misses among the tiles, and memos that are out of date.
-39. **Who runs this place:** each cleared floor gives one line about whoever is in charge. In the lobby, you say who it is.
+39. **Who runs this place (done):** each cleared floor gives one line about whoever is in charge. In the lobby, you say who it is.
 40. **Pick up where you left off:** a run survives closing the tab.
 41. **Another look at the graphics:** whatever still looks plain.
 
@@ -400,3 +400,4 @@ Used unless Zane says otherwise.
 - **Step 36, Useless information:** true notes that don't matter in seven rooms, and a notebook that no longer counts down.
 - **Step 37, Copycat and Motion Lights:** four pictures a side with one riddle about two of them, and three lies to turn around.
 - **Step 38, The Long Hallway, Wet Floor and Budget Cuts:** two guests on every gate, tiles that almost fit, and memos with numbers that don't count.
+- **Step 39, Who runs this place:** a page from the last guest after every floor, and six portraits in the lobby.

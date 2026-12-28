@@ -355,8 +355,11 @@ export const CONFIG = {
     /** How far the front door is from the elevator, and how long the last look lasts. */
     exit: 12,
     lastLook: 1.8,
+    /** Each picture in a portrait, and how high up they hang. */
+    portrait: { size: 0.52, y: 1.85 },
   },
-  hud: { lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },
+  /** `longList` is how many notes it takes before the notebook opens to two pages. */
+  hud: { longList: 6, lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },
   hallway: {
     /** Extra time for reading three gates. */
     timeBonus: 20,
