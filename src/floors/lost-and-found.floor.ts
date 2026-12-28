@@ -32,25 +32,29 @@ const TABLE = { halfWidth: 0.95, halfDepth: 0.45, top: 0.95 };
 const ALONG = 3;
 const GAP = 0.65;
 
-/** One riddle for each thing printed on the card. Never the word itself. */
-export const RIDDLES = {
+/**
+ * Verses about each thing printed on the card. The last word is missing, and the rhyme gives it away.
+ * Purple is the one color nothing rhymes with, so its verses are about that. Other colors, shapes and
+ * numbers turn up too, but only as what the card is not.
+ */
+export const VERSES = {
   color: {
-    red: ["My color makes cars wait.", "My color makes bulls angry, people say."],
-    blue: ["My color is a day with no clouds.", "My color is how sad people feel."],
-    green: ["My color is the neighbor's nicer lawn.", "My color tells cars to go."],
-    yellow: ["My color hides inside every egg.", "My color is a banana, when it's ready."],
-    purple: ["My color is what red and blue make.", "My color is grape, and royal robes."],
+    red: ["Green is the grass, and the blue's overhead.\nBoth of them lovely, but my color's ____.", "I blushed when you lost me, from chin up to head.\nNot yellow with worry. My color was ____."],
+    blue: ["Roses are red, as you already knew.\nI'm in the next line, and my color is ____.", "Bananas are yellow, and plums purple, too.\nI'm not in the fruit bowl. My color is ____."],
+    green: ["Not red like a stop sign. I'm more in between\nthe yellow and blue, and my color is ____.", "The cleanest lost card that the clerk's ever seen\nis not red or blue, and its color is ____."],
+    yellow: ["The blues aren't for me. I'm a cheerful old fellow.\nI'm never seen red, and my color is ____.", "Purple is loud, but I'm quiet and mellow.\nI ripened from green, and my color is ____."],
+    purple: ["My color's like orange. We both make you sigh.\nNo poet can rhyme us. They don't even ____.", "Red rhymes with bed, and blue rhymes with you.\nMy color has no rhyme, whatever you ____."],
   },
   symbol: {
-    circle: ["My shape has no corners to hide in.", "My shape has no beginning and no end."],
-    square: ["My shape has four sides. No side is longer.", "My shape is a chessboard, or any one piece of it."],
-    triangle: ["My shape is one corner short of a square.", "My shape is a slice of pizza."],
-    star: ["My shape comes out at night.", "People wish on my shape when it falls."],
+    circle: ["Stars have their points. I have none to be found.\nI've no corners either. My shape is just ____.", "Set me on a hill and I'll roll to the ground.\nA square would just sit there. My shape is all ____."],
+    square: ["Round things may roll, but I'm stuck over there.\nMy sides are all equal. My shape is a ____.", "A star has five points, but I don't really care.\nFour corners will do me. My shape is a ____."],
+    triangle: ["A square has four corners. I knew when to stop.\nI'm flat on the bottom, one point at the ____.", "Cut up a pizza and take me. How nice!\nThe pie may be round, but my shape is a ____."],
+    star: ["Round is the moon, and it's ever so far.\nLook right beside it. My shape is a ____.", "I'm not on the square where they park every car.\nLook up after dark, and my shape is a ____."],
   },
   stripes: [
-    ["Stripes: as many as the noses on your face.", "Stripes: as many as the moons over this building."],
-    ["Stripes: as many as the sides to every story.", "Stripes: as many as it takes to tango."],
-    ["Stripes: as many as the wishes in a lamp.", "Stripes: as many as the lights on a traffic signal."],
+    ["Two is a crowd, and three isn't much fun.\nCount up my stripes, and you'll stop after ____.", "Don't look for twins. When the counting is done,\nmy stripe has no brother. The number is ____."],
+    ["One would be lonely, and three wouldn't do.\nStripes come in pairs here. The number is ____.", "Three mice had stripes, and then one of them flew.\nCount who was left, and the number is ____."],
+    ["One stripe for you, and then two more for me.\nAdd them together. The number is ____.", "Not one little pig, and not two, you'll agree.\nMy stripes match the story. The number is ____."],
   ],
 } as const;
 
@@ -155,11 +159,11 @@ const lostAndFound: FloorDef = {
 
     const real = cards[Math.floor(rng() * cards.length)]!;
     const wanted = [
-      pick(riddleRng, RIDDLES.color[COLORS[real.color]!.name]),
-      pick(riddleRng, RIDDLES.symbol[SYMBOLS[real.symbol]!]),
-      pick(riddleRng, RIDDLES.stripes[real.stripes - 1]!),
+      pick(riddleRng, VERSES.color[COLORS[real.color]!.name]),
+      pick(riddleRng, VERSES.symbol[SYMBOLS[real.symbol]!]),
+      pick(riddleRng, VERSES.stripes[real.stripes - 1]!),
     ];
-    // One riddle each, in three different corners of the room.
+    // One verse each, in three different corners of the room.
     const posters = [
       { at: { x: -2.6, y: 1.6, z: 2.6 }, facing: 0 },
       { at: { x: 7.98, y: 1.7, z: 11.9 }, facing: Math.PI / 2 },
@@ -167,10 +171,10 @@ const lostAndFound: FloorDef = {
     ];
     shuffled(riddleRng, wanted).forEach((text, i) => {
       const place = posters[i]!;
-      new TextPanel(scope, `poster-${i}`, { width: 1.7, height: 1.2, size: 0.13, background: "#f7efd8", frame: "#4d7fa8", ...place }).set(`LOST: ONE CARD\n${text}`, "#3a2a1c");
+      new TextPanel(scope, `poster-${i}`, { ...CONFIG.lostAndFound.poster, background: "#f7efd8", frame: "#4d7fa8", ...place }).set(`LOST: ONE CARD\n${text}`, "#3a2a1c");
       if (i > 0) return;
       const { x, z } = place.at;
-      scope.box("board", { minX: x - 0.9, maxX: x + 0.9, minY: 0, maxY: 2.25, minZ: z + 0.01, maxZ: z + 0.07 }, "#8a6a48");
+      scope.box("board", { minX: x - 1.1, maxX: x + 1.1, minY: 0, maxY: 2.3, minZ: z + 0.01, maxZ: z + 0.07 }, "#8a6a48");
     });
 
     const decoys = cards.filter((card) => card !== real);
@@ -185,7 +189,7 @@ const lostAndFound: FloorDef = {
       tables,
       posters: posters.map(({ at }) => at),
       wanted,
-      clue: "It's been reported missing three times.",
+      clue: "Three verses describe it. The last words are lost, too.",
       onDecoy(decoy: Decoy) {
         (decoy as Card).mesh.setEnabled(false);
         sound.creak();

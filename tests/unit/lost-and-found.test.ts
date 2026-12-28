@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
-import lostAndFound, { RIDDLES } from "../../src/floors/lost-and-found.floor";
+import lostAndFound, { VERSES } from "../../src/floors/lost-and-found.floor";
 import { tally } from "./drive";
 import { makeGame, turnTo } from "./harness";
 import { type Card, type Instance, beside, faceCard, play, start } from "./players/lost-and-found";
 
 describe("Lost and Found", () => {
-  it("has 60 different cards, and its three posters fit exactly one, whatever the seed", () => {
+  it("has 60 different cards, and its three verses fit exactly one, whatever the seed", () => {
     const wanted = new Set<string>();
     const has = (lines: readonly string[], posters: string[]): boolean => lines.some((line) => posters.includes(line));
     for (let i = 0; i < 200; i++) {
@@ -20,22 +20,36 @@ describe("Lost and Found", () => {
       expect(h.game.cardSpot).toEqual(real[0]!.spot);
       // Only from what is written on the posters.
       const fits = floor.cards.filter((card) =>
-        has(Object.values(RIDDLES.color)[card.color]!, floor.wanted) &&
-        has(Object.values(RIDDLES.symbol)[card.symbol]!, floor.wanted) &&
-        has(RIDDLES.stripes[card.stripes - 1]!, floor.wanted));
+        has(Object.values(VERSES.color)[card.color]!, floor.wanted) &&
+        has(Object.values(VERSES.symbol)[card.symbol]!, floor.wanted) &&
+        has(VERSES.stripes[card.stripes - 1]!, floor.wanted));
       expect(fits).toEqual(real);
       wanted.add(floor.wanted.join());
     }
     expect(wanted.size).toBeGreaterThan(150);
   });
 
-  it("never says a color, a shape or a number outright, and keeps riddles short", () => {
-    const groups = [RIDDLES.color, RIDDLES.symbol].flatMap((group) => Object.entries(group));
-    for (const [name, lines] of groups) for (const line of lines) expect(line.toLowerCase()).not.toMatch(new RegExp(`\\b${name}s?\\b`));
-    const all = [...groups.flatMap(([, lines]) => lines), ...RIDDLES.stripes.flat()];
-    expect(new Set(all).size).toBe(all.length);
-    for (const line of RIDDLES.stripes.flat()) expect(line).not.toMatch(/\b(one|two|three)\b/);
-    for (const line of all) expect(line.split(" ").length, line).toBeLessThan(15);
+  it("has verses that rhyme with their own missing word, never say it, and stay short", () => {
+    /** Words that rhyme, by what they end the first line with. */
+    const SOUNDS: Record<string, RegExp> = {
+      red: /(overhead|head)$/, blue: /(knew|too)$/, green: /(between|seen)$/, yellow: /(fellow|mellow)$/, purple: /(sigh|you)$/,
+      circle: /(found|ground)$/, square: /(there|care)$/, triangle: /(stop|nice)$/, star: /(far|car)$/,
+      one: /(fun|done)$/, two: /(do|flew)$/, three: /(me|agree)$/,
+    };
+    const groups: [string, readonly string[]][] = [
+      ...Object.entries(VERSES.color), ...Object.entries(VERSES.symbol), ...VERSES.stripes.map((verses, i): [string, readonly string[]] => [["one", "two", "three"][i]!, verses]),
+    ];
+    const all = groups.flatMap(([name, verses]) => verses.map((verse) => ({ name, verse })));
+    expect(all.length).toBe(24);
+    expect(new Set(all.map(({ verse }) => verse)).size).toBe(24);
+    for (const { name, verse } of all) {
+      const lines = verse.split("\n");
+      expect(lines.length).toBe(2);
+      expect(lines[0]!.replace(/\W+$/, ""), verse).toMatch(SOUNDS[name]!);
+      expect(lines[1]).toMatch(/ ____\.$/);
+      expect(verse.toLowerCase()).not.toMatch(new RegExp(`\\b${name}s?\\b`));
+      for (const line of lines) expect(line.split(" ").length, line).toBeLessThan(15);
+    }
   });
 
   it("scatters the cards: every color is spread over many tables, and no two visits match", () => {
@@ -113,7 +127,7 @@ describe("Lost and Found", () => {
     }
   });
 
-  it("can be searched in time by someone who reads all three posters", () => {
+  it("can be searched in time by someone who reads all three verses", () => {
     expect(tally(30, 0, play).cleared).toBeGreaterThanOrEqual(0.7);
   }, 60_000);
 });

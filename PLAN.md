@@ -70,7 +70,7 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 8 | Budget Cuts | You keep shrinking. Coffee cups make you bigger again. Desks become cliffs. | Being stepped on by a wandering chair |
 | 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
 | 10 | The Long Hallway | Each stretch never ends unless you move the way its picture does. | Wasted time only |
-| 11 | Lost and Found | A room with 60 keycards. Only one is real. Three riddles describe it. | Grabbing a fake (5 seconds) |
+| 11 | Lost and Found | A room with 60 keycards. Only one is real. Three rhyming verses describe it. | Grabbing a fake (5 seconds) |
 | 12 | Nobody Here | Something invisible hunts you, and only its footprints show. It stops once it gets what it wants. | Being caught |
 
 ### Riddles
@@ -227,7 +227,7 @@ Enemies stay exactly as they are. Every floor also gets something to work out. A
 | Budget Cuts | The fine print near the floor is only readable while small. It's a sum that gives the number of the card. | Fake card, 5 seconds |
 | Copycat | Two floor buttons must be down at once. Your copy presses one while you press the other. | Wasted time |
 | The Long Hallway | Three stretches that never end unless you move like the picture beside them: backward, sideways, hopping, looking up or looking down. The old signs are gone. | Wasted time |
-| Lost and Found | 60 cards, mixed up and scattered. Three posters each give a riddle: one for color, one for shape, one for stripes. | Fake card, 5 seconds |
+| Lost and Found | 60 cards, mixed up and scattered. Three posters each give a rhyming verse with its last word missing: one for color, one for shape, one for stripes. Other colors and shapes turn up in the verses, but only as what the card is not. | Fake card, 5 seconds |
 | Small Talk | Every desk has a portrait. Gossip says whose desk it is, by glasses, hat and mustache. | Fake card, 5 seconds |
 | Floor 13 | Every keycard has its own "what am I?" riddle, with fakes on the other stands. | Fake card, 5 seconds |
 
@@ -255,7 +255,7 @@ Where this differs from anything above, this section wins.
 - **Department Store.** Three mannequins instead of eleven. Five pieces of clothing are lying around, and two of them belong to nobody. The dummies stand on plinths and never move. Three signs give clues about which window dummy wears what. Dress all three, then ring the bell. That opens the case with the only keycard.
 - **Chess Club.** One keycard, in a locked case. Six squares on the board have symbols. A riddle says which piece you are and where you start, and you claim the one symbol that piece could move to. The other pieces don't count for this, and they never stand on a symbol. Three moves in a row open the case. A wrong one starts a new puzzle. Being captured doesn't. Charts by the door show how every piece moves.
 - **Wet Floor.** One keycard, in a locked case. Some tiles have pictures. A riddle says what kind of thing to sink. Sinking all three opens the case, and sinking a wrong one costs 5 seconds. There is always a way to sink all three and still walk home. Only the tile under your middle counts as sunk by you. A fall brings every tile and picture back, but an open case stays open.
-- **Nobody Here** replaces Small Talk. Something invisible hunts you, and only its footprints show. Three notes say what it is and why it is upset. Carry the one thing it wants and let it catch you: it calms down and the case opens. The wrong thing is a normal hit, and goes back where it was. It is slower than walking, so notes can be read.
+- **Nobody Here** replaces Small Talk. Something invisible hunts you, and only its footprints show. A poem by the elevator is missing three words, and a riddle for each word hangs somewhere in the room. All three words together fit only one of the six things on the desks. Carry that thing and let it catch you: it calms down and the case opens. The wrong thing is a normal hit, and goes back where it was. It is slower than walking, so signs can be read.
 - **Floor 13.** A new rule, **Locked**, can be paired with the Librarian, gravity, shrinking, the copy or the lights, but never the mannequins. Every stand is locked, real or fake, so the locks give nothing away. One riddle says which tool opens them all. Each visit has exactly one of these pairs, and never last, since there would be nothing left to lock.
 - **Everything else gets harder.** Upside Down asks for a sum. Motion Lights shows every wrong answer instead of the right one, with a new clue. Quiet Please has four books. Budget Cuts splits its sum over two walls. Copycat needs two pairs of buttons. More riddles everywhere.
 - Floors get more time where the puzzle needs it. A wrong answer costs 5 seconds unless it says otherwise above.
@@ -266,6 +266,7 @@ Where this differs from anything above, this section wins.
 25. **Chess Club and Wet Floor (done).**
 26. **Harder puzzles and more riddles** on the other floors (done).
 27. **Floor 13:** the Locked pairs (done).
+28. **A poem and rhymes (done):** Nobody Here and Lost and Found.
 
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
@@ -356,3 +357,4 @@ Used unless Zane says otherwise.
 - **Step 25, Chess Club and Wet Floor:** one locked keycard each. Chess is three moves in a row between six symbols, with charts on the walls. Wet Floor is three pictures to sink out of eight, with a way home that is always there if you keep it.
 - **Step 26, harder puzzles:** two numbers to turn and add in Upside Down, wrong answers split over the walls in Motion Lights, four books in Quiet Please, a sum in two parts in Budget Cuts, two pairs of buttons in Copycat, and 20 more riddles.
 - **Step 27, Floor 13's padlock:** every visit has one pair where all the stands are locked, and a riddle says which tool opens them. 175 seconds instead of 150.
+- **Step 28, A poem and rhymes:** Nobody Here is one poem with three missing words instead of three hints, and it moves a little slower so there is time to read. Lost and Found's posters are 24 rhyming verses that leave out the last word.

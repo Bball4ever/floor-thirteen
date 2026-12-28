@@ -44,7 +44,7 @@ export const play = (seed: string, spot: number, extra: Extra = {}) =>
       if (unread.length) {
         if (far(unread[0]!) < 3) {
           unread.shift();
-          busy = 1.5 + rng() * 2;
+          busy = 3 + rng() * 3;
           return { wait: true };
         }
         const { x: px, z: pz } = unread[0]!;

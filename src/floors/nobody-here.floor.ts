@@ -1,13 +1,12 @@
 import { CONFIG } from "../config";
 import type { Vec3 } from "../core/physics";
-import { pick } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { buildFigure } from "../entities/figure";
 import { Footprints } from "../entities/footprints";
 import { Stalker } from "../entities/stalker";
-import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
+import { lyingAround, POEM, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
 import { buildRope, buildShell, hangPosters } from "./kit";
 import type { FloorDef } from "./types";
@@ -29,22 +28,12 @@ const CARD_STANDS = [[-6.5, 24.8], [-2.5, 24.8], [2.5, 24.8], [6.5, 24.8]] as co
 /** Where it waits, and where it goes after catching someone. */
 const LAIR = { x: 0, z: 21 };
 
-/** What could be wrong with it: the one thing that would help, and three true notes about it. */
-const TROUBLES = {
-  umbrella: ["Its footprints are always wet.", "It keeps one hand over its head.", "Somewhere above it, it is always raining."],
-  candle: ["It bumps into every desk.", "It cries when the bulbs go out.", "It never could sleep without a little light."],
-  blanket: ["Its breath is pure frost.", "Its teeth won't stop chattering.", "It hides under every coat it finds."],
-  teddy: ["It used to sleep in a very small bed.", "It used to hug somebody all night.", "The movers packed its best friend by mistake."],
-  bone: ["It digs holes in the carpet.", "It used to chase the mailman.", "It was a very good boy."],
-  book: ["It asks everyone how the story ends.", "It has read every sign in here twice.", "The library closed when it was halfway through."],
-} satisfies Partial<Record<Picture, readonly [string, string, string]>>;
-type Wish = keyof typeof TROUBLES;
-const WISHES = Object.keys(TROUBLES) as Wish[];
-
-/** Where the notes hang, and which way you look to read one. */
+/** The poem, on the first partition, where it can be read from the doorway side. */
+const POSTER = { at: { x: -4.5, y: 0.95, z: 3.97 }, facing: 0 };
+/** Where the riddles for its missing words hang, and which way you look to read one. The side ones are where there is room to get away. */
 const NOTES = [
-  { at: { x: -9.97, y: 1.6, z: 11 }, facing: -Math.PI / 2 },
-  { at: { x: 9.97, y: 1.6, z: 15.5 }, facing: Math.PI / 2 },
+  { at: { x: -9.97, y: 1.6, z: 16 }, facing: -Math.PI / 2 },
+  { at: { x: 9.97, y: 1.6, z: 10.5 }, facing: Math.PI / 2 },
   { at: { x: 0, y: 1.6, z: 25.97 }, facing: 0 },
 ];
 
@@ -64,7 +53,7 @@ const nobodyHere: FloorDef = {
     hangPosters(scope, bounds, "#d9713c", [
       { wall: "door", along: -2.7, text: "Found something?\nHand it over in person." },
       { wall: "door", along: 2.7, text: "Everyone has gone home.\nNobody stayed late." },
-      { wall: "left", along: 17, text: "Be kind to Nobody." },
+      { wall: "left", along: 6, text: "Be kind to Nobody." },
     ]);
     for (const [minX, maxX, minZ, maxZ] of PARTITIONS) scope.box("partition", { minX, maxX, minY: 0, maxY: c.partition, minZ, maxZ }, "#5f8a83");
     const stand = (x: number, z: number, half: number, color: string): void =>
@@ -75,12 +64,15 @@ const nobodyHere: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    const wish = pick(riddleRng, WISHES);
-    const pinned = shuffled(riddleRng, TROUBLES[wish]);
-    NOTES.forEach(({ at, facing }, i) =>
-      new TextPanel(scope, `note-${i}`, { width: 2.2, height: 0.8, size: 0.18, background: "#ffe98a", at, facing }).set(pinned[i]!, "#3a2a1c"));
-    const lying = shuffled(riddleRng, WISHES);
-    const things = new Things(ctx, lying.map((picture, i) => ({ picture, home: { x: DESKS[i]![0], y: 1.25, z: DESKS[i]![1] } })));
+    const poem = writePoem(riddleRng);
+    const { wish } = poem;
+    const [poemSign, wordSign] = [CONFIG.nobody.poem, CONFIG.nobody.word];
+    new TextPanel(scope, "poem", { ...poemSign, background: "#fff6d8", frame: "#d9713c", ...POSTER }).set(POEM, "#3a2a1c");
+    // Any word can hang anywhere. Its number says which blank it is for.
+    const order = shuffled(riddleRng, poem.riddles.map((_, i) => i));
+    NOTES.forEach((place, i) =>
+      new TextPanel(scope, `note-${i}`, { ...wordSign, background: "#ffe98a", ...place }).set(`Word ${order[i]! + 1}\n${poem.riddles[order[i]!]}`, "#3a2a1c"));
+    const things = new Things(ctx, lyingAround(riddleRng).map((picture, i) => ({ picture, home: { x: DESKS[i]![0], y: 1.25, z: DESKS[i]![1] } })));
     const lock = new GlassCase(ctx);
 
     const rope = buildRope(scope, bounds, c.rope, "#d9713c");
@@ -99,7 +91,7 @@ const nobodyHere: FloorDef = {
       held!.mesh.position.set(nobody.x, 1.25, nobody.z);
       held!.mesh.setEnabled(true);
       lock.unlock();
-      ctx.say(`It hugs the ${nameOf(wish)}. Nobody has ever looked happier.`);
+      ctx.say(`It holds the ${nameOf(wish)} tight. Nobody has ever looked happier.`);
     };
 
     const instance = {
@@ -108,13 +100,14 @@ const nobodyHere: FloorDef = {
       cardSpots,
       things,
       wish,
+      poem,
       nobody,
       prints,
       lock,
       gates: [rope.box],
-      notes: NOTES.map(({ at }) => at),
+      notes: [POSTER, ...NOTES].map(({ at }) => at),
       get clue() {
-        return lock.open ? "Nobody feels better now." : "It wants something. Three notes know what. Then let it find you.";
+        return lock.open ? "Nobody feels better now." : "A poem is missing three words. Bring what it's about, in person.";
       },
       get carrying() {
         return things.carrying;
