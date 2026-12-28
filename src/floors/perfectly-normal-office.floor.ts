@@ -384,7 +384,6 @@ const office: FloorDef = {
       gates: doors.map((door) => door.box),
       things,
       dials,
-      notes: pinned,
       riddles,
       pictures,
       things3,

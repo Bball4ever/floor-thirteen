@@ -1,11 +1,15 @@
+import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { CONFIG } from "../config";
 import type { Box, Vec3 } from "../core/physics";
-import { pick } from "../core/rng";
+import { TextPanel } from "../core/text-panel";
 import { Mannequins } from "../entities/mannequins";
-import { CardChoice, shuffled } from "../puzzles/card-choice";
-import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
+import type { Picture } from "../puzzles/art";
+import { shuffled } from "../puzzles/card-choice";
+import { GlassCase } from "../puzzles/case";
+import { Things } from "../puzzles/things";
+import { makeSigns, type Outfit } from "../puzzles/window";
 import { buildShell, hangPosters } from "./kit";
-import type { Decoy, FloorDef } from "./types";
+import type { FloorDef, Usable } from "./types";
 
 /** Each entry is minX, maxX, minZ, maxZ. Every aisle is at least 2.4 m wide, with no dead ends. */
 const SHELVES = [
@@ -30,26 +34,36 @@ const COUNTERS = [
 ] as const;
 
 const CARD_SPOTS = [
-  [-10.6, 18],
+  [10.8, 26.6],
   [0.5, 17.8],
   [10.6, 22.5],
   [-6.5, 26.6],
-  [1.5, 26.4],
+  [-11, 23.4],
 ] as const;
 
-/** Spread along every way in: one in plain view from the elevator, and two off to its sides, out of sight. */
+/** One in plain view, and one to each side. They come back here when the bell rings, so all three are in the way home. */
 const HOMES = [
   { x: 2, z: 7 },
   { x: -6, z: 9 },
-  { x: -10.2, z: 13.3 },
-  { x: 0, z: 13.5 },
-  { x: 9.8, z: 13.6 },
-  { x: -3.6, z: 18 },
-  { x: 4.6, z: 18.4 },
-  { x: -10.4, z: 4 },
-  { x: 10.4, z: 4 },
-  { x: -6, z: 6 },
-  { x: -2, z: 18 },
+  { x: 9.8, z: 13.4 },
+];
+
+/** The dummies in the window, from left to right. They stay on their plinths. */
+const DUMMIES = [0.6, 3.2, 5.8].map((x) => ({ x, z: 27.3 }));
+const PLINTH = 0.3;
+/** How high up each thing is worn, above the plinth. */
+const WORN: Partial<Record<Picture, number>> = { hat: 1.92, glasses: 1.64, scarf: 1.36, tie: 1.16, shoe: 0.2 };
+const CLOTHES = Object.keys(WORN) as Picture[];
+/** Where clothes lie: two rails by the walls, and the counters. */
+const RAILS = [[-11.4, 13.4], [11.4, 6.5]] as const;
+const LYING = [...RAILS.map(([x, z]) => ({ x, y: 1.35, z })), ...[-7.5, 0, 7.5].map((x) => ({ x, y: 1.32, z: 23.6 }))];
+const BELL = { x: -1.8, z: 27.3 };
+
+/** Where the signs hang, and which way you look to read one. */
+const SIGNS = [
+  { at: { x: -11.97, y: 1.7, z: 8 }, facing: -Math.PI / 2 },
+  { at: { x: 0, y: 1.6, z: 14.97 }, facing: 0 },
+  { at: { x: 11.97, y: 1.7, z: 18 }, facing: Math.PI / 2 },
 ];
 
 const departmentStore: FloorDef = {
@@ -61,9 +75,9 @@ const departmentStore: FloorDef = {
   allows: [],
   // The hardest floor, so it waits for the end and gets more time than its neighbors.
   earliest: 11,
-  timeBonus: CONFIG.mannequins.timeBonus + CONFIG.puzzle.think,
+  timeBonus: CONFIG.mannequins.timeBonus,
   build(ctx) {
-    const { scope, riddleRng } = ctx;
+    const { scope, riddleRng, sound } = ctx;
     const bounds = { minX: -12, maxX: 12, maxZ: 28 };
     buildShell(scope, bounds, 3.4, { floor: "#8f7f72", wall: "#d9ceb8", ceiling: "#ece4d2", accent: "#1fa79b", ground: "carpet" });
     hangPosters(scope, bounds, "#1fa79b", [
@@ -82,31 +96,75 @@ const departmentStore: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    // Each stand is a display for one object. The riddle is about the one with the real card.
-    const items = shuffled(riddleRng, OBJECT_NAMES).slice(0, cardSpots.length);
-    // High enough to see over the shelves.
-    const choice = new CardChoice(scope, "#1fa79b", cardSpots, items, (picture) => ({ picture }), 1.4);
-    const riddles = items.map((item) => pick(riddleRng, OBJECTS[item]!));
+    for (const [x, z] of RAILS) scope.box("rail", block([x - 0.3, x + 0.3, z - 0.3, z + 0.3], 1.1), "#8a6a4c");
+
+    // Three dummies to dress, and more clothes than they need.
+    const cream = "#f0e2c4";
+    for (const { x, z } of DUMMIES) {
+      scope.solid(block([x - 0.45, x + 0.45, z - 0.45, z + 0.45], 1.9));
+      const part = (minX: number, maxX: number, minY: number, maxY: number, depth: number, color = cream): void =>
+        void scope.box("dummy", { minX: x + minX, maxX: x + maxX, minY, maxY, minZ: z - depth, maxZ: z + depth }, color, { solid: false });
+      part(-0.45, 0.45, 0, PLINTH, 0.45, "#1fa79b");
+      part(-0.04, 0.04, PLINTH, 0.9, 0.04, "#7a5638");
+      part(-0.19, 0.19, 0.9, 1.72, 0.12);
+      part(-0.05, 0.05, 1.72, 1.8, 0.05, "#7a5638");
+      part(-0.12, 0.12, 1.8, 2.1, 0.12);
+    }
+    const clothes = shuffled(riddleRng, CLOTHES);
+    const outfit = clothes.slice(0, DUMMIES.length) as unknown as Outfit;
+    const homes = shuffled(riddleRng, LYING);
+    const signs = makeSigns(riddleRng, shuffled(riddleRng, CLOTHES), outfit);
+    SIGNS.forEach(({ at, facing }, i) =>
+      new TextPanel(scope, `sign-${i}`, { width: 2.6, height: 0.9, size: 0.2, background: "#f7efd8", frame: "#1fa79b", at, facing }).set(signs[i]!, "#3a2a1c"));
+    const things = new Things(
+      ctx,
+      clothes.map((picture, i) => ({ picture, home: homes[i]! })),
+      DUMMIES.map(({ x, z }) => ({ x, y: 1.45, z: z - 0.5 })),
+      (picture, { x, z }) => ({ x, y: PLINTH + WORN[picture]!, z: z + 0.3 }),
+    );
+    const lock = new GlassCase(ctx);
+    scope.box("bell-stand", block([BELL.x - 0.2, BELL.x + 0.2, BELL.z - 0.2, BELL.z + 0.2], 1.1), "#8a6a4c");
+    scope.own(CreateSphere("bell", { diameter: 0.26, slice: 0.5, segments: 8 }, scope.scene), "#e8b04a", 0.4).position.set(BELL.x, 1.1, BELL.z);
+    const bell: Usable = {
+      spot: { ...BELL, y: 1.25 },
+      get label() {
+        return things.full ? "Ring the bell" : "The window isn't dressed yet";
+      },
+      use() {
+        if (!things.full) return sound.thud();
+        if (things.holds(outfit)) {
+          lock.unlock();
+          // Between the card and the way out, so walking home backward is no way to keep an eye on them.
+          mannequins.sendHome();
+          mannequins.hurry = true;
+          return ctx.say("Thank you for shopping. The staff will see you out.");
+        }
+        ctx.mistake();
+        ctx.say("The window looks wrong. It knows it, too.");
+      },
+    };
 
     const mannequins = new Mannequins(ctx, bounds, HOMES, { height: 3.4 });
     const instance = {
       bounds,
       height: 3.4,
       cardSpots,
-      choice,
-      get clue() {
-        return riddles[choice.answer]!;
+      things,
+      outfit,
+      signs,
+      lock,
+      clue: "Dress the window. Three signs know how. Then ring the bell.",
+      get carrying() {
+        return things.carrying;
       },
-      cardPlaced: (spot: Vec3) => choice.place(spot),
-      get decoys() {
-        return choice.decoys;
+      cardPlaced: (spot: Vec3) => lock.place(spot),
+      outOfReach: () => lock.outOfReach(),
+      get usables() {
+        return lock.open ? [] : [...things.usables, bell];
       },
-      onDecoy: (decoy: Decoy) => choice.take(decoy),
-      alsoGlow: choice.cards,
-      update(dt: number) {
-        choice.update(dt);
-        mannequins.update(dt);
-      },
+      nextStep: () => (lock.open ? null : (things.stepToward(outfit) ?? bell)),
+      notes: SIGNS.map(({ at }) => at),
+      update: (dt: number) => mannequins.update(dt),
       onHit: () => mannequins.sendHome(),
     };
     return instance;

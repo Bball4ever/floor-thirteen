@@ -46,7 +46,7 @@ describe("run order", () => {
     const plain = twelve.map((floor) => ({ ...floor, timeBonus: 0 }));
     expect(planRun("x", plain).map((stop) => stop.seconds)).toEqual([75, 75, 75, 75, 60, 60, 60, 60, 45, 45, 45, 45]);
     // The store gets the most, because it's the hardest.
-    expect(planRun("x", twelve).find((stop) => stop.floor === store)!.seconds).toBe(75 + CONFIG.puzzle.think);
+    expect(planRun("x", twelve).find((stop) => stop.floor === store)!.seconds).toBe(45 + CONFIG.mannequins.timeBonus);
     const generous = twelve.map((floor) => ({ ...floor, timeBonus: 10 }));
     expect(planRun("x", generous)[11]!.seconds).toBe(55);
   });

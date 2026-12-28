@@ -5,7 +5,7 @@ import { sightBlocked } from "../../src/core/physics";
 import { makeRng } from "../../src/core/rng";
 import type { FloorDef } from "../../src/floors/types";
 import { makeGame } from "./harness";
-import { mayMisread, READS } from "./reading";
+import { mayMisread, READS, Study } from "./reading";
 
 export interface BotResult {
   cleared: boolean;
@@ -22,12 +22,10 @@ export interface BotStyle {
   looksBack: number;
   /** Carries the card home walking backward, so everything ahead stays in view. */
   backsOut?: boolean;
-  /** Has already solved the riddle, so it sets off at once. */
-  solved?: boolean;
 }
 
 /** The clock the Department Store gets as one of the last two floors. */
-const SECONDS = CONFIG.run.tiers.at(-1)!.seconds + CONFIG.mannequins.timeBonus + CONFIG.puzzle.think;
+const SECONDS = CONFIG.run.tiers.at(-1)!.seconds + CONFIG.mannequins.timeBonus;
 
 const REACTION = 0.25;
 const TURN_SPEED = 5;
@@ -46,8 +44,9 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   h.open();
   game.timer.reset(seconds);
 
-  if (!style.solved) mayMisread(h, makeRng(`misread/${seed}`));
-  const reads = game.instance.clue && !style.solved ? READS : 0;
+  mayMisread(h, makeRng(`misread/${seed}`));
+  const study = new Study(h);
+  const reads = game.instance.clue ? READS : 0;
   const { bounds, cardSpots } = game.instance;
   const unsearched = new Set(cardSpots);
   const heard: { level: number; pan: number }[] = [];
@@ -59,6 +58,9 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   let field!: Int16Array;
   let goal = cardSpots[0]!;
   let hitsGoingHome = 0;
+
+  /** The next sign or thing to press, before the card. */
+  const errand = () => (game.hasCard ? null : (study.goal ?? game.instance.nextStep?.()?.spot ?? null));
 
   for (let t = 0; game.phase === "floor"; t += DT) {
     const { x, z } = player.pos;
@@ -73,7 +75,9 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
     if (t >= replanAt) {
       replanAt = t + 0.3;
       grid = new NavGrid(bounds, [...world.solids, ...world.movers], CONFIG.player.halfWidth + 0.04);
-      if (game.hasCard) goal = { x: 0, y: 0, z: 0.25 };
+      const chore = errand();
+      if (chore) goal = chore;
+      else if (game.hasCard) goal = { x: 0, y: 0, z: 0.25 };
       else if (found) goal = game.cardSpot;
       else goal = [...unsearched].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]!;
       field = grid.fieldTo(goal.x, goal.z);
@@ -93,19 +97,22 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
       }
     }
 
-    const nearCard = !game.hasCard && found && Math.hypot(game.cardSpot.x - x, game.cardSpot.z - z) < 1.7;
-    let wantYaw = nearCard ? Math.atan2(game.cardSpot.x - x, game.cardSpot.z - z) : heading;
+    const aim = errand() ?? (found ? game.cardSpot : null);
+    const nearCard = !game.hasCard && aim && Math.hypot(aim.x - x, aim.z - z) < 1.7;
+    let wantYaw = nearCard ? Math.atan2(aim.x - x, aim.z - z) : heading;
     if (style.backsOut && game.hasCard) wantYaw = heading + Math.PI;
     if (t < glance.until) wantYaw = glance.yaw;
     const turn = TURN_SPEED * DT;
     player.yaw += Math.max(-turn, Math.min(turn, wrap(wantYaw - player.yaw)));
-    player.pitch = nearCard ? 0.2 : 0;
+    player.pitch = nearCard ? Math.atan2(eye.y - aim.y, Math.hypot(aim.x - x, aim.z - z)) : 0;
 
     // Keeps walking the same way in the world while looking somewhere else.
     const relative = heading - player.yaw;
     const intent = { forward: Math.cos(relative), strafe: Math.sin(relative), sprint: true };
     const [carrying, before] = [game.hasCard, h.pops.length];
-    h.run(DT, t < reads ? {} : intent, game.canTakeCard(), 1 / DT);
+    const step = study.goal ? null : game.instance.nextStep?.();
+    const still = study.reading(DT) || t < reads;
+    h.run(DT, still ? {} : intent, step ? game.canUse(step) : game.canTakeCard(), 1 / DT);
     if (carrying) hitsGoingHome += h.pops.length - before;
   }
   const hits = h.pops.filter((pop) => pop === "-10").length;

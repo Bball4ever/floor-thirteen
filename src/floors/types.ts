@@ -65,6 +65,8 @@ export interface FloorInstance {
   usables?: readonly Usable[];
   /** The next right thing to press, or nothing when that part is done. Tests use it to prove a floor can be solved. */
   nextStep?(): Usable | null;
+  /** Where clues hang on this floor. Tests send their players there to read first. */
+  notes?: readonly Vec3[];
   /** What the player is carrying, besides keycards. */
   carrying?: Picture | null;
   /** What to work out, written under the riddle. Under 15 words, one line. May change as the floor goes on. */
