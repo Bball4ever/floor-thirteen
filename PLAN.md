@@ -307,7 +307,7 @@ Rules for all of it: every puzzle has one answer, and tests prove it. Whatever i
 
 42. **From the lobby to the roof (done):** a run starts in the lobby, which replaces the practice floor. No clock there. Four optional puzzles, each earning a perk for this run. A run ends on the roof. The manager's portraits move there.
 43. **The big lock (done):** every floor gives you a keepsake, kept on a shelf in the elevator. On the roof, a machine wants some of them back, described only by the floors they came from.
-44. **The elevator is a puzzle:** a keypad and three hatches. The codes are on the backs of the keepsakes, and each hatch has its own rule for the order. The elevator waits while you work.
+44. **The elevator is a puzzle (done):** a keypad and three hatches. The codes are on the backs of the keepsakes, and each hatch has its own rule for the order. The elevator waits while you work.
 45. **Tools you keep:** a flashlight and a screwdriver from the hatches. The backs of later keepsakes need them, and so do hidden ink and loose panels on later floors.
 46. **The floor between:** the last hatch holds a button for a floor that isn't on the list. Four rooms, each opening the next one, with no clock and nobody there.
 47. **More than one puzzle per room:** rooms that only had one kind of puzzle get another, picked by the seed.
@@ -420,4 +420,5 @@ Used unless Zane says otherwise.
 - **Step 41, Another look at the graphics:** a real hotel lobby by day and night, boxes on the shop shelves, a paneled barrier, and marks where the pictures were sold.
 - **Step 42, From the lobby to the roof:** a lobby with four puzzles to start in, and a rooftop, a balloon and the portraits at the end.
 - **Step 43, The big lock:** a keepsake from every floor on shelves in the elevator, and a machine on the roof that wants four of them and the right number of turns.
+- **Step 44, The elevator is a puzzle:** a keypad and three hatches on the elevator wall, opened with the numbers on the backs of your keepsakes. The elevator waits while you work.
 - **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".
