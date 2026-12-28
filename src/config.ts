@@ -363,9 +363,14 @@ export const CONFIG = {
     /** Where someone stands to reach one. */
     stand: 0.8,
     aimDegrees: 14,
+    /** Looking this close to a safe is enough to read it. */
+    readDegrees: 24,
     /** Seconds back for finding one. */
     ink: 8,
     panel: 12,
+    safe: 15,
+    /** This many open safes earn a Door Stop. */
+    safesForGift: 5,
   },
   lobby: {
     /** How far the front door is from the elevator, and where a run starts. */

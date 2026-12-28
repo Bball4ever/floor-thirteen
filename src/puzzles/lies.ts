@@ -29,15 +29,20 @@ export const FACTS: readonly Fact[] = [
 
 export interface Lie {
   readonly text: string;
+  /** The same thing, said truthfully. */
+  readonly truth: string;
   /** Could it still be this one, once you know the sentence is false? */
   allows(picture: Picture): boolean;
 }
+
+/** Written from the wrong end. */
+export const backwards = (text: string): string => [...text].reverse().join("");
 
 /** Everything false that can be said about this picture. */
 export function liesAbout(picture: Picture): Lie[] {
   return FACTS.map(({ yes, no, of }) => {
     const holds = of.includes(picture);
-    return { text: holds ? no : yes, allows: (one) => of.includes(one) === holds };
+    return { text: holds ? no : yes, truth: holds ? yes : no, allows: (one) => of.includes(one) === holds };
   });
 }
 

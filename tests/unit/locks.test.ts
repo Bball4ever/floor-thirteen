@@ -3,7 +3,7 @@ import { CONFIG } from "../../src/config";
 import budgetCuts, { finePrint } from "../../src/floors/budget-cuts.floor";
 import copycat, { SIDES } from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
-import { COUPLES } from "../../src/puzzles/couples";
+import { COUPLES, SPELLINGS } from "../../src/puzzles/couples";
 import type { Picture } from "../../src/puzzles/art";
 import type { FloorDef, FloorInstance, Notebook } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
@@ -85,9 +85,13 @@ describe("the buttons in Copycat", () => {
       const pictures = floor.pairs.flatMap(({ all }) => all.map(({ picture }) => picture));
       expect(new Set(pictures).size).toBe(8);
       floor.pairs.forEach(({ riddle, all, buttons }, side) => {
-        const couple = COUPLES.find((one) => one.riddle === riddle)!;
+        const spelling = SPELLINGS.find((one) => one.riddle === riddle);
+        const couple = spelling ? { both: all.map(({ picture }) => picture).filter((picture, i, names) => names.some((other, n) => n !== i && spelling.of(other) === spelling.of(picture))), never: [] } : COUPLES.find((one) => one.riddle === riddle)!;
+        // Nobody could pair up the others.
+        expect(couple.both.length).toBe(2);
+        for (const { both } of COUPLES) if (both.join() !== couple.both.join()) expect(both.every((picture) => all.some((one) => one.picture === picture)), both.join()).toBe(false);
         expect(buttons.map(({ picture }) => picture).sort()).toEqual([...couple.both].sort());
-        for (const { picture } of all) expect(couple.never ?? []).not.toContain(picture);
+        for (const { picture } of all) expect((couple.never ?? []) as readonly string[]).not.toContain(picture);
         expect(riddle.split(" ").length, riddle).toBeLessThan(15);
         // The riddle on screen is about the side they are on.
         const { x, z } = SIDES[side]![0];
@@ -96,7 +100,7 @@ describe("the buttons in Copycat", () => {
         riddles.add(riddle);
       });
     }
-    expect(riddles.size).toBe(COUPLES.length);
+    expect(riddles.size).toBe(COUPLES.length + SPELLINGS.length);
   });
 
   it("never open for one person alone, however fast", () => {
