@@ -293,7 +293,7 @@ Zane asked whether the game could be pitched as it is, and for a deeper look. Th
 Rules for all of it: one answer per puzzle, nothing you have to know from outside, and nothing that lies unless the room says so.
 
 35. **The front desk (done):** a key that buys a hint about whatever comes next. Three per part of a puzzle: a nudge, a bigger nudge, then the plain answer, for 5, 10 and 15 seconds. The offer lights up after 40 seconds without getting anywhere.
-36. **Useless information:** true notes that don't matter, mixed in with the ones that do. The notebook stops saying how many clues there are, and says when you have enough.
+36. **Useless information (done):** true notes that don't matter, mixed in with the ones that do. The notebook stops saying how many clues there are, and says when you have enough.
 37. **Copycat and Motion Lights, harder:** pictures on the buttons and a riddle for which two belong together. In Motion Lights, sentences in the dark that are all false.
 38. **The Long Hallway, Wet Floor and Budget Cuts, harder:** two pictures on every gate, near misses among the tiles, and memos that are out of date.
 39. **Who runs this place:** each cleared floor gives one line about whoever is in charge. In the lobby, you say who it is.
@@ -397,3 +397,4 @@ Used unless Zane says otherwise.
 - **Step 33, Clues to find, part 3:** hidden clues in the last three rooms, and no more posters on the walls.
 - **Step 34, A better look:** real furniture, soft shadows and brighter ceilings, with everything still made in code.
 - **Step 35, The front desk:** hints for sale on every floor, from vague to plain.
+- **Step 36, Useless information:** true notes that don't matter in seven rooms, and a notebook that no longer counts down.

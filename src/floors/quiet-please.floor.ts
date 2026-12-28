@@ -3,6 +3,7 @@ import { CONFIG } from "../config";
 import { overlaps, type Box, type Vec3 } from "../core/physics";
 import { TextPanel } from "../core/text-panel";
 import { Librarian } from "../entities/librarian";
+import { pick } from "../core/rng";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { ClueHunt } from "../puzzles/clue-hunt";
@@ -155,7 +156,11 @@ const quietPlease: FloorDef = {
         mesh.rotation.x = 0;
       }
     };
-    const hunt = new ClueHunt(ctx, HIDING, torn.map(({ quote }, i) => `Page ${i + 1}: \u201c${quote}\u201d`), JOKES);
+    // A page that fell out of nowhere, from a story that is whole.
+    const kept = pick(riddleRng, books.map(({ tale }) => tale).filter((tale) => !torn.includes(tale)));
+    const hunt = new ClueHunt(ctx, HIDING, torn.map(({ quote }, i) => `Page ${i + 1}: \u201c${quote}\u201d`), JOKES, {
+      spares: [`A bookmark, from a book nobody tore:\n\u201c${kept.quote}\u201d`, "Overdue: one wolf. Last seen in a nightgown."],
+    });
 
     // Something from every story, lying around. Only three of them are wanted.
     const homes = shuffled(riddleRng, TABLES).map(([x, z]) => {
@@ -273,8 +278,8 @@ const quietPlease: FloorDef = {
         const { x, z } = player.pos;
         const near = books.map((book) => ({ book, away: Math.hypot(book.x - x, book.z - z) })).sort((a, b) => a.away - b.away)[0]!;
         const heading = near.away < c.readRange ? `${nameOfTale(near.book.tale)}. ${near.book.tale.summary}` : "Walk up to a book to read its back cover.";
-        const { lines, total } = hunt.notebook;
-        return { heading, total, lines: stage.pagesBack ? (stage.thingsBack ? [] : torn.map((tale) => `Something is missing from ${nameOfTale(tale)}.`)) : lines };
+        const { lines, enough } = hunt.notebook;
+        return { heading, enough, lines: stage.pagesBack ? (stage.thingsBack ? [] : torn.map((tale) => `Something is missing from ${nameOfTale(tale)}.`)) : lines };
       },
       get clue() {
         if (lock.open) return "The end. Return your card at the front desk.";

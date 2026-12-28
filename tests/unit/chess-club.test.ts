@@ -50,7 +50,7 @@ describe("the chess puzzle", () => {
       findAll(floor);
       expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
       let from = floor.clue!.match(/^Start on the (\w+)\./)![1]!;
-      const pages = floor.notebook!.lines;
+      const pages = floor.notebook!.lines.filter((line) => !line.startsWith("From last week")).sort();
       expect(pages.length).toBe(3);
       for (const [n, page] of pages.entries()) {
         const [, order, riddle] = page.match(/^Move (\d), from .*:\n(.*)$/)!;

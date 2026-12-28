@@ -139,7 +139,7 @@ export const CONFIG = {
     /** Chance that a move goes for the squares around the player. The rest just wander closer. */
     boldness: 0.3,
     /** A square must have glowed this long before stepping on it counts. */
-    fairWarning: 0.3,
+    fairWarning: 0.45,
     /** How far past a line you must be before it counts as a new square. */
     lineSlack: 0.35,
   },

@@ -61,8 +61,6 @@ const SHELVES = [
   { x: 5, z: 16.6, facing: Math.PI, wall: { x: 5, z: 16.23 } },
   { x: 8.6, z: 20.6, facing: Math.PI / 2, wall: { x: 8.97, z: 20.6 } },
 ] as const;
-/** How many notes it takes to know what time the second door opens. */
-const TIME_NOTES = 3;
 const LEVER = { x: -0.6, y: 1.3, z: 23.8 };
 
 /** Where the riddle about the key may be, and two of the notes about the time. No plants or bins: those count for something here. */
@@ -162,7 +160,10 @@ const office: FloorDef = {
       return dial;
     });
     const hides = pick(riddleRng, HIDING);
-    const keyHunt = new ClueHunt(ctx, KEY_HIDING, [`The key is with me.\n${hides.riddle}`], JOKES.slice(0, 3));
+    const keyHunt = new ClueHunt(ctx, KEY_HIDING, [`The key is with me.\n${hides.riddle}`], JOKES.slice(0, 3), {
+      // True as well, and only one of them says where the key is.
+      spares: shuffled(riddleRng, HIDING.filter((one) => one !== hides)).slice(0, 2).map(({ riddle }) => `The key isn't with me.\n${riddle}`),
+    });
     scope.box("rug", { minX: -0.8, maxX: 0.8, minY: 0, maxY: 0.02, minZ: 3.4, maxZ: 5 }, "#9a3f4a", { solid: false });
     scope.solid({ minX: -3.2, maxX: -2.8, minY: 0, maxY: 0.55, minZ: 2.8, maxZ: 3.2 });
     scope.round({ x: -3, z: 3, minY: 0, maxY: 0.52, low: 0.16, high: 0.2 }, "#6b7a80");
@@ -244,7 +245,9 @@ const office: FloorDef = {
     const { at, facing, spot } = COLD_PAGE;
     const page = panel("cold-page", at, 1.1, 0.8, 0.13, "#cfe0ea", facing);
     page.set(COLD_NOTE, "#3a2a1c");
-    const timeHunt = new ClueHunt(ctx, TIME_HIDING, pinned.filter((_, i) => i !== cold), JOKES.slice(3));
+    const timeHunt = new ClueHunt(ctx, TIME_HIDING, pinned.filter((_, i) => i !== cold), JOKES.slice(3), {
+      spares: [`Yesterday, the meeting started at ${hour(arrive + wait + 1)}:00.`, `Last week, this door opened at ${hour(due + 2)}:00.`],
+    });
     let warmed = false;
     const others = shuffled(riddleRng, ["bottle", "comb", "coin", "umbrella", "glasses"] as const).slice(0, TABLE_TOP.length - 1);
     const onTable = shuffled(riddleRng, ["candle", ...others] as Picture[]);
@@ -399,7 +402,7 @@ const office: FloorDef = {
       timeHunt,
       get notebook() {
         if (room() === 0) return found.picture ? null : keyHunt.notebook;
-        return room() === 1 ? { heading: "", total: TIME_NOTES, lines: instance.times } : null;
+        return room() === 1 ? { heading: "All about today.", enough: timeHunt.done && warmed, lines: instance.times } : null;
       },
       get time() {
         return time12.text;

@@ -28,9 +28,12 @@ describe("the poem in Nobody Here", () => {
     const poems = new Set<string>();
     for (let i = 0; i < 80; i++) {
       const { h, floor } = start(`wish-${i}`);
-      expect(h.hud().notebook ?? floor.notebook).toEqual({ heading: POEM, lines: [], total: 3 });
-      while (floor.hunt!.places.some(({ searched }) => !searched) && floor.notebook!.lines.length < 3) floor.nextStep!()!.use();
-      const words = floor.notebook!.lines.map((riddle) => {
+      expect(h.hud().notebook ?? floor.notebook).toEqual({ heading: POEM, lines: [], enough: false });
+      while (!floor.notebook!.enough) floor.nextStep!()!.use();
+      // The poem has three blanks, so riddles for any other don't matter.
+      const mine = floor.notebook!.lines.filter((line) => POEM.includes(line.slice(0, 3))).sort();
+      expect(mine.length).toBe(3);
+      const words = mine.map((riddle) => {
         const said = READ.filter(([hint]) => hint.test(riddle)).map(([, word]) => word);
         expect(said.length, riddle).toBe(1);
         return said[0]!;

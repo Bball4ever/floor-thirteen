@@ -412,7 +412,8 @@ describe("dressing the window", () => {
     };
     const bell = () => shop.usables!.at(-1)!;
     while (!shop.hunt!.done) shop.hunt!.step!.use();
-    expect(shop.notebook!.lines).toEqual(shop.signs);
+    const now = shop.notebook!.lines.filter((line) => !line.startsWith("Last season"));
+    expect([...now].sort()).toEqual([...shop.signs].sort());
     press(bell());
     expect(h.pops).toEqual([]);
     // The right clothes in the wrong order.
