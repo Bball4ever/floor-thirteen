@@ -90,7 +90,9 @@ export function findWallSpots(scope: Scope, floor: FloorInstance, meshes: readon
   const field = grid.fieldTo(0, 0.7);
   const busy = [
     ...floor.cardSpots, ...(floor.cardGroups ?? []).flat(), ...(floor.decoys ?? []).map(({ spot }) => spot),
-    ...(floor.usables ?? []).map(({ spot }) => spot), ...(floor.hunt?.places ?? []).map(({ usable }) => usable.spot), ...(floor.trail?.spots ?? []),
+    ...(floor.usables ?? []).map(({ spot }) => spot), ...(floor.trail?.spots ?? []),
+    // Pictures swing down once they are solved, so what is right under them is taken too.
+    ...(floor.trail?.spots ?? []).map((spot) => ({ ...spot, y: spot.y - 1 })),
   ];
   // Things that can move are only put in place when they are first drawn.
   for (const mesh of meshes) if (!mesh.isWorldMatrixFrozen) mesh.computeWorldMatrix(true);

@@ -6,11 +6,14 @@ import { Mannequins } from "../entities/mannequins";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
-import { ClueHunt } from "../puzzles/clue-hunt";
+import { Motions } from "../core/motions";
+import type { Rng } from "../core/rng";
+import { Dials, WallSafe } from "../puzzles/locks";
+import { follow, PickOne, Trail } from "../puzzles/trail";
 import { nameOf, Things } from "../puzzles/things";
 import { makeSigns, type Outfit } from "../puzzles/window";
-import type { Place } from "./furniture";
-import { buildShell } from "./kit";
+import { beside, carry, fixed, hiddenNote, loose, onLeft, onNear, onRight, shift } from "./fixtures";
+import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
@@ -62,13 +65,31 @@ const RAILS = [[-11.4, 13.4], [11.4, 6.5]] as const;
 const LYING = [...RAILS.map(([x, z]) => ({ x, y: 1.35, z })), ...[-7.5, 0, 7.5].map((x) => ({ x, y: 1.32, z: 23.6 }))];
 const BELL = { x: -1.8, z: 27.3 };
 
-/** Where the window dresser may have left the instructions. */
-const HIDING: readonly Place[] = [
-  // All of it tall. Nobody gets to climb out of reach of the staff.
-  { piece: "wardrobe", x: -11.6, z: 3.5, turn: 3 }, { piece: "mirror", x: 11.6, z: 2.6, turn: 1 }, { piece: "coat", x: -4, z: 5.6 }, { piece: "mirror", x: 4, z: 11.5, turn: 2 },
-  { piece: "cabinet", x: 0, z: 12.4 }, { piece: "wardrobe", x: 11.6, z: 17.3, turn: 1 }, { piece: "coat", x: -11.6, z: 18, turn: 3 },
-];
-const JOKES = ["Everything must go. Some of it already has.", "Fitting rooms closed. Something fit.", "Our staff have excellent posture.", "Sold out. We can't say of what."];
+/** Five sale signs beside the elevator, a till on the right wall, and a mirror on the left. */
+const SALE = [-4.8, -3.6, -2.4, 2.4, 3.6].map((x) => onNear(x));
+const TILL = onRight(12, 10, 1.4);
+const MIRROR = onLeft(-12, 9.5);
+
+interface Price {
+  readonly was: number;
+  readonly now: number;
+}
+
+/** Five prices. The best deal is never the one that was dearest, nor the cheapest now, so somebody has to do the sums. */
+export function pickPrices(rng: Rng, count: number): { prices: Price[]; best: number; ringUp: readonly [number, number] } {
+  const { least, most, step, save } = CONFIG.sale;
+  const range = Array.from({ length: (most - least) / step + 1 }, (_, i) => least + i * step);
+  for (;;) {
+    const savings = shuffled(rng, save).slice(0, count);
+    const prices = shuffled(rng, range).slice(0, count).map((now, i) => ({ now, was: now + savings[i]! }));
+    const best = savings.indexOf(Math.max(...savings));
+    const dearest = Math.max(...prices.map(({ was }) => was));
+    const cheapest = Math.min(...prices.map(({ now }) => now));
+    if (prices[best]!.was === dearest || prices[best]!.now === cheapest) continue;
+    const [a, b] = shuffled(rng, prices.map((_, i) => i).filter((i) => i !== best)) as [number, number];
+    return { prices, best, ringUp: [a, b] };
+  }
+}
 
 /** The shop window behind the dummies: left, right, bottom and top. */
 const GLASS = { minX: -0.5, maxX: 6.9, minY: 0.5, maxY: 2.9 };
@@ -144,9 +165,52 @@ const departmentStore: FloorDef = {
     const outfit = clothes.slice(0, DUMMIES.length) as unknown as Outfit;
     const homes = shuffled(riddleRng, LYING);
     const signs = makeSigns(riddleRng, shuffled(riddleRng, CLOTHES), outfit);
-    const hunt = new ClueHunt(ctx, HIDING, signs, JOKES, {
-      heading: "This season's window:",
+    const motions = new Motions();
+    hangPosters(scope, bounds, "#1fa79b", [
+      { wall: "left", along: 4.5, text: "Everything must go.\nSome of it\nalready has." },
+      { wall: "right", along: 3.5, text: "Fitting rooms closed.\nSomething fit." },
+      { wall: "left", along: 20.5, text: "Our staff have\nexcellent posture." },
+      { wall: "right", along: 25, text: "Sold out.\nWe can't say\nof what." },
+    ]);
+    const { prices, best, ringUp } = pickPrices(riddleRng, SALE.length);
+    const boards = SALE.map((at, i) => {
+      const { was, now } = prices[i]!;
+      const board = loose(scope, at, [-0.5, 0.5, -0.4, 0.4, 0.01, 0.05], "#d4553f", 0.1, "sale-board");
+      const text = new TextPanel(scope, "sale", { width: 0.92, height: 0.72, size: 0.24, background: "#fbf3dc", at: beside(at, 0, 0, 0.055), facing: at.facing });
+      text.set(`${nameOf(clothes[i]!).toUpperCase()}\nwas $${was}\nnow $${now}`, "#8a2f2a");
+      return carry(board, text.plane);
     });
+    const behind = hiddenNote(scope, SALE[best]!, 0.9, 0.7);
+    const deal = new PickOne(ctx, SALE.map((at, i) => ({ spot: beside(at, 0, 0, 0.08), label: `Look behind the ${nameOf(clothes[i]!)} sign` })), best, () => {
+      shift(motions, SALE[best]!, boards[best]!, 0.06, -0.86, 0.1);
+      behind.write(signs[0]!);
+      sound.ding();
+      trail.solve(0);
+    }, "Somebody else saved more dollars.");
+    const total = prices[ringUp[0]]!.now + prices[ringUp[1]]!.now;
+    let hasKey = false;
+    fixed(scope, TILL, [-0.8, 0.8, -0.95, -0.36, 0, 0.35], "#1fa79b");
+    new TextPanel(scope, "till", { width: 1.3, height: 0.26, size: 0.62, background: "#f0e2c4", at: beside(TILL, 0, 0.52, 0.02), facing: TILL.facing }).set("PLEASE PAY HERE", "#3a2a1c");
+    const receipt = hiddenNote(scope, beside(TILL, 1.3), 0.9, 0.62);
+    const till = new Dials(ctx, [Math.floor(total / 10), total % 10], {
+      at: TILL, button: "Ring it up", wrong: "The till is polite about it. That's not the total.",
+      onSolved: () => {
+        receipt.write(signs[1]!);
+        hasKey = true;
+        sound.pickup();
+        trail.solve(1);
+      },
+    });
+    const glass = new WallSafe(ctx, motions, MIRROR, {
+      label: "the mirror", color: "#a9c9cf", key: () => hasKey,
+      onOpen: () => {
+        hasKey = false;
+        glass.write(signs[2]!);
+        trail.solve(2);
+      },
+    });
+    // A golden frame, and a shine across it.
+    for (const slab of [[-0.44, 0.44, 0.32, 0.42, 0, 0.12], [-0.44, 0.44, -0.42, -0.32, 0, 0.12], [-0.44, -0.36, -0.42, 0.42, 0, 0.12], [0.36, 0.44, -0.42, 0.42, 0, 0.12]] as const) fixed(scope, MIRROR, slab, "#d9b05a", 0.15);
     const things = new Things(
       ctx,
       clothes.map((picture, i) => ({ picture, home: homes[i]! })),
@@ -165,6 +229,8 @@ const departmentStore: FloorDef = {
         if (!things.full) return sound.thud();
         if (things.holds(outfit)) {
           lock.unlock();
+          hasKey = false;
+          trail.solve(3);
           things.letGo();
           // Between the card and the way out, so walking home backward is no way to keep an eye on them.
           mannequins.sendHome();
@@ -177,7 +243,44 @@ const departmentStore: FloorDef = {
     };
 
     const mannequins = new Mannequins(ctx, bounds, HOMES, { height: 3.4 });
-    const instance = {
+    let leaving = false;
+    const wear = (i: number): string => nameOf(clothes[i]!);
+    const trail: Trail = new Trail([
+      {
+        clue: "SALE! Behind you: one of five saves you the most money. Look behind it.",
+        get usables() { return deal.usables; },
+        get step() { return deal.step; },
+        hints: ["The sale signs hang on both sides of the elevator.", "For each sign, take the new price away from the old one.", `The ${wear(best)} saves you $${prices[best]!.was - prices[best]!.now}.`],
+      },
+      {
+        clue: `Ring up the ${wear(ringUp[0])} and the ${wear(ringUp[1])} together. Sale prices, of course.`,
+        get note() { return signs[0]; },
+        get usables() { return till.usables; },
+        get step() { return till.step; },
+        hints: ["On your right as you leave the elevator, past the shelves.", "Add up the new prices of those two. The signs still show them.", `It comes to $${total}.`],
+      },
+      {
+        clue: "There was a tiny key in the till. It fits someone very reflective.",
+        get note() { return signs[1]; },
+        usables: [glass.usable], step: glass.usable,
+        hints: ["Something on a wall shows you yourself. It has a keyhole.", "It hangs straight across the store from the till.", "Unlock the mirror with the golden frame."],
+      },
+      {
+        clue: "Three notes, three dummies. Dress the window, then ring the bell.",
+        get note() { return signs[2]; },
+        get usables() { return [...things.usables, bell]; },
+        get step() { return things.stepToward(outfit) ?? bell; },
+        get hints() {
+          const [left, middle, right] = outfit.map(nameOf);
+          return ["Read all three notes together. Cross out whatever breaks any of them.", `In the middle: the ${middle}.`, `From the left: ${left}, ${middle}, ${right}. Then ring the bell.`];
+        },
+      },
+      {
+        clue: "The window is perfect. So is the exit.",
+        hints: ["The staff only move while you aren't looking.", "Walk home slowly, and keep the staff in front of you.", "Shelves hide them, too. Take the widest way."],
+      },
+    ], "This season's window:");
+    return follow(trail, {
       bounds,
       height: 3.4,
       cardSpots,
@@ -185,33 +288,21 @@ const departmentStore: FloorDef = {
       outfit,
       signs,
       lock,
-      hunt,
-      get notebook() {
-        return lock.open ? null : hunt.notebook;
-      },
-      get clue() {
-        if (lock.open) return "The window is perfect. So is the exit.";
-        return hunt.done ? "Dress the shop window just right. Then ring the bell." : "Dress the dummies in the shop window. Three notes say how.";
-      },
+      prices,
       get carrying() {
-        return things.carrying;
+        return hasKey && !things.carrying ? ("key" as const) : things.carrying;
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
-      get usables() {
-        return lock.open ? [] : [...hunt.usables, ...things.usables, bell];
+      update(dt: number) {
+        motions.update(dt);
+        mannequins.update(dt);
+        // Whoever waited by the bell until they all came close finds them ahead again, on the way out.
+        if (ctx.hasCard() && !leaving) mannequins.sendHome(true);
+        leaving = ctx.hasCard();
       },
-      nextStep: () => (lock.open ? null : (hunt.step ?? things.stepToward(outfit) ?? bell)),
-      get hints() {
-        if (lock.open) return ["Walk home slowly, and keep the staff in front of you."];
-        if (!hunt.done) return hunt.hints;
-        const [left, middle, right] = outfit.map(nameOf);
-        return ["Read all three notes together. Cross out whatever breaks any of them.", `In the middle: the ${middle}.`, `From the left: ${left}, ${middle}, ${right}. Then ring the bell.`];
-      },
-      update: (dt: number) => mannequins.update(dt),
       onHit: () => mannequins.sendHome(),
-    };
-    return instance;
+    });
   },
 };
 

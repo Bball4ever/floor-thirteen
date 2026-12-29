@@ -345,12 +345,12 @@ Rules for all of it:
 | The Long Hallway | The first guest's line is at the top. Behind each gate, something on the wall has the next guest's line: a telephone, a bell and a coat. The first two each give a digit of a room number, and the last digit is how many legs one of the guests has. In the last room, the key with that number opens the case. |
 | Department Store | Five sale signs by the elevator: the one with the most money off has a note behind it. The cash register wants the price of two of those things together. Its key fits the mirror. Each gives one note about the window. Dress it, then ring the bell. |
 | Chess Club | Five portraits of the club's players, each saying who they beat. The champion is the one nobody beat. Behind that portrait is the first move. Each right square gives the next page. The last symbol is on one of the cups, and the key to the case is inside. |
-| Perfectly Normal Office | The riddle about the key is at the top at once. Room 2: the first note says whose portrait hides the second, and the second says what the cold page needs. All three hours are still needed for the clock. Room 3: one wall shelf at a time, each with its riddle once the one before is right, and the lever asks one last question about all three. |
+| Perfectly Normal Office | The riddle about the key is at the top at once. Room 2: a riddle says whose portrait hides the first hour, the candle warms up the second on the cold page, and a riddle about the opposite wall leads to the third. All three hours are still needed for the clock. Room 3: one wall shelf at a time, each with its riddle once the one before is right, and one last question about all three, answered at the right shelf. |
 | Quiet Please | The first torn page is at the top. The right book drops the next page. After the third, the bookcase wants its three numbers. Then the reading lamps come on in the back, and the last line of the story says which one has the key to the case under its shade. |
 
 49. (done) **The trail, and the four weakest rooms:** the shared pieces, then Upside Down, Lost and Found, Motion Lights and Budget Cuts.
 50. (done) **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
-51. **The four big ones:** Department Store, Chess Club, Perfectly Normal Office and Quiet Please. The old clue hunt is deleted.
+51. (done) **The four big ones:** Department Store, Chess Club, Perfectly Normal Office and Quiet Please. The old clue hunt is deleted.
 52. **Every floor its own place:** the lobby's suitcases become keys on the wall, every floor gets its own decorations and its own sound, and one last pass over time, notes and signs.
 
 If unsure: clearer, kinder, and more to do.
@@ -481,3 +481,4 @@ Used unless Zane says otherwise.
   - The lobby's keycard is always right beside the carpet, and its sign no longer sends anyone to the bell.
 - **Step 49, The trail and the four weakest rooms:** the line at the top is now the clue for what to do right now, and solving it reveals the next. Pictures that swing aside, number dials, switches, a key under a lampshade and little doors with keyholes. Upside Down, Lost and Found, Motion Lights and Budget Cuts are new from start to finish, with nothing to search.
 - **Step 50, Wet Floor, Nobody Here, Copycat and The Long Hallway:** pipes that steam up a mirror that remembers a locker, a poem that fills up word by word, paintings the copy got wrong, and a hallway where the telephone rings behind the first gate.
+- **Step 51, Department Store, Chess Club, Perfectly Normal Office and Quiet Please:** sale signs, a till and a mirror before the window; portraits that say who they beat, and a prize cup; an office where every answer names the next thing on a wall; and torn pages that end under a reading lamp. No floor has anything to dig through anymore.

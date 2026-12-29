@@ -30,6 +30,7 @@ describe("the stories in the library", () => {
       expect(TALES.filter(({ summary }) => summary.match(quote))).toEqual([tale]);
       expect(tale.count.many).toBe(many);
       expect(tale.summary.split(" ").length).toBeLessThanOrEqual(15);
+      expect(tale.ending.split(" ").length).toBeLessThanOrEqual(8);
       expect(tale.quote.split(" ").length).toBeLessThan(15);
     }
     expect(new Set(TALES.map(({ quote }) => quote)).size).toBe(TALES.length);
@@ -57,11 +58,8 @@ function start(seed = "test") {
   /** Each part, solved only from what is on the screen and in the room. */
   const parts = [
     () => {
-      while (!floor.hunt.done) press(floor.hunt.step!);
-      const pages = floor.hunt.notebook.lines.filter((line) => line.startsWith("Page")).sort();
-      expect(pages.length).toBe(3);
-      for (const page of pages) {
-        const from = TALES.filter(({ quote }) => page.includes(quote));
+      for (let i = 0; i < 3; i++) {
+        const from = TALES.filter(({ quote }) => floor.clue!.includes(quote));
         expect(from.length).toBe(1);
         press(find(`Pull out ${nameOfTale(from[0]!)}`));
         h.run(3);
@@ -72,6 +70,13 @@ function start(seed = "test") {
         while (dial.value !== floor.asked[i]!.count.many) press(dial.usable);
       });
       press(find("Push the bookcase"));
+      h.run(3);
+    },
+    () => {
+      const from = TALES.filter(({ ending }) => floor.clue!.includes(ending));
+      expect(from.length).toBe(1);
+      expect(floor.told).toContain(from[0]);
+      press(find(`Look under the lamp of ${nameOfTale(from[0]!)}`));
     },
   ];
   return { h, floor, press, find, parts };
@@ -92,23 +97,21 @@ describe("the library escape room", () => {
         // Someone who takes their time never brings her.
         expect(floor.chasing).toBe(false);
       }
-      expect(clues.size).toBe(2);
+      expect(clues.size).toBe(3);
       expect(h.pops).toEqual([]);
       expect(floor.lock.open).toBe(true);
-      expect(floor.notebook).toBe(null);
+      expect(floor.notebook!.enough).toBe(true);
     }
     expect(sets.size).toBeGreaterThan(12);
   }, 30_000);
 
   it("opens both ways to the back of the library, and nothing before that does", () => {
-    const { h, floor, parts, find, press } = start();
+    const { h, floor, parts } = start();
     const through = (x: number): number => {
       h.player.place(x, 0, 16.8, 0);
       h.run(1.2, { forward: 1 });
       return h.player.pos.z;
     };
-    press(find("It won't move"));
-    expect(h.pops).toEqual([]);
     for (const x of [-8.8, 2.25]) expect(through(x)).toBeLessThan(18);
     for (const part of parts) part();
     h.run(3);
@@ -137,56 +140,47 @@ describe("the library escape room", () => {
 
   it("charges once for each wrong try, and it's loud", () => {
     const { h, floor, press, parts } = start();
-    while (!floor.hunt.done) floor.hunt.step!.use();
-    const pull = (n: number): void => {
-      press(floor.books[n]!.usable);
-      h.run(3);
-    };
-    pull(1);
-    pull(0);
-    expect(h.pops).toEqual([]);
-    expect(floor.stage.pulled.length).toBe(2);
-    press(floor.books[2]!.usable);
+    const wrong = floor.usables!.find((one) => one !== floor.nextStep!())!;
+    press(wrong);
     h.run(1 / 60);
     expect(h.pops).toEqual(["-5"]);
+    expect(floor.noise).toBeGreaterThan(CONFIG.library.wrongStory - 0.05);
+    // It isn't offered for this page again, and nothing that was right is lost.
+    expect(floor.usables).not.toContain(wrong);
     expect(floor.stage.pulled).toEqual([]);
-    expect(floor.noise).toBeGreaterThan(CONFIG.library.wrongStory);
     h.run(8);
-    for (const n of [0, 1, 2]) pull(n);
+    parts[0]!();
     expect(floor.stage.pagesBack).toBe(true);
     h.run(5);
     // Nobody can push it open with the dials as they came, even when an answer is 0.
-    press(floor.usables!.at(-1)!);
+    press(floor.usables!.find(({ label }) => label === "Push the bookcase")!);
     expect(h.pops).toEqual(["-5", "-5"]);
     h.run(8);
     parts[1]!();
+    parts[2]!();
     expect(floor.lock.open).toBe(true);
     expect(h.pops).toEqual(["-5", "-5"]);
   });
 
-  it("opens for anyone who already knows the answers, without a single page found", () => {
-    const { h, floor, press, parts } = start();
-    for (const n of [0, 1, 2]) {
-      press(floor.books[n]!.usable);
-      h.run(3);
-    }
-    expect(floor.hunt.done).toBe(false);
-    expect(floor.stage.pagesBack).toBe(true);
+  it("opens for anyone who already knows the numbers, without a single page", () => {
+    const { h, floor, parts } = start();
     parts[1]!();
+    expect(floor.stage.pulled.length).toBe(0);
+    expect(floor.opened).toBe(true);
+    parts[2]!();
     expect(floor.lock.open).toBe(true);
     expect(h.pops).toEqual([]);
   });
 
-  it("puts the books back after a hit if they weren't all out", () => {
-    const { h, floor } = start();
-    while (!floor.hunt.done) floor.hunt.step!.use();
-    floor.nextStep!()!.use();
+  it("keeps the books that are out after a hit", () => {
+    const { h, floor, press } = start();
+    press(floor.nextStep!()!);
     h.run(CONFIG.floor.safeStart);
     h.player.place(0, 0, 9, 0);
     h.run(0.1);
     h.game.hit();
-    expect(floor.stage.pulled).toEqual([]);
-    expect(floor.hunt.done).toBe(true);
+    expect(floor.stage.pulled.length).toBe(1);
+    expect(floor.clue).toContain(floor.torn[1]!.quote);
   });
 
   it("puts its lecterns and tables in the Librarian's way, too", () => {

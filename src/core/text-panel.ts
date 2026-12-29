@@ -26,7 +26,7 @@ export class TextPanel {
   /** What the sign says now. */
   text = "";
   private color = "";
-  private readonly plane: Mesh;
+  readonly plane: Mesh;
   private readonly material: StandardMaterial;
   private readonly texture: DynamicTexture | null = null;
 

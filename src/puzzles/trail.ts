@@ -79,7 +79,7 @@ export class PickOne {
   readonly all: readonly Usable[];
   private readonly tried = new Set<number>();
 
-  constructor(ctx: FloorContext, options: readonly { readonly spot: Vec3; readonly label: string }[], private readonly right: number, onRight: () => void, wrong: string) {
+  constructor(ctx: FloorContext, options: readonly { readonly spot: Vec3; readonly label: string }[], private readonly right: number, onRight: () => void, wrong: string, onWrong = (): void => {}) {
     this.all = options.map(({ spot, label }, i) => ({
       spot, label,
       use: () => {
@@ -93,6 +93,7 @@ export class PickOne {
         this.tried.add(i);
         ctx.mistake();
         ctx.say(wrong);
+        onWrong();
       },
     }));
   }

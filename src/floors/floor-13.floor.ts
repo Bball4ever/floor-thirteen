@@ -40,7 +40,7 @@ const WRECKAGE = [
 
 /** What each piece used to be. Anything else is a wall. */
 const LEFT_FROM: Partial<Record<string, Shape>> = {
-  "#878787": "goods", "#6b4a30": "books", "#5f8a83": "partition", "#7a5236": "desk", "#8a4b2a": "crate", "#8a6a48": "table",
+  "#878787": "goods", "#6b4a30": "books", "#5f8a83": "partition", "#7a5236": "desk", "#8a4b2a": "partition", "#8a6a48": "table",
 };
 
 /** One card lies in each third of the building, so all three trips are different. */

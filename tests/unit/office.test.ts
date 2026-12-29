@@ -7,7 +7,8 @@ import { CONFIG } from "../../src/config";
 import { secondsAt } from "../../src/game/run";
 import type { Picture } from "../../src/puzzles/art";
 import { OBJECTS } from "../../src/puzzles/riddles";
-import type { ClueHunt } from "../../src/puzzles/clue-hunt";
+import { WALL_RIDDLES } from "../../src/puzzles/wall-riddles";
+import { goOn } from "./follow";
 import { makeGame, turnTo } from "./harness";
 
 it("Perfectly Normal Office never does anything to anyone, however they behave", () => {
@@ -62,16 +63,17 @@ type Room = FloorInstance & {
   things: Record<Kind, unknown[]>;
   dials: { kind: Kind; value: number }[];
   doors: { open: boolean }[];
-  times: string[];
-  hunt: ClueHunt;
-  timeHunt: ClueHunt;
+  staff: string[];
+  last: string[];
   riddles: string[];
   hides: { riddle: string };
   lock: { open: boolean };
 };
 
+/** Who would say what, in the frames. */
+const STAFF: [RegExp, string][] = [[/sideways/, "crab"], [/neck/, "giraffe"], [/tongue/, "frog"], [/bird/, "ostrich"], [/fins/, "fish"], [/stuffed/, "teddy bear"]];
 /** Where a person would look, from the words of each riddle. */
-const HIDES: [RegExp, string][] = [[/walks all over/, "rug"], [/nobody wants/, "bin"], [/shade/, "lamp"], [/exactly the same/, "copier"], [/arms/, "coat rack"]];
+const HIDES: [RegExp, string][] = [[/walks all over/, "rug"], [/breathe/, "air vent"], [/shade/, "lamp"], [/exactly the same/, "copier"], [/arms/, "coat rack"]];
 
 function enter(seed = "test") {
   const h = makeGame([office], { seed });
@@ -95,8 +97,7 @@ function enter(seed = "test") {
   /** Solves each room from what can be seen in it, and nothing else. */
   const solve = [
     () => {
-      while (!floor.hunt.done) press(floor.hunt.step!.label, floor.usables!.filter(({ label }) => label === floor.hunt.step!.label).indexOf(floor.hunt.step!));
-      const fits = HIDES.filter(([hint]) => hint.test(floor.notebook!.lines.find((line) => line.startsWith("The key is with me."))!));
+      const fits = HIDES.filter(([hint]) => hint.test(floor.clue!));
       expect(fits.length).toBe(1);
       press(new RegExp(`the ${fits[0]![1]}$`));
       expect(h.hud().carrying).toBe("key");
@@ -112,11 +113,13 @@ function enter(seed = "test") {
       expect(h.hud().carrying).toBe(null);
     },
     () => {
-      while (!floor.timeHunt.done) press(floor.timeHunt.step!.label, floor.usables!.filter(({ label }) => label === floor.timeHunt.step!.label).indexOf(floor.timeHunt.step!));
-      expect(floor.notebook!.lines.length).toBe(2);
-      expect(floor.notebook!.enough).toBe(false);
+      const says = STAFF.filter(([hint, name]) => hint.test(floor.clue!) && floor.staff.some((one) => name.startsWith(one)));
+      expect(says.length).toBe(1);
+      press(new RegExp(`the ${says[0]![1]}`));
       press("Pick up the candle");
       press("Hold the candle to the page");
+      const kind = Object.entries(WALL_RIDDLES).find(([, lines]) => lines.some((line) => floor.clue!.includes(line)))![0];
+      press(new RegExp(kind));
       const read = (pattern: RegExp) => floor.notebook!.lines.map((line) => line.match(pattern)).find(Boolean)!;
       const [, talk, side] = read(/opens (\d+) hours? (before|after)/);
       const total = Number(read(/arrives at (\d+)/)[1]) + Number(read(/starts (\d+) hour/)[1]) + Number(talk) * (side === "before" ? -1 : 1);
@@ -125,13 +128,17 @@ function enter(seed = "test") {
       press("Try the door");
     },
     () => {
-      for (const [i, riddle] of floor.riddles.entries()) {
+      for (const riddle of floor.riddles) {
+        expect(floor.clue).toContain(riddle);
         const fits = floor.usables!.filter(({ label }) => OBJECTS[label.replace(/^Pick up the (teddy(?= bear)|\w+).*$/, "$1") as Picture]?.includes(riddle));
         expect(fits.length, riddle).toBe(1);
         press(fits[0]!.label);
-        press(/^Put the .* here$/, i);
+        press(/^Put the .* here$/, 0);
       }
-      press("Pull the lever");
+      const by = floor.clue!.includes("alphabet") ? (name: string) => name : (name: string) => name.length * (floor.clue!.includes("longest") ? -1 : 1);
+      const sorted = [...floor.last].sort((a, b) => (by(a) < by(b) ? -1 : 1));
+      expect(by(sorted[0]!)).not.toBe(by(sorted[1]!));
+      press(`Answer: the ${sorted[0]!}`);
     },
   ];
   return { h, floor, press, solve };
@@ -147,7 +154,6 @@ it("can be solved from what is in each room, on every seed", () => {
     solve.forEach((room, n) => {
       expect(floor.doors.filter((door) => door.open).length).toBe(Math.min(n, 2));
       clues.add(floor.clue!);
-      expect(floor.clue!.split(" ").length).toBeLessThan(15);
       room();
     });
     expect(clues.size).toBe(3);
@@ -169,9 +175,8 @@ it("charges for every wrong try, and keeps the doors shut", () => {
   press("The drawer needs a key");
   press("The fuse is missing");
   expect(h.pops).toEqual([]);
-  while (!floor.hunt.done) floor.hunt.step!.use();
   const right = h.game.instance.nextStep!()!.label;
-  press(floor.usables!.find(({ label }) => /^Look (under|behind) the/.test(label) && label !== right)!.label);
+  press(floor.usables!.find(({ label }) => /^Look (under|behind|in) the/.test(label) && label !== right)!.label);
   expect(h.pops).toEqual(["-5"]);
   press(right);
   press("Unlock the drawer");
@@ -189,26 +194,33 @@ it("charges for every wrong try, and keeps the doors shut", () => {
   h.run(1.5, { forward: 1 });
   expect(h.player.pos.z).toBeGreaterThan(8.5);
   press("Try the door");
+  while (floor.trail!.at < 4) goOn(h);
   press(/^Pick up the (?!candle)/);
   press(/^Hold the .* to the page$/);
   expect(h.pops.length).toBe(4);
   expect(h.hud().carrying).toBe(null);
   expect(floor.doors[1]!.open).toBe(false);
-  solve[1]!();
-  press("Every shelf needs something first");
-  expect(h.pops.length).toBe(4);
-  // The right things on the wrong shelves.
-  const order = [1, 2, 0];
-  for (const [i, riddle] of floor.riddles.entries()) {
-    press(floor.usables!.find(({ label }) => OBJECTS[label.replace(/^Pick up the (teddy(?= bear)|\w+).*$/, "$1") as Picture]?.includes(riddle))!.label);
-    press(/^Put the .* here$/, order[i]);
-  }
-  press("Pull the lever");
+  while (floor.trail!.at < 7) goOn(h);
+  // Something else on the first shelf comes straight back.
+  press(/^Pick up the/, floor.usables!.filter(({ label }) => label.startsWith("Pick up")).findIndex((one) => one !== h.game.instance.nextStep!()));
+  press(/^Put the .* here$/);
   expect(h.pops.length).toBe(5);
+  expect(h.hud().carrying).toBe(null);
   expect(floor.lock.open).toBe(false);
   solve[2]!();
   expect(floor.lock.open).toBe(true);
 }, 20_000);
+
+it("puts down whatever is in hand when that part is over", () => {
+  const { h, floor, press } = enter();
+  while (floor.trail!.at < 4) goOn(h);
+  press(/^Pick up the candle/);
+  expect(h.hud().carrying).toBe("candle");
+  // Straight to the last note, without warming the page.
+  floor.trail!.links[5]!.step!.use();
+  h.run(1 / 60);
+  expect(h.hud().carrying).toBe(null);
+});
 
 it("gives at least 280 seconds, even last on Hard", () => {
   expect(secondsAt(12, office, [], CONFIG.difficulty.hard)).toBeGreaterThanOrEqual(280);

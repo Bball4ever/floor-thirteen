@@ -107,6 +107,6 @@ it.each(FLOORS.filter(({ debugOnly }) => !debugOnly).map((floor) => [floor.name,
       else step.use();
       listen();
     }
-    if (instance.hunt || instance.trail) expect(heard.size).toBeGreaterThan(1);
+    if (instance.trail) expect(heard.size).toBeGreaterThan(1);
   }
 });

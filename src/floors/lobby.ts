@@ -1,7 +1,7 @@
 import { CONFIG } from "../config";
 import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
-import { furnish } from "./furniture";
+import { armchair, plant } from "./furniture";
 import { buildShell, ELEVATOR_FRONT } from "./kit";
 import { BELL, BOOK, CHAIRS, LobbyPuzzles, PLANTS } from "./lobby-puzzles";
 import { shade, shape } from "./shapes";
@@ -59,13 +59,13 @@ function buildLobby(scope: Scope, look: Look, signs: readonly string[]): FloorIn
       scope.round({ x: side * x, z, minY: 2.1 * size, maxY: 3.2 * size, low: 0.7 * size, high: 0.05 }, shade(look.leaves, 0.18), 0.1 * glow);
     }
   }
-  for (const { x, z } of CHAIRS) furnish(scope, { piece: "armchair", x, z });
+  for (const at of CHAIRS) armchair(scope, at);
   // Low enough to hop over. Anyone who doesn't know how yet can walk around the end.
   const { planter } = CONFIG.lobby;
   slab("planter", -7, -2.2, 0, planter.height, planter.z - 0.2, planter.z + 0.2, look.wood);
   slab("leaves", -6.9, -2.3, planter.height, planter.height + 0.04, planter.z - 0.15, planter.z + 0.15, look.leaves, { solid: false });
   for (const { x, z } of STANDS) shape(scope, "stand", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 1.1, minZ: z - 0.3, maxZ: z + 0.3 }, look.wood);
-  for (const plant of PLANTS) furnish(scope, { piece: "plant", ...plant });
+  for (const at of PLANTS) plant(scope, at);
   slab("back", -ELEVATOR_FRONT.halfWidth, ELEVATOR_FRONT.halfWidth, ELEVATOR_FRONT.height, HEIGHT, 0, 0.02, look.wall, { solid: false, glow: 0.1 * glow });
   slab("header", -7, 7, 3.2, HEIGHT, exit - 0.1, exit + 0.1, look.wood);
   slab("path", -1.4, 1.4, 0, 0.02, exit, bounds.maxZ, look.path, { solid: false, glow: 0.3 * glow });
