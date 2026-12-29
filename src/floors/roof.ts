@@ -43,7 +43,8 @@ function buildRoof(scope: Scope, look: Look): FloorInstance["bounds"] {
     scope.detail({ minX: side * 1.55 - 0.01, maxX: side * 1.55 + 0.01, minY: 3.07, maxY: 3.09, minZ: 0.1, maxZ: edge }, "#3a2a1c");
     for (const z of [0.1, edge]) scope.detail({ minX: side * 1.55 - 0.04, maxX: side * 1.55 + 0.04, minY: 0, maxY: 3.1, minZ: z - 0.04, maxZ: z + 0.04 }, look.wood);
   }
-  slab("vent", 3.6, 4.4, 0, 0.7, 6.8, 7.6, "#8d9694");
+  // Too tall to climb, like everything up here. Otherwise it is a way around the gate.
+  slab("vent", 3.6, 4.4, 0, 0.95, 6.8, 7.6, "#8d9694");
   scope.detail({ minX: 3.68, maxX: 4.32, minY: 0.3, maxY: 0.36, minZ: 6.78, maxZ: 6.8 }, "#465152");
   slab("shed-top", -2.1, 2.1, ELEVATOR_FRONT.height, 3.1, 0, 0.12, brick, { solid: false });
   // Other buildings, far enough away to look normal.

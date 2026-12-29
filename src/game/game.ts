@@ -553,6 +553,7 @@ export class Game {
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
+          const here = this.cleared;
           do this.cleared++;
           while (this.run[this.cleared]?.skipped);
           this.jumped = this.skipping = false;
@@ -562,7 +563,7 @@ export class Game {
             this.enter("won");
             this.parts.onWon?.();
           }
-          const kept = counts && this.keepsakes[this.cleared - 1];
+          const kept = counts && this.keepsakes[here];
           if (kept) this.announce(`You kept something from that floor: ${withArticle(kept.name)}.`);
           if (counts) this.parts.onCleared?.();
         }
