@@ -254,6 +254,7 @@ export class Game {
       sound: this.parts.sound,
       keepsakes: this.keepsakes,
       hatches: makeHatches(makeRng(`${seed}/hatches`), this.keepsakes),
+      onOpened: () => this.remember(),
       say: (text) => this.announce(text),
       onUse: () => {
         if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
@@ -409,12 +410,12 @@ export class Game {
     const out = this.phase === "floor" && (!this.hasCard || !!this.floor.timeless);
     let best: Card | Decoy | Usable | null = null;
     let bestAim = Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180);
-    const consider = (spot: Vec3, card: Card | Decoy | Usable): void => {
-      const aim = this.aimAt(spot);
+    const consider = (spot: Vec3, card: Card | Decoy | Usable, stacked = true): void => {
+      const aim = this.aimAt(spot, stacked);
       if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
       [best, bestAim] = [card, aim];
     };
-    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable);
+    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable, false);
     if (!out) return best;
     for (const card of this.cards) if (!card.taken) consider(card.spot, card);
     for (const decoy of this.instance.decoys ?? []) if (!decoy.taken) consider(decoy.spot, decoy);
@@ -423,7 +424,7 @@ export class Game {
   }
 
   /** How directly the player looks at a spot: 1 is dead center. -1 if it's out of reach. */
-  private aimAt(spot: Vec3): number {
+  private aimAt(spot: Vec3, stacked = true): number {
     const { player } = this.parts;
     const eye = player.eye();
     const to = { x: spot.x - eye.x, y: spot.y - eye.y, z: spot.z - eye.z };
@@ -431,7 +432,7 @@ export class Game {
     if (distance > CONFIG.keycard.reach) return -1;
     const flat = Math.cos(player.pitch);
     // Cards can stand one behind another. The nearest one that is really under the crosshair wins.
-    if (this.instance.decoys && this.looksThrough(to)) return 2 - distance / 100;
+    if (stacked && this.instance.decoys && this.looksThrough(to)) return 2 - distance / 100;
     return (to.x * Math.sin(player.yaw) * flat - to.y * Math.sin(player.pitch) + to.z * Math.cos(player.yaw) * flat) / distance;
   }
 
