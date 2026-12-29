@@ -13,6 +13,7 @@ import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
 import { beside, fixed, onLeft, onNear, onRight, wallLamp } from "./fixtures";
 import { buildRope, buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
+import { balloon, garland } from "./decor";
 import type { FloorDef } from "./types";
 
 /** Too high to see over without jumping: minX, maxX, minZ, maxZ. */
@@ -43,6 +44,8 @@ const nobodyHere: FloorDef = {
   riddle: "Nobody is here. Nobody is very upset.",
   accent: "#d9713c",
   keepsake: { picture: "glasses", memories: ["From where the footprints came with no feet.", "From where I was chased by someone I never saw.", "From where I had company, according to the floor."] },
+  /** A party song with nobody singing. */
+  air: { beat: 0.75, beats: 16, voice: "pad", notes: [[0, 0, 1.5], [1.5, 0, 0.5], [2, 2, 2], [4, 0, 2], [6, 5, 2], [8, 4, 5]] },
   allows: ["copycat", "bad-lights"],
   timeBonus: CONFIG.nobody.timeBonus,
   build(ctx) {
@@ -50,6 +53,10 @@ const nobodyHere: FloorDef = {
     const c = CONFIG.nobody;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
+    // Everybody was invited.
+    garland(scope, [bounds.minX, 3.6], [bounds.maxX, 3.6], 2.95, ["#d9713c", "#5f8a83", "#fbf3dc"], 34);
+    for (const [x, z, color] of [[-8.8, 2, "#d9713c"], [8.9, 3, "#5f8a83"], [-3.4, 25.3, "#e5c44c"], [3.5, 25.2, "#d9713c"]] as const) balloon(scope, { x, z }, 3, color);
+    new TextPanel(scope, "party", { width: 4.6, height: 0.6, size: 0.62, background: "#fbf3dc", frame: "#d9713c", at: { x: 0, y: 2.35, z: bounds.maxZ - 0.02 }, facing: 0 }).set("HAPPY BIRTHDAY, NOBODY", "#3a2a1c");
     for (const [minX, maxX, minZ, maxZ] of PARTITIONS) shape(scope, "partition", { minX, maxX, minY: 0, maxY: c.partition, minZ, maxZ }, "#5f8a83");
     const stand = (x: number, z: number, half: number, color: string): void =>
       shape(scope, "desk", { minX: x - half, maxX: x + half, minY: 0, maxY: 1, minZ: z - 0.3, maxZ: z + 0.3 }, color);

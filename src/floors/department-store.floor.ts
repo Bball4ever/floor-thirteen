@@ -15,6 +15,7 @@ import { makeSigns, type Outfit } from "../puzzles/window";
 import { beside, carry, fixed, hiddenNote, loose, onLeft, onNear, onRight, shift } from "./fixtures";
 import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
+import { garland } from "./decor";
 import type { FloorDef, Usable } from "./types";
 
 /** Each entry is minX, maxX, minZ, maxZ. Every aisle is at least 2.4 m wide, with no dead ends. */
@@ -103,6 +104,8 @@ const departmentStore: FloorDef = {
   riddle: "It's rude to stare. Do it anyway.",
   accent: "#1fa79b",
   keepsake: { picture: "hat", memories: ["From where nobody moved while I watched.", "From where turning around was the only safe thing to do.", "From where the customers were on display."] },
+  /** Shop music, a little too slow, that never gets to the end of its song. */
+  air: { beat: 0.7, beats: 16, voice: "box", notes: [[0, 0, 2], [1, 7, 1], [2, 9, 1], [3, 7, 2], [5, 5, 1], [6, 4, 2], [8, 0, 2], [9, 7, 1], [10, 9, 1], [11, 11, 3]] },
   allows: [],
   // The hardest floor, so it waits for the end and gets more time than its neighbors.
   earliest: 11,
@@ -111,6 +114,7 @@ const departmentStore: FloorDef = {
     const { scope, riddleRng, sound } = ctx;
     const bounds = { minX: -12, maxX: 12, maxZ: 28 };
     buildShell(scope, bounds, 3.4, { floor: "#8f7f72", wall: "#d9ceb8", ceiling: "#ece4d2", accent: "#1fa79b", ground: "carpet" });
+    for (const z of [4.5, 13.5, 24]) garland(scope, [bounds.minX, z], [bounds.maxX, z], 3.35, ["#1fa79b", "#fbf3dc", "#d4553f"], 40);
     const block = ([minX, maxX, minZ, maxZ]: readonly [number, number, number, number], maxY: number): Box => ({
       minX, maxX, minY: 0, maxY, minZ, maxZ,
     });

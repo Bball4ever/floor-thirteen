@@ -1,3 +1,4 @@
+import { camera } from "./decor";
 import { CONFIG } from "../config";
 import { Motions } from "../core/motions";
 import type { Paint } from "../core/paint";
@@ -80,6 +81,8 @@ const motionLights: FloorDef = {
   riddle: "Rest, and you'll be in the dark.",
   accent: "#e5c44c",
   keepsake: { picture: "candle", memories: ["From where stopping to think was a bright idea's end.", "From where the building only noticed me in motion.", "From where a sleeping guard never saw the lights go out."] },
+  /** The hum of something waiting to be switched on. */
+  air: { beat: 1, beats: 8, voice: "buzz", notes: [[0, -12, 5], [4, -12.3, 5]] },
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.motionLights.timeBonus,
   stackedBonus: CONFIG.motionLights.stackedBonus,
@@ -88,6 +91,7 @@ const motionLights: FloorDef = {
     const c = CONFIG.motionLights;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6d675d", wall: "#a89878", ceiling: "#8e8674", accent: "#e5c44c", ground: "carpet" });
+    for (const at of [onFar(-1.2, 8.35, 2.72), onFar(2.45, 8.35, 2.72), onFar(-0.6, 15.85, 2.72), onNear(-3, 16.15, 2.72)]) camera(scope, at);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, maxY: number, color: string) =>
       scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color, PAINTS[name]);
     for (const [minX, maxX, minZ, maxZ] of SHELVES) shape(scope, "files", { minX, maxX, minY: 0, maxY: 2.3, minZ, maxZ }, "#7c5a3c");

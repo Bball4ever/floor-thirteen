@@ -344,6 +344,11 @@ export const CONFIG = {
     musicWaiting: 0.09,
     /** The building's own quiet hum, out on a floor. */
     hum: 0.035,
+    /** Each floor's own quiet loop. It fades out as a warning grows, and is gone once the warning is this loud. */
+    air: 0.06,
+    airGoneBy: 0.3,
+    /** How long it takes to stop, so it never clicks. */
+    airStop: 0.05,
     fadeSeconds: 0.4,
   },
   perks: {
@@ -419,8 +424,8 @@ export const CONFIG = {
     bellWait: 1.8,
     /** Bulbs on the coffee machine. */
     bulbs: 6,
-    /** The first suitcase, how far apart they are, and how far one moves when it is loaded. */
-    bags: { x: -6.4, z: 5.1, apart: 0.55, out: 0.22 },
+    /** The first of the four keys on the left wall, how far apart they are, and how high. */
+    keys: { x: -6.9, z: 3, apart: 0.5, y: 1.45 },
     /** Standing this close to a puzzle opens the notebook at its note. */
     near: 2.8,
   },

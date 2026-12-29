@@ -77,7 +77,7 @@ export const LOST_LINES = [
   "The elevator says sorry. It isn't.",
   "Housekeeping has been told to expect you.",
   "We've put your name on a door.",
-  "Your luggage made it. How nice.",
+  "Your shoes made it, too. How nice.",
   "Good news: a room just opened up.",
 ];
 
@@ -773,6 +773,7 @@ export class Game {
     this.cabin.show(this.inLobby ? 0 : this.cleared);
     const before = new Set(scene.meshes);
     this.instance = floor.build(context);
+    this.parts.sound.air(floor.air ?? null);
     scope.finishLamps();
     scope.finishDetails();
     scope.finishShadows(this.instance.height, (x, z) => this.instance.ground?.(x, z) ?? true);

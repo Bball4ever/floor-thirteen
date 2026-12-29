@@ -351,7 +351,7 @@ Rules for all of it:
 49. (done) **The trail, and the four weakest rooms:** the shared pieces, then Upside Down, Lost and Found, Motion Lights and Budget Cuts.
 50. (done) **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
 51. (done) **The four big ones:** Department Store, Chess Club, Perfectly Normal Office and Quiet Please. The old clue hunt is deleted.
-52. **Every floor its own place:** the lobby's suitcases become keys on the wall, every floor gets its own decorations and its own sound, and one last pass over time, notes and signs.
+52. (done) **Every floor its own place:** the lobby's suitcases become keys on the wall, every floor gets its own decorations and its own sound, and one last pass over time, notes and signs.
 
 If unsure: clearer, kinder, and more to do.
 
@@ -482,3 +482,4 @@ Used unless Zane says otherwise.
 - **Step 49, The trail and the four weakest rooms:** the line at the top is now the clue for what to do right now, and solving it reveals the next. Pictures that swing aside, number dials, switches, a key under a lampshade and little doors with keyholes. Upside Down, Lost and Found, Motion Lights and Budget Cuts are new from start to finish, with nothing to search.
 - **Step 50, Wet Floor, Nobody Here, Copycat and The Long Hallway:** pipes that steam up a mirror that remembers a locker, a poem that fills up word by word, paintings the copy got wrong, and a hallway where the telephone rings behind the first gate.
 - **Step 51, Department Store, Chess Club, Perfectly Normal Office and Quiet Please:** sale signs, a till and a mirror before the window; portraits that say who they beat, and a prize cup; an office where every answer names the next thing on a wall; and torn pages that end under a reading lamp. No floor has anything to dig through anymore.
+- **Step 52, Every floor its own place:** four keys on the lobby wall in place of the suitcases, a quiet tune for every floor, and decorations that belong there: pool flags, chandeliers, club banners, lost balloons, and a birthday party for Nobody.

@@ -14,9 +14,10 @@ import { pick, type Rng } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import type { Picture } from "../puzzles/art";
 import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
-import { beside, fixed, hangPictures, onFar, onNear, treasure } from "./fixtures";
+import { beside, fixed, hangPictures, onFar, onLeft, onNear, onRight, treasure } from "./fixtures";
 import { buildRope, buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
+import { chandelier, pennant } from "./decor";
 import type { FloorDef, Usable } from "./types";
 
 const TILE = 2.5;
@@ -94,12 +95,16 @@ const chessClub: FloorDef = {
   riddle: "You move, they move.\nNobody said you were the king.",
   accent: "#7b3f61",
   keepsake: { picture: "coin", memories: ["From where everyone waited for me to move first.", "From where nobody walked diagonally by accident.", "From where I had to be taken seriously, or just taken."] },
+  /** A slow clock, and somebody thinking. */
+  air: { beat: 0.8, beats: 12, voice: "tick", notes: [[0, 12, 1], [1, 7, 1], [2, 12, 1], [3, 7, 1], [4, 12, 1], [5, 7, 1], [6, 12, 1], [7, 7, 1], [8, 12, 1], [9, 7, 1], [10, 12, 1], [11, 7, 1], [0, -12, 6], [6, -10, 6]] },
   allows: ["bad-lights"],
   timeBonus: CONFIG.chess.timeBonus,
   build(ctx) {
     const { scope, player, sound, rng, riddleRng } = ctx;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: 26 };
     buildShell(scope, bounds, 4, { floor: "#4a3b35", wall: "#8c6b58", ceiling: "#d8c8a4", accent: "#7b3f61", ground: "planks" });
+    for (const z of [7, 17]) chandelier(scope, { x: 0, z }, 4, "#c99a3f", "#ffe6a8");
+    for (const [i, z] of [5, 11, 17, 23].entries()) for (const at of [onLeft(bounds.minX, z, 3.6), onRight(bounds.maxX, z, 3.6)]) pennant(scope, at, i % 2 ? "#e8dcc0" : "#7b3f61", i % 2 ? "#7b3f61" : "#d9b05a");
     const rope = buildRope(scope, bounds, NEAR - 0.3, "#7b3f61");
 
     const light: { x: number; y: number; z: number }[] = [];

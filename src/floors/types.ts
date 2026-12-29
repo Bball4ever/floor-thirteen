@@ -1,5 +1,5 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
-import type { GameSound } from "../audio/sound";
+import type { Air, GameSound } from "../audio/sound";
 import type { Box, Vec3 } from "../core/physics";
 import type { Player } from "../core/player";
 import type { Rng } from "../core/rng";
@@ -25,6 +25,8 @@ export interface FloorDef {
   name: string;
   riddle: string;
   accent: string;
+  /** What it sounds like here, very quietly. */
+  air?: Air;
   /** What a guest takes home from here, and what they remember about it: true of this floor and no other, without saying its name or rule. */
   keepsake?: { readonly picture: Picture; readonly memories: readonly string[] };
   /** What the elevator calls it, if not its place in the run. */

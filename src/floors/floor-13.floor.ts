@@ -1,3 +1,4 @@
+import { balloon, chandelier, garland } from "./decor";
 import { CONFIG } from "../config";
 import type { Box, Vec3 } from "../core/physics";
 import { makeRng, pick } from "../core/rng";
@@ -99,6 +100,8 @@ const floor13: FloorDef = {
   name: "Floor 13",
   riddle: "You've met them all. Now they've met each other.",
   accent: "#ff7a3c",
+  /** Low, and in no hurry at all. */
+  air: { beat: 1.2, beats: 10, voice: "buzz", notes: [[0, -14, 6], [5, -13, 6], [2, -2, 3], [7, 1, 3]] },
   allows: [],
   final: true,
   build(ctx) {
@@ -106,6 +109,10 @@ const floor13: FloorDef = {
     const c = CONFIG.finale;
     const bounds = { minX: -15, maxX: 15, maxZ: 40 };
     buildShell(scope, bounds, HEIGHT, { floor: "#5d4a44", wall: "#8f7a5c", ceiling: "#6f6257", accent: "#ff7a3c", ground: "carpet" });
+    // A little of everywhere they have been.
+    garland(scope, [-9, 5], [9, 5], 3.5, ["#ff7a3c", "#6f6257", "#f7efd8"], 40);
+    for (const [x, z] of [[-7, 19], [7, 33]] as const) chandelier(scope, { x, z }, HEIGHT, "#8a6a3c", "#ffb070");
+    for (const [x, z, color] of [[-14.2, 2, "#ff7a3c"], [14.2, 22, "#8a5a9a"], [-14, 39.2, "#d9b05a"]] as const) balloon(scope, { x, z }, HEIGHT, color);
     for (const [minX, maxX, minZ, maxZ, maxY, color] of WRECKAGE) {
       const box: Box = { minX, maxX, minY: 0, maxY, minZ, maxZ };
       const kind = LEFT_FROM[color];

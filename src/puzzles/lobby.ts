@@ -4,7 +4,7 @@ import { pick, type Rng } from "../core/rng";
 export const COUNTED = {
   lamps: { count: 6, text: "that hangs and glows" },
   plants: { count: 4, text: "that drinks and grows" },
-  bags: { count: 4, text: "that's packed with clothes" },
+  keys: { count: 4, text: "with teeth but no nose" },
   chairs: { count: 2, text: "that seats you and your woes" },
 } as const;
 
@@ -88,48 +88,48 @@ export function makeBulbs(rng: Rng, count: number): boolean[] {
   }
 }
 
-export const BAGS = [
+export const KEYS = [
   { name: "red", color: "#b0413a" },
   { name: "blue", color: "#3a5a9a" },
   { name: "green", color: "#4a7a45" },
   { name: "yellow", color: "#d9a62e" },
 ] as const;
-export type Bag = (typeof BAGS)[number]["name"];
+export type KeyColor = (typeof KEYS)[number]["name"];
 
-export interface BagNote {
+export interface KeyNote {
   readonly text: string;
-  fits(order: readonly Bag[]): boolean;
+  fits(order: readonly KeyColor[]): boolean;
 }
 
-export interface BagOrder {
-  readonly order: readonly Bag[];
-  readonly notes: readonly BagNote[];
+export interface KeyOrder {
+  readonly order: readonly KeyColor[];
+  readonly notes: readonly KeyNote[];
 }
 
-function orders(bags: readonly Bag[]): Bag[][] {
-  return bags.length < 2 ? [[...bags]] : bags.flatMap((bag) => orders(bags.filter((one) => one !== bag)).map((rest) => [bag, ...rest]));
+function orders(keys: readonly KeyColor[]): KeyColor[][] {
+  return keys.length < 2 ? [[...keys]] : keys.flatMap((key) => orders(keys.filter((one) => one !== key)).map((rest) => [key, ...rest]));
 }
 
-const NAMES = BAGS.map(({ name }) => name);
-export const EVERY_ORDER: readonly (readonly Bag[])[] = orders(NAMES);
+const NAMES = KEYS.map(({ name }) => name);
+export const EVERY_ORDER: readonly (readonly KeyColor[])[] = orders(NAMES);
 const capital = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
 
-const NOTES: readonly BagNote[] = NAMES.flatMap((a) => [
-  { text: `${capital(a)} doesn't go first.`, fits: (order: readonly Bag[]) => order[0] !== a },
-  { text: `${capital(a)} doesn't go last.`, fits: (order: readonly Bag[]) => order.at(-1) !== a },
+const NOTES: readonly KeyNote[] = NAMES.flatMap((a) => [
+  { text: `${capital(a)} doesn't go first.`, fits: (order: readonly KeyColor[]) => order[0] !== a },
+  { text: `${capital(a)} doesn't go last.`, fits: (order: readonly KeyColor[]) => order.at(-1) !== a },
   ...NAMES.filter((b) => b !== a).flatMap((b) => [
-    { text: `${capital(a)} goes on some time after ${b}.`, fits: (order: readonly Bag[]) => order.indexOf(a) > order.indexOf(b) },
-    { text: `${capital(a)} goes on right after ${b}.`, fits: (order: readonly Bag[]) => order.indexOf(a) === order.indexOf(b) + 1 },
-    { text: `${capital(a)} and ${b} never go one after the other.`, fits: (order: readonly Bag[]) => Math.abs(order.indexOf(a) - order.indexOf(b)) > 1 },
+    { text: `${capital(a)} turns some time after ${b}.`, fits: (order: readonly KeyColor[]) => order.indexOf(a) > order.indexOf(b) },
+    { text: `${capital(a)} turns right after ${b}.`, fits: (order: readonly KeyColor[]) => order.indexOf(a) === order.indexOf(b) + 1 },
+    { text: `${capital(a)} and ${b} never go one after the other.`, fits: (order: readonly KeyColor[]) => Math.abs(order.indexOf(a) - order.indexOf(b)) > 1 },
   ]),
 ]);
 
-/** An order for the bags, and notes that leave only that one. No note can be spared. */
-export function makeBagOrder(rng: Rng): BagOrder {
+/** An order for the keys, and notes that leave only that one. No note can be spared. */
+export function makeKeyOrder(rng: Rng): KeyOrder {
   const order = pick(rng, EVERY_ORDER);
   const pool = NOTES.filter((note) => note.fits(order));
-  let notes: BagNote[] = [];
-  const left = (some: readonly BagNote[]): number => EVERY_ORDER.filter((one) => some.every((note) => note.fits(one))).length;
+  let notes: KeyNote[] = [];
+  const left = (some: readonly KeyNote[]): number => EVERY_ORDER.filter((one) => some.every((note) => note.fits(one))).length;
   while (left(notes) > 1) {
     const before = left(notes);
     notes.push(pick(rng, pool.filter((note) => left([...notes, note]) < before)));

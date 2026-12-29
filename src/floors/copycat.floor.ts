@@ -14,6 +14,7 @@ import { follow, PickOne, Trail } from "../puzzles/trail";
 import { buildShell } from "./kit";
 import { sconces, shape } from "./shapes";
 import { beside, fixed, hangPictures, onFar, onLeft, onRight } from "./fixtures";
+import { pennant } from "./decor";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 2.9;
@@ -64,6 +65,8 @@ const copycat: FloorDef = {
   riddle: "Your past is catching up with you.",
   accent: "#c2477f",
   keepsake: { picture: "shoe", memories: ["From where someone never once took a new path.", "From where I kept nearly bumping into my own past.", "From where I was late to everything I had just done."] },
+  /** One phrase, and then the same one again, late. */
+  air: { beat: 0.5, beats: 20, voice: "box", notes: [[0, 7, 1], [1, 10, 1], [2, 12, 1], [3, 15, 2], [10, 7, 1], [11, 10, 1], [12, 12, 1], [13, 15, 2]] },
   allows: ["mannequins", "gravity-flip", "bad-lights"],
   timeBonus: CONFIG.copycat.timeBonus,
   build(ctx) {
@@ -71,6 +74,11 @@ const copycat: FloorDef = {
     const c = CONFIG.copycat;
     const bounds = { minX: -8, maxX: 8, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#a8653f", wall: "#d9b36c", ceiling: "#efe3c6", accent: "#c2477f", ground: "carpet" });
+    // Everything on the left, and a slightly pinker version of it on the right.
+    for (const z of [8.5, 11.5, 17, 21]) {
+      pennant(scope, onLeft(bounds.minX, z, 2.7), "#8a4b2a", "#e8c25a", 0.9);
+      pennant(scope, onRight(bounds.maxX, z, 2.7), "#c2477f", "#e8c25a", 0.9);
+    }
     for (const [minX, maxX, minZ, maxZ] of WALLS) {
       sconces(scope, { minX, maxX, minY: 0, maxY: HEIGHT, minZ, maxZ }, 2.4);
       scope.box("wall", { minX, maxX, minY: 0, maxY: HEIGHT, minZ, maxZ }, "#d9b36c", { paint: { pattern: "wallpaper", accent: "#c2477f", height: HEIGHT } });
