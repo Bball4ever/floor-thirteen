@@ -5,7 +5,7 @@ import { drive, type Extra, type Plan } from "../drive";
 import { makeGame, turnTo } from "../harness";
 
 export interface Card extends Decoy { side: number; color: number; symbol: number; stripes: number }
-export type Instance = FloorInstance & { cards: Card[]; tables: { x: number; z: number }[]; wanted: string[] };
+export type Instance = FloorInstance & { cards: Card[]; tables: { x: number; z: number }[]; wall: string[] };
 export const SECONDS = secondsAt(12, lostAndFound);
 
 export function start(seed = "test") {
@@ -25,7 +25,7 @@ export function faceCard(h: ReturnType<typeof makeGame>, card: Card): void {
   turnTo(h.player, card.spot.x, card.spot.y, card.spot.z);
 }
 
-/** Finds all three notes, then checks every card of the right color it comes across. */
+/** Follows the clues, then checks every card of the right color it comes across. */
 export const play = (seed: string, spot: number, extra: Extra = {}) =>
   drive<Instance>(lostAndFound, { seed, spot, seconds: SECONDS, ...extra }, (state) => {
     const { h, floor, rng } = state;

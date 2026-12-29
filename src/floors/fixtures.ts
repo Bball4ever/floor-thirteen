@@ -245,9 +245,8 @@ export function standLamp(scope: Scope, motions: Motions, { x, z, ceiling }: { x
   post(0, 0.05, 0.2, "#4a3324");
   post(0.05, 1.3, 0.025, BRASS);
   const foot = CONFIG.fixtures.lampFoot;
-  scope.solid({ minX: x - foot, maxX: x + foot, minY: Math.min(y(0), y(1.7)), maxY: Math.max(y(0), y(1.7)), minZ: z - foot, maxZ: z + foot });
+  scope.solid({ minX: x - foot, maxX: x + foot, minY: Math.min(y(0), y(1.25)), maxY: Math.max(y(0), y(1.25)), minZ: z - foot, maxZ: z + foot });
   const at = { x, y: y(1.5), z };
-  // The foot is solid all the way up, so the place to look is just in front of the shade.
   return switchable(shades(scope, at, 0.34, 0.56, 0.38, up), motions, at, underShade(scope, at, options.under ?? null), [0, up * 0.42, 0], options.lit ?? true);
 }
 

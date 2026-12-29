@@ -50,8 +50,8 @@ const CHAIR_HALF = 0.32;
 const KEY = onFar(-6.2, 7.88, 2.55);
 /** Down in the baseboard of the middle room, for everybody else. */
 const DOOR = onRight(10, 10.6, 0.33);
-/** The second part may be under any desk past the first wall. */
-const HIDES = [2, 3, 4, 5, 6] as const;
+/** The second part is under one of the desks in the middle room, right where the first one turns up. */
+const HIDES = [2, 3, 4] as const;
 /** What stands on the desks, so that each can be told from the others by anyone of any size. */
 const ON_DESKS: readonly Picture[] = ["clock", "candle", "umbrella", "comb", "egg", "bottle", "book", "shoe", "balloon", "hat", "glasses", "teddy", "scissors", "hammer"];
 
@@ -197,7 +197,7 @@ const budgetCuts: FloorDef = {
       new TextPanel(scope, `print-${side}`, { width, height, size: letters, background: "#f7efd8", frame: "#b8573a", at: { x: px, y, z: pz + side * 0.02 }, facing: side < 0 ? 0 : Math.PI }));
     const under = { x: px, y, z: pz };
     // Every desk says the same, so the prompt gives nothing away.
-    const tooBig = HIDES.map((desk): Usable => ({ spot: { x: DESKS[desk]![0], y: 0.8, z: DESKS[desk]![1] }, label: "Too low to look under", use: () => sound.thud() }));
+    const tooBig = DESKS.map(([x, z]): Usable => ({ spot: { x, y: 0.8, z }, label: "Too low to look under", use: () => sound.thud() }));
 
     const trail: Trail = new Trail([
       {

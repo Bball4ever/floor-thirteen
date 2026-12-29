@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
-import lostAndFound, { CLUES } from "../../src/floors/lost-and-found.floor";
+import lostAndFound, { CLUES, COUNTS } from "../../src/floors/lost-and-found.floor";
 import { tally } from "./drive";
 import { makeGame, turnTo } from "./harness";
 import { type Card, type Instance, beside, faceCard, play, start } from "./players/lost-and-found";
 
 describe("Lost and Found", () => {
-  it("has 60 different cards, and its three notes fit exactly one, whatever the seed", () => {
+  it("has 60 different cards, and its clues fit exactly one, whatever the seed", () => {
     const wanted = new Set<string>();
-    const has = (lines: readonly string[], posters: string[]): boolean => lines.some((line) => posters.includes(line));
+    const has = (lines: readonly string[], posters: readonly string[]): boolean => lines.some((line) => posters.includes(line));
     for (let i = 0; i < 200; i++) {
       const h = makeGame([lostAndFound], { seed: `lost-${i}` });
       const floor = h.game.instance as Instance;
@@ -18,13 +18,17 @@ describe("Lost and Found", () => {
       const real = floor.cards.filter((card) => !floor.decoys!.includes(card));
       expect(real.length).toBe(1);
       expect(h.game.cardSpot).toEqual(real[0]!.spot);
-      // Only from what the notes say.
+      // Only from what the clues say, and what hangs on the far wall.
+      while (!floor.trail!.done) floor.nextStep!()!.use();
+      const notes = floor.notebook!.lines;
+      const lost = floor.clue!.match(/one stripe for every (\w+) on the far wall/)![1]!;
+      const stripes = floor.wall.filter((picture) => picture === lost).length;
       const fits = floor.cards.filter((card) =>
-        has(Object.values(CLUES.color)[card.color]!, floor.wanted) &&
-        has(Object.values(CLUES.symbol)[card.symbol]!, floor.wanted) &&
-        has(CLUES.stripes[card.stripes - 1]!, floor.wanted));
+        has(Object.values(CLUES.color)[card.color]!, notes) &&
+        has(Object.values(CLUES.symbol)[card.symbol]!, notes) &&
+        card.stripes === stripes);
       expect(fits).toEqual(real);
-      wanted.add(floor.wanted.join());
+      wanted.add(notes.join() + floor.clue);
     }
     expect(wanted.size).toBeGreaterThan(150);
   });
@@ -34,19 +38,39 @@ describe("Lost and Found", () => {
     const KNOWN: Record<string, RegExp> = {
       red: /fire truck|stop sign/, blue: /sky at noon|blueberry/, green: /frog|grass/, yellow: /banana|school bus/, purple: /grape juice|red and blue/,
       circle: /roll|no corners/, square: /side of a box|four corners/, triangle: /slice of pizza|three corners/, star: /at night|sheriff/,
-      one: /noses|unicycle/, two: /ears|bicycle/, three: /traffic light|tricycle/,
     };
     const groups: [string, readonly string[]][] = [
-      ...Object.entries(CLUES.color), ...Object.entries(CLUES.symbol), ...CLUES.stripes.map((notes, i): [string, readonly string[]] => [["one", "two", "three"][i]!, notes]),
+      ...Object.entries(CLUES.color), ...Object.entries(CLUES.symbol),
     ];
     const all = groups.flatMap(([name, notes]) => notes.map((note) => ({ name, note })));
-    expect(all.length).toBe(24);
-    expect(new Set(all.map(({ note }) => note)).size).toBe(24);
+    expect(all.length).toBe(18);
+    expect(new Set(all.map(({ note }) => note)).size).toBe(18);
     for (const { name, note } of all) {
       expect(Object.keys(KNOWN).filter((one) => note.match(KNOWN[one]!)), note).toEqual([name]);
       expect(note.toLowerCase()).not.toMatch(new RegExp(`\\b${name}s?\\b`));
       expect(note.split(" ").length, note).toBeLessThan(15);
     }
+  });
+
+  it("asks for a number anybody can count to, and only the counter's own answer works", () => {
+    // Written down separately from the floor.
+    const KNOWN = [/unicorn/, /bird/, /triangle/, /car/, /hand/, /bee/, /week/, /spider/, /cat/];
+    COUNTS.forEach((line, i) => expect(KNOWN.map((one, n) => (one.test(line) ? n + 1 : 0)).filter(Boolean), line).toEqual([i + 1]));
+    const numbers = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const { h, floor } = start(`number-${i}`);
+      const [first, second] = floor.clue!.match(/First: (.*?)\. Then: (.*?)\./)!.slice(1).map((line) => COUNTS.indexOf(line as never) + 1);
+      expect(first).toBeGreaterThan(0);
+      expect(second).toBeGreaterThan(0);
+      const [one, two, bell] = floor.usables!;
+      for (let n = 0; n <= first!; n++) one!.use();
+      for (let n = 0; n <= second!; n++) two!.use();
+      bell!.use();
+      expect(floor.trail!.at).toBe(1);
+      expect(h.pops).toEqual([]);
+      numbers.add(`${first}${second}`);
+    }
+    expect(numbers.size).toBeGreaterThan(20);
   });
 
   it("scatters the cards: every color is spread over many tables, and no two visits match", () => {
@@ -123,7 +147,7 @@ describe("Lost and Found", () => {
     }
   });
 
-  it("can be searched in time by someone who finds all three verses", () => {
+  it("can be searched in time by someone who follows the clues", () => {
     expect(tally(30, 0, play).cleared).toBeGreaterThanOrEqual(0.7);
   }, 60_000);
 });

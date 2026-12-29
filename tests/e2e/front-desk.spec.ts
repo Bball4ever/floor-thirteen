@@ -10,7 +10,7 @@ test("on Easy, H buys a hint, and only out on a floor", async ({ page }) => {
   await page.evaluate(() => (window as any).__game.game.jumpTo("upside-down"));
   await expect(page.locator("#desk span")).toHaveText("H  Ask the front desk (-5)", { timeout: 20_000 });
   await page.keyboard.press("KeyH");
-  await expect(page.locator("#desk p")).toHaveText("2 still hidden. Anything you can open or move might have one.");
+  await expect(page.locator("#desk p")).toHaveText("Compare the tops and bottoms.");
   await expect(page.locator("#desk span")).toHaveText("H  Ask again (-10)");
   // Out of the way of whatever they are looking at.
   const box = (await page.locator("#desk").boundingBox())!;

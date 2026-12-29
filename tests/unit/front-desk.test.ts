@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
+import { goOn } from "./follow";
 import { makeGame } from "./harness";
 
 const { costs, stuckAfter } = CONFIG.frontDesk;
@@ -35,7 +36,7 @@ describe("the front desk", () => {
     h.run(0.1);
     ask(h);
     const first = h.hud().desk!.text;
-    h.game.instance.hunt!.places.find(({ clue }) => clue !== null)!.usable.use();
+    h.game.instance.nextStep!()!.use();
     h.run(0.1);
     expect(h.hud().desk).toMatchObject({ text: "", cost: costs[0] });
     expect(ask(h).text).not.toBe(first);
@@ -96,13 +97,16 @@ it.each(FLOORS.filter(({ debugOnly }) => !debugOnly).map((floor) => [floor.name,
     listen();
     expect(instance.hints!.length).toBeGreaterThan(0);
     for (let i = 0; i < 80; i++) {
-      const step = instance.nextStep?.();
+      const { trail } = instance;
+      const look = trail?.look;
+      const step = instance.nextStep?.() ?? (look ? { label: trail.clue, use: () => look.see() } : null);
       if (!step) break;
       // Nobody can get stuck where the desk has nothing to say.
       expect(instance.hints!.length, step.label).toBeGreaterThan(0);
-      step.use();
+      if (trail) goOn(h);
+      else step.use();
       listen();
     }
-    if (instance.hunt) expect(heard.size).toBeGreaterThan(1);
+    if (instance.hunt || instance.trail) expect(heard.size).toBeGreaterThan(1);
   }
 });

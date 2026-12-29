@@ -89,8 +89,8 @@ export function pickSums(rng: Rng, kind: SumKind): Sum[] {
 /** Five pictures by the elevator, where both sides are safe. All of them have an obvious top. */
 const WALL = [onLeft(-7, 1.4), onLeft(-7, 2.7), onLeft(-7, 4), onRight(7, 2), onRight(7, 3.4)];
 const PORTRAITS: readonly Picture[] = ["chair", "bottle", "umbrella", "candle", "teddy", "giraffe", "mug", "plant", "ostrich"];
-/** Past the wall, and over spikes. Only someone on the ceiling can stand by it. */
-const LAMP = { x: 2, z: 15 };
+/** Past the wall, where both sides are safe, so nobody falls while they read. */
+const LAMP = { x: 0, z: 17 };
 const FUSES = onRight(7, 17);
 
 const center = (col: number, row: number): { x: number; z: number } => ({ x: (col - 3) * TILE, z: (row + 0.5) * TILE });
@@ -176,8 +176,10 @@ const upsideDown: FloorDef = {
       },
     });
     const lift = {
-      spot: lamp.spot, label: "Look under the lampshade",
+      spot: lamp.spot,
+      get label() { return player.gravity < 0 ? "Look under the lampshade" : "It's standing on the ceiling. You aren't."; },
       use: () => {
+        if (player.gravity > 0) return sound.thud();
         if (hasKey || trail.at > 1) return;
         lamp.open();
         hasKey = true;

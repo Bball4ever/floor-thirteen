@@ -116,6 +116,6 @@ export function follow<T extends object>(trail: Trail, floor: T): T & { readonly
     notebook: get(() => trail.notebook),
     hints: get(() => trail.hints),
     usables: get(() => trail.usables),
-    nextStep: { value: () => trail.step, enumerable: true },
+    nextStep: { value: () => trail.step, enumerable: true, writable: true },
   }) as ReturnType<typeof follow<T>>;
 }

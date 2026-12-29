@@ -132,7 +132,7 @@ export const CONFIG = {
   rope: { height: 1.1, dropSeconds: 0.3 },
   gravityFlip: {
     /** Extra time for Upside Down, which makes you wait for flips and do sums. */
-    timeBonus: 25,
+    timeBonus: 45,
     /** And this much more when another rule is added on top. */
     stackedBonus: 30,
     every: 10,
@@ -180,8 +180,8 @@ export const CONFIG = {
     chairDistance: 1.5,
   },
   motionLights: {
-    /** Extra time, for three notes behind doors that make you wait. */
-    timeBonus: 60,
+    /** Extra time, for three clues that make you stand in the dark, behind doors that make you wait. */
+    timeBonus: 95,
     /** How close to the guard's board, and how long in the dark in front of it, counts as having read it. */
     boardRange: 9,
     boardSeconds: 1,
@@ -455,13 +455,13 @@ export const CONFIG = {
     edge: 0.5,
   },
   lostAndFound: {
-    /** Extra time to find three notes and one card. */
+    /** Extra time for a number, a hook and one card out of sixty. */
     timeBonus: 45,
     cards: 60,
   },
   budget: {
-    /** Extra time for Budget Cuts, where small legs make a second trip slow. */
-    timeBonus: 40,
+    /** Extra time for Budget Cuts, for a key, a tiny door and a desk, on ever smaller legs. */
+    timeBonus: 85,
     smallest: 0.25,
     /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, are clear below `clear`, and can be read from this close. */
     print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6, range: 2.2 },

@@ -7,7 +7,7 @@ export const WALL_RIDDLES: Record<Kind, readonly string[]> = {
   telephone: ["I ring, and nobody marries me.", "Pick me up and I'll talk your ear off."],
   map: ["I have cities with no houses and rivers with no water.", "I show you the whole world and never leave the wall."],
   calendar: ["My days are numbered.", "I have twelve months, and then you replace me."],
-  bell: ["I have a tongue. I only speak when you pull my cord.", "Tug on me and I sing one note."],
+  bell: ["I have a tongue. I speak when you pull my cord.", "Tug on me and I sing one note."],
   vent: ["I breathe all day for the whole building.", "I'm full of holes, and all I hold is a draft."],
   fish: ["I'm a long way from water, and I never blink.", "I was caught once. Now I only hang around."],
   barometer: ["I know about the storm before you do.", "I feel the pressure, and I tell you if it'll rain."],
