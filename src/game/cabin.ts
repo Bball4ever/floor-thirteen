@@ -32,6 +32,8 @@ export interface CabinParts {
   readonly sound: GameSound;
   readonly keepsakes: readonly Keepsake[];
   readonly hatches: readonly Hatch[];
+  /** One was just opened. */
+  onOpened(): void;
   say(text: string): void;
   /** What the button marked 9½ would do now, or nothing if it has no reason to work. */
   offer(): string;
@@ -143,7 +145,7 @@ export class Cabin {
     if (group === 1 && !this.flashlight) return say("The back is blank. It smells a little of lemon.");
     if (group === 2 && !this.screwdriver) return say("There's a small plate screwed over the back.");
     this.turned.add(i);
-    say(`${group === 1 ? "The flashlight finds" : group === 2 ? "Under the plate is" : "Scratched on the back is"} a ${keepsakes[i]!.number}.`);
+    say(`${group === 1 ? "The flashlight finds" : group === 2 ? "Under the plate is" : "Scratched on the back is"} ${keepsakes[i]!.number === 8 ? "an" : "a"} ${keepsakes[i]!.number}.`);
   }
 
   private press(digit: number): void {
@@ -159,6 +161,7 @@ export class Cabin {
       if (right) {
         say(FOUND[this.opened]!.line);
         this.opened++;
+        this.parts.onOpened();
         sound.ding();
       } else {
         sound.thud();

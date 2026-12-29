@@ -273,6 +273,7 @@ export class Game {
       sound: this.parts.sound,
       keepsakes: this.keepsakes,
       hatches: makeHatches(makeRng(`${seed}/hatches`), this.keepsakes),
+      onOpened: () => this.remember(),
       say: (text) => this.announce(text),
       offer: () => (this.detour ? (this.phase === "floor" ? "Leave this floor" : "") : this.phase === "ride" && !this.metGuest && !this.inLobby ? "Press 9½" : ""),
       onButton: () => {
@@ -443,7 +444,7 @@ export class Game {
       if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
       [best, bestAim] = [card, aim];
     };
-    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable);
+    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable, false);
     // Looking right at one beats everything else. On some floors, there is always something just ahead.
     if (this.phase === "floor" && this.secrets) {
       const usual = bestAim;
@@ -617,6 +618,7 @@ export class Game {
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
+          const here = this.cleared;
           do this.cleared++;
           while (this.run[this.cleared]?.skipped);
           this.jumped = this.skipping = false;
@@ -626,7 +628,7 @@ export class Game {
             this.enter("won");
             this.parts.onWon?.();
           }
-          const kept = counts && this.keepsakes[this.cleared - 1];
+          const kept = counts && this.keepsakes[here];
           if (kept) this.announce(`You kept something from that floor: ${withArticle(kept.name)}.`);
           if (counts) this.parts.onCleared?.();
         }
