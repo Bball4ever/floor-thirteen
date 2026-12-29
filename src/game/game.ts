@@ -12,7 +12,7 @@ import { hidingOn, type Finds, type Hiding } from "../puzzles/story";
 import { findWallSpots, Secrets } from "../floors/secrets";
 import { BETWEEN } from "../floors/between";
 import { makeGuest } from "../puzzles/between";
-import { makeHatches } from "../puzzles/hatches";
+import { makeHatches, spareKeepsakes } from "../puzzles/hatches";
 import { makeKeepsakes, withArticle, type Keepsake } from "../puzzles/keepsakes";
 import { makeMystery, type Mystery } from "../puzzles/manager";
 import type { LiveRule, StackedRule } from "../rules/types";
@@ -744,13 +744,16 @@ export class Game {
     // A floor that comes around again has its keycard and furniture moved.
     const again = this.losses ? `/${this.losses}` : "";
     const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}${again}`);
+    this.cabin.show(this.inLobby ? 0 : this.cleared);
     const context: FloorContext = {
       scope, player, rng, sound,
       mystery: this.mystery,
       guest: this.guest,
       metGuest: this.metGuest,
       finds: this.finds,
-      keepsakes: this.keepsakes,
+      kept: this.cabin.kept,
+      spare: spareKeepsakes(this.keepsakes, this.cabin.hatches),
+      tools: this.cabin,
       riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
       canBeHit: () => this.canBeHit(),
@@ -770,7 +773,6 @@ export class Game {
       },
       hasCard: () => this.hasCard,
     };
-    this.cabin.show(this.inLobby ? 0 : this.cleared);
     const before = new Set(scene.meshes);
     this.instance = floor.build(context);
     this.parts.sound.air(floor.air ?? null);

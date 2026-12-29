@@ -2,7 +2,12 @@ import { pick, type Rng } from "../core/rng";
 import type { FloorDef } from "../floors/types";
 import type { Picture } from "./art";
 import { shuffled } from "./card-choice";
+import { OBJECTS } from "./riddles";
 import { nameOf } from "./things";
+
+/** Mugs aren't part of any other puzzle, so their riddles live here. */
+const MUG = ["I hold your coffee by one ear.", "I start the day full of coffee and end it in the sink.", "Fill me every morning, or nobody gets any work done."];
+export const riddlesFor = (picture: Picture): readonly string[] => (picture === "mug" ? MUG : OBJECTS[picture]!);
 
 /** One thing from one floor. */
 export interface Keepsake {
@@ -10,8 +15,8 @@ export interface Keepsake {
   readonly name: string;
   /** Where in the run it came from, counting from 1. */
   readonly floor: number;
-  /** What the machine says about where it came from. */
-  readonly memory: string;
+  /** What the machine on the roof asks for it with. It is about the thing itself, so there is nothing to remember. */
+  readonly riddle: string;
   /** Scratched on the back, from 2 to 8. */
   readonly number: number;
 }
@@ -20,7 +25,7 @@ export const withArticle = (name: string): string => (name.endsWith("s") ? name 
 
 export function makeKeepsakes(rng: Rng, floors: readonly FloorDef[]): Keepsake[] {
   return floors.flatMap(({ keepsake }, i) =>
-    keepsake ? [{ picture: keepsake.picture, name: nameOf(keepsake.picture), floor: i + 1, memory: pick(rng, keepsake.memories), number: 2 + Math.floor(rng() * 7) }] : [],
+    keepsake ? [{ picture: keepsake.picture, name: nameOf(keepsake.picture), floor: i + 1, riddle: pick(rng, riddlesFor(keepsake.picture)), number: 2 + Math.floor(rng() * 7) }] : [],
   );
 }
 

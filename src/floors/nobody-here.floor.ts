@@ -9,7 +9,7 @@ import { TextPanel } from "../core/text-panel";
 import { shuffled } from "../puzzles/card-choice";
 import { BLANKS, fillIn, lyingAround, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
-import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
+import { Breather, follow, PickOne, Trail, type Link } from "../puzzles/trail";
 import { beside, fixed, onLeft, onNear, onRight, wallLamp } from "./fixtures";
 import { buildRope, buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
@@ -43,7 +43,7 @@ const nobodyHere: FloorDef = {
   name: "Nobody Here",
   riddle: "Nobody is here. Nobody is very upset.",
   accent: "#d9713c",
-  keepsake: { picture: "glasses", memories: ["From where the footprints came with no feet.", "From where I was chased by someone I never saw.", "From where I had company, according to the floor."] },
+  keepsake: { picture: "glasses" },
   /** A party song with nobody singing. */
   air: { beat: 0.75, beats: 16, voice: "pad", notes: [[0, 0, 1.5], [1.5, 0, 0.5], [2, 2, 2], [4, 0, 2], [6, 5, 2], [8, 4, 5]] },
   allows: ["copycat", "bad-lights"],
@@ -127,7 +127,7 @@ const nobodyHere: FloorDef = {
     const WHERE = ["beside the elevator, to the right of the doors", "on the right wall, halfway in", "on the left wall, past the middle"];
     const trail: Trail = new Trail([
       ...boards.map(({ pickWord }, i): Link => ({
-        clue: poem.riddles[i]!, placed: i > 0,
+        clue: poem.riddles[i]!, placed: i > 0, calm: CONFIG.breather.reach,
         get usables() { return pickWord.usables; },
         get step() { return pickWord.step; },
         hints: [`It's one word, and it goes in blank ${i + 1} of the poem.`, `Look for the lamp that's lit ${i ? WHERE[i]! : "beside the elevator"}.`, `The word is ${poem.words[i]}.`],
@@ -144,6 +144,7 @@ const nobodyHere: FloorDef = {
       },
       { clue: "Nobody feels better now.", hints: ["You won't be followed anymore.", "Something has just come unlocked, too.", "Take the card from its stand, and go home."] },
     ]);
+    const breather = new Breather(ctx, trail, "The footsteps stop. For now.", "Nobody is getting impatient.");
     const instance = {
       bounds,
       height: 3,
@@ -164,7 +165,7 @@ const nobodyHere: FloorDef = {
         rope.update(dt);
         motions.update(dt);
         prints.update(dt);
-        if (lock.open || !ctx.canBeHit()) return;
+        if (breather.update(dt) || lock.open || !ctx.canBeHit()) return;
         // No sound and no shadow. Only the footprints ever give it away.
         nobody.chase(dt);
         prints.walk(nobody.x, nobody.z);

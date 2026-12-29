@@ -12,7 +12,7 @@ const AT = { x: -4, z: 6.3 };
 const APART = 0.62;
 const TABLE = { from: 2.3, z: 11.2, y: 1.07, apart: 0.68 };
 
-/** The lock on the way off the roof. It wants some of what the floors gave you, and only says where they came from. */
+/** The lock on the way off the roof. It wants the keepsakes the elevator never had a use for, and the tools from the hatches help with it. */
 export class Machine {
   open: boolean;
   /** It has everything it asked for. */
@@ -23,16 +23,19 @@ export class Machine {
   private readonly plates: readonly TextPanel[];
   private readonly handle: Mesh;
   private readonly crank: Usable;
+  private readonly extras: readonly { readonly read: boolean; readonly usable: Usable }[];
   private readonly gate: { box: Box; meshes: readonly Mesh[] };
   private turns = 0;
   private quiet = 0;
   private slid = 0;
 
   constructor(private readonly ctx: FloorContext) {
-    const { scope, keepsakes, riddleRng, sound } = ctx;
+    const { scope, spare, riddleRng, sound } = ctx;
+    // Whatever it wants is always here, even in a run too short for the hatches.
+    const keepsakes = [...new Set([...ctx.kept, ...spare])];
     const { edge, wants } = CONFIG.roof;
-    this.order = makeOrder(riddleRng, keepsakes, wants);
-    this.open = !keepsakes.length;
+    this.order = makeOrder(riddleRng, spare, wants);
+    this.open = !this.order.wanted.length;
 
     // Everything you brought, laid out on both sides of the way off.
     const homes = keepsakes.map((_, i) => ({ x: (i % 2 ? 1 : -1) * (TABLE.from + Math.floor(i / 2) * TABLE.apart), y: TABLE.y, z: TABLE.z }));
@@ -71,6 +74,15 @@ export class Machine {
       },
     };
 
+    // Two shortcuts, for whoever opened the hatches.
+    const first = this.order.wanted[0];
+    this.extras = first
+      ? [
+          this.extra(-0.75, "blank label", "Shine a light on the blank label", () => ctx.tools.flashlight, "It's blank. It smells a little of lemon.", `LEFT:\nTHE ${first.name.toUpperCase()}`),
+          this.extra(0.45, "side plate", "Unscrew the side plate", () => ctx.tools.screwdriver, "Four screws. Fingers won't do it.", `CRANK:\n${this.order.turns} TURNS`),
+        ]
+      : [];
+
     const half = 1.36;
     const box = { minX: -half, maxX: half, minY: 0, maxY: 2.4, minZ: edge - 0.06, maxZ: edge + 0.06 };
     const bars = Array.from({ length: 7 }, (_, i) => -half + 0.1 + (i * (2 * half - 0.2)) / 6);
@@ -83,9 +95,36 @@ export class Machine {
     else scope.solid(box, false);
   }
 
+  /** Something on the front that only gives up what it says to the right tool. */
+  private extra(dx: number, name: string, label: string, able: () => boolean, without: string, text: string): { read: boolean; readonly usable: Usable } {
+    const { scope, sound, say } = this.ctx;
+    const panel = new TextPanel(scope, `machine-${name}`, { width: 0.85, height: 0.4, size: 0.34, background: "#f2ead2", at: { x: AT.x + dx, y: 0.58, z: AT.z - 0.02 }, facing: 0 });
+    panel.set(" ", "#3a2a1c");
+    const one = {
+      read: false,
+      usable: {
+        spot: { x: AT.x + dx, y: 0.58, z: AT.z - 0.02 },
+        get label() {
+          return able() ? label : `Look at the ${name}`;
+        },
+        use: () => {
+          if (!able()) {
+            sound.thud();
+            return say(without);
+          }
+          one.read = true;
+          sound.pickup();
+          panel.set(text, "#3a2a1c");
+        },
+      },
+    };
+    return one;
+  }
+
   get usables(): readonly Usable[] {
     if (this.open) return [];
-    return this.fed ? [this.crank] : this.things.usables;
+    const extras = this.extras.filter(({ read }) => !read).map(({ usable }) => usable);
+    return [...(this.fed ? [this.crank] : this.things.usables), ...extras];
   }
 
   get carrying() {
@@ -143,6 +182,6 @@ export class Machine {
     if (this.open) return null;
     return this.fed
       ? { title: "The machine hums.", heading: "", lines: this.order.verse, enough: false }
-      : { title: "The gate wants your keepsakes.", heading: "From left to right:", lines: this.order.wanted.map(({ memory }) => memory), enough: false };
+      : { title: "The gate wants three keepsakes.", heading: "Ones the elevator had no use for. From left to right:", lines: this.order.wanted.map(({ riddle }) => riddle), enough: false };
   }
 }

@@ -68,7 +68,7 @@ test("everything the machine on the roof says fits in the notebook", async ({ pa
       player.place(-4, 0, 5, 0);
     }, seed);
     // A slow machine can take a while to build the roof, and shows the old page until then.
-    await expect(page.locator("#notebook li")).toHaveCount(4, { timeout: 20_000 });
+    await expect(page.locator("#notebook li")).toHaveCount(3, { timeout: 20_000 });
     expect(await cutOff(page), `machine ${seed}`).toBeLessThanOrEqual(0);
   }
   expect(errors).toEqual([]);

@@ -95,8 +95,8 @@ describe("the hatches in the elevator", () => {
       expect(h.game.phase).toBe("ride");
     }
     expect([cabin.flashlight, cabin.screwdriver, cabin.button]).toEqual([true, true, true]);
-    // Nine keepsakes and the button. The keypad has done its job.
-    expect(cabin.usables.length).toBe(9 + 1);
+    // Only the button. The hatches kept all nine keepsakes, and the keypad has done its job.
+    expect(cabin.usables.length).toBe(1);
     h.run(CONFIG.elevator.patience + CONFIG.elevator.doorSeconds + 0.5);
     expect(h.game.phase).not.toBe("ride");
   });
@@ -115,6 +115,8 @@ describe("the hatches in the elevator", () => {
     }
     for (const digit of cabin.next!.code) press(`Press ${digit}`);
     expect(cabin.opened).toBe(1);
+    // It kept the three it asked for, and nothing else.
+    expect(cabin.kept).toEqual(keepsakes.slice(3, 9));
   });
 
   it("every keepsake and every key can be reached, and only what you have can be turned over", () => {

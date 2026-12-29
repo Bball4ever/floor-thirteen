@@ -103,7 +103,7 @@ const budgetCuts: FloorDef = {
   name: "Budget Cuts",
   riddle: "It's not that your problems are getting bigger.",
   accent: "#b8573a",
-  keepsake: { picture: "mug", memories: ["From where coffee made me bigger.", "From where I looked up at the furniture.", "From where I got less important by the minute."] },
+  keepsake: { picture: "mug" },
   /** A very small piano, missing a few keys. */
   air: { beat: 0.4, beats: 16, voice: "tick", notes: [[0, 24, 1], [1, 22, 1], [2, 24, 1], [4, 19, 1], [5, 24, 1], [8, 22, 1], [9, 20, 1], [10, 22, 1], [13, 17, 1]] },
   allows: ["mannequins", "bad-lights"],

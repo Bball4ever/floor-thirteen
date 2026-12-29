@@ -9,7 +9,7 @@ import { GlassCase } from "../puzzles/case";
 import { Motions } from "../core/motions";
 import type { Rng } from "../core/rng";
 import { Dials, WallSafe } from "../puzzles/locks";
-import { follow, PickOne, Trail } from "../puzzles/trail";
+import { Breather, follow, PickOne, Trail } from "../puzzles/trail";
 import { nameOf, Things } from "../puzzles/things";
 import { makeSigns, type Outfit } from "../puzzles/window";
 import { beside, carry, fixed, hiddenNote, loose, onLeft, onNear, onRight, shift } from "./fixtures";
@@ -103,7 +103,7 @@ const departmentStore: FloorDef = {
   name: "Department Store",
   riddle: "It's rude to stare. Do it anyway.",
   accent: "#1fa79b",
-  keepsake: { picture: "hat", memories: ["From where nobody moved while I watched.", "From where turning around was the only safe thing to do.", "From where the customers were on display."] },
+  keepsake: { picture: "hat" },
   /** Shop music, a little too slow, that never gets to the end of its song. */
   air: { beat: 0.7, beats: 16, voice: "box", notes: [[0, 0, 2], [1, 7, 1], [2, 9, 1], [3, 7, 2], [5, 5, 1], [6, 4, 2], [8, 0, 2], [9, 7, 1], [10, 9, 1], [11, 11, 3]] },
   allows: [],
@@ -257,6 +257,7 @@ const departmentStore: FloorDef = {
         hints: ["The sale signs hang on both sides of the elevator.", "For each sign, take the new price away from the old one.", `The ${wear(best)} saves you $${prices[best]!.was - prices[best]!.now}.`],
       },
       {
+        calm: CONFIG.breather.reach,
         clue: `Ring up the ${wear(ringUp[0])} and the ${wear(ringUp[1])} together. Sale prices, of course.`,
         get note() { return signs[0]; },
         get usables() { return till.usables; },
@@ -264,6 +265,7 @@ const departmentStore: FloorDef = {
         hints: ["On your right as you leave the elevator, past the shelves.", "Add up the new prices of those two. The signs still show them.", `It comes to $${total}.`],
       },
       {
+        calm: CONFIG.breather.reach,
         clue: "There was a tiny key in the till. It fits someone very reflective.",
         get note() { return signs[1]; },
         usables: [glass.usable], step: glass.usable,
@@ -284,6 +286,7 @@ const departmentStore: FloorDef = {
         hints: ["The staff only move while you aren't looking.", "Walk home slowly, and keep the staff in front of you.", "Shelves hide them, too. Take the widest way."],
       },
     ], "This season's window:");
+    const breather = new Breather(ctx, trail, "The staff are on a short break. Take your time.", "The staff have waited long enough.");
     return follow(trail, {
       bounds,
       height: 3.4,
@@ -300,6 +303,7 @@ const departmentStore: FloorDef = {
       outOfReach: () => lock.outOfReach(),
       update(dt: number) {
         motions.update(dt);
+        mannequins.resting = breather.update(dt);
         mannequins.update(dt);
         // Whoever waited by the bell until they all came close finds them ahead again, on the way out.
         if (ctx.hasCard() && !leaving) mannequins.sendHome(true);

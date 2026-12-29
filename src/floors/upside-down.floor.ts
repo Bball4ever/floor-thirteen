@@ -103,7 +103,7 @@ const upsideDown: FloorDef = {
   name: "Upside Down",
   riddle: "What goes up must come down.\nThen up. Then down.",
   accent: "#e07b39",
-  keepsake: { picture: "balloon", memories: ["From where I walked on the lamps' side of things.", "From where falling was how you got around.", "From where up was a temporary arrangement."] },
+  keepsake: { picture: "balloon" },
   /** Every rising line comes back down the same way. */
   air: { beat: 0.6, beats: 16, voice: "box", notes: [[0, 0, 1], [1, 4, 1], [2, 7, 1], [3, 12, 3], [8, 12, 1], [9, 7, 1], [10, 4, 1], [11, 0, 3]] },
   allows: ["mannequins", "copycat"],

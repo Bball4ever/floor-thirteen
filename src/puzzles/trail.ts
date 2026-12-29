@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { Vec3 } from "../core/physics";
 import type { FloorContext, Notebook, Usable } from "../floors/types";
 
@@ -15,6 +16,8 @@ export interface Link {
   readonly step?: Usable | null;
   /** For parts that are solved by looking, not pressing. The floor decides when they have seen it. */
   readonly look?: { readonly spot: Vec3; see(): void };
+  /** Something to stand still and work out. This close to it, in meters, nothing hunts you for a while. */
+  readonly calm?: number;
   /** From a nudge to the plain answer. */
   readonly hints: readonly string[];
 }
@@ -61,6 +64,13 @@ export class Trail {
     return this.now.look ?? null;
   }
 
+  /** Standing at a puzzle that has to be worked out on the spot. Only the one that comes next counts. */
+  thinkingAt(x: number, z: number): boolean {
+    const { calm, usables = [], look } = this.now;
+    if (!calm) return false;
+    return [...usables.map(({ spot }) => spot), ...(look ? [look.spot] : [])].some((spot) => Math.hypot(spot.x - x, spot.z - z) < calm);
+  }
+
   /** Everything that isn't behind them. Clever people may try a later lock early. */
   get usables(): readonly Usable[] {
     return [...new Set(this.links.slice(this.at).flatMap(({ usables = [], placed }, i) => (placed && i ? [] : usables)))];
@@ -69,6 +79,38 @@ export class Trail {
   get notebook(): Notebook {
     const lines = this.links.slice(0, this.at + 1).flatMap(({ note }) => (note ? [note] : []));
     return { heading: this.heading, lines, enough: this.done };
+  }
+}
+
+/** Room to think. Whatever hunts you takes a break when a clue is solved, and is patient for a while with anyone standing at the next wall puzzle. */
+export class Breather {
+  /** Seconds left of the break. */
+  left = 0;
+  /** Seconds left to stand at the next wall puzzle. */
+  private patience: number = CONFIG.breather.patience;
+  private seen: number;
+
+  constructor(private readonly ctx: FloorContext, private readonly trail: Trail, /** Said as a break begins. */ private readonly begins: string, /** Said when standing around has lasted too long. */ private readonly ends: string) {
+    this.seen = trail.at;
+  }
+
+  /** Call every frame. True while nothing may hunt. The last part is the way home, and there is no break from that. */
+  update(dt: number): boolean {
+    const { trail, ctx } = this;
+    if (trail.at > this.seen) {
+      this.seen = trail.at;
+      this.patience = CONFIG.breather.patience;
+      this.left = trail.done ? 0 : CONFIG.breather.seconds;
+      if (this.left) ctx.say(this.begins);
+    }
+    if (this.left > 0) {
+      this.left -= dt;
+      return true;
+    }
+    if (this.patience <= 0 || !trail.thinkingAt(ctx.player.pos.x, ctx.player.pos.z)) return false;
+    this.patience -= dt;
+    if (this.patience <= 0) ctx.say(this.ends);
+    return true;
   }
 }
 

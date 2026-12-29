@@ -69,7 +69,7 @@ const quietPlease: FloorDef = {
   name: "Quiet Please",
   riddle: "Say my name and you break me.",
   accent: "#3f7d5a",
-  keepsake: { picture: "book", memories: ["From where I was told off for running.", "From where I was the loudest thing in the room.", "From where every story had to be put back."] },
+  keepsake: { picture: "book" },
   /** Almost nothing. It is a library. */
   air: { beat: 1.1, beats: 12, voice: "pad", notes: [[0, -5, 5], [6, -9, 5]] },
   allows: ["copycat", "bad-lights"],
