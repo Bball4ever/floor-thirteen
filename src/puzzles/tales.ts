@@ -23,7 +23,7 @@ export const TALES: readonly Tale[] = [
   },
   {
     title: "CINDERELLA", ending: "The shoe fit.", quote: "Be home before midnight.", count: { label: "MEAN\nSTEPSISTERS", many: 2 },
-    summary: "A girl with two mean stepsisters goes to a ball, until midnight.",
+    summary: "A girl with two mean stepsisters has until midnight, and loses a shoe.",
   },
   {
     title: "LITTLE RED\nRIDING HOOD", ending: "Grandmother got her bed back.", quote: "What big teeth you have!", count: { label: "WOLVES\nIN BED", many: 1 },

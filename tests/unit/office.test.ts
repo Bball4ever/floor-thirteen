@@ -71,7 +71,7 @@ type Room = FloorInstance & {
 };
 
 /** Who would say what, in the frames. */
-const STAFF: [RegExp, string][] = [[/sideways/, "crab"], [/neck/, "giraffe"], [/tongue/, "frog"], [/bird/, "ostrich"], [/under water/, "fish"], [/stuffed/, "teddy bear"]];
+const STAFF: [RegExp, string][] = [[/sideways/, "crab"], [/neck/, "giraffe"], [/tongue/, "frog"], [/bird/, "ostrich"], [/fins/, "fish"], [/stuffed/, "teddy bear"]];
 /** Where a person would look, from the words of each riddle. */
 const HIDES: [RegExp, string][] = [[/walks all over/, "rug"], [/breathe/, "air vent"], [/shade/, "lamp"], [/exactly the same/, "copier"], [/arms/, "coat rack"]];
 
@@ -210,6 +210,17 @@ it("charges for every wrong try, and keeps the doors shut", () => {
   solve[2]!();
   expect(floor.lock.open).toBe(true);
 }, 20_000);
+
+it("puts down whatever is in hand when that part is over", () => {
+  const { h, floor, press } = enter();
+  while (floor.trail!.at < 4) goOn(h);
+  press(/^Pick up the candle/);
+  expect(h.hud().carrying).toBe("candle");
+  // Straight to the last note, without warming the page.
+  floor.trail!.links[5]!.step!.use();
+  h.run(1 / 60);
+  expect(h.hud().carrying).toBe(null);
+});
 
 it("gives at least 280 seconds, even last on Hard", () => {
   expect(secondsAt(12, office, [], CONFIG.difficulty.hard)).toBeGreaterThanOrEqual(280);

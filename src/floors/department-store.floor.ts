@@ -77,8 +77,8 @@ interface Price {
 
 /** Five prices. The best deal is never the one that was dearest, nor the cheapest now, so somebody has to do the sums. */
 export function pickPrices(rng: Rng, count: number): { prices: Price[]; best: number; ringUp: readonly [number, number] } {
-  const { least, most, save } = CONFIG.sale;
-  const range = Array.from({ length: (most - least) / 5 + 1 }, (_, i) => least + i * 5);
+  const { least, most, step, save } = CONFIG.sale;
+  const range = Array.from({ length: (most - least) / step + 1 }, (_, i) => least + i * step);
   for (;;) {
     const savings = shuffled(rng, save).slice(0, count);
     const prices = shuffled(rng, range).slice(0, count).map((now, i) => ({ now, was: now + savings[i]! }));
@@ -186,7 +186,7 @@ const departmentStore: FloorDef = {
       behind.write(signs[0]!);
       sound.ding();
       trail.solve(0);
-    }, "Somebody else got a better deal.");
+    }, "Somebody else saved more dollars.");
     const total = prices[ringUp[0]]!.now + prices[ringUp[1]]!.now;
     let hasKey = false;
     fixed(scope, TILL, [-0.8, 0.8, -0.95, -0.36, 0, 0.35], "#1fa79b");
@@ -229,6 +229,7 @@ const departmentStore: FloorDef = {
         if (!things.full) return sound.thud();
         if (things.holds(outfit)) {
           lock.unlock();
+          hasKey = false;
           trail.solve(3);
           things.letGo();
           // Between the card and the way out, so walking home backward is no way to keep an eye on them.
@@ -245,7 +246,7 @@ const departmentStore: FloorDef = {
     const wear = (i: number): string => nameOf(clothes[i]!);
     const trail: Trail = new Trail([
       {
-        clue: "SALE! Behind you: one of five saves you the most. Look behind it.",
+        clue: "SALE! Behind you: one of five saves you the most money. Look behind it.",
         get usables() { return deal.usables; },
         get step() { return deal.step; },
         hints: ["The sale signs hang on both sides of the elevator.", "For each sign, take the new price away from the old one.", `The ${wear(best)} saves you $${prices[best]!.was - prices[best]!.now}.`],
@@ -255,13 +256,13 @@ const departmentStore: FloorDef = {
         get note() { return signs[0]; },
         get usables() { return till.usables; },
         get step() { return till.step; },
-        hints: ["The till is on the right wall, past the first shelves.", "Add up the new prices of those two. The signs still show them.", `It comes to $${total}.`],
+        hints: ["On your right as you leave the elevator, past the shelves.", "Add up the new prices of those two. The signs still show them.", `It comes to $${total}.`],
       },
       {
         clue: "There was a tiny key in the till. It fits someone very reflective.",
         get note() { return signs[1]; },
         usables: [glass.usable], step: glass.usable,
-        hints: ["Something on a wall shows you yourself. It has a keyhole.", "It's on the left wall, straight across from the till.", "Unlock the mirror with the golden frame."],
+        hints: ["Something on a wall shows you yourself. It has a keyhole.", "It hangs straight across the store from the till.", "Unlock the mirror with the golden frame."],
       },
       {
         clue: "Three notes, three dummies. Dress the window, then ring the bell.",

@@ -63,7 +63,6 @@ const SHELVES = [
   { x: 5, z: 16.6, facing: Math.PI, wall: { x: 5, z: 16.23 } },
   { x: 8.6, z: 20.6, facing: Math.PI / 2, wall: { x: 8.97, z: 20.6 } },
 ] as const;
-const LEVER = { x: -0.6, y: 1.3, z: 23.8 };
 
 /** Employees of the month, on the left wall of the second room, and what each has to say. */
 const EMPLOYEES: Partial<Record<Picture, string>> = {
@@ -71,7 +70,7 @@ const EMPLOYEES: Partial<Record<Picture, string>> = {
   giraffe: "I look down on everyone. It's my neck.",
   frog: "I catch my lunch with my tongue.",
   ostrich: "I'm a bird who never got off the ground.",
-  fish: "I work best under water.",
+  fish: "I have fins, and no feet to put under a desk.",
   teddy: "I was stuffed before lunch.",
 };
 const FRAMES = [9.1, 10.2, 11.3, 12.4].map((z) => onLeft(-9, z));
@@ -269,6 +268,7 @@ const office: FloorDef = {
     const wallRiddle = pick(riddleRng, brief(WALL_RIDDLES[kinds[behind]!]));
     const third = new PickOne(ctx, across, behind, () => {
       across[behind]!.open(notes[2]!);
+      table.letGo();
       sound.ding();
       trail.solve(5);
     }, "Nothing. It would like to be left alone.");
@@ -315,6 +315,7 @@ const office: FloorDef = {
         if (doors[1]!.open) return;
         if (shown === due) {
           openDoor(1);
+          table.letGo();
           return trail.solve(6);
         }
         ctx.mistake();
@@ -371,8 +372,6 @@ const office: FloorDef = {
       ...things3.all.filter((thing) => thing.at && !things3.slots.some((slot) => slot.thing === thing)).map(({ usable }) => usable),
       ...(things3.held && filled.indexOf(false) === i ? [put[i]!] : []),
     ];
-    scope.box("lever-plate", { minX: LEVER.x - 0.2, maxX: LEVER.x + 0.2, minY: 1, maxY: 1.6, minZ: 23.92, maxZ: 24 }, "#59636a", { solid: false });
-    const handle3 = scope.box("lever", { minX: LEVER.x - 0.04, maxX: LEVER.x + 0.04, minY: 1.3, maxY: 1.65, minZ: 23.8, maxZ: 23.88 }, "#d4553f", { solid: false, glow: 0.4, moves: true });
     // One last question, about all three of them.
     const names = answers.map(nameOf);
     const question = pick(riddleRng, LAST_QUESTIONS.filter(({ of }) => {
@@ -381,12 +380,11 @@ const office: FloorDef = {
     }));
     const lastAnswer = names.reduce((best, name, i) => (question.of(name) < question.of(names[best]!) ? i : best), 0);
     const last = new PickOne(ctx, SHELVES.map(({ x, z }, i) => ({ spot: { x, y: 1, z }, label: `Answer: the ${names[i]!}` })), lastAnswer, () => {
-      motions.move(handle3, [0, -0.35, 0]);
       lock.unlock();
       trail.solve(10);
     }, "Wrong. But nothing is wrong here.");
     const count = (kind: keyof typeof things): number => things[kind].length;
-    const WHERE = ["on the left wall", "by the door you came through", "on the right wall"];
+    const WHERE = ["on the left wall", "by the door you came through", "on the wall across from the first one"];
     const trail: Trail = new Trail([
       {
         clue: `Who has the key? \u201c${hides.riddle}\u201d`,
@@ -397,7 +395,7 @@ const office: FloorDef = {
       {
         clue: "Small key. Small lock.",
         usables: [openDrawer], step: openDrawer,
-        hints: ["A small key opens something small.", "Look at the desks, below the top.", "One of the desks has a drawer."],
+        hints: ["A small key opens something small.", "Look at the desks, below the top.", "The lighter drawer that sticks out, on the desk by the copier."],
       },
       {
         clue: "The fuse box only cares how many. Then it wants its fuse.",
@@ -421,7 +419,7 @@ const office: FloorDef = {
         clue: `Look here next: ${wallRiddle}`, note: notes[1],
         get usables() { return third.usables; },
         get step() { return third.step; },
-        hints: ["It's one of three things on the right wall.", "Read it again, and picture each one saying it.", `${across[behind]!.label}.`],
+        hints: ["It's one of three things on the wall across from the employees.", "Read it again, and picture each one saying it.", `${across[behind]!.label}.`],
       },
       {
         clue: "Work out when this door opens. Set the clock, then try it.", note: notes[2],

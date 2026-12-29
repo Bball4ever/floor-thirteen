@@ -124,9 +124,19 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
   });
 });
 
+it("fills the notebook on screen only while out on the floor", () => {
+  const h = makeGame([TRAILS[0]!]);
+  h.run(0.1);
+  // On the way up it is about who runs the building, never about the floor.
+  expect(h.hud().notebook!.title).toContain("runs this place");
+  h.open();
+  expect(h.hud().notebook).toEqual(h.game.instance.notebook);
+});
+
 it("is how every floor works", () => {
   const without = FLOORS.filter((floor) => !floor.debugOnly && !TRAILS.includes(floor)).map(({ id }) => id);
-  expect(without).toEqual([]);
+  // It has a hunt of its own, all through the building.
+  expect(without).toEqual(["floor-13"]);
 });
 
 it("has riddles for things on walls that fit after a word or two, and no two alike", () => {
