@@ -187,6 +187,7 @@ const longHallway: FloorDef = {
       nextStep: () => hunts.find((hunt, i) => !hunt.done && player.pos.z < c.stretches[i]!.from && player.pos.z > (c.stretches[i - 1]?.to ?? -Infinity))?.step ?? null,
       // Only in the far room. In the hall you can't look where you're going.
       roam: (_x: number, z: number) => z > END,
+      slides: (z: number) => c.stretches.some(({ from, to }) => z > from - 0.9 && z < to + 0.9),
       update() {
         const { pos, yaw } = player;
         const moved = pos.z - lastZ;
