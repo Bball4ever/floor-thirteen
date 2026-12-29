@@ -223,13 +223,18 @@ export interface Lamp {
   open(): void;
 }
 
-/** What stands in the light once the shade is off: a thing, or a note. */
-function underShade(scope: Scope, at: Vec3, under: Picture | null): Mesh | null {
-  if (!under) return null;
-  const thing = new PictureSheet(scope, [{ picture: under }], "", null).cube(0, at, 0.2);
+/** Something small that was hidden. Once it is found it comes up to whoever found it, and is theirs. */
+export function treasure(scope: Scope, motions: Motions, picture: Picture, at: Vec3, up: 1 | -1 = 1): { find(): void } {
+  const { size, rise, seconds } = CONFIG.fixtures.found;
+  const thing = new PictureSheet(scope, [{ picture }], "", null).cube(0, at, size);
   thing.unfreezeWorldMatrix();
   thing.setEnabled(false);
-  return thing;
+  return {
+    find() {
+      thing.setEnabled(true);
+      motions.move(thing, [0, up * rise, 0], [0, Math.PI, 0], seconds, () => thing.setEnabled(false));
+    },
+  };
 }
 
 function shades(scope: Scope, at: Vec3, high: number, low: number, tall: number, up: 1 | -1): { on: Mesh; off: Mesh } {
@@ -241,8 +246,9 @@ function shades(scope: Scope, at: Vec3, high: number, low: number, tall: number,
   return { on: make("#e8b45c", 0.6), off: make("#8a7c62", 0) };
 }
 
-function switchable({ on, off }: { on: Mesh; off: Mesh }, motions: Motions, spot: Vec3, thing: Mesh | null, lift: readonly [number, number, number], start: boolean): Lamp {
+function switchable({ on, off }: { on: Mesh; off: Mesh }, motions: Motions, spot: Vec3, under: Picture | null, scope: Scope, lift: readonly [number, number, number], start: boolean): Lamp {
   let lit = start;
+  const thing = under && treasure(scope, motions, under, spot, lift[1] < 0 ? -1 : 1);
   const show = (): void => {
     on.setEnabled(lit);
     off.setEnabled(!lit);
@@ -258,9 +264,7 @@ function switchable({ on, off }: { on: Mesh; off: Mesh }, motions: Motions, spot
       show();
     },
     open() {
-      // Whatever was under it comes up out of the light, and is theirs.
-      thing?.setEnabled(true);
-      if (thing) motions.move(thing, [0, Math.sign(lift[1]) * CONFIG.fixtures.found.rise, 0], [0, Math.PI, 0], CONFIG.fixtures.found.seconds, () => thing.setEnabled(false));
+      thing?.find();
       for (const mesh of [on, off]) motions.move(mesh, lift, [0, 0, 0.25]);
     },
   };
@@ -277,7 +281,7 @@ export function standLamp(scope: Scope, motions: Motions, { x, z, ceiling }: { x
   const foot = CONFIG.fixtures.lampFoot;
   scope.solid({ minX: x - foot, maxX: x + foot, minY: Math.min(y(0), y(1.25)), maxY: Math.max(y(0), y(1.25)), minZ: z - foot, maxZ: z + foot });
   const at = { x, y: y(1.5), z };
-  return switchable(shades(scope, at, 0.34, 0.56, 0.38, up), motions, at, underShade(scope, at, options.under ?? null), [0, up * 0.42, 0], options.lit ?? true);
+  return switchable(shades(scope, at, 0.34, 0.56, 0.38, up), motions, at, options.under ?? null, scope, [0, up * 0.42, 0], options.lit ?? true);
 }
 
 /** A lamp on a wall. */
@@ -285,5 +289,5 @@ export function wallLamp(scope: Scope, motions: Motions, at: WallAt, options: { 
   fixed(scope, at, [-0.07, 0.07, -0.16, 0.12, 0, 0.03], "#8a5a2e");
   fixed(scope, at, [-0.02, 0.02, -0.12, -0.08, 0.03, 0.2], BRASS);
   const middle = beside(at, 0, 0.04, 0.2);
-  return switchable(shades(scope, middle, 0.2, 0.34, 0.3, 1), motions, middle, underShade(scope, middle, options.under ?? null), [0, 0.36, 0], options.lit ?? true);
+  return switchable(shades(scope, middle, 0.2, 0.34, 0.3, 1), motions, middle, options.under ?? null, scope, [0, 0.36, 0], options.lit ?? true);
 }

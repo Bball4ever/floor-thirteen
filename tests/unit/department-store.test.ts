@@ -4,12 +4,13 @@ import { NavGrid } from "../../src/core/nav";
 import { overlaps, sightBlocked } from "../../src/core/physics";
 import { canSee } from "../../src/core/view";
 import { Mannequins } from "../../src/entities/mannequins";
-import store from "../../src/floors/department-store.floor";
+import store, { pickPrices } from "../../src/floors/department-store.floor";
 import type { FloorDef, FloorInstance, Usable } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
 import { shuffled } from "../../src/puzzles/card-choice";
 import type { Things } from "../../src/puzzles/things";
 import { makeSigns, outfits, type Outfit } from "../../src/puzzles/window";
+import { goOn } from "./follow";
 import { makeGame, turnTo } from "./harness";
 
 const M = CONFIG.mannequins;
@@ -367,6 +368,23 @@ describe("dressing the window", () => {
     [/^The (\w+) and the (\w+) stand side by side\.$/, (at, a, b) => at(a) > 0 && at(b) > 0 && Math.abs(at(a) - at(b)) === 1],
     [/^The (\w+) and the (\w+) are both here, but never side by side\.$/, (at, a, b) => at(a) > 0 && at(b) > 0 && Math.abs(at(a) - at(b)) === 2],
   ];
+  it("has one best deal and one total, and neither is the easy guess", () => {
+    const right = new Set<number>();
+    for (let i = 0; i < 300; i++) {
+      const { prices, best, ringUp } = pickPrices(makeRng(`prices-${i}`), 5);
+      const saved = prices.map(({ was, now }) => was - now);
+      expect(saved.filter((one) => one >= saved[best]!)).toEqual([saved[best]]);
+      expect(prices[best]!.was).toBeLessThan(Math.max(...prices.map(({ was }) => was)));
+      expect(prices[best]!.now).toBeGreaterThan(Math.min(...prices.map(({ now }) => now)));
+      const total = prices[ringUp[0]]!.now + prices[ringUp[1]]!.now;
+      expect(total).toBeGreaterThanOrEqual(10);
+      expect(total).toBeLessThan(100);
+      expect(ringUp).not.toContain(best);
+      right.add(best);
+    }
+    expect(right.size).toBe(5);
+  });
+
   const solve = (signs: readonly string[]): string[] =>
     outfits(NAMES).filter((outfit) =>
       signs.every((sign) => {
@@ -411,8 +429,8 @@ describe("dressing the window", () => {
       h.run(1 / 60, {}, true);
     };
     const bell = () => shop.usables!.at(-1)!;
-    while (!shop.hunt!.done) shop.hunt!.step!.use();
-    const now = shop.notebook!.lines.filter((line) => !line.startsWith("Last season"));
+    while (shop.trail!.at < 3) goOn(h);
+    const now = shop.notebook!.lines;
     expect([...now].sort()).toEqual([...shop.signs].sort());
     press(bell());
     expect(h.pops).toEqual([]);

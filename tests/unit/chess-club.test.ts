@@ -3,7 +3,8 @@ import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { makeRng } from "../../src/core/rng";
 import { chooseMove, legalMoves, same, type Kind, type Piece } from "../../src/entities/chess";
-import { at, findAll, play, start } from "./players/chess-club";
+import { goOn } from "./follow";
+import { at, play, start } from "./players/chess-club";
 
 describe("chess moves", () => {
   it("follow the real rules", () => {
@@ -46,14 +47,19 @@ describe("the chess puzzle", () => {
       const { squares, symbols } = floor;
       expect(new Set(squares.map(({ col, row }) => `${col},${row}`)).size).toBe(6);
       for (const square of squares) expect(floor.board.pieces.some((piece) => same(piece, square))).toBe(false);
-      expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
-      findAll(floor);
-      expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
-      let from = floor.clue!.match(/^Start on the (\w+)\./)![1]!;
-      const pages = [...floor.notebook!.lines].sort();
-      expect(pages.length).toBe(3);
-      for (const [n, page] of pages.entries()) {
-        const [, order, riddle] = page.match(/^Move (\d), from .*:\n(.*)$/)!;
+      // Only one portrait is on nobody's list.
+      const beaten = floor.games.beat.flat();
+      const never = floor.members.map((_, one) => one).filter((one) => !beaten.includes(one));
+      expect(never).toEqual([floor.games.champion]);
+      expect(beaten.length).toBe(floor.members.length - 1);
+      goOn(h);
+      let from = "";
+      for (let n = 0; n < 3; n++) {
+        const page = floor.notebook!.lines.at(-1)!;
+        const [, order, start, riddle] = page.match(/^Move (\d), from (?:the )?(\w+): (.*)$/)!;
+        if (n === 0) from = start!;
+        // The clue on the screen says the same, short.
+        expect(floor.clue).toContain(`From the ${from}, go like a `);
         expect(Number(order)).toBe(n + 1);
         expect(riddle!.split(" ").length).toBeLessThan(15);
         const fits = READ.filter(([hint]) => hint.test(riddle!));
@@ -68,13 +74,16 @@ describe("the chess puzzle", () => {
         floor.usables![0]!.use();
         from = symbols[squares.indexOf(reached[0]!)]!;
       }
+      // The key is in the cup with the last symbol on it.
+      expect(floor.lock.open).toBe(false);
+      floor.usables!.find(({ label }) => label === `Look in the ${from} cup`)!.use();
       expect(floor.lock.open).toBe(true);
       expect(h.pops).toEqual([]);
     }
     expect(kinds.size).toBe(5);
   }, 20_000);
 
-  it("starts over after a wrong move, and offers the key only on a symbol", () => {
+  it("keeps its place after a wrong move, and offers the key only on a symbol", () => {
     const { h, floor } = start();
     h.game.timer.frozen = true;
     h.run(1);
@@ -94,8 +103,7 @@ describe("the chess puzzle", () => {
     expect(h.hud().prompt).toBe(`Claim the ${floor.symbols[wrong]}`);
     h.run(1 / 60, {}, true);
     expect(h.pops).toEqual(["-5"]);
-    // Back to the first move of the same three, so the pages still count.
-    expect(floor.puzzle.step).toBe(0);
+    expect(floor.puzzle.step).toBe(1);
     expect(floor.puzzle.walk).toBe(walk);
     expect(floor.lock.open).toBe(false);
     h.player.place(0, 0, 1, 0);
@@ -105,7 +113,7 @@ describe("the chess puzzle", () => {
 
   it("offers the key however far up or down they look", () => {
     const { h, floor } = start();
-    findAll(floor);
+    goOn(h);
     const { x, z } = at(floor.squares[floor.puzzle.walk[0]!.to]!);
     for (const pitch of [-CONFIG.camera.maxPitch, -1, 0, 1, CONFIG.camera.maxPitch]) {
       h.player.place(x, 0, z, 2);

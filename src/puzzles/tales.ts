@@ -6,45 +6,47 @@ export interface Tale {
   readonly summary: string;
   /** Said in this story, and in none of the others. */
   readonly quote: string;
+  /** How it ends, in a few words, and true of no other. */
+  readonly ending: string;
   /** Something to count, and how many there are. */
   readonly count: { readonly label: string; readonly many: number };
 }
 
 export const TALES: readonly Tale[] = [
   {
-    title: "GOLDILOCKS", quote: "This one is too hot. This one is too cold.", count: { label: "ANGRY\nBEARS", many: 3 },
+    title: "GOLDILOCKS", ending: "She ran home and never finished breakfast.", quote: "This one is too hot. This one is too cold.", count: { label: "ANGRY\nBEARS", many: 3 },
     summary: "A girl tries three bears' porridge. Too hot, too cold, just right.",
   },
   {
-    title: "THE THREE\nLITTLE PIGS", quote: "Let me in, or I'll huff and I'll puff!", count: { label: "HOUSES\nBLOWN DOWN", many: 2 },
+    title: "THE THREE\nLITTLE PIGS", ending: "The house of bricks is still standing.", quote: "Let me in, or I'll huff and I'll puff!", count: { label: "HOUSES\nBLOWN DOWN", many: 2 },
     summary: "The wolf blows down two houses. The one made of brick stays up.",
   },
   {
-    title: "CINDERELLA", quote: "Be home before midnight.", count: { label: "MEAN\nSTEPSISTERS", many: 2 },
+    title: "CINDERELLA", ending: "The shoe fit.", quote: "Be home before midnight.", count: { label: "MEAN\nSTEPSISTERS", many: 2 },
     summary: "A girl with two mean stepsisters goes to a ball, until midnight.",
   },
   {
-    title: "LITTLE RED\nRIDING HOOD", quote: "What big teeth you have!", count: { label: "WOLVES\nIN BED", many: 1 },
+    title: "LITTLE RED\nRIDING HOOD", ending: "Grandmother got her bed back.", quote: "What big teeth you have!", count: { label: "WOLVES\nIN BED", many: 1 },
     summary: "A girl visits her grandmother, and finds one wolf in the bed.",
   },
   {
-    title: "SNOW WHITE", quote: "Mirror, mirror, on the wall.", count: { label: "SMALL\nROOMMATES", many: 7 },
+    title: "SNOW WHITE", ending: "Seven little men waved goodbye.", quote: "Mirror, mirror, on the wall.", count: { label: "SMALL\nROOMMATES", many: 7 },
     summary: "A queen with a talking mirror hunts a girl, who hides with seven dwarfs.",
   },
   {
-    title: "JACK AND THE\nBEANSTALK", quote: "Fee, fi, fo, fum!", count: { label: "COWS\nTRADED", many: 1 },
+    title: "JACK AND THE\nBEANSTALK", ending: "The giant came down very fast.", quote: "Fee, fi, fo, fum!", count: { label: "COWS\nTRADED", many: 1 },
     summary: "A boy trades his only cow for beans, and climbs up to a giant.",
   },
   {
-    title: "HANSEL\nAND GRETEL", quote: "Who is nibbling at my house?", count: { label: "LOST\nCHILDREN", many: 2 },
+    title: "HANSEL\nAND GRETEL", ending: "They never ate a house again.", quote: "Who is nibbling at my house?", count: { label: "LOST\nCHILDREN", many: 2 },
     summary: "Two lost children eat a house made of gingerbread. The witch minds.",
   },
   {
-    title: "THE TORTOISE\nAND THE HARE", quote: "Slow and steady wins the race.", count: { label: "NAPS TAKEN\nTOO SOON", many: 1 },
+    title: "THE TORTOISE\nAND THE HARE", ending: "The slow one won.", quote: "Slow and steady wins the race.", count: { label: "NAPS TAKEN\nTOO SOON", many: 1 },
     summary: "A fast runner takes one nap in a race. The slow one wins.",
   },
   {
-    title: "RAPUNZEL", quote: "Let down your hair!", count: { label: "STAIRS IN\nTHE TOWER", many: 0 },
+    title: "RAPUNZEL", ending: "After that, she kept her hair short.", quote: "Let down your hair!", count: { label: "STAIRS IN\nTHE TOWER", many: 0 },
     summary: "A girl lives in a tower with no stairs. Her hair is the way up.",
   },
 ];

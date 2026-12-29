@@ -126,7 +126,7 @@ export const CONFIG = {
     /** Half the thickness of a lamp's foot, which people walk around. */
     lampFoot: 0.16,
     /** What was under a lampshade rises this far while it is being taken. */
-    found: { rise: 0.3, seconds: 1.4 },
+    found: { size: 0.2, rise: 0.3, seconds: 1.4 },
     /** How directly someone has to face something to be looking at it. 1 is dead on. */
     facing: 0.8,
     /** The longest riddle that fits at the top of the screen with a few words before it. */
@@ -511,6 +511,8 @@ export const CONFIG = {
     rope: 1.5,
     prints: { width: 0.13, length: 0.3, stride: 0.42, apart: 0.24, count: 24, fades: 5 },
   },
+  /** Sale prices in the Department Store, in fives. Two of them together always need both dials. */
+  sale: { least: 15, most: 45, save: [5, 10, 15, 20, 25, 30] },
   mannequins: {
     /** Extra time for the Department Store, with five trips to make while they hunt you. */
     timeBonus: 140,

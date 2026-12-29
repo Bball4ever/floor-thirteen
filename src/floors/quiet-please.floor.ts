@@ -5,10 +5,11 @@ import { TextPanel } from "../core/text-panel";
 import { Librarian } from "../entities/librarian";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
-import { ClueHunt } from "../puzzles/clue-hunt";
+import { Motions } from "../core/motions";
+import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
 import { nameOfTale, TALES, type Tale } from "../puzzles/tales";
-import type { Place } from "./furniture";
-import { buildShell } from "./kit";
+import { beside, onFar, wallLamp } from "./fixtures";
+import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
@@ -50,12 +51,8 @@ const SECRET_Z = 18;
 const LECTERNS = [[-6, 9], [0, 9], [6, 9], [-5.5, 15], [0, 15], [5.5, 15]] as const;
 /** Where the lost things are lying, on little tables. */
 const TABLES = [[-8.9, 2.6], [5.8, 3.6], [9.3, 7.4], [-9.3, 11], [2.4, 16.8], [9.4, 16.7]] as const;
-/** Where the torn pages may be. */
-const HIDING: readonly Place[] = [
-  { piece: "armchair", x: 9.3, z: 1, turn: 1 }, { piece: "coat", x: -5.5, z: 0.4, turn: 2 }, { piece: "plant", x: 3.2, z: 10.8 },
-  { piece: "crate", x: -6.5, z: 13, turn: 2 }, { piece: "carton", x: 4, z: 13.1, turn: 2 }, { piece: "cabinet", x: -2.6, z: 17.1 }, { piece: "bin", x: -9.5, z: 7.4 },
-];
-const JOKES = ["Overdue books will be found. So will overdue guests.", "Now reading: you.", "Mysteries are shelved somewhere. Not here.", "Nothing but a very old bookmark."];
+/** Reading lamps along the back wall, each with a story under it. They come on once the back is open. */
+const LAMPS = [-7, -3, 3, 7].map((x) => onFar(x, 27, 1.75));
 
 /** Books with something missing. The same number are asked about at the end. */
 const TORN = 3;
@@ -100,15 +97,20 @@ const quietPlease: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-
     const lock = new GlassCase(ctx);
     const tales = shuffled(riddleRng, TALES).slice(0, LECTERNS.length);
     /** The first three lost a page, in this order. The bookcase asks about the others. */
     const torn = tales.slice(0, TORN);
     const asked = tales.slice(TORN);
-    const stage = { pulled: [] as Tale[], pagesBack: false };
+    const stage = { pulled: [] as Tale[], get pagesBack() { return this.pulled.length === torn.length; } };
     /** Noise from books since the last step. */
     let bookNoise = 0;
+    const motions = new Motions();
+    hangPosters(scope, bounds, "#3f7d5a", [
+      { wall: "left", along: 9, text: "Overdue books\nwill be found.\nSo will guests." },
+      { wall: "right", along: 1.2, text: "Now reading:\nyou." },
+      { wall: "right", along: 22.8, text: "Mysteries are\nshelved somewhere.\nNot here." },
+    ]);
     const wrong = (): void => {
       ctx.mistake();
       sound.thud();
@@ -126,37 +128,26 @@ const quietPlease: FloorDef = {
         new TextPanel(scope, "title", { width: 1.3, height: 0.42, size: 0.36, background: "#f2ead2", at: { x, y: 1.72, z: z + 0.18 + side * 0.03 }, facing: side < 0 ? 0 : Math.PI }).set(tale.title, "#3a2a1c");
       }
       const mesh = scope.box("story", { minX: x - 0.22, maxX: x + 0.22, minY: 1, maxY: 1.1, minZ: z - 0.2, maxZ: z + 0.12 }, COLORS[i % COLORS.length]!, { solid: false, moves: true });
-      const usable: Usable = {
-        spot: { x, y: 1.2, z: z - 0.05 },
-        label: `Pull out ${nameOfTale(tale)}`,
-        use() {
-          stage.pulled.push(tale);
-          mesh.position.y = 1.24;
-          mesh.rotation.x = -0.5;
-          sound.creak();
-          bookNoise += c.book;
-          if (stage.pulled.length < torn.length) return;
-          if (torn.every((one, at) => one === stage.pulled[at])) {
-            stage.pagesBack = true;
-            sound.ding();
-            return ctx.say("Something clicked behind the last bookcase.");
-          }
-          // Judged only once all of them are out, so there is nothing to learn from the first wrong one.
-          wrong();
-          putBack();
-        },
+      const pull = (): void => {
+        stage.pulled.push(tale);
+        mesh.position.y = 1.24;
+        mesh.rotation.x = -0.5;
+        bookNoise += c.book;
+        trail.solve(stage.pulled.length - 1);
+        if (!stage.pagesBack) return sound.flip();
+        sound.ding();
+        ctx.say("Something clicked behind the last bookcase.");
       };
-      return { tale, x, z, mesh, usable };
+      return { tale, x, z, mesh, pull, spot: { x, y: 1.2, z: z - 0.05 }, label: `Pull out ${nameOfTale(tale)}` };
     });
-    const putBack = (): void => {
-      stage.pulled.length = 0;
-      for (const { mesh } of books) {
-        mesh.position.y = 1.05;
-        mesh.rotation.x = 0;
-      }
-    };
-    const hunt = new ClueHunt(ctx, HIDING, torn.map(({ quote }, i) => `Page ${i + 1}: \u201c${quote}\u201d`), JOKES);
-
+    // Every page is asked about all the books that are still in their places.
+    const pages = torn.map((tale, i) => {
+      const still = books.filter((book) => !torn.slice(0, i).includes(book.tale)).map(({ tale: told, spot, label }) => ({ tale: told, spot: { ...spot }, label }));
+      return new PickOne(ctx, still, still.findIndex((book) => book.tale === tale), () => books[i]!.pull(), "That page is from another story.", () => {
+        sound.thud();
+        bookNoise += c.wrongStory;
+      });
+    });
     // Reading tables, with somebody's books still on them.
     for (const [i, [x, z]] of TABLES.entries()) {
       shape(scope, "table", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 0.8, minZ: z - 0.3, maxZ: z + 0.3 }, "#6b4a30");
@@ -189,19 +180,62 @@ const quietPlease: FloorDef = {
       };
       return dial;
     });
+    let opened = false;
+    // The end of the story. One of four lamps has the key to the case under its shade.
+    const told = shuffled(riddleRng, tales).slice(0, LAMPS.length);
+    const lit = Math.floor(riddleRng() * told.length);
+    const lamps = LAMPS.map((at, i) => {
+      new TextPanel(scope, "lamp-title", { width: 1.3, height: 0.42, size: 0.36, background: "#f2ead2", at: beside(at, 0, -0.5, 0.02), facing: at.facing }).set(told[i]!.title, "#3a2a1c");
+      return wallLamp(scope, motions, at, { lit: false, under: i === lit ? "key" : undefined });
+    });
+    const shades = new PickOne(ctx, lamps.map(({ spot }, i) => ({ spot, label: `Look under the lamp of ${nameOfTale(told[i]!)}` })), lit, () => {
+      lamps[lit]!.open();
+      lock.unlock();
+      trail.solve(TORN + 1);
+    }, "Only a bulb. That story ended differently.", () => (bookNoise += c.wrongStory));
     const push: Usable = {
       spot: { x: -8.8, y: 1.3, z: front - 0.15 },
-      get label() {
-        return stage.pagesBack ? "Push the bookcase" : "It won't move";
-      },
+      label: "Push the bookcase",
       use() {
-        if (!stage.pagesBack) return sound.thud();
-        if (dials.some(({ value, many }) => value !== many)) return wrong();
+        if (opened) return;
+        if (dials.some(({ value, many }) => value !== many)) {
+          wrong();
+          return ctx.say("The bookcase shudders. Those aren't its numbers.");
+        }
         for (const { box } of secret) scope.world.solids.delete(box);
         desks.push(BACK_DESK);
-        lock.unlock();
+        for (const lamp of lamps) lamp.light(true);
+        opened = true;
+        sound.ding();
+        ctx.say("Something heavy just slid out of your way.");
+        trail.solve(TORN);
       },
     };
+    const trail: Trail = new Trail([
+      ...torn.map((tale, i): Link => ({
+        clue: `Torn page ${i + 1}: \u201c${tale.quote}\u201d`, placed: i > 0,
+        note: i ? undefined : "Every torn page belongs to one of these six books. Pull it out.",
+        get usables() { return pages[i]!.usables; },
+        get step() { return pages[i]!.step; },
+        hints: ["Somebody says it in one of these six stories. Pull out that book.", "Walk up to a book to read its back cover.", `It's from ${nameOfTale(tale)}.`],
+      })),
+      {
+        clue: "The last bookcase wants three numbers. The other stories know them.", placed: true,
+        get usables() { return [...dials.map(({ usable }) => usable), push]; },
+        get step() { return dials.find(({ value, many }) => value !== many)?.usable ?? push; },
+        hints: ["Every dial asks about one story. Its back cover knows the number.", `The first dial is ${asked[0]!.count.many}.`, `The dials are ${asked.map(({ count }) => count.many).join(", ")}. Then push the bookcase.`],
+      },
+      {
+        clue: `\u201c${told[lit]!.ending}\u201d Look under that story's lamp.`, placed: true,
+        get usables() { return shades.usables; },
+        get step() { return shades.step; },
+        hints: ["Four lamps came on along the back wall. Each belongs to a story.", "That's how one of those four stories ends.", `Look under the lamp of ${nameOfTale(told[lit]!)}.`],
+      },
+      {
+        clue: "The end. Return your card at the front desk.",
+        hints: ["Loud things bring the librarian. Running is loud.", "Watch the noise meter, and walk when it fills.", "Both ways through the last bookcase stay open."],
+      },
+    ]);
 
     // After everything solid is in place, because she learns her way around once.
     const desks: { x: number; z: number }[] = [...DESKS];
@@ -229,7 +263,7 @@ const quietPlease: FloorDef = {
       });
     };
 
-    const state = {
+    const state = follow(trail, {
       bounds,
       height: 3.6,
       cardSpots,
@@ -244,41 +278,12 @@ const quietPlease: FloorDef = {
       secret,
       gates: secret.map(({ box }) => box),
       lock,
-      hunt,
-      /** What is left to do, and the back cover of whatever book is in front of you. */
-      get notebook() {
-        if (lock.open) return null;
-        const { x, z } = player.pos;
-        const near = books.map((book) => ({ book, away: Math.hypot(book.x - x, book.z - z) })).sort((a, b) => a.away - b.away)[0]!;
-        const heading = near.away < c.readRange ? `${nameOfTale(near.book.tale)}. ${near.book.tale.summary}` : "Walk up to a book to read its back cover.";
-        const { lines, enough } = hunt.notebook;
-        return { heading, enough, lines: stage.pagesBack ? [] : lines };
-      },
-      get clue() {
-        if (lock.open) return "The end. Return your card at the front desk.";
-        if (stage.pagesBack) return "The last bookcase wants three numbers. The other stories know them.";
-        return hunt.done ? "Pull out the books they came from. First page first." : "Three torn pages are hidden. Pull out their books, in order. Quietly.";
-      },
-      get hints() {
-        if (lock.open) return [];
-        if (!stage.pagesBack) {
-          if (!hunt.done) return hunt.hints;
-          return ["Each page is something people say in one of these six stories.", `Page 1 is from ${nameOfTale(torn[0]!)}.`, `In order: ${torn.map(nameOfTale).join(", ")}.`];
-        }
-        return ["Every dial asks about one story. Its back cover knows the number.", `The first dial is ${dials[0]!.many}.`, `The dials are ${dials.map(({ many }) => many).join(", ")}. Then push the bookcase.`];
+      told,
+      get opened() {
+        return opened;
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
-      get usables() {
-        if (lock.open) return [];
-        if (stage.pagesBack) return [...dials.map(({ usable }) => usable), push];
-        return [...hunt.usables, ...books.filter(({ tale }) => !stage.pulled.includes(tale)).map(({ usable }) => usable), push];
-      },
-      nextStep() {
-        if (lock.open) return null;
-        if (!stage.pagesBack) return hunt.step ?? books[stage.pulled.length]!.usable;
-        return dials.find(({ value, many }) => value !== many)?.usable ?? push;
-      },
       get noise() {
         return librarian.noise;
       },
@@ -289,6 +294,7 @@ const quietPlease: FloorDef = {
         return librarian.chasing;
       },
       update(dt: number) {
+        motions.update(dt);
         const body = player.box();
         let made = bookNoise;
         bookNoise = 0;
@@ -302,18 +308,25 @@ const quietPlease: FloorDef = {
           made += c.pile;
         }
         librarian.update(dt, made);
-        if (!lock.open) return;
+        if (!opened) return;
         for (const { mesh, open } of secret) mesh.position.x = Math.min(open, mesh.position.x + c.slideSpeed * dt);
       },
       onHit() {
         librarian.reset();
         bookNoise = 0;
-        if (!stage.pagesBack) putBack();
         for (const pile of piles) setPile(pile, false);
       },
-    };
+    });
     state.onHit();
-    return state;
+    // The notebook also has the back cover of whatever book is in front of you.
+    return Object.defineProperty(state, "notebook", {
+      get() {
+        const { x, z } = player.pos;
+        const near = books.map((book) => ({ book, away: Math.hypot(book.x - x, book.z - z) })).sort((a, b) => a.away - b.away)[0]!;
+        const heading = near.away < c.readRange ? `${nameOfTale(near.book.tale)}. ${near.book.tale.summary}` : opened ? "" : "Walk up to a book to read its back cover.";
+        return { ...trail.notebook, heading };
+      },
+    });
   },
 };
 

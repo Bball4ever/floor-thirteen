@@ -9,9 +9,13 @@ import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { pickSquares, pickWalk } from "../puzzles/chess-walk";
 import { PictureSheet } from "../puzzles/pictures";
-import { ClueHunt } from "../puzzles/clue-hunt";
-import type { Place } from "./furniture";
-import { buildRope, buildShell } from "./kit";
+import { Motions } from "../core/motions";
+import { pick, type Rng } from "../core/rng";
+import { TextPanel } from "../core/text-panel";
+import type { Picture } from "../puzzles/art";
+import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
+import { beside, fixed, hangPictures, onFar, onNear, treasure } from "./fixtures";
+import { buildRope, buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { FloorDef, Usable } from "./types";
 
@@ -51,17 +55,32 @@ const MOVES: Record<Kind, string> = {
   bishop: "You're the bishop. Slanted lines only, as far as you like.",
   knight: "You're the knight. Two squares ahead, then one to the side.",
 };
+/** The same, short enough for the top of the screen. */
+const BRIEFLY: Record<Kind, string> = {
+  king: "one step, any way",
+  queen: "straight or slanted, any distance",
+  rook: "straight lines, any distance",
+  bishop: "slanted lines, any distance",
+  knight: "two ahead, one to the side",
+};
 const CHART: readonly Kind[] = ["king", "queen", "rook", "bishop", "knight"];
 const SYMBOLS = ["star", "moon", "heart", "bolt", "eye", "fish"] as const;
 
 /** The table by the elevator with the rules on it. */
 const RULEBOOK = { from: 3.4, apart: 1.05, z: 0.5, top: 0.85 };
-/** Where the pages with the moves may be: along both ends, never on the board. */
-const HIDING: readonly Place[] = [
-  { piece: "armchair", x: -8.9, z: 0.6, turn: 2 }, { piece: "bin", x: -6, z: 0.5 }, { piece: "coat", x: -3, z: 0.4, turn: 2 }, { piece: "plant", x: 9.5, z: 0.5 },
-  { piece: "carton", x: -6, z: 25.5 }, { piece: "cabinet", x: -1, z: 25.6 }, { piece: "suitcase", x: 6.2, z: 25.6 },
-];
-const JOKES = ["Quiet, please. The pieces are thinking.", "Club motto: it's only a game.", "Nothing. The pieces saw that.", "A lost pawn's sandwich. Leave it."];
+/** The club's players, on the wall beside the elevator, and what they are remembered for. */
+const PORTRAITS = [-9, -7.6, -6.2, -4.8, -3.4].map((x) => onNear(x));
+const MEMBERS: readonly Picture[] = ["king", "queen", "rook", "bishop", "knight", "pawn"];
+/** One cup for every symbol, on a shelf at the far end, between the tables. */
+const CUPS = [-7.4, -6.6, -5.8, -1.4, -0.6, 0.2].map((x) => onFar(x, 26, 1.5));
+
+/** Who beat whom: everybody was beaten once, by somebody better, except for the champion. */
+export function pickGames(rng: Rng, count: number): { champion: number; beat: number[][] } {
+  const best = shuffled(rng, Array.from({ length: count }, (_, i) => i));
+  const beat: number[][] = best.map(() => []);
+  best.forEach((loser, place) => place && beat[pick(rng, best.slice(0, place))]!.push(loser));
+  return { champion: best[0]!, beat };
+}
 
 const middle = ({ col, row }: Square): { x: number; z: number } => ({
   x: LEFT + (col + 0.5) * TILE,
@@ -131,8 +150,46 @@ const chessClub: FloorDef = {
     });
     const walk = pickWalk(riddleRng, squares, hops);
     const puzzle = { walk, step: 0, riddles: walk.map(({ kind }) => MOVES[kind]) };
-    const pages = puzzle.riddles.map((riddle, i) => `Move ${i + 1}, from ${i ? "there" : `the ${symbols[walk[0]!.from]}`}:\n${riddle}`);
-    const hunt = new ClueHunt(ctx, HIDING, pages, JOKES);
+    const motions = new Motions();
+    hangPosters(scope, bounds, "#7b3f61", [
+      { wall: "right", along: 1, text: "Club motto:\nit's only a game." },
+      { wall: "left", along: 24.9, text: "Quiet, please.\nThe pieces\nare thinking." },
+    ]);
+    const members = shuffled(riddleRng, MEMBERS).slice(0, PORTRAITS.length);
+    const games = pickGames(riddleRng, members.length);
+    const page = (i: number): string => `Move ${i + 1}, from ${i ? "there" : `the ${symbols[walk[0]!.from]}`}: ${puzzle.riddles[i]!}`;
+    const portraits = hangPictures(scope, motions, members.map((picture) => ({ picture })), PORTRAITS, "#d9b05a", (i) => ({ size: 0.9, name: `the ${members[i]!}` }));
+    PORTRAITS.forEach((at, i) => {
+      const won = games.beat[i]!.map((n) => `the ${members[n]!}`);
+      const list = won.length > 1 ? `${won.slice(0, -1).join(", ")} and ${won.at(-1)!}` : won[0];
+      new TextPanel(scope, "plaque", { width: 1.3, height: 0.42, size: 0.22, background: "#f7efd8", frame: "#7b3f61", at: beside(at, 0, 0.78, 0.02), facing: at.facing })
+        .set(`THE ${members[i]!.toUpperCase()}\n${list ? `I beat ${list}.` : "I never beat anyone."}`, "#3a2a1c");
+    });
+    const champion = new PickOne(ctx, portraits, games.champion, () => {
+      portraits[games.champion]!.open(page(0));
+      sound.ding();
+      trail.solve(0);
+    }, "That one lost. And remembers it.");
+
+    // The prize shelf. Every cup has a symbol, and one has the key to the case.
+    for (const [from, to] of [[0, 2], [3, 5]] as const) fixed(scope, CUPS[from]!, [-0.4, CUPS[to]!.x - CUPS[from]!.x + 0.4, -0.2, -0.14, 0, 0.36], "#5d3a2a");
+    const names = shuffled(riddleRng, symbols);
+    const tags = new PictureSheet(scope, names.map((picture) => ({ picture })), "#7b3f61");
+    CUPS.forEach((at, i) => {
+      const { x, y, z } = beside(at, 0, 0, 0.18);
+      scope.round({ x, z, minY: y - 0.14, maxY: y - 0.1, low: 0.1, high: 0.08 }, "#d9b05a", 0.2);
+      scope.round({ x, z, minY: y - 0.1, maxY: y - 0.02, low: 0.025, high: 0.025 }, "#d9b05a", 0.2);
+      scope.round({ x, z, minY: y - 0.02, maxY: y + 0.2, low: 0.07, high: 0.15 }, "#e8c25a", 0.25);
+      tags.flat(i, beside(at, 0, -0.42, 0.03), at.facing, 0.36);
+    });
+    const final = symbols[walk.at(-1)!.to]!;
+    const prize = names.indexOf(final);
+    const key = treasure(scope, motions, "key", beside(CUPS[prize]!, 0, 0.2, 0.18));
+    const cups = new PickOne(ctx, CUPS.map((at, i) => ({ spot: beside(at, 0, 0.05, 0.2), label: `Look in the ${names[i]!} cup` })), prize, () => {
+      key.find();
+      lock.unlock();
+      trail.solve(hops + 1);
+    }, "Nothing in there but second place.");
     const standsOn = ({ col, row }: Square): boolean => Math.floor((player.pos.x - LEFT) / TILE) === col && Math.floor((player.pos.z - NEAR) / TILE) === row;
     const claims = squares.map((square, i): Usable => ({
       /** Standing on the square is enough, whichever way they look. */
@@ -148,15 +205,42 @@ const chessClub: FloorDef = {
       use() {
         if (puzzle.walk[puzzle.step]!.to !== i) {
           ctx.mistake();
-          ctx.say("That was no legal move. Start again.");
-          puzzle.step = 0;
+          ctx.say("That was no legal move. Think again.");
           return;
         }
         puzzle.step++;
         sound.flip();
-        if (puzzle.step === hops) lock.unlock();
+        trail.solve(puzzle.step);
       },
     }));
+
+    /** Nobody claims the square they start from, or one they aren't standing on. */
+    const offered = (): readonly Usable[] => (puzzle.step < hops ? claims.filter((_, i) => i !== walk[puzzle.step]!.from && standsOn(squares[i]!)) : []);
+    const trail: Trail = new Trail([
+      {
+        clue: "Five portraits by the elevator. Look behind the one nobody ever beat.",
+        get usables() { return champion.usables; },
+        get step() { return champion.step; },
+        hints: ["They hang behind you, beside the elevator. Each says who they beat.", "Cross out everybody who is on somebody's list.", `Nobody ever beat the ${members[games.champion]!}.`],
+      },
+      ...walk.map(({ kind, from, to }, i): Link => ({
+        clue: `From the ${symbols[from]!}, go like a ${kind}: ${BRIEFLY[kind]}.`, note: page(i),
+        get usables() { return offered(); },
+        get step() { return puzzle.step === i ? claims[to]! : null; },
+        hints: ["Only one other symbol can be reached that way. Stand there and claim it.", "The rulebook on the table by the elevator shows how every piece moves.", `Go stand on the ${symbols[to]!}, and claim it.`],
+      })),
+      {
+        clue: "You win! Your prize is in the cup with your last symbol.", placed: true,
+        note: `Your last move ended on the ${final}.`,
+        get usables() { return cups.usables; },
+        get step() { return cups.step; },
+        hints: ["Six cups stand on a shelf at the far end of the room.", `You ended on the ${final}.`, `Look in the ${final} cup.`],
+      },
+      {
+        clue: "Good game. Take your card.",
+        hints: ["The pieces only move when you do.", "Watch the red square. That's where the next piece lands.", "Never stop on red, and go home the way that's clear."],
+      },
+    ]);
 
     const pieces = START.map(([kind, col, row]) => ({ kind, col, row }) as Piece);
     const plain = scope.material("#2b2430");
@@ -271,7 +355,7 @@ const chessClub: FloorDef = {
     };
 
     reset();
-    const instance = {
+    return follow(trail, {
       bounds,
       height: 4,
       cardSpots,
@@ -280,32 +364,14 @@ const chessClub: FloorDef = {
       squares,
       symbols,
       puzzle,
-      hunt,
-      get notebook() {
-        return lock.open ? null : hunt.notebook;
-      },
-      get clue() {
-        if (lock.open) return "Good game. Take your prize.";
-        if (!hunt.done) return `You're a piece, too. Three pages know which. Start on the ${symbols[walk[0]!.from]}.`;
-        return `Start on the ${symbols[walk[0]!.from]}. Move like each page says. Claim where you land.`;
-      },
-      get hints() {
-        if (lock.open) return ["Watch the red square. That's where the next piece lands."];
-        if (!hunt.done) return hunt.hints;
-        const { kind, to } = puzzle.walk[puzzle.step]!;
-        return [`Read move ${puzzle.step + 1}. Only one other symbol can be reached that way.`, `For this move, you're a ${kind}.`, `Go stand on the ${symbols[to]}, and claim it.`];
-      },
+      members,
+      games,
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
-      get usables() {
-        const { step, walk } = puzzle;
-        // Nobody claims the square they start from.
-        return lock.open ? [] : [...hunt.usables, ...claims.filter((_, i) => i !== walk[step]!.from && standsOn(squares[i]!))];
-      },
-      nextStep: () => (lock.open ? null : (hunt.step ?? claims[puzzle.walk[puzzle.step]!.to]!)),
       gates: [rope.box],
       update(dt: number) {
         rope.update(dt);
+        motions.update(dt);
         board.shownFor += dt;
         if (slide) {
           slide.time += dt;
@@ -325,8 +391,7 @@ const chessClub: FloorDef = {
         step();
       },
       onHit: reset,
-    };
-    return instance;
+    });
   },
 };
 

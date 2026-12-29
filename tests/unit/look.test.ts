@@ -18,9 +18,7 @@ const office = FLOORS.find((floor) => floor.id === "nobody-here")!;
 describe("what the building says", () => {
   const posters = readdirSync("src/floors")
     .flatMap((file) => [...readFileSync(`src/floors/${file}`, "utf8").matchAll(/wall: "\w+", along: [-\d.]+, text: "(.*?)"/g)])
-    .map((found) => found[1]!.replace(/\\n/g, " "))
-    // And what it says when a hiding place is empty.
-    .concat(FLOORS.flatMap((floor) => makeGame([floor]).game.instance.hunt?.jokes ?? []));
+    .map((found) => found[1]!.replace(/\\n/g, " "));
 
   it("stays under 15 words and never repeats a poster", () => {
     expect(posters.length).toBeGreaterThan(15);

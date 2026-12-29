@@ -90,8 +90,6 @@ export interface FloorInstance {
   notebook?: Notebook | null;
   /** The floor's puzzle, one clue after another. The game takes the clue, the notebook, the hints and the next step from it, unless the floor has its own. */
   trail?: Trail;
-  /** The places to search on this floor. Tests check that each can be reached. */
-  hunt?: { readonly places: readonly { readonly usable: Usable; readonly clue: number | null; readonly searched: boolean }[]; readonly jokes: readonly string[]; readonly done: boolean; readonly step: Usable | null; readonly usables: readonly Usable[]; readonly notebook: Notebook };
   /** What the player is carrying, besides keycards. */
   carrying?: Picture | null;
   /** What to work out, written under the riddle. Under 15 words, one line. May change as the floor goes on. */
