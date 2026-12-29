@@ -45,7 +45,7 @@ describe("keepsakes", () => {
 
   it("are the same for the whole run, fill the shelf one floor at a time, and leave nothing behind", () => {
     const h = makeGame(FLOORS, { seed: "shelf", ending: ROOF });
-    const enabled = () => h.scene.meshes.filter((mesh) => mesh.name === "picture" && mesh.position.z < -2 && mesh.isEnabled()).length;
+    const enabled = () => h.scene.meshes.filter((mesh) => mesh.name === "picture" && mesh.position.z < -2.6 && mesh.isEnabled()).length;
     const { keepsakes } = h.game;
     for (const cleared of [0, 1, 7, 12]) {
       h.game.cleared = cleared;
