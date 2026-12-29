@@ -13,7 +13,7 @@ import { nameOf } from "../puzzles/things";
 import { follow, PickOne, Trail } from "../puzzles/trail";
 import { buildShell } from "./kit";
 import { sconces, shape } from "./shapes";
-import { beside, fixed, hangPictures, onLeft, onRight } from "./fixtures";
+import { beside, fixed, hangPictures, onFar, onLeft, onRight } from "./fixtures";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 2.9;
@@ -130,12 +130,15 @@ const copycat: FloorDef = {
     const motions = new Motions();
     const painted = shuffled(riddleRng, ONE_SIDED).slice(0, HUNG_AT.length);
     const wrong = Math.floor(riddleRng() * painted.length);
-    hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onLeft(-8, HUNG_AT[i]!)), "#8a4b2a", () => ({ size: 0.86 }));
-    const copies = hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onRight(8, HUNG_AT[i]!)), "#c2477f", (i) => ({ size: 0.86, mirrored: i === wrong, name: `the copy of the ${nameOf(painted[i]!)}` }));
+    hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onLeft(-8, HUNG_AT[i]!)), "#8a4b2a", () => ({ size: c.painting }));
+    const copies = hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onRight(8, HUNG_AT[i]!)), "#c2477f", (i) => ({ size: c.painting, mirrored: i === wrong, name: `the copy of the ${nameOf(painted[i]!)}` }));
     for (const [at, color] of [[onLeft(-8, 2.9, 2.35), "#8a4b2a"], [onRight(8, 2.9, 2.35), "#c2477f"]] as const) {
       fixed(scope, at, [-0.7, 0.7, -0.14, 0.14, 0, 0.02], color);
       new TextPanel(scope, "title", { width: 1.3, height: 0.24, size: 0.62, background: "#fbf3dc", at: beside(at, 0, 0, 0.03), facing: at.facing }).set(color === "#8a4b2a" ? "ORIGINALS" : "COPIES", "#3a2a1c");
     }
+    // What to do with the buttons, for everyone, for free.
+    const rules = onFar(0, WALLS[0]![2], 2.42);
+    new TextPanel(scope, "rules", { width: 3.6, height: 0.62, size: 0.34, background: "#fbf3dc", frame: "#c2477f", at: beside(rules, 0, 0, 0.02), facing: rules.facing }).set("TWO BELONG TOGETHER\nBoth buttons down at once, please.", "#3a2a1c");
     const spotted = new PickOne(ctx, copies, wrong, () => {
       copies[wrong]!.open(quartets[0]!.riddle);
       sound.ding();
@@ -143,9 +146,10 @@ const copycat: FloorDef = {
     }, "That one is copied perfectly.");
     const sideLink = (i: number) => {
       const { buttons, riddle, hint } = pairs[i]!;
+      const which = `${i ? "Right" : "Left"} side: ${riddle}`;
       const [one, other] = buttons.map(({ picture }) => nameOf(picture));
       return {
-        clue: `${i ? "Right" : "Left"} side: ${riddle}`, note: `${i ? "Right" : "Left"} side: ${riddle}`,
+        clue: which, note: i ? which : `Find the two that belong together. Both buttons down at once.\n${which}`,
         look: { spot: { x: buttons[1]!.x, y: 0.04, z: buttons[1]!.z }, see: () => finish(i) },
         hints: [hint, "Press both at once. Somebody walks wherever you walked, five seconds later.", `Stand on the ${one}, then on the ${other}, and wait there.`],
       };
@@ -160,7 +164,7 @@ const copycat: FloorDef = {
       sideLink(0),
       sideLink(1),
       {
-        clue: "Take the card, and don't go home the way you came.",
+        clue: "Take the card. Somebody is still on the way in.",
         hints: ["Your copy walks exactly where you walked.", "Two people don't fit in the narrow way.", "Let it come through first, step aside, then go."],
       },
     ]);

@@ -10,7 +10,7 @@ import { PictureSheet } from "../puzzles/pictures";
 import { Motions } from "../core/motions";
 import { Order } from "../puzzles/locks";
 import { follow, PickOne, Trail } from "../puzzles/trail";
-import { beside, carry, fixed, hiddenNote, loose, onLeft, onNear, shift } from "./fixtures";
+import { beside, carry, cluster, fixed, hiddenNote, loose, onLeft, onNear, shift } from "./fixtures";
 import { nameOf } from "../puzzles/things";
 import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
@@ -29,16 +29,16 @@ type Spot = readonly [row: number, col: number];
 
 /** What to sink. Everything in `sink` fits the riddle, and nothing in `keep` does. */
 export const PILES: readonly { riddle: string; sink: readonly Picture[]; keep: readonly Picture[] }[] = [
-  { riddle: "Everyone with a heartbeat gets a swim. Nobody else.", sink: ["crab", "frog", "fish", "giraffe", "ostrich"], keep: ["heart", "teddy", "bone", "balloon", "shoe"] },
+  { riddle: "Everyone with a heartbeat gets a swim. Nobody else.", sink: ["crab", "frog", "fish", "giraffe", "ostrich"], keep: ["chair", "teddy", "bone", "balloon", "shoe"] },
   { riddle: "The sky fell down. Drop it a little further.", sink: ["moon", "star", "bolt"], keep: ["eye", "coin", "candle", "hat", "fish"] },
   { riddle: "The game is over. Let the pieces fall.", sink: ["king", "queen", "rook", "bishop", "knight", "pawn"], keep: ["coin", "book", "clock", "hat", "key"] },
   { riddle: "Keep whatever goes on a head or a nose. Sink the other clothes.", sink: ["shoe", "scarf", "tie", "slipper"], keep: ["hat", "glasses", "comb", "needle", "umbrella"] },
   { riddle: "The work is done. Drop your tools.", sink: ["hammer", "saw", "scissors", "ladder"], keep: ["teddy", "egg", "coin", "book", "balloon"] },
   { riddle: "Careful, sharp. Let go of anything that cuts or pokes.", sink: ["needle", "scissors", "saw"], keep: ["shoe", "egg", "hammer", "ladder", "balloon"] },
   { riddle: "This floor likes the dark. Sink every light.", sink: ["candle", "star", "bolt", "moon"], keep: ["eye", "clock", "hat", "glasses", "mug"] },
-  { riddle: "The kitchen is closed. Sink the food, and leave the dishes.", sink: ["apple", "egg", "beans"], keep: ["bowl", "mug", "bottle", "basket", "candle"] },
-  { riddle: "It has to have legs, and it has to be alive.", sink: ["crab", "frog", "giraffe", "ostrich"], keep: ["fish", "chair", "teddy", "ladder", "heart"] },
-  { riddle: "Only what you could open and close again.", sink: ["book", "umbrella", "scissors"], keep: ["egg", "apple", "hammer", "brick", "coin"] },
+  { riddle: "The kitchen is closed. Sink the food, and leave the dishes.", sink: ["apple", "egg", "beans"], keep: ["key", "mug", "bottle", "basket", "candle"] },
+  { riddle: "Sink whatever has legs and is alive.", sink: ["crab", "frog", "giraffe", "ostrich"], keep: ["fish", "chair", "teddy", "ladder", "heart"] },
+  { riddle: "Sink only what you could open and close again.", sink: ["book", "umbrella", "scissors"], keep: ["egg", "apple", "hammer", "brick", "coin"] },
 ];
 
 export interface Layout {
@@ -101,9 +101,9 @@ const FLOWS = [
   { clue: "Five pipes behind you. Open the fullest first and the driest last.", up: false },
 ] as const;
 
-/** Five locker numbers. The first is right, the second is how it looks in the mirror, and the rest look a lot like both. */
+/** Five locker numbers, with no 2, because that looks like a 5 in a mirror. The first is right, the second is how it looks in the mirror, and the rest look a lot like both. */
 export function pickLockers(rng: Rng): string[] {
-  const [a, b, c] = shuffled(rng, [2, 3, 4, 5, 6, 7, 9]) as [number, number, number];
+  const [a, b, c] = shuffled(rng, [3, 4, 5, 6, 7, 9]) as [number, number, number];
   return [`${a}${b}`, `${b}${a}`, `${a}${c}`, `${c}${b}`, `${c}${a}`];
 }
 
@@ -186,14 +186,19 @@ const wetFloor: FloorDef = {
       fixed(scope, at, [-0.09, 0.09, -1.25, 1.5, 0, 0.09], "#6f8f92");
       fixed(scope, at, [-0.17, 0.17, 0.28, 1.16, 0.09, 0.12], "#33474a");
       fixed(scope, at, [-0.13, 0.13, 0.32, 1.12, 0.12, 0.13], "#dfeeee", 0.35);
-      const full = 0.08 + levels[i]! * 0.18;
+      const full = c.gauge.least + levels[i]! * c.gauge.step;
       fixed(scope, at, [-0.13, 0.13, 0.32, 0.32 + full, 0.13, 0.14], "#2f86c4", 0.45);
-      const rim = loose(scope, at, [-0.2, 0.2, -0.03, 0.03, 0.12, 0.17], "#b0413a", 0.2, "valve");
-      return carry(rim, loose(scope, at, [-0.03, 0.03, -0.2, 0.2, 0.12, 0.17], "#b0413a", 0.2, "valve"), loose(scope, at, [-0.06, 0.06, -0.06, 0.06, 0.1, 0.19], "#8a2f2a", 0.2, "valve"));
+      return cluster(scope, at, [
+        [[-0.2, 0.2, -0.03, 0.03, 0.12, 0.17], "#b0413a", 0.2], [[-0.03, 0.03, -0.2, 0.2, 0.12, 0.17], "#b0413a", 0.2], [[-0.06, 0.06, -0.06, 0.06, 0.1, 0.19], "#8a2f2a", 0.2],
+      ], "valve");
     });
     const inOrder = levels.map((_, i) => i).sort((a, b) => (levels[a]! - levels[b]!) * (flow.up ? 1 : -1));
     const valves = new Order(ctx, inOrder, {
-      places: VALVES, label: () => "Open the valve", onPress: (i) => motions.move(wheels[i]!, [0, 0, 0], [0, 0, Math.PI / 2]), wrong: "The pipes cough. Everything closes again.",
+      places: VALVES, label: () => "Open the valve", lamp: [-0.36, 0.09],
+      // An eighth of a turn, so an open one is a cross on its side.
+      onPress: (i) => motions.move(wheels[i]!, [0, 0, 0], [0, 0, Math.PI / 4]),
+      onWrong: () => wheels.forEach((wheel) => motions.move(wheel, [0, 0, 0], [0, 0, -Math.PI / 4])),
+      wrong: "The pipes cough. Everything closes again.",
       onSolved: () => {
         fog.setEnabled(true);
         writing.setEnabled(true);
@@ -216,14 +221,14 @@ const wetFloor: FloorDef = {
     const plates = new PictureSheet(scope, doors.map((text) => ({ text })), "#3a8fb7");
     const lockers = LOCKERS.map((at, i) => {
       fixed(scope, at, [-0.35, 0.35, -1.3, 0.75, 0, 0.02], "#2b4a55");
-      const door = loose(scope, at, [-0.33, 0.33, -1.25, 0.72, 0.02, 0.08], i % 2 ? "#5b98a8" : "#4f8797", 0.08, "locker");
-      const slits = [0.62, 0.55, 0.48].map((y) => loose(scope, at, [-0.2, 0.2, y - 0.015, y + 0.015, 0.08, 0.085], "#2b4a55", 0, "locker"));
+      const slits = [0.62, 0.55, 0.48].map((y) => [[-0.2, 0.2, y - 0.015, y + 0.015, 0.08, 0.085], "#2b4a55"] as const);
+      const door = cluster(scope, at, [[[-0.33, 0.33, -1.25, 0.72, 0.02, 0.08], i % 2 ? "#5b98a8" : "#4f8797", 0.08], ...slits], "locker");
       const plate = plates.flat(i, beside(at, 0, 0.16, 0.09), at.facing, 0.42);
-      return carry(door, ...slits, plate);
+      return carry(door, plate);
     });
     const inside = hiddenNote(scope, beside(LOCKERS[right]!, 0, 0.1, 0.02), 0.6, 0.8);
     const search = new PickOne(ctx, LOCKERS.map((at, i) => ({ spot: beside(at, 0, 0.16, 0.12), label: `Open locker ${doors[i]}` })), right, () => {
-      shift(motions, LOCKERS[right]!, lockers[right]!, 0, -1.6);
+      shift(motions, LOCKERS[right]!, lockers[right]!, 0, -c.lockerDrops);
       inside.write(pile.riddle);
       sound.ding();
       trail.solve(1);
@@ -260,7 +265,7 @@ const wetFloor: FloorDef = {
         hints: ["The mirror hangs on the left wall. Read what's written in the steam.", "Mirrors turn numbers around. Which one comes first?", `Open locker ${numbers[0]}.`],
       },
       {
-        clue: pile.riddle, note: `In the locker: ${pile.riddle}`,
+        clue: pile.riddle, note: `In the locker: ${pile.riddle}\nThree pictures. Step on them, and let them go down.`,
         // Three tiles do it, not one press.
         look: { spot: { x: 0, y: 0, z: NEAR }, see: () => open() },
         get hints() {
@@ -269,8 +274,8 @@ const wetFloor: FloorDef = {
         },
       },
       {
-        clue: "All gone. Mind the way home.",
-        hints: ["The case is open. The tiles you used are not coming back.", "There's always a second way home.", "Look for tiles nobody has touched."],
+        clue: "All gone. Take the card, and mind the way home.",
+        hints: ["The case is open. Don't step on the tiles you used.", "There's always a second way home.", "Look for tiles nobody has touched."],
       },
     ]);
     const open = (): void => {

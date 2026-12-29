@@ -54,7 +54,7 @@ describe("Wet Floor", () => {
     expect([right.length, wrong.length]).toEqual([3, 5]);
     while (floor.trail!.at < 2) floor.nextStep!()!.use();
     expect(floor.clue).toBe(floor.pile.riddle);
-    expect(floor.notebook!.lines).toContain(`In the locker: ${floor.pile.riddle}`);
+    expect(floor.notebook!.lines).toContain(`In the locker: ${floor.pile.riddle}\nThree pictures. Step on them, and let them go down.`);
     // Touching the edge of a wrong one from beside it.
     h.player.place(wrong[0]!.x - 0.95, 0, wrong[0]!.z, 0);
     h.run(1 / 60);

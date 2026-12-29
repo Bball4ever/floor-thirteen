@@ -12,7 +12,7 @@ export interface Couple {
 
 export const COUPLES: readonly Couple[] = [
   { riddle: "One has teeth, the other has hands. Neither can bite or clap.", both: ["comb", "clock"], never: ["key", "teddy", "scissors"] },
-  { riddle: "One has a neck, the other a spine. No head on either.", both: ["bottle", "book"], never: ["teddy", "chair"] },
+  { riddle: "One has a neck, the other a spine. No head on either.", both: ["bottle", "book"], never: ["teddy", "chair", "balloon", "comb"] },
   { riddle: "One has an eye, the other a tongue. Neither sees or talks.", both: ["needle", "shoe"], never: ["teddy", "glasses"] },
   { riddle: "One opens in the rain. The other opens doors.", both: ["umbrella", "key"] },
   { riddle: "One gets shorter every night. The other gets rounder, then thinner.", both: ["candle", "moon"], never: ["balloon", "coin"] },

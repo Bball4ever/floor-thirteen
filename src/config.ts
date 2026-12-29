@@ -251,6 +251,9 @@ export const CONFIG = {
     depth: 8,
     /** Extra time to work out what to sink and how to get home. */
     timeBonus: 50,
+    /** How full the emptiest pipe is, how much more each next one has, and how far a locker drops as it opens. */
+    gauge: { least: 0.08, step: 0.18 },
+    lockerDrops: 1.6,
     /** Pictures to sink, pictures to leave alone, and how big they are. */
     targets: 3,
     others: 5,
@@ -264,6 +267,8 @@ export const CONFIG = {
     button: 0.7,
     /** Two that don't belong together count as a mistake after this long. Walking over them doesn't. */
     wrongAfter: 0.6,
+    /** How big the paintings in the doorway are. */
+    painting: 0.86,
     /** The picture above each button. */
     picture: { y: 2.3, size: 0.62 },
     delay: 5,
@@ -496,6 +501,8 @@ export const CONFIG = {
   },
   /** Nobody Here. */
   nobody: {
+    /** From one word on a board to the next. */
+    wordSpacing: 0.92,
     /** Extra time for a poem, three riddles, one errand and being caught on purpose. */
     timeBonus: 65,
     /** Slower than walking, but it never stops, and it goes the long way around to come up from behind. */

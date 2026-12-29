@@ -33,8 +33,8 @@ const CALLS: readonly { kind: Kind; at: ReturnType<typeof onLeft> }[] = [
 /** Six room keys, on the left wall of the last room. */
 const KEYS = [1.85, 1.15].flatMap((y) => [32.9, 33.8, 34.7].map((z) => onLeft(-ROOM.halfWidth, z, y)));
 
-/** How many legs a guest has, for the ones nobody could argue about. */
-export const LEGS: Partial<Record<WalkName, number>> = { rower: 2, ostrich: 2, frog: 4, giraffe: 4 };
+/** How many legs a guest has, for the ones nobody could argue about. The rower's don't show, and a crab's are hard to count. */
+export const LEGS: Partial<Record<WalkName, number>> = { ostrich: 2, frog: 4, giraffe: 4 };
 
 /** Six room numbers. The first is right, and each of the others gets one thing wrong. */
 export function pickRooms(rng: Rng, last: number): string[] {
@@ -126,7 +126,9 @@ const longHallway: FloorDef = {
 
     // The rower is always one of the three.
     const others = shuffled(riddleRng, (Object.keys(WALKS) as WalkName[]).filter((name) => name !== "rower"));
-    const walks = shuffled(riddleRng, ["rower", ...others.slice(0, c.stretches.length - 1)] as WalkName[]);
+    // One of the first two has legs to count.
+    const three = shuffled(riddleRng, ["rower", ...others.slice(0, c.stretches.length - 1)] as WalkName[]);
+    const walks = three.slice(0, 2).some((name) => LEGS[name]) ? three : [three[2]!, ...three.slice(0, 2)];
     const gates = walks.map((name) => shuffled(riddleRng, [name, pick(riddleRng, (Object.keys(WALKS) as WalkName[]).filter((other) => !confused(name, other)))]));
     const sheet = new PictureSheet(scope, gates.flat().map((name) => ({ picture: WALKS[name].picture })), "#8c3f4f");
 
@@ -201,7 +203,11 @@ const longHallway: FloorDef = {
     });
     const gateLink = (i: number, call: ReturnType<typeof answer>, note: string, plainly: string): Link => ({
       clue: line(i), note, usables: [call], step: call,
-      hints: ["Two guests hang on every gate. Only one of them could say that.", `Do as that guest does. It's the ${walks[i]}.`, plainly],
+      get hints() {
+        // Through the gate already: what's left is on the wall.
+        if (player.pos.z > c.stretches[i]!.to) return ["You're through. Something on the wall here has more to say.", "It's the one with the red light.", `${call.label}.`];
+        return ["Two guests hang on every gate. Only one of them could say that.", `Do as that guest does. It's the ${walks[i]}.`, plainly];
+      },
     });
     const trail: Trail = new Trail([
       gateLink(0, answer(0, says[0]!), line(0), WALKS[walks[0]!]!.plainly),
@@ -219,9 +225,9 @@ const longHallway: FloorDef = {
         hints: ["Every gate still wants the same walk.", "Your notes say how each guest walks.", "Walk each gate the way you did coming in."],
       },
     ]);
-    /** Until the telephone rings again. It blinks, too, for anyone playing without sound. */
+    /** Until the light over the next thing on the wall blinks again. The telephone rings with it. */
     let ring = 0;
-    const bulb = loose(scope, beside(CALLS[0]!.at, 0, 0.42), [-0.06, 0.06, -0.06, 0.06, 0, 0.08], "#ff5a3c", 1, "bulb");
+    const bulbs = CALLS.map(({ at }) => loose(scope, beside(at, 0, 0.55), [-0.06, 0.06, -0.06, 0.06, 0, 0.08], "#ff5a3c", 1, "bulb"));
 
     let lastZ = player.pos.z;
     /** How far they have walked without getting anywhere. */
@@ -243,12 +249,14 @@ const longHallway: FloorDef = {
       update(dt: number) {
         motions.update(dt);
         const { pos, yaw } = player;
-        // The telephone rings for whoever got through the first gate.
-        if (trail.at === 0 && pos.z > c.stretches[0]!.to && (ring -= dt) <= 0) {
+        // Whoever got through a gate is called to what waits behind it.
+        const waiting = c.stretches[trail.at];
+        if (waiting && pos.z > waiting.to && (ring -= dt) <= 0) {
           ring = c.ringSeconds;
-          sound.ding();
-          bulb.setEnabled(!bulb.isEnabled());
-        } else if (trail.at > 0) bulb.setEnabled(false);
+          if (trail.at === 0) sound.ding();
+          bulbs[trail.at]!.setEnabled(!bulbs[trail.at]!.isEnabled());
+        }
+        bulbs.forEach((bulb, i) => i < trail.at && bulb.setEnabled(false));
         const moved = pos.z - lastZ;
         const stretch = stretches.find(({ from, to }) => [pos.z, lastZ].every((z) => z > from && z < to));
         if (stretch && moved !== 0 && Math.abs(moved) < 1) {
