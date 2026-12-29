@@ -99,7 +99,7 @@ const quietPlease: FloorDef = {
 
     // Hangs over the gap that leads to the stories.
     const first = ROWS[0];
-    new TextPanel(scope, "story-time", { width: 2.4, height: 0.7, size: 0.36, background: "#f2ead2", frame: "#3f7d5a", at: { x: first.gap, y: 2.95, z: first.z - DEPTH - 0.03 }, facing: 0 }).set("STORY TIME\nSix books, in the next two rows", "#3a2a1c");
+    new TextPanel(scope, "story-time", { width: 3.4, height: 0.7, size: 0.36, background: "#f2ead2", frame: "#3f7d5a", at: { x: first.gap, y: 2.95, z: first.z - DEPTH - 0.03 }, facing: 0 }).set("STORY TIME\nSix books, in the next two rows", "#3a2a1c");
     const lock = new GlassCase(ctx);
     const tales = shuffled(riddleRng, TALES).slice(0, LECTERNS.length);
     /** The first three lost a page, in this order. The bookcase asks about the others. */
