@@ -4,38 +4,35 @@ import { secondsAt } from "../../src/game/run";
 import quietPlease from "../../src/floors/quiet-please.floor";
 import type { Usable } from "../../src/floors/types";
 import { nameOfTale, TALES } from "../../src/puzzles/tales";
-import { nameOf } from "../../src/puzzles/things";
 import { makeGame, turnTo } from "./harness";
 import type { Instance } from "./players/quiet-please";
 
 /** Words that give each answer away in its summary, written separately from the stories. */
-const CLUES: Record<string, { quote: RegExp; thing: RegExp; number: RegExp; many: number }> = {
-  GOLDILOCKS: { quote: /porridge/, thing: /bowl/, number: /three bears/, many: 3 },
-  "THE THREE LITTLE PIGS": { quote: /wolf blows/, thing: /brick/, number: /straw one and the stick one/, many: 2 },
-  CINDERELLA: { quote: /until twelve/, thing: /slipper/, number: /Two mean stepsisters/, many: 2 },
-  "LITTLE RED RIDING HOOD": { quote: /wolf.*nightcap/, thing: /basket/, number: /One wolf/, many: 1 },
-  "SNOW WHITE": { quote: /asks her mirror/, thing: /apple/, number: /seven dwarfs/, many: 7 },
-  "JACK AND THE BEANSTALK": { quote: /giant smells/, thing: /beans/, number: /only cow/, many: 1 },
-  "HANSEL AND GRETEL": { quote: /house.*eating it/, thing: /gingerbread/, number: /Two lost children/, many: 2 },
-  "THE TORTOISE AND THE HARE": { quote: /fast runner.*slow one/, thing: /medal/, number: /one nap/, many: 1 },
-  RAPUNZEL: { quote: /hair/, thing: /hair/, number: /no stairs/, many: 0 },
+const CLUES: Record<string, { quote: RegExp; number: RegExp; many: number }> = {
+  GOLDILOCKS: { quote: /Too hot, too cold/, number: /three bears/, many: 3 },
+  "THE THREE LITTLE PIGS": { quote: /wolf blows/, number: /two houses/, many: 2 },
+  CINDERELLA: { quote: /until midnight/, number: /two mean stepsisters/, many: 2 },
+  "LITTLE RED RIDING HOOD": { quote: /grandmother.*wolf/, number: /one wolf/, many: 1 },
+  "SNOW WHITE": { quote: /talking mirror/, number: /seven dwarfs/, many: 7 },
+  "JACK AND THE BEANSTALK": { quote: /giant/, number: /only cow/, many: 1 },
+  "HANSEL AND GRETEL": { quote: /eat a house/, number: /Two lost children/, many: 2 },
+  "THE TORTOISE AND THE HARE": { quote: /race.*slow one wins/, number: /one nap/, many: 1 },
+  RAPUNZEL: { quote: /hair/, number: /no stairs/, many: 0 },
 };
 
 describe("the stories in the library", () => {
   it("can all be worked out from the back cover alone", () => {
     expect(TALES.map(nameOfTale).sort()).toEqual(Object.keys(CLUES).sort());
     for (const tale of TALES) {
-      const { quote, thing, number, many } = CLUES[nameOfTale(tale)]!;
-      for (const clue of [quote, number]) expect(tale.summary.replace("no door and no stairs", "no stairs")).toMatch(clue);
-      expect(tale.summary).toMatch(thing);
+      const { quote, number, many } = CLUES[nameOfTale(tale)]!;
+      for (const clue of [quote, number]) expect(tale.summary).toMatch(clue);
+      // No other back cover fits the same quote.
+      expect(TALES.filter(({ summary }) => summary.match(quote))).toEqual([tale]);
       expect(tale.count.many).toBe(many);
-      expect(tale.summary.split(" ").length).toBeLessThanOrEqual(28);
+      expect(tale.summary.split(" ").length).toBeLessThanOrEqual(15);
       expect(tale.quote.split(" ").length).toBeLessThan(15);
-      // No other story could want the same thing.
-      const others = TALES.filter((other) => other !== tale);
-      expect(others.filter(({ summary }) => summary.match(new RegExp(`\\b${tale.thing}s?\\b`))).map(nameOfTale)).toEqual([]);
     }
-    for (const key of ["quote", "thing"] as const) expect(new Set(TALES.map((tale) => tale[key])).size).toBe(TALES.length);
+    expect(new Set(TALES.map(({ quote }) => quote)).size).toBe(TALES.length);
   });
 });
 
@@ -71,14 +68,6 @@ function start(seed = "test") {
       }
     },
     () => {
-      for (const line of floor.notebook!.lines) {
-        const tale = TALES.find((one) => line.includes(nameOfTale(one)))!;
-        press(find(`Pick up the ${nameOf(tale.thing)}`));
-        const book = floor.books.find((one) => one.tale === tale)!;
-        press(floor.usables!.find(({ label, spot }) => label === `Put the ${nameOf(tale.thing)} here` && spot.x === book.x && Math.abs(spot.z - book.z) < 0.5)!);
-      }
-    },
-    () => {
       floor.dials.forEach((dial, i) => {
         while (dial.value !== floor.asked[i]!.count.many) press(dial.usable);
       });
@@ -103,7 +92,7 @@ describe("the library escape room", () => {
         // Someone who takes their time never brings her.
         expect(floor.chasing).toBe(false);
       }
-      expect(clues.size).toBe(3);
+      expect(clues.size).toBe(2);
       expect(h.pops).toEqual([]);
       expect(floor.lock.open).toBe(true);
       expect(floor.notebook).toBe(null);
@@ -165,26 +154,14 @@ describe("the library escape room", () => {
     h.run(8);
     for (const n of [0, 1, 2]) pull(n);
     expect(floor.stage.pagesBack).toBe(true);
-    // The right things in the wrong stories.
-    const wrong = [1, 2, 0].map((n) => floor.torn[n]!.thing);
-    for (const [i, thing] of wrong.entries()) {
-      press(floor.things.find(thing).usable);
-      const { x, z } = floor.books[i]!;
-      press(floor.usables!.find(({ label, spot }) => label.startsWith("Put") && spot.x === x && Math.abs(spot.z - z) < 0.5)!);
-      h.run(2);
-    }
-    expect(h.pops).toEqual(["-5", "-5"]);
-    expect(floor.things.slots.every(({ thing }) => thing === null)).toBe(true);
-    parts[1]!();
-    expect(floor.stage.thingsBack).toBe(true);
     h.run(5);
     // Nobody can push it open with the dials as they came, even when an answer is 0.
     press(floor.usables!.at(-1)!);
-    expect(h.pops).toEqual(["-5", "-5", "-5"]);
+    expect(h.pops).toEqual(["-5", "-5"]);
     h.run(8);
-    parts[2]!();
+    parts[1]!();
     expect(floor.lock.open).toBe(true);
-    expect(h.pops).toEqual(["-5", "-5", "-5"]);
+    expect(h.pops).toEqual(["-5", "-5"]);
   });
 
   it("opens for anyone who already knows the answers, without a single page found", () => {
@@ -196,8 +173,6 @@ describe("the library escape room", () => {
     expect(floor.hunt.done).toBe(false);
     expect(floor.stage.pagesBack).toBe(true);
     parts[1]!();
-    h.run(5);
-    parts[2]!();
     expect(floor.lock.open).toBe(true);
     expect(h.pops).toEqual([]);
   });

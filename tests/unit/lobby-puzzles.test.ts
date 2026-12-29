@@ -64,7 +64,9 @@ describe("the puzzles", () => {
           if (hung && from !== null && from !== undefined) known.set(hung[1]!.toLowerCase(), from + (hung[3] === "after" ? 1 : -1) * (names.indexOf(hung[2]!) + 1));
         }
       }
-      expect(known.size).toBe(4);
+      // Three things, and every one of them is needed.
+      expect(known.size).toBe(3);
+      expect(lines.length).toBe(4);
       const asked = known.get(lines.at(-1)!.match(/^This clock stopped when (.*)\.$/)![1]!.toLowerCase())!;
       expect((((asked - 1) % 12) + 12) % 12, lines.join(" ")).toBe(hour - 1);
       expect(hour).toBeGreaterThan(0);
@@ -280,7 +282,7 @@ describe("what the lobby gives", () => {
     h.run(CONFIG.floor.hitProtection + 0.1);
     h.player.place(0, 0, 3, 0);
     h.game.hit();
-    expect(h.pops).toEqual(["Thick Skin", `-${CONFIG.floor.hitCost}`]);
+    expect(h.pops).toEqual(["Thick Skin", `-${CONFIG.difficulty.normal.hitCost}`]);
   });
 
   it("goes along with a saved run", () => {

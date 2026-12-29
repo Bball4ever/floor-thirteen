@@ -35,8 +35,8 @@ describe("chess moves", () => {
 describe("the chess puzzle", () => {
   /** What a person would say each riddle means. */
   const READ: [RegExp, Kind][] = [
-    [/small steps|One step/, "king"], [/any way I like|Straight or slanted/, "queen"], [/tower|straight lines/, "rook"],
-    [/color|only go slanted/, "bishop"], [/jump|hooves/, "knight"],
+    [/^You're the king\. One step, any way/, "king"], [/^You're the queen\. Straight or slanted, as far/, "queen"], [/^You're the rook\. Straight lines only, as far/, "rook"],
+    [/^You're the bishop\. Slanted lines only, as far/, "bishop"], [/^You're the knight\. Two squares ahead, then one to the side/, "knight"],
   ];
 
   it("has exactly one symbol that each piece could reach, every time", () => {
@@ -50,7 +50,7 @@ describe("the chess puzzle", () => {
       findAll(floor);
       expect(floor.clue!.split(" ").length, floor.clue).toBeLessThan(15);
       let from = floor.clue!.match(/^Start on the (\w+)\./)![1]!;
-      const pages = floor.notebook!.lines.filter((line) => !line.startsWith("From last week")).sort();
+      const pages = [...floor.notebook!.lines].sort();
       expect(pages.length).toBe(3);
       for (const [n, page] of pages.entries()) {
         const [, order, riddle] = page.match(/^Move (\d), from .*:\n(.*)$/)!;
@@ -163,7 +163,7 @@ describe("Chess Club", () => {
     step();
     expect(h.pops).toEqual([]);
     h.run(CONFIG.chess.slideSeconds + 0.05);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(h.player.pos.z).toBeLessThan(0.1);
     expect(board.pieces).toEqual(fresh);
   });
@@ -218,8 +218,8 @@ describe("Chess Club", () => {
   });
 
   it.each([0, 1, 2, 3, 4])("is fair to a watcher and rough on everyone else, keycard spot %i", (spot) => {
-    const tally = (watches: number, sprint: boolean) => {
-      const all = Array.from({ length: 48 }, (_, i) => play(watches, sprint)(`${spot}-${i}`, spot));
+    const tally = (watches: number, sprint: boolean, runs = 48) => {
+      const all = Array.from({ length: runs }, (_, i) => play(watches, sprint)(`${spot}-${i}`, spot));
       return {
         cleared: all.filter((r) => r.cleared).length / all.length,
         unhurt: all.filter((r) => r.cleared && !r.hits).length / all.length,
@@ -228,7 +228,8 @@ describe("Chess Club", () => {
     const careful = tally(0.85, false);
     expect(careful.cleared).toBeGreaterThanOrEqual(0.7);
     expect(careful.unhurt).toBeGreaterThanOrEqual(0.35);
-    expect(tally(0, false).unhurt).toBeLessThanOrEqual(0.2);
-    expect(tally(0, true).unhurt).toBeLessThanOrEqual(0.2);
+    // Few of these make it, so it takes more of them to be sure.
+    expect(tally(0, false, 72).unhurt).toBeLessThanOrEqual(0.2);
+    expect(tally(0, true, 72).unhurt).toBeLessThanOrEqual(0.2);
   }, 120_000);
 });

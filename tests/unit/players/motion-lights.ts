@@ -19,7 +19,7 @@ export const play = (lingers: number) => (seed: string, spot: number, extra: Ext
     let goAt = 0;
     return (): Plan => {
       const { x, z } = h.player.pos;
-      const target = h.game.hasCard ? { x: 0, z: 0.25 } : h.game.cardSpot;
+      const target = h.game.hasCard ? { x: 0, z: 0.25 } : (floor.nextStep!()?.spot ?? h.game.cardSpot);
       const avoid = (cx: number, cz: number): boolean => floor.shapes.some(({ stalker }) => Math.hypot(stalker.x - cx, stalker.z - cz) < 1);
       const wall = [8.5, 16].filter((at) => (z < at) !== (target.z < at)).sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0];
       if (wall === undefined) return { avoid };

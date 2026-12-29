@@ -19,7 +19,7 @@ test("Department Store: a mannequin comes when you look away, and the screen war
   await expect
     .poll(() => page.evaluate(() => Number(document.getElementById("near-left")!.style.opacity)), { timeout: 30_000, intervals: [50] })
     .toBeGreaterThan(0.2);
-  await expect(page.locator("#pops")).toContainText("-10", { timeout: 20_000 });
+  await expect(page.locator("#pops")).toContainText("-5", { timeout: 20_000 });
 
   // Kept low so a Chromebook can draw it.
   expect(await page.evaluate(() => (window as any).__game.scene.getActiveMeshes().length)).toBeLessThan(80);

@@ -38,17 +38,17 @@ describe("run order", () => {
   it("gives a floor its stacked bonus only when a rule is added", () => {
     const floor = { ...testRoom, timeBonus: 5, stackedBonus: 20 };
     const rule = { id: "copycat", name: "", line: "", attach: () => ({ update() {} }) } as const;
-    expect(secondsAt(12, floor)).toBe(50);
-    expect(secondsAt(12, floor, [rule])).toBe(70);
+    expect(secondsAt(12, floor)).toBe(65);
+    expect(secondsAt(12, floor, [rule])).toBe(85);
   });
 
-  it("gets shorter on time: 75, then 60, then 45 seconds", () => {
+  it("gets shorter on time: 90, then 75, then 60 seconds", () => {
     const plain = twelve.map((floor) => ({ ...floor, timeBonus: 0 }));
-    expect(planRun("x", plain).map((stop) => stop.seconds)).toEqual([75, 75, 75, 75, 60, 60, 60, 60, 45, 45, 45, 45]);
+    expect(planRun("x", plain).map((stop) => stop.seconds)).toEqual([90, 90, 90, 90, 75, 75, 75, 75, 60, 60, 60, 60]);
     // The store gets the most, because it's the hardest.
-    expect(planRun("x", twelve).find((stop) => stop.floor === store)!.seconds).toBe(45 + CONFIG.mannequins.timeBonus);
+    expect(planRun("x", twelve).find((stop) => stop.floor === store)!.seconds).toBe(60 + CONFIG.mannequins.timeBonus);
     const generous = twelve.map((floor) => ({ ...floor, timeBonus: 10 }));
-    expect(planRun("x", generous)[11]!.seconds).toBe(55);
+    expect(planRun("x", generous)[11]!.seconds).toBe(70);
   });
 
   it("works with only a few floors finished", () => {

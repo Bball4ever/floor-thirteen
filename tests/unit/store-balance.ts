@@ -14,7 +14,7 @@ export function checkStore(spots: readonly number[]): void {
       expect(wins / runs).toBeGreaterThanOrEqual(0.7);
     }, 60_000);
 
-    it("still usually makes it when the store comes late and the clock starts at 45", () => {
+    it("still usually makes it when the store comes late and the clock is at its shortest", () => {
       const seconds = secondsAt(12, store);
       let wins = 0;
       for (let i = 0; i < runs; i++) {
@@ -24,6 +24,8 @@ export function checkStore(spots: readonly number[]): void {
     }, 60_000);
 
     it("carrying the card home walking backward doesn't keep you safe", () => {
+      // More of these than the rest: fourteen are too few to tell seven in ten from eight.
+      const runs = 30;
       let caught = 0;
       for (let i = 0; i < runs; i++) {
         caught += Number(playFloor(store, `s${i}`, { knowsSpot: false, looksBack: 0.75, backsOut: true }, spot).hitsGoingHome > 0);

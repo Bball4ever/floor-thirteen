@@ -11,6 +11,10 @@ export interface Mode {
   extraSeconds: number;
   /** The front desk sells hints. */
   hints: boolean;
+  /** Losing a floor sends you this many back. 0 tries the same one again. */
+  floorsBack: number;
+  /** Seconds a hit takes. */
+  hitCost: number;
 }
 
 export function isDifficulty(value: unknown): value is Difficulty {

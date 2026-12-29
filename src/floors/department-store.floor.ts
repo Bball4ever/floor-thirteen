@@ -146,8 +146,6 @@ const departmentStore: FloorDef = {
     const signs = makeSigns(riddleRng, shuffled(riddleRng, CLOTHES), outfit);
     const hunt = new ClueHunt(ctx, HIDING, signs, JOKES, {
       heading: "This season's window:",
-      // Whatever was in fashion then says nothing about now.
-      spares: shuffled(riddleRng, CLOTHES).slice(0, 2).map((picture, i) => `Last season, the ${nameOf(picture)} went ${i ? "on the left" : "in the middle"}.`),
     });
     const things = new Things(
       ctx,

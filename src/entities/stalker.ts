@@ -3,6 +3,7 @@ import { CONFIG } from "../config";
 import { NavGrid, type Field } from "../core/nav";
 import { overlaps, type Box } from "../core/physics";
 import type { FloorContext, FloorInstance } from "../floors/types";
+import { avoidTheirEyes } from "./ambush";
 import { FIGURE_LIFT } from "./figure";
 
 export interface StalkerOptions {
@@ -13,6 +14,10 @@ export interface StalkerOptions {
   doorRadius: number;
   /** Solids it walks straight through. */
   ignores?: readonly Box[];
+  /** How much longer a step in plain view feels to it. With this it comes around behind. Without, it walks straight at you. */
+  sneakCost?: number;
+  /** How wide a circle it walks around you to get there, in meters. */
+  circles?: number;
 }
 
 /** Something that walks the shortest way to the player. It never blocks them, it only catches them. */
@@ -21,6 +26,7 @@ export class Stalker {
   z = 0;
   private readonly nav: NavGrid;
   private readonly field: Field;
+  private readonly cost: Uint8Array | undefined;
   private untilReplan = 0;
 
   constructor(
@@ -33,6 +39,7 @@ export class Stalker {
     const solids = [...ctx.scope.world.solids].filter((solid) => !ignores.has(solid));
     this.nav = new NavGrid(bounds, solids, options.halfWidth, (x, z) => Math.hypot(x, z) >= options.doorRadius);
     this.field = this.nav.fieldTo(0, options.doorRadius + 1);
+    if (options.sneakCost) this.cost = new Uint8Array(this.nav.size);
   }
 
   place(x: number, z: number): void {
@@ -62,7 +69,8 @@ export class Stalker {
     this.untilReplan -= dt;
     if (this.untilReplan <= 0) {
       this.untilReplan = CONFIG.stalkerReplanSeconds;
-      this.nav.fieldTo(pos.x, pos.z, this.field);
+      if (this.cost) avoidTheirEyes(this.ctx, this.nav, this.cost, this.options.sneakCost!, this.options.circles);
+      this.nav.fieldTo(pos.x, pos.z, this.field, this.cost);
     }
     const near = Math.hypot(pos.x, pos.z) >= this.options.doorRadius;
     const to = this.nav.next(this.field, this.x, this.z) ?? (near ? pos : null);

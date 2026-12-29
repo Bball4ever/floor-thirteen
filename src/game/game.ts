@@ -312,12 +312,12 @@ export class Game {
     this.gifts = this.parts.gifts?.() ?? [];
   }
 
-  /** Where the run picks up after losing: one floor back. The first floor, and a debug jump, start over as they are. */
+  /** Where the run picks up after losing: one floor back on Hard, and the same floor otherwise. */
   get retryAt(): number {
     if (this.jumped) return this.cleared;
     let at = this.cleared;
     // A skipped floor stays skipped, so go back past it.
-    for (let back = CONFIG.run.floorsBack; back > 0; back--) {
+    for (let back = this.mode.floorsBack; back > 0; back--) {
       let before = at - 1;
       while (this.run[before]?.skipped) before--;
       if (before >= 0) at = before;
@@ -399,12 +399,12 @@ export class Game {
     this.show();
   }
 
-  /** Costs 10 seconds, returns the player to the doorway, and puts their keycard back where it was. The same in every mode. */
+  /** Costs time, returns the player to the doorway, and puts their keycard back where it was. */
   hit(): boolean {
     if (!this.canBeHit()) return false;
     const { player, hud, sound } = this.parts;
     if (this.spend("thick-skin")) hud.pop("Thick Skin");
-    else this.charge(CONFIG.floor.hitCost);
+    else this.charge(this.mode.hitCost);
     this.protection = CONFIG.floor.hitProtection;
     player.place(0, 0, -0.1, 0);
     player.restoreStamina(CONFIG.floor.hitStamina);

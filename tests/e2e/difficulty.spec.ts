@@ -11,8 +11,8 @@ test("pick a difficulty on the title, play it, and keep it after a reload", asyn
   await page.reload();
   await expect(easy).toHaveAttribute("aria-pressed", "true");
   await play(page);
-  // Floor 1 starts at 75 seconds, plus 30, plus whatever the floor itself adds.
-  expect(await page.evaluate(() => (window as any).__game.game.run[0].seconds)).toBeGreaterThanOrEqual(105);
+  // Floor 1 starts at 90 seconds, plus 30, plus whatever the floor itself adds.
+  expect(await page.evaluate(() => (window as any).__game.game.run[0].seconds)).toBeGreaterThanOrEqual(120);
   await page.keyboard.press("Escape");
   await expect(page.locator("#overlay-title")).toHaveText("Paused");
   await expect(easy).toBeHidden();

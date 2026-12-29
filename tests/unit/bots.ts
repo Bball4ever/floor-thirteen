@@ -109,13 +109,13 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
     // Keeps walking the same way in the world while looking somewhere else.
     const relative = heading - player.yaw;
     const intent = { forward: Math.cos(relative), strafe: Math.sin(relative), sprint: true };
-    const [carrying, before] = [game.hasCard, h.pops.length];
+    const [carrying, before] = [game.hasCard, h.hits()];
     const step = game.instance.nextStep?.();
     const still = study.reading(DT) || t < reads;
     h.run(DT, still ? {} : intent, step ? game.canUse(step) : game.canTakeCard(), 1 / DT);
-    if (carrying) hitsGoingHome += h.pops.length - before;
+    if (carrying) hitsGoingHome += h.hits() - before;
   }
-  const hits = h.pops.filter((pop) => pop === "-10").length;
+  const hits = h.hits();
   return { cleared: (game.phase as string) === "closing", hits, hitsGoingHome, secondsLeft: game.timer.left };
 }
 

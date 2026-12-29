@@ -70,7 +70,7 @@ const KEY_HIDING: readonly Place[] = [
 const TIME_HIDING: readonly Place[] = [
   { piece: "cabinet", x: 7.6, z: 8.7, turn: 2 }, { piece: "crate", x: -8.4, z: 9.2 }, { piece: "armchair", x: 8.4, z: 14, turn: 1 }, { piece: "coat", x: -6.4, z: 15.6 }, { piece: "suitcase", x: 1.4, z: 8.5, turn: 2 },
 ];
-const JOKES = ["Nothing has happened here in 0 days.", "Please do not look behind you. There is no reason to.", "This floor is safe. Thank you for asking.", "Reminder: the noise is normal.", "A form for requesting this form."];
+const JOKES = ["Nothing has happened here in 0 days.", "Please do not look behind you. There is no reason to.", "This floor is safe. Thank you for asking.", "Reminder: the noise is normal.", "A form for requesting this form.", "Staples. Nothing to staple."];
 
 const office: FloorDef = {
   id: "perfectly-normal-office",
@@ -163,7 +163,6 @@ const office: FloorDef = {
     const hides = pick(riddleRng, HIDING);
     const keyHunt = new ClueHunt(ctx, KEY_HIDING, [`The key is with me.\n${hides.riddle}`], JOKES.slice(0, 3), {
       // True as well, and only one of them says where the key is.
-      spares: shuffled(riddleRng, HIDING.filter((one) => one !== hides)).slice(0, 2).map(({ riddle }) => `The key isn't with me.\n${riddle}`),
     });
     scope.box("rug", { minX: -0.8, maxX: 0.8, minY: 0, maxY: 0.02, minZ: 3.4, maxZ: 5 }, "#9a3f4a", { solid: false });
     scope.solid({ minX: -3.2, maxX: -2.8, minY: 0, maxY: 0.55, minZ: 2.8, maxZ: 3.2 });
@@ -246,9 +245,7 @@ const office: FloorDef = {
     const { at, facing, spot } = COLD_PAGE;
     const page = panel("cold-page", at, 1.1, 0.8, 0.13, "#cfe0ea", facing);
     page.set(COLD_NOTE, "#3a2a1c");
-    const timeHunt = new ClueHunt(ctx, TIME_HIDING, pinned.filter((_, i) => i !== cold), JOKES.slice(3), {
-      spares: [`Yesterday, the meeting started at ${hour(arrive + wait + 1)}:00.`, `Last week, this door opened at ${hour(due + 2)}:00.`],
-    });
+    const timeHunt = new ClueHunt(ctx, TIME_HIDING, pinned.filter((_, i) => i !== cold), JOKES.slice(3));
     let warmed = false;
     const others = shuffled(riddleRng, ["bottle", "comb", "coin", "umbrella", "glasses"] as const).slice(0, TABLE_TOP.length - 1);
     const onTable = shuffled(riddleRng, ["candle", ...others] as Picture[]);
@@ -365,7 +362,6 @@ const office: FloorDef = {
       () => sound.phone(),
       () => sound.knock(),
       () => sound.creak(),
-      () => sound.warning(),
       () => void (act = { kind: "flicker", left: CONFIG.office.flicker.seconds, pan: 0 }),
       () => void (act = { kind: "shadow", left: CONFIG.office.shadow.seconds, pan: rng() < 0.5 ? -1 : 1 }),
       () => {

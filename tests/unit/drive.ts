@@ -119,8 +119,8 @@ export function drive<T extends FloorInstance>(
   }
   return {
     cleared: (game.phase as string) === "closing",
-    hits: h.pops.filter((pop) => pop === `-${CONFIG.floor.hitCost}`).length,
-    mistakes: h.pops.filter((pop) => pop === `-${CONFIG.floor.mistakeCost}`).length - misread,
+    hits: h.hits(),
+    mistakes: h.pops.filter((pop) => pop === `-${CONFIG.floor.mistakeCost}`).length - (game.mode.hitCost === CONFIG.floor.mistakeCost ? h.hits() : 0) - misread,
     secondsLeft: game.timer.left,
     took: state.time,
   };

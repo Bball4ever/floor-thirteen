@@ -162,6 +162,9 @@ const longHallway: FloorDef = {
     });
 
     let lastZ = player.pos.z;
+    /** How far they have walked without getting anywhere. */
+    let walked = 0;
+    let teased = false;
     const instance = {
       bounds,
       height: HEIGHT,
@@ -198,6 +201,11 @@ const longHallway: FloorDef = {
           const leaving = moved > 0 ? pos.z > to - c.edge : pos.z < from + c.edge;
           if (!leaving && !WALKS[name].fits(facing, player)) {
             pos.z = lastZ;
+            walked += Math.abs(moved);
+            if (walked > c.patience && !teased) {
+              teased = true;
+              ctx.say("Great progress. Just not here.");
+            }
             stretch.slid = (((stretch.slid - moved) % REPEAT) + REPEAT) % REPEAT;
             for (const { mesh, z } of sliding) {
               const at = z + stretch.slid;

@@ -33,7 +33,8 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
   await expect(page.locator("#overlay-details")).toBeHidden();
 
-  // Losing the third floor goes back to the second, in the same run.
+  // On Hard, losing the third floor goes back to the second, in the same run.
+  await page.locator('[data-difficulty="hard"]').click();
   await play(page);
   const order = () => page.evaluate(() => (window as any).__game.game.run.map((stop: any) => stop.floor.id).join());
   const before = await order();

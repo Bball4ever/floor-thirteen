@@ -46,7 +46,7 @@ describe("Motion Lights", () => {
     h.player.place(-8, 0, 1.6, Math.PI / 2);
     h.run(1.9, { forward: 1 });
     expect(floor.dark).toBe(false);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
   });
 
   it("moves the shapes only in the dark, never on their own in the light", () => {

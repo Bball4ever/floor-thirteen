@@ -11,8 +11,8 @@ import { makeGame } from "./harness";
 const save = (progress: Partial<Progress>): Progress => ({ ...FRESH, ...progress });
 /** Plain rooms, so only the perk matters. */
 const rooms = (count: number): FloorDef[] => Array.from({ length: count }, (_, i) => ({ ...testRoom, debugOnly: false, id: `room-${i}`, number: 20 + i }));
-const start = (perks: PerkId[], floors = rooms(4)) => {
-  const h = makeGame(floors, { perks });
+const start = (perks: PerkId[], floors = rooms(4), difficulty: "normal" | "hard" = "normal") => {
+  const h = makeGame(floors, { perks, difficulty });
   h.open();
   return h;
 };
@@ -99,13 +99,13 @@ describe("what perks do", () => {
     };
     expect(hitCosts()).toBe(0);
     expect(h.player.pos.z).toBeLessThan(0);
-    expect(hitCosts()).toBe(CONFIG.floor.hitCost);
+    expect(hitCosts()).toBe(CONFIG.difficulty.normal.hitCost);
     // Going back a floor is still the same run.
     h.game.timer.reset(0);
     h.run(2);
     h.game.retry();
     h.open();
-    expect(hitCosts()).toBe(CONFIG.floor.hitCost);
+    expect(hitCosts()).toBe(CONFIG.difficulty.normal.hitCost);
     h.game.startRun("again");
     h.open();
     expect(hitCosts()).toBe(0);
@@ -180,7 +180,7 @@ describe("Wrong Floor", () => {
   });
 
   it("keeps the floor skipped when you lose and go back", () => {
-    const h = start(["wrong-floor"]);
+    const h = start(["wrong-floor"], rooms(4), "hard");
     h.game.takeCard();
     h.run(1.2);
     h.open();
@@ -199,7 +199,7 @@ describe("Wrong Floor", () => {
   });
 
   it("can't get past a floor by losing right after skipping the first one", () => {
-    const h = start(["wrong-floor"]);
+    const h = start(["wrong-floor"], rooms(4), "hard");
     skip(h);
     h.open();
     h.game.timer.reset(0);

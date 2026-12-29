@@ -25,7 +25,7 @@ export function faceCard(h: ReturnType<typeof makeGame>, card: Card): void {
   turnTo(h.player, card.spot.x, card.spot.y, card.spot.z);
 }
 
-/** Finds all three verses, then checks every card of the right color it comes across. */
+/** Finds all three notes, then checks every card of the right color it comes across. */
 export const play = (seed: string, spot: number, extra: Extra = {}) =>
   drive<Instance>(lostAndFound, { seed, spot, seconds: SECONDS, ...extra }, (state) => {
     const { h, floor, rng } = state;
@@ -41,7 +41,7 @@ export const play = (seed: string, spot: number, extra: Extra = {}) =>
       const far = (p: { x: number; z: number }): number => Math.hypot(p.x - x, p.z - z);
       if ((busy -= 0.25) > 0) return { wait: true };
       if (floor.nextStep!()) return { sprint: true };
-      // Working out the last rhyme.
+      // Putting the three together.
       if ((solve -= 0.25) > 0) return { wait: true };
       if (found) return { goal: far(beside(real)) < 0.6 ? undefined : beside(real) };
       // Close enough to make out the shape and the stripes.

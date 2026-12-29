@@ -77,7 +77,7 @@ describe("mannequins", () => {
     const h = hall([{ x: 0, z: 14 }]);
     h.start(0, 10, Math.PI);
     h.run(CONFIG.mannequins.wakeDelay + 0.9);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(h.player.pos.z).toBeCloseTo(-0.1, 2);
     expect(h.crowd().all[0]).toMatchObject({ x: 0, z: 14 });
   });
@@ -121,7 +121,7 @@ describe("sneaking", () => {
       frames++;
     }
     // The view is about 95 degrees wide. It gets there anyway, from outside it.
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(framesInView).toBe(0);
     expect(angle).toBeGreaterThan(Math.PI / 4);
   });

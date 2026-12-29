@@ -43,7 +43,7 @@ const HOURS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "
 const onTheClock = (hour: number): number => ((((hour - 1) % 12) + 12) % 12) + 1;
 const EVENTS = ["The kitchen opens", "Breakfast is served", "The pool is drained", "The piano starts", "Dinner is served", "The lights go down"] as const;
 
-/** Yesterday's paper. Only one line has a time in it, and the others hang off each other. One of them leads nowhere. */
+/** Yesterday's paper. Only one line has a time in it, and the others hang off each other. */
 export function makeClockNotes(rng: Rng): ClockNotes {
   const start = 1 + Math.floor(rng() * 12);
   const events = [...EVENTS];
@@ -57,10 +57,9 @@ export function makeClockNotes(rng: Rng): ClockNotes {
   const first = take();
   const second = step(first, start);
   const third = step(second.name, second.at);
-  const stray = step(first, start);
-  const lines = [`${first} at ${HOURS[start - 1]}.`, second.line, third.line, stray.line];
+  const lines = [`${first} at ${HOURS[start - 1]}.`, second.line, third.line];
   // The first line says where to start, so it doesn't get to be first.
-  const mixed = [lines[2]!, ...(rng() < 0.5 ? [lines[3]!, lines[0]!, lines[1]!] : [lines[1]!, lines[3]!, lines[0]!])];
+  const mixed = [lines[2]!, ...(rng() < 0.5 ? [lines[0]!, lines[1]!] : [lines[1]!, lines[0]!])];
   return { lines: [...mixed, `This clock stopped when ${third.name[0]!.toLowerCase()}${third.name.slice(1)}.`], hour: onTheClock(third.at) };
 }
 
