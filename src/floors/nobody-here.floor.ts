@@ -167,7 +167,7 @@ const nobodyHere: FloorDef = {
     };
     follow(trail, instance);
     // The poem itself is the notebook, and it fills up.
-    return Object.defineProperty(instance, "notebook", { get: () => (lock.open ? null : { title: "The poem", heading: fillIn(poem.words.slice(0, trail.at)), lines: [], enough: trail.at >= boards.length }) });
+    return Object.defineProperty(instance, "notebook", { get: () => ({ title: "The poem", heading: fillIn(poem.words.slice(0, trail.at)), lines: [], enough: trail.at >= boards.length }) });
   },
 };
 

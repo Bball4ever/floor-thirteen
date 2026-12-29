@@ -183,7 +183,7 @@ const longHallway: FloorDef = {
     const tags = new PictureSheet(scope, board.map((text) => ({ text })), "#d9a441");
     KEYS.forEach((at, i) => {
       fixed(scope, at, [-0.03, 0.03, 0.27, 0.33, 0, 0.08], "#d9a441", 0.2);
-      tags.flat(i, beside(at, 0, 0.02, 0.05), at.facing, 0.46);
+      tags.flat(i, beside(at, 0, 0.02, 0.05), at.facing, 0.6);
     });
     const keys = new PickOne(ctx, KEYS.map((at, i) => ({ spot: beside(at, 0, 0, 0.08), label: `Take the key to room ${board[i]}` })), right, () => {
       lock.unlock();
@@ -205,8 +205,8 @@ const longHallway: FloorDef = {
     });
     const trail: Trail = new Trail([
       gateLink(0, answer(0, says[0]!), line(0), WALKS[walks[0]!]!.plainly),
-      gateLink(1, answer(1, says[1]!), `${says[0]} ${line(1)}`, WALKS[walks[1]!]!.plainly),
-      gateLink(2, answer(2, "The last number has legs."), `${says[1]} ${line(2)}`, WALKS[walks[2]!]!.plainly),
+      gateLink(1, answer(1, says[1]!), `${says[0]}\n${line(1)}`, WALKS[walks[1]!]!.plainly),
+      gateLink(2, answer(2, "The last number has legs."), `${says[1]}\n${line(2)}`, WALKS[walks[2]!]!.plainly),
       {
         clue: `Last number: the legs on your guest from gate ${counted + 1}. Find the key.`,
         note: `Last number: how many legs your guest from gate ${counted + 1} has.`,

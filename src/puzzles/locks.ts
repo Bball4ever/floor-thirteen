@@ -157,7 +157,7 @@ export class Order implements Lock {
   private readonly lamps: readonly Mesh[];
 
   /** `answer` lists the places, from left to right, in the order to press them. */
-  constructor(private readonly ctx: FloorContext, private readonly answer: readonly number[], options: Omit<Answered, "at"> & { places: readonly WallAt[]; label(i: number): string }) {
+  constructor(private readonly ctx: FloorContext, private readonly answer: readonly number[], options: Omit<Answered, "at"> & { places: readonly WallAt[]; label(i: number): string; onPress?(i: number): void }) {
     const { scope, sound } = ctx;
     this.lamps = options.places.map((at) => loose(scope, beside(at, 0, 0.36), [-0.05, 0.05, -0.05, 0.05, 0, 0.05], "#4a4238", 0, "order-lamp"));
     this.all = options.places.map((at, i) => ({
@@ -166,6 +166,7 @@ export class Order implements Lock {
         if (this.solved || this.pressed.includes(i)) return;
         this.pressed.push(i);
         sound.creak();
+        options.onPress?.(i);
         this.show();
         if (this.pressed.length < answer.length) return;
         if (!this.pressed.every((at, n) => at === answer[n])) {

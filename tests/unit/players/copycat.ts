@@ -18,6 +18,7 @@ export const play = (minds: boolean, sprint = false) => (seed: string, spot: num
     let stoodFor = 0;
     return (): Plan => {
       since += 0.25;
+      if (floor.trail!.at === 0) return { sprint };
       if (!floor.lock.open) {
         // On one button for a moment, then on the other until the copy catches up. If that fails, once more.
         const now = floor.pairs.findIndex(({ done }) => !done);

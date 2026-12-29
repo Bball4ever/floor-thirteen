@@ -12,7 +12,7 @@ import { TextPanel } from "../core/text-panel";
 import type { Picture } from "../puzzles/art";
 import { Dials } from "../puzzles/locks";
 import { PictureSheet } from "../puzzles/pictures";
-import { OBJECTS } from "../puzzles/riddles";
+import { brief, OBJECTS } from "../puzzles/riddles";
 import { nameOf } from "../puzzles/things";
 import { follow, PickOne, Trail } from "../puzzles/trail";
 import { beside, fixed, hiddenNote, onFar, onLeft, onRight } from "./fixtures";
@@ -59,7 +59,7 @@ export const CLUES = {
 
 /** For each digit from 1 to 9, something everybody can count. */
 export const COUNTS = [
-  "horns on a unicorn", "wings on a bird", "sides on a triangle", "wheels on a car", "fingers on one hand", "legs on a bee", "days in a week", "legs on a spider", "lives of a cat",
+  "horns on a unicorn", "wings on a bird", "sides on a triangle", "wheels on a car", "toes on one foot", "legs on a bee", "days in a week", "legs on a spider", "lives of a cat",
 ] as const;
 
 /** The claims counter, on the left as you come in, and the board above it. */
@@ -186,7 +186,7 @@ const lostAndFound: FloorDef = {
     // Five lost things, and one of them has the rest of the claim pinned to it.
     const hung = shuffled(riddleRng, HUNG).slice(0, HOOKS.length);
     const tagged = Math.floor(riddleRng() * hung.length);
-    const riddle = pick(riddleRng, OBJECTS[hung[tagged]!]!.filter((line) => line.split(" ").length <= 11));
+    const riddle = pick(riddleRng, brief(OBJECTS[hung[tagged]!]!));
     const things = new PictureSheet(scope, hung.map((picture) => ({ picture })), "#8a5a3c");
     const tags = HOOKS.map((at, i) => {
       fixed(scope, at, [-0.03, 0.03, 0.36, 0.44, 0, 0.12], "#d9b05a", 0.2);
@@ -195,8 +195,7 @@ const lostAndFound: FloorDef = {
     });
     const leftBehind = shuffled(riddleRng, LEFT_BEHIND).slice(0, STRIPES.length);
     const hooks = new PickOne(ctx, HOOKS.map((at, i) => ({ spot: beside(at, 0, 0, 0.1), label: `Check the ${nameOf(hung[i]!)}` })), tagged, () => {
-      tags[tagged]!.set(symbol, "#3a2a1c");
-      tags[tagged]!.fade(1);
+      tags[tagged]!.write(symbol);
       sound.ding();
       trail.solve(1);
     }, "No tag on that one. It isn't even yours.");

@@ -13,7 +13,7 @@ import { nameOf } from "../puzzles/things";
 import { follow, PickOne, Trail } from "../puzzles/trail";
 import { buildShell } from "./kit";
 import { sconces, shape } from "./shapes";
-import { beside, fixed, hangPicture, onLeft, onRight } from "./fixtures";
+import { beside, fixed, hangPictures, onLeft, onRight } from "./fixtures";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 2.9;
@@ -130,8 +130,8 @@ const copycat: FloorDef = {
     const motions = new Motions();
     const painted = shuffled(riddleRng, ONE_SIDED).slice(0, HUNG_AT.length);
     const wrong = Math.floor(riddleRng() * painted.length);
-    painted.forEach((picture, i) => hangPicture(scope, motions, { picture }, onLeft(-8, HUNG_AT[i]!), { size: 0.86, frame: "#8a4b2a" }));
-    const copies = painted.map((picture, i) => hangPicture(scope, motions, { picture }, onRight(8, HUNG_AT[i]!), { size: 0.86, frame: "#c2477f", mirrored: i === wrong, name: `the copy of the ${nameOf(picture)}` }));
+    hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onLeft(-8, HUNG_AT[i]!)), "#8a4b2a", () => ({ size: 0.86 }));
+    const copies = hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onRight(8, HUNG_AT[i]!)), "#c2477f", (i) => ({ size: 0.86, mirrored: i === wrong, name: `the copy of the ${nameOf(painted[i]!)}` }));
     for (const [at, color] of [[onLeft(-8, 2.9, 2.35), "#8a4b2a"], [onRight(8, 2.9, 2.35), "#c2477f"]] as const) {
       fixed(scope, at, [-0.7, 0.7, -0.14, 0.14, 0, 0.02], color);
       new TextPanel(scope, "title", { width: 1.3, height: 0.24, size: 0.62, background: "#fbf3dc", at: beside(at, 0, 0, 0.03), facing: at.facing }).set(color === "#8a4b2a" ? "ORIGINALS" : "COPIES", "#3a2a1c");

@@ -54,7 +54,7 @@ describe("Lost and Found", () => {
 
   it("asks for a number anybody can count to, and only the counter's own answer works", () => {
     // Written down separately from the floor.
-    const KNOWN = [/unicorn/, /bird/, /triangle/, /car/, /hand/, /bee/, /week/, /spider/, /cat/];
+    const KNOWN = [/unicorn/, /bird/, /triangle/, /car/, /toes/, /bee/, /week/, /spider/, /cat/];
     COUNTS.forEach((line, i) => expect(KNOWN.map((one, n) => (one.test(line) ? n + 1 : 0)).filter(Boolean), line).toEqual([i + 1]));
     const numbers = new Set<string>();
     for (let i = 0; i < 40; i++) {

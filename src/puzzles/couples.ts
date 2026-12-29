@@ -18,7 +18,7 @@ export const COUPLES: readonly Couple[] = [
   { riddle: "One gets shorter every night. The other gets rounder, then thinner.", both: ["candle", "moon"], never: ["balloon", "coin"] },
   { riddle: "One has two rings, the other has two lenses. No weddings, no cameras.", both: ["scissors", "glasses"], never: ["coin"] },
   { riddle: "One is full of air. The other is full of stuffing.", both: ["balloon", "teddy"], never: ["bottle", "shoe"] },
-  { riddle: "One has a head and a tail. The other only needs a head.", both: ["coin", "hat"], never: ["comb", "glasses", "hammer", "umbrella", "teddy"] },
+  { riddle: "One has a head and a tail. The other needs a head.", both: ["coin", "hat"], never: ["comb", "glasses", "hammer", "umbrella", "teddy"] },
   { riddle: "One gets broken for breakfast. The other does the breaking.", both: ["egg", "hammer"], never: ["bottle"] },
   { riddle: "One is all steps. The other has four legs and never walks.", both: ["ladder", "chair"], never: ["teddy", "shoe"] },
 ];
@@ -30,7 +30,7 @@ const SPELLED: readonly Picture[] = ["clock", "candle", "umbrella", "comb", "nee
 export const SPELLINGS: readonly { readonly riddle: string; readonly hint: string; of(name: string): string }[] = [
   { riddle: "Two of these begin the same way. Spell them.", hint: "Look at the first letter of each picture's name.", of: (name) => name[0]! },
   { riddle: "Two of these end the same way. Spell them.", hint: "Look at the last letter of each picture's name.", of: (name) => name.at(-1)! },
-  { riddle: "Two of these are exactly as long as each other. Spell them.", hint: "Count the letters in each picture's name.", of: (name) => String(name.length) },
+  { riddle: "Two of these are equally long. Spell them.", hint: "Count the letters in each picture's name.", of: (name) => String(name.length) },
 ];
 
 /** Four pictures of which exactly two agree, and that nobody could pair up any other way. */

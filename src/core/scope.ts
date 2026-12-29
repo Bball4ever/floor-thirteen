@@ -29,7 +29,7 @@ export class Scope {
   private hanging: { mesh: Mesh; color: string; places: readonly Vec3[]; reach: Vec3 } | null = null;
 
   /** Small still parts, waiting to be drawn together, by how much they glow. The colors are painted on the corners, so everything else fits in one drawing. */
-  private readonly details = new Map<number, { positions: number[]; normals: number[]; colors: number[]; indices: number[] }>();
+  private details = new Map<number, { positions: number[]; normals: number[]; colors: number[]; indices: number[] }>();
 
   /** Solid things that never move. */
   private readonly standing: Box[] = [];
@@ -146,14 +146,33 @@ export class Scope {
 
   /** Call once everything is built. */
   finishDetails(): void {
-    for (const [glow, { positions, normals, colors, indices }] of this.details) {
-      const mesh = new Mesh("details", this.scene);
+    for (const mesh of this.drawDetails("details")) mesh.freezeWorldMatrix();
+  }
+
+  /** Everything `draw` adds as details, as one thing that can be moved. `at` is the point it turns around. */
+  cluster(name: string, at: Vec3, draw: () => void): Mesh {
+    const still = this.details;
+    this.details = new Map();
+    draw();
+    const [first, ...rest] = this.drawDetails(name, at);
+    this.details = still;
+    for (const mesh of rest) mesh.parent = first!;
+    first!.position.set(at.x, at.y, at.z);
+    return first!;
+  }
+
+  /** One mesh for each amount of glow. */
+  private drawDetails(name: string, from: Vec3 = { x: 0, y: 0, z: 0 }): Mesh[] {
+    const middle = [from.x, from.y, from.z];
+    const meshes = [...this.details].map(([glow, { positions, normals, colors, indices }]) => {
+      const mesh = new Mesh(name, this.scene);
       const data = new VertexData();
-      Object.assign(data, { positions, normals, colors, indices });
+      Object.assign(data, { positions: positions.map((value, i) => value - middle[i % 3]!), normals, colors, indices });
       data.applyToMesh(mesh);
-      this.own(mesh, "#ffffff", glow).freezeWorldMatrix();
-    }
+      return this.own(mesh, "#ffffff", glow);
+    });
     this.details.clear();
+    return meshes;
   }
 
   /** Call once everything is built. Soft shadows where things and walls meet the floor, and where walls meet the ceiling. */

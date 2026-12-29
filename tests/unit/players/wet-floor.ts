@@ -1,6 +1,5 @@
 import type { FloorInstance } from "../../../src/floors/types";
 import wetFloor, { type Layout } from "../../../src/floors/wet-floor.floor";
-import type { ClueHunt } from "../../../src/puzzles/clue-hunt";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 
@@ -52,7 +51,9 @@ export function separateRoutes(tiles: boolean[][]): number {
 export type Instance = FloorInstance & {
   layout: Layout;
   tiles: { x: number; z: number; mark: { right: boolean; done: boolean } | null }[];
-  hunt: ClueHunt;
+  levels: number[];
+  flow: { up: boolean };
+  numbers: string[];
   pile: { riddle: string; sink: readonly string[]; keep: readonly string[] };
   lock: { open: boolean };
 };
@@ -65,7 +66,7 @@ export const play = (remembers: boolean) => (seed: string, spot: number, extra: 
     const visited: { x: number; z: number }[] = [];
     return (): Plan => {
       const { x, z } = h.player.pos;
-      if (!floor.hunt.done) return {};
+      if (floor.trail!.at < 2) return {};
       if (!h.game.hasCard) {
         visited.push({ x, z });
         // Out along the way with everything to sink, so the other is left for the way home.

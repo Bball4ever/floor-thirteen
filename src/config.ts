@@ -125,6 +125,12 @@ export const CONFIG = {
     switches: 0.42,
     /** Half the thickness of a lamp's foot, which people walk around. */
     lampFoot: 0.16,
+    /** What was under a lampshade rises this far while it is being taken. */
+    found: { rise: 0.3, seconds: 1.4 },
+    /** How directly someone has to face something to be looking at it. 1 is dead on. */
+    facing: 0.8,
+    /** The longest riddle that fits at the top of the screen with a few words before it. */
+    riddleWords: 11,
   },
   /** Hints, for whoever is stuck: what the first, second and third cost, and after how long the offer lights up. */
   frontDesk: { costs: [5, 10, 15], stuckAfter: 40 },
@@ -244,7 +250,7 @@ export const CONFIG = {
     missing: 0.25,
     depth: 8,
     /** Extra time to work out what to sink and how to get home. */
-    timeBonus: 40,
+    timeBonus: 65,
     /** Pictures to sink, pictures to leave alone, and how big they are. */
     targets: 3,
     others: 5,
@@ -253,8 +259,8 @@ export const CONFIG = {
     fallen: -2,
   },
   copycat: {
-    /** Extra time for the two pairs of buttons, and how wide each is from its middle. */
-    timeBonus: 50,
+    /** Extra time for a picture and two pairs of buttons, and how wide each is from its middle. */
+    timeBonus: 60,
     button: 0.7,
     /** Two that don't belong together count as a mistake after this long. Walking over them doesn't. */
     wrongAfter: 0.6,
@@ -434,8 +440,8 @@ export const CONFIG = {
   /** `longList` is how many notes it takes before the notebook opens to two pages. */
   hud: { longList: 6, lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },
   hallway: {
-    /** Extra time for reading three gates. */
-    timeBonus: 20,
+    /** Extra time for three gates, and a key with the right number. */
+    timeBonus: 45,
     /** Between these distances from the elevator, only one way of walking gets you anywhere. */
     stretches: [{ from: 6, to: 12 }, { from: 15, to: 21 }, { from: 24, to: 30 }],
     /** Meters walked on the spot before the building says something. */
@@ -463,8 +469,8 @@ export const CONFIG = {
     /** Extra time for Budget Cuts, for a key, a tiny door and a desk, on ever smaller legs. */
     timeBonus: 85,
     smallest: 0.25,
-    /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, are clear below `clear`, and can be read from this close. */
-    print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6, range: 2.2 },
+    /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, and are clear below `clear`. */
+    print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6 },
     shrinkSeconds: 12,
     /** Smaller than this, the card is too high up. */
     cardSize: 0.5,
@@ -491,7 +497,7 @@ export const CONFIG = {
   /** Nobody Here. */
   nobody: {
     /** Extra time for a poem, three riddles, one errand and being caught on purpose. */
-    timeBonus: 50,
+    timeBonus: 65,
     /** Slower than walking, but it never stops, and it goes the long way around to come up from behind. */
     speed: 3,
     sneakCost: 10,

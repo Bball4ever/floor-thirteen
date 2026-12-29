@@ -172,6 +172,9 @@ describe("the fine print in Budget Cuts", () => {
     h.game.instance.trail!.solve(1);
     h.run(1 / 60);
     expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
+    h.game.instance.trail!.solve(2);
+    h.run(1 / 60);
+    expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
     h.run(CONFIG.budget.shrinkSeconds * 0.7);
     expect(h.player.size).toBeLessThan(CONFIG.budget.print.clear);
     expect(panels().every((mesh) => mesh.isEnabled() && mesh.material!.alpha === 1)).toBe(true);

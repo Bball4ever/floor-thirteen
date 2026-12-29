@@ -189,7 +189,7 @@ const wetFloor: FloorDef = {
     });
     const inOrder = levels.map((_, i) => i).sort((a, b) => (levels[a]! - levels[b]!) * (flow.up ? 1 : -1));
     const valves = new Order(ctx, inOrder, {
-      places: VALVES, label: () => "Open the valve", wrong: "The pipes cough. Everything closes again.",
+      places: VALVES, label: () => "Open the valve", onPress: (i) => motions.move(wheels[i]!, [0, 0, 0], [0, 0, Math.PI / 2]), wrong: "The pipes cough. Everything closes again.",
       onSolved: () => {
         fog.setEnabled(true);
         writing.setEnabled(true);
@@ -220,8 +220,7 @@ const wetFloor: FloorDef = {
     const inside = hiddenNote(scope, beside(LOCKERS[right]!, 0, 0.1, 0.02), 0.6, 0.8);
     const search = new PickOne(ctx, LOCKERS.map((at, i) => ({ spot: beside(at, 0, 0.16, 0.12), label: `Open locker ${doors[i]}` })), right, () => {
       shift(motions, LOCKERS[right]!, lockers[right]!, 0, -1.6);
-      inside.set(pile.riddle, "#3a2a1c");
-      inside.fade(1);
+      inside.write(pile.riddle);
       sound.ding();
       trail.solve(1);
     }, "Locked. It belongs to somebody drier.");
