@@ -53,9 +53,13 @@ function drawnIn(box: Box, meshes: readonly AbstractMesh[]): boolean {
     if (mesh.name !== "details") return true;
     const at = mesh.getVerticesData(VertexBuffer.PositionKind)!;
     const corners = mesh.getIndices()!;
+    // Thousands of triangles, so nothing is made along the way.
+    const apart = (axis: number, low: number, high: number, i: number): boolean => {
+      const [a, b, c] = [at[corners[i]! * 3 + axis]!, at[corners[i + 1]! * 3 + axis]!, at[corners[i + 2]! * 3 + axis]!];
+      return Math.max(a, b, c) <= low || Math.min(a, b, c) >= high;
+    };
     for (let i = 0; i < corners.length; i += 3) {
-      const [a, b, c] = [0, 1, 2].map((n) => Vector3.FromArray(at, corners[i + n]! * 3)) as [Vector3, Vector3, Vector3];
-      if (hits(Vector3.Minimize(a, Vector3.Minimize(b, c)), Vector3.Maximize(a, Vector3.Maximize(b, c)))) return true;
+      if (!apart(0, box.minX, box.maxX, i) && !apart(2, box.minZ, box.maxZ, i) && !apart(1, box.minY, box.maxY, i)) return true;
     }
     return false;
   });

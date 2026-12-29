@@ -273,6 +273,7 @@ export class Game {
       sound: this.parts.sound,
       keepsakes: this.keepsakes,
       hatches: makeHatches(makeRng(`${seed}/hatches`), this.keepsakes),
+      onOpened: () => this.remember(),
       say: (text) => this.announce(text),
       offer: () => (this.detour ? (this.phase === "floor" ? "Leave this floor" : "") : this.phase === "ride" && !this.metGuest && !this.inLobby ? "Press 9½" : ""),
       onButton: () => {
@@ -438,15 +439,15 @@ export class Game {
     const out = this.phase === "floor" && (!this.hasCard || !!this.floor.timeless);
     let best: Card | Decoy | Usable | null = null;
     let bestAim = Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180);
-    const consider = (spot: Vec3, card: Card | Decoy | Usable): void => {
-      const aim = this.aimAt(spot);
+    const consider = (spot: Vec3, card: Card | Decoy | Usable, stacked = true): void => {
+      const aim = this.aimAt(spot, stacked);
       if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
       [best, bestAim] = [card, aim];
     };
-    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable);
+    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable, false);
     // Looking right at one beats everything else. On some floors, there is always something just ahead.
     const straight = Math.cos((CONFIG.secrets.aimDegrees * Math.PI) / 180);
-    const secret = this.phase === "floor" && this.secrets?.usables.find(({ spot }) => this.aimAt(spot) > straight && !sightBlocked(this.parts.player.eye(), spot, this.parts.world));
+    const secret = this.phase === "floor" && this.secrets?.usables.find(({ spot }) => this.aimAt(spot, false) > straight && !sightBlocked(this.parts.player.eye(), spot, this.parts.world));
     if (secret) return secret;
     if (!out) return best;
     for (const card of this.cards) if (!card.taken) consider(card.spot, card);
@@ -456,7 +457,7 @@ export class Game {
   }
 
   /** How directly the player looks at a spot: 1 is dead center. -1 if it's out of reach. */
-  private aimAt(spot: Vec3): number {
+  private aimAt(spot: Vec3, stacked = true): number {
     const { player } = this.parts;
     const eye = player.eye();
     const to = { x: spot.x - eye.x, y: spot.y - eye.y, z: spot.z - eye.z };
@@ -464,7 +465,7 @@ export class Game {
     if (distance > CONFIG.keycard.reach) return -1;
     const flat = Math.cos(player.pitch);
     // Cards can stand one behind another. The nearest one that is really under the crosshair wins.
-    if (this.instance.decoys && this.looksThrough(to)) return 2 - distance / 100;
+    if (stacked && this.instance.decoys && this.looksThrough(to)) return 2 - distance / 100;
     return (to.x * Math.sin(player.yaw) * flat - to.y * Math.sin(player.pitch) + to.z * Math.cos(player.yaw) * flat) / distance;
   }
 
@@ -613,6 +614,7 @@ export class Game {
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
+          const here = this.cleared;
           do this.cleared++;
           while (this.run[this.cleared]?.skipped);
           this.jumped = this.skipping = false;
@@ -622,7 +624,7 @@ export class Game {
             this.enter("won");
             this.parts.onWon?.();
           }
-          const kept = counts && this.keepsakes[this.cleared - 1];
+          const kept = counts && this.keepsakes[here];
           if (kept) this.announce(`You kept something from that floor: ${withArticle(kept.name)}.`);
           if (counts) this.parts.onCleared?.();
         }
