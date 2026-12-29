@@ -55,7 +55,7 @@ const nobodyHere: FloorDef = {
     buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
     // Everybody was invited.
     garland(scope, [bounds.minX, 3.6], [bounds.maxX, 3.6], 2.95, ["#d9713c", "#5f8a83", "#fbf3dc"], 34);
-    for (const [x, z, color] of [[-8.8, 2, "#d9713c"], [8.9, 3, "#5f8a83"], [-1.2, 24.6, "#e5c44c"], [0.4, 25.3, "#d9713c"]] as const) balloon(scope, { x, z }, 3, color);
+    for (const [x, z, color] of [[-8.8, 2, "#d9713c"], [8.9, 3, "#5f8a83"], [-3.4, 25.3, "#e5c44c"], [3.5, 25.2, "#d9713c"]] as const) balloon(scope, { x, z }, 3, color);
     new TextPanel(scope, "party", { width: 4.6, height: 0.6, size: 0.62, background: "#fbf3dc", frame: "#d9713c", at: { x: 0, y: 2.35, z: bounds.maxZ - 0.02 }, facing: 0 }).set("HAPPY BIRTHDAY, NOBODY", "#3a2a1c");
     for (const [minX, maxX, minZ, maxZ] of PARTITIONS) shape(scope, "partition", { minX, maxX, minY: 0, maxY: c.partition, minZ, maxZ }, "#5f8a83");
     const stand = (x: number, z: number, half: number, color: string): void =>

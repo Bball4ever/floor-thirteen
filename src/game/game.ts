@@ -77,7 +77,7 @@ export const LOST_LINES = [
   "The elevator says sorry. It isn't.",
   "Housekeeping has been told to expect you.",
   "We've put your name on a door.",
-  "Your luggage made it. How nice.",
+  "Your shoes made it, too. How nice.",
   "Good news: a room just opened up.",
 ];
 

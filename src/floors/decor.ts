@@ -3,6 +3,8 @@ import { fixed, type WallAt } from "./fixtures";
 
 /** Things that only look nice. Nobody bumps into them, nothing hides in them, and all of it is drawn in one go. */
 
+const STEPS = 7;
+
 /** Little flags on a string that sags in the middle, straight along x or z. */
 export function garland(scope: Scope, from: readonly [x: number, z: number], to: readonly [x: number, z: number], y: number, colors: readonly string[], flags = 22): void {
   const along = from[1] === to[1];
@@ -10,13 +12,14 @@ export function garland(scope: Scope, from: readonly [x: number, z: number], to:
     const t = (i + 0.5) / flags;
     const [x, z] = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
     const top = y - 0.9 * t * (1 - t);
-    const flag = (half: number, low: number, high: number, color: string): void =>
-      scope.detail({ minX: x - (along ? half : 0.01), maxX: x + (along ? half : 0.01), minY: top - high, maxY: top - low, minZ: z - (along ? 0.01 : half), maxZ: z + (along ? 0.01 : half) }, color, 0.1);
     const color = colors[i % colors.length]!;
-    // Narrower toward the bottom, like a pennant.
-    flag(0.13, 0, 0.09, color);
-    flag(0.085, 0.09, 0.18, color);
-    flag(0.04, 0.18, 0.26, color);
+    // Narrower toward the bottom, in steps small enough to look like a point. Nobody ever sees the edges.
+    for (let step = 0; step < STEPS; step++) {
+      const half = 0.13 * (1 - (step + 0.4) / STEPS);
+      const [maxY, minY] = [top - (step * 0.27) / STEPS, top - ((step + 1) * 0.27) / STEPS];
+      if (along) scope.detail({ minX: x - half, maxX: x + half, minY, maxY, minZ: z - 0.005, maxZ: z + 0.005 }, color, 0.1, "ns");
+      else scope.detail({ minX: x - 0.005, maxX: x + 0.005, minY, maxY, minZ: z - half, maxZ: z + half }, color, 0.1, "ew");
+    }
   }
 }
 

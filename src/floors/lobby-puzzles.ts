@@ -154,8 +154,8 @@ class Keys {
     this.solved = this.turned.every((key, i) => key === answer.order[i]);
     if (this.solved) {
       ctx.sound.ding();
-      // The door swings down out of the way.
-      motions.move(this.door, [0.02, -0.5, 0], [0, 0, 0]);
+      // The door slides along, over the wall and nothing else.
+      motions.move(this.door, [0.02, 0, -0.82]);
       this.shoes.find();
       ctx.say("The cupboard opens. Good shoes, in your size.");
       return;

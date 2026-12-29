@@ -422,7 +422,7 @@ export const CONFIG = {
     /** Bulbs on the coffee machine. */
     bulbs: 6,
     /** The first of the four keys on the left wall, how far apart they are, and how high. */
-    keys: { x: -6.9, z: 3.2, apart: 0.5, y: 1.45 },
+    keys: { x: -6.9, z: 3, apart: 0.5, y: 1.45 },
     /** Standing this close to a puzzle opens the notebook at its note. */
     near: 2.8,
   },
