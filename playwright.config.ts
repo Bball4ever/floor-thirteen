@@ -7,6 +7,8 @@ const baseURL = live ?? "http://localhost:4173/";
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 90_000,
+  // Without a graphics card, the first look at a new floor can take longer than the usual 5 seconds.
+  expect: { timeout: 15_000 },
   workers: 2,
   fullyParallel: true,
   use: {
