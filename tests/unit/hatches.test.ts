@@ -119,6 +119,15 @@ describe("the hatches in the elevator", () => {
     expect(cabin.kept).toEqual(keepsakes.slice(3, 9));
   });
 
+  it("don't open for a lucky guess before you have what they keep", () => {
+    const { h, press, cabin } = ride(2);
+    for (const digit of cabin.next!.code) press(`Press ${digit}`);
+    expect(cabin.opened).toBe(0);
+    expect(h.hud().line).toContain("don't have yet");
+    expect(words(h.hud().line)).toBeLessThan(15);
+    expect(cabin.kept.length).toBe(2);
+  });
+
   it("every keepsake and every key can be reached, and only what you have can be turned over", () => {
     const { press, cabin } = ride(12);
     for (const { label } of cabin.usables) press(label);

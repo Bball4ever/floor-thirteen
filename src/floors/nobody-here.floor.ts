@@ -32,6 +32,8 @@ const DESKS = [[-9.3, 6.2], [9.3, 6.2], [-4.8, 13], [4.8, 13], [-9.3, 21], [9.3,
 const CARD_STANDS = [[-6.5, 24.8], [-2.5, 24.8], [2.5, 24.8], [6.5, 24.8]] as const;
 /** Where it waits, and where it goes after catching someone. */
 const LAIR = { x: 0, z: 21 };
+/** Where else it can turn up after a break, when someone stands close to its lair. */
+const MIDDLE = { x: 0, z: 10 };
 
 /** The poem, by the elevator, and a board of words for each blank. The first is where Nobody comes, and the others have room to get away. */
 const POEM_AT = onNear(-4.6, 0, 1.6);
@@ -145,6 +147,7 @@ const nobodyHere: FloorDef = {
       { clue: "Nobody feels better now.", hints: ["You won't be followed anymore.", "Something has just come unlocked, too.", "Take the card from its stand, and go home."] },
     ]);
     const breather = new Breather(ctx, trail, "The footsteps stop. For now.", "Nobody is getting impatient.");
+    let rested = false;
     const instance = {
       bounds,
       height: 3,
@@ -165,7 +168,16 @@ const nobodyHere: FloorDef = {
         rope.update(dt);
         motions.update(dt);
         prints.update(dt);
-        if (breather.update(dt) || lock.open || !ctx.canBeHit()) return;
+        const rests = breather.update(dt);
+        // It comes back from far enough away for its footprints to show first.
+        if (rested && !rests) {
+          const { x, z } = ctx.player.pos;
+          const { x: farX, z: farZ } = [LAIR, MIDDLE].sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))[0]!;
+          nobody.place(farX, farZ);
+          prints.clear();
+        }
+        rested = rests;
+        if (rests || lock.open || !ctx.canBeHit()) return;
         // No sound and no shadow. Only the footprints ever give it away.
         nobody.chase(dt);
         prints.walk(nobody.x, nobody.z);
@@ -176,6 +188,7 @@ const nobodyHere: FloorDef = {
       onHit() {
         // The wrong thing goes back where it was.
         things.letGo();
+        breather.again();
         nobody.place(LAIR.x, LAIR.z);
         prints.clear();
       },

@@ -94,6 +94,11 @@ export class Breather {
     this.seen = trail.at;
   }
 
+  /** After a hit there is time to think again. */
+  again(): void {
+    this.patience = CONFIG.breather.patience;
+  }
+
   /** Call every frame. True while nothing may hunt. The last part is the way home, and there is no break from that. */
   update(dt: number): boolean {
     const { trail, ctx } = this;

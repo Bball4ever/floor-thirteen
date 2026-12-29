@@ -172,7 +172,10 @@ export class Cabin {
     if (this.typed.length === CODE_LENGTH) {
       const right = this.typed.every((one, i) => one === next.code[i]);
       this.typed = [];
-      if (right) {
+      if (next.from.some((i) => i >= this.count)) {
+        sound.thud();
+        say("The keypad waits. It wants a keepsake you don't have yet.");
+      } else if (right) {
         say(FOUND[this.opened]!.line);
         this.opened++;
         this.parts.onOpened();

@@ -504,9 +504,9 @@ export const CONFIG = {
     earshot: 7,
     replanSeconds: 0.25,
   },
-  /** Nobody Here. */
   /** Seconds hunters stay away after a clue is solved, and how close to the next wall puzzle they leave you alone, for how long. It runs out, so nowhere is safe forever. */
   breather: { seconds: 12, reach: 2.2, patience: 25 },
+  /** Nobody Here. */
   nobody: {
     /** From one word on a board to the next. */
     wordSpacing: 0.92,

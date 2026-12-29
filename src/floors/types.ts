@@ -27,7 +27,7 @@ export interface FloorDef {
   accent: string;
   /** What it sounds like here, very quietly. */
   air?: Air;
-  /** What a guest takes home from here, and what they remember about it: true of this floor and no other, without saying its name or rule. */
+  /** What a guest takes home from here. */
   keepsake?: { readonly picture: Picture };
   /** What the elevator calls it, if not its place in the run. */
   sign?: string;

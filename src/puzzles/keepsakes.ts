@@ -7,7 +7,14 @@ import { nameOf } from "./things";
 
 /** Mugs aren't part of any other puzzle, so their riddles live here. */
 const MUG = ["I hold your coffee by one ear.", "I start the day full of coffee and end it in the sink.", "Fill me every morning, or nobody gets any work done."];
-export const riddlesFor = (picture: Picture): readonly string[] => (picture === "mug" ? MUG : OBJECTS[picture]!);
+/** Fine in other rooms, but these would fit two keepsakes: a bottle and a mug, or glasses and a bottle. */
+const TWO_ANSWERS = ["I offer you a drink and never take a sip.", "You look right through me, and I don't mind."];
+const GLASSES = "I make the small print bigger, right in front of your eyes.";
+export function riddlesFor(picture: Picture): readonly string[] {
+  if (picture === "mug") return MUG;
+  const clear = OBJECTS[picture]!.filter((riddle) => !TWO_ANSWERS.includes(riddle));
+  return picture === "glasses" ? [...clear, GLASSES] : clear;
+}
 
 /** One thing from one floor. */
 export interface Keepsake {

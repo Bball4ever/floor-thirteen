@@ -3,6 +3,7 @@ import { CONFIG } from "../../src/config";
 import store from "../../src/floors/department-store.floor";
 import nobodyHere from "../../src/floors/nobody-here.floor";
 import { NavGrid } from "../../src/core/nav";
+import type { Stalker } from "../../src/entities/stalker";
 import { makeGame } from "./harness";
 
 const HUNTED = [store, nobodyHere];
@@ -81,4 +82,24 @@ it("nobody strikes without a warning when a break ends", () => {
   h.run(CONFIG.breather.seconds);
   h.run(CONFIG.mannequins.wakeDelay - 0.1);
   expect(h.pops).toEqual([]);
+});
+
+it("Nobody shows footprints first when a break ends, wherever you wait", () => {
+  for (const [x, z] of [[0, 21], [0, 10], [0, 15.5], [-6, 16], [6, 11]] as const) {
+    const h = makeGame([nobodyHere], { seed: "think" });
+    h.open();
+    h.game.timer.reset(500);
+    h.run(CONFIG.floor.safeStart + 0.1);
+    const { nobody, prints } = h.game.instance as unknown as { nobody: Stalker; prints: { prints: { mesh: { isEnabled(): boolean } }[] } };
+    h.game.instance.trail!.solve(2);
+    h.player.place(x, 0, z, 0);
+    h.run(CONFIG.breather.seconds + 0.1);
+    expect(Math.hypot(nobody.x - x, nobody.z - z), `${x}, ${z}`).toBeGreaterThan(4);
+    h.run(1);
+    expect(h.pops).toEqual([]);
+    expect(prints.prints.filter(({ mesh }) => mesh.isEnabled()).length).toBeGreaterThan(2);
+    // And it does come.
+    h.run(20);
+    expect(h.pops.length).toBeGreaterThan(0);
+  }
 });

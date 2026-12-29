@@ -78,8 +78,8 @@ export class Machine {
     const first = this.order.wanted[0];
     this.extras = first
       ? [
-          this.extra(-0.75, "blank label", "Shine a light on the blank label", () => ctx.tools.flashlight, "It's blank. It smells a little of lemon.", `LEFT:\nTHE ${first.name.toUpperCase()}`),
-          this.extra(0.45, "side plate", "Unscrew the side plate", () => ctx.tools.screwdriver, "Four screws. Fingers won't do it.", `CRANK:\n${this.order.turns} TURNS`),
+          this.extra(-0.75, "blank label", "Shine a light on the blank label", () => ctx.tools.flashlight, "It's blank. It smells a little of lemon.", `LEFT:\nTHE ${first.name.toUpperCase()}`, true),
+          this.extra(0.45, "side plate", "Unscrew the side plate", () => ctx.tools.screwdriver, "Four screws. Fingers won't do it.", `CRANK:\n${this.order.turns} TURNS`, false),
         ]
       : [];
 
@@ -96,10 +96,12 @@ export class Machine {
   }
 
   /** Something on the front that only gives up what it says to the right tool. */
-  private extra(dx: number, name: string, label: string, able: () => boolean, without: string, text: string): { read: boolean; readonly usable: Usable } {
+  private extra(dx: number, name: string, label: string, able: () => boolean, without: string, text: string, paper: boolean): { read: boolean; readonly usable: Usable } {
     const { scope, sound, say } = this.ctx;
-    const panel = new TextPanel(scope, `machine-${name}`, { width: 0.85, height: 0.4, size: 0.34, background: "#f2ead2", at: { x: AT.x + dx, y: 0.58, z: AT.z - 0.02 }, facing: 0 });
+    const panel = new TextPanel(scope, `machine-${name}`, { width: 0.85, height: 0.4, size: 0.34, background: paper ? "#f2ead2" : "#a9b4b8", at: { x: AT.x + dx, y: 0.58, z: AT.z - 0.02 }, facing: 0 });
     panel.set(" ", "#3a2a1c");
+    // A metal plate, held on by a screw in every corner.
+    const screws = paper ? [] : [-0.37, 0.37].flatMap((x) => [-0.15, 0.15].map((y) => scope.box("screw", { minX: AT.x + dx + x - 0.025, maxX: AT.x + dx + x + 0.025, minY: 0.58 + y - 0.025, maxY: 0.58 + y + 0.025, minZ: AT.z - 0.045, maxZ: AT.z - 0.02 }, "#4a5357", { solid: false })));
     const one = {
       read: false,
       usable: {
@@ -113,6 +115,7 @@ export class Machine {
             return say(without);
           }
           one.read = true;
+          for (const screw of screws) screw.setEnabled(false);
           sound.pickup();
           panel.set(text, "#3a2a1c");
         },

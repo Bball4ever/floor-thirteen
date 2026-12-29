@@ -309,7 +309,10 @@ const departmentStore: FloorDef = {
         if (ctx.hasCard() && !leaving) mannequins.sendHome(true);
         leaving = ctx.hasCard();
       },
-      onHit: () => mannequins.sendHome(),
+      onHit() {
+        breather.again();
+        mannequins.sendHome();
+      },
     });
   },
 };
