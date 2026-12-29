@@ -63,7 +63,7 @@ export function shift(motions: Motions, { facing }: WallAt, mesh: Mesh, right: n
 
 /** A note on the wall, hidden until something is moved. */
 export function hiddenNote(scope: Scope, at: WallAt, width = 0.56, height = 0.56): TextPanel {
-  const note = new TextPanel(scope, "note", { width, height, size: 0.13, background: "#fbf3dc", frame: "#d8cba6", at: beside(at, 0, 0, 0.004), facing: at.facing });
+  const note = new TextPanel(scope, "note", { width, height, size: 0.45, background: "#fbf3dc", frame: "#d8cba6", at: beside(at, 0, 0, 0.004), facing: at.facing });
   note.fade(0);
   return note;
 }
@@ -180,7 +180,7 @@ export function hangPicture(scope: Scope, motions: Motions, mark: Mark, at: Wall
   return {
     at, spot: beside(at, 0, 0, 0.08), label: options.name ? `Look behind ${options.name}` : "Look behind the picture",
     open(text) {
-      shift(motions, at, moving, size + 0.12, -0.05, 0.1);
+      shift(motions, at, moving, 0.08, -size - 0.1, 0.12);
       note.set(text, INK);
       note.fade(1);
     },
@@ -210,7 +210,7 @@ function shades(scope: Scope, at: Vec3, high: number, low: number, tall: number,
     mesh.position.set(at.x, at.y, at.z);
     return mesh;
   };
-  return { on: make("#ffe2a0", 0.9), off: make("#8a7c62", 0) };
+  return { on: make("#e8b45c", 0.6), off: make("#8a7c62", 0) };
 }
 
 function switchable({ on, off }: { on: Mesh; off: Mesh }, motions: Motions, spot: Vec3, thing: Mesh | null, lift: readonly [number, number, number], start: boolean): Lamp {

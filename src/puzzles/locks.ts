@@ -208,7 +208,7 @@ export class WallSafe {
     const { scope, sound } = ctx;
     const { label = "the wall safe", color = "#59636a" } = options;
     fixed(scope, at, [-0.36, 0.36, -0.32, 0.32, 0, 0.02], "#3a3230");
-    this.note = new TextPanel(scope, "safe-note", { width: 0.62, height: 0.54, size: 0.2, background: "#fbf3dc", at: beside(at, 0, 0, 0.025), facing: at.facing });
+    this.note = new TextPanel(scope, "safe-note", { width: 0.62, height: 0.54, size: 0.45, background: "#fbf3dc", at: beside(at, 0, 0, 0.025), facing: at.facing });
     this.note.fade(0);
     const door = carry(
       loose(scope, at, [-0.33, 0.33, -0.29, 0.29, 0.03, 0.09], color, 0.05, "safe-door"),

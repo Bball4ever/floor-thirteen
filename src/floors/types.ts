@@ -8,6 +8,7 @@ import type { PerkId } from "../game/perks";
 import type { Picture } from "../puzzles/art";
 import type { Mystery } from "../puzzles/manager";
 import type { Finds } from "../puzzles/story";
+import type { Trail } from "../puzzles/trail";
 import type { Keepsake } from "../puzzles/keepsakes";
 import type { RuleId } from "../rules/types";
 
@@ -87,6 +88,8 @@ export interface FloorInstance {
   readonly hints?: readonly string[];
   /** The clues found so far, kept at the side of the screen. */
   notebook?: Notebook | null;
+  /** The floor's puzzle, one clue after another. The game takes the clue, the notebook, the hints and the next step from it, unless the floor has its own. */
+  trail?: Trail;
   /** The places to search on this floor. Tests check that each can be reached. */
   hunt?: { readonly places: readonly { readonly usable: Usable; readonly clue: number | null; readonly searched: boolean }[]; readonly jokes: readonly string[]; readonly done: boolean; readonly step: Usable | null; readonly usables: readonly Usable[]; readonly notebook: Notebook };
   /** What the player is carrying, besides keycards. */
@@ -116,7 +119,7 @@ export interface Notebook {
   readonly title?: string;
   /** Written in it from the start. */
   readonly heading: string;
-  /** Notes found so far. They are all true, but they don't all matter. */
+  /** Notes found so far. They are all true. */
   readonly lines: readonly string[];
   /** Is there enough here to work it out? */
   readonly enough: boolean;

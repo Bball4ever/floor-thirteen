@@ -29,7 +29,7 @@ Zane asked for this list: more like an escape room, no boxes or suitcases, thing
 | 7 | At least three different puzzles in a row in every room | Yes |
 | 8 | Every room's puzzles come from its own rule and could be nowhere else | Yes |
 | 9 | The notebook keeps every clue so far, in order | Yes |
-| 10 | Looking at the wrong wall thing is free. A wrong answer costs 5 seconds | Yes |
+| 10 | A wrong guess costs 5 seconds, so reading beats trying everything | Yes |
 | 11 | Enough time to think | Yes, measured with test players |
 | 12 | Every room looks like its own place | Yes |
 | 13 | The lobby's suitcase puzzle moves to the wall | Yes |
@@ -39,19 +39,4 @@ Zane asked for this list: more like an escape room, no boxes or suitcases, thing
 | 17 | Fewer enemies | No: they are what makes each room different |
 
 ## Room by room
-Each arrow is a clue that leads to the next.
-
-| Floor | Its own place | The chain |
-|---|---|---|
-| Department Store | A grand shop with a sale on | Find the biggest bargain on the wall → ring up a price on the cash register → the key fits a mirror → dress the window → ring the bell |
-| Upside Down | A house hung the wrong way up | The one picture that hangs differently → a lamp standing on the ceiling hides a key → the wall safe → turn both numbers and work them out |
-| Chess Club | A club with its champions on the wall | Follow who lost to whom → move like the page says, and each square gives the next page → the winner's cup |
-| Perfectly Normal Office | Too normal | Riddle → key → drawer → count → door → employee of the month → cold page → clock → three shelves, one after another → lever |
-| Motion Lights | A night guard's rounds | Paint that only shows in the dark → the guard's things on the wall → switches only the dark can explain → when the lights went out |
-| Quiet Please | A library of fairy tales | A torn page → its book drops the next page → and the next → three numbers → a reading lamp comes on, with a key inside |
-| Wet Floor | A closed swimming pool | Valves in the right order → the mirror fogs up with a message → sink the right things → get home |
-| Budget Cuts | An office that shrinks with you | A key only tall people can reach → a door only small people fit → a memo under the right desk → the sum |
-| Copycat | A gallery of copies | Find the picture that was copied wrong → two that belong together → two more → the last picture |
-| The Long Hallway | An old hotel corridor | Each guest says how to walk → a telephone rings with the next one → the room key they add up to |
-| Lost and Found | A lost property office | Take a ticket → set the counter to your number → the lamp that isn't lit → one card out of 60 |
-| Nobody Here | An office after hours, with a poem on the wall | A riddle → pick the missing word → the next riddle, across the room → what the poem is about |
+The chain for every floor is in `PLAN.md`, under "One clue leads to the next".

@@ -182,8 +182,11 @@ export const CONFIG = {
   motionLights: {
     /** Extra time, for three notes behind doors that make you wait. */
     timeBonus: 60,
-    /** Seconds the lights stay on after finding a note, and after the last one, so nobody has to read or think in the dark. */
-    noteLight: 8,
+    /** How close to the guard's board, and how long in the dark in front of it, counts as having read it. */
+    boardRange: 9,
+    boardSeconds: 1,
+    switches: 4,
+    /** Seconds the lights stay on after the last note, so nobody has to think in the dark. */
     lastNoteLight: 20,
     stackedBonus: 20,
     /** You count as moving if you are this far from where you were `window` seconds ago. */

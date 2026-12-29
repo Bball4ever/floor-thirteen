@@ -177,7 +177,8 @@ export class Hud implements HudPort {
     const now = notebook ? JSON.stringify(notebook) : "";
     if (now === this.written) return;
     this.written = now;
-    this.notebook.hidden = !notebook;
+    // Nothing in it yet: nothing to show.
+    this.notebook.hidden = !notebook || !(notebook.title || notebook.heading || notebook.lines.length);
     if (!notebook) return;
     const { title, heading, lines, enough } = notebook;
     setText(this.notebook.querySelector("b")!, title ?? `Notes: ${lines.length}.${enough ? " You have what you need." : ""}`);
