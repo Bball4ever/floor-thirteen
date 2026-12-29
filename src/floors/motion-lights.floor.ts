@@ -64,7 +64,7 @@ const motionLights: FloorDef = {
   name: "Motion Lights",
   riddle: "Rest, and you'll be in the dark.",
   accent: "#e5c44c",
-  keepsake: { picture: "candle", memories: ["From where stopping to think was a bright idea's end.", "From where the building only noticed me in motion.", "From where the lies came out when I stood still."] },
+  keepsake: { picture: "candle", memories: ["From where stopping to think was a bright idea's end.", "From where the building only noticed me in motion.", "From where the writing came out when I stood still."] },
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.motionLights.timeBonus,
   stackedBonus: CONFIG.motionLights.stackedBonus,
@@ -102,7 +102,7 @@ const motionLights: FloorDef = {
     /** Three sentences, all false, that only fit the real card. Nobody has all of them without resting at both walls on the way. */
     let lies: readonly Lie[] = [];
     /** Some nights it tells the truth instead, but writes it from the wrong end. */
-    const honest = riddleRng() < 0.5;
+    const honest = riddleRng() < CONFIG.motionLights.honest;
     const write = ({ text, truth }: Lie): string => (honest ? backwards(truth) : text);
     const seen: number[] = [];
     const layOut = (): void => {

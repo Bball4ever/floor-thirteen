@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import { pick, type Rng } from "../core/rng";
 import type { Picture } from "./art";
 import { shuffled } from "./card-choice";
@@ -68,7 +69,7 @@ export function pickQuartets(rng: Rng, count: number): Quartet[] {
     for (const [i, quartet] of quartets.entries()) {
       const taken = new Set([...mixed, ...quartets.slice(i + 1)].flatMap(({ shown }) => shown));
       let other: Quartet | null = null;
-      if (rng() < 0.5) for (let tries = 0; !other && tries < 200; tries++) other = spell(rng, taken);
+      if (rng() < CONFIG.copycat.spelling) for (let tries = 0; !other && tries < 200; tries++) other = spell(rng, taken);
       mixed.push(other ?? quartet);
     }
     return mixed;

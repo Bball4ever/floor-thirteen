@@ -163,6 +163,8 @@ export const CONFIG = {
     chairDistance: 1.5,
   },
   motionLights: {
+    /** How often the dark tells the truth, backwards, instead of lying. */
+    honest: 0.5,
     /** Extra time. Standing still to read is dangerous here. */
     timeBonus: 35,
     stackedBonus: 20,
@@ -233,6 +235,8 @@ export const CONFIG = {
     fallen: -2,
   },
   copycat: {
+    /** How often a side is about spelling instead of a riddle. */
+    spelling: 0.5,
     /** Extra time for the two pairs of buttons, and how wide each is from its middle. */
     timeBonus: 50,
     button: 0.7,
