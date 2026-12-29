@@ -11,7 +11,7 @@ export default defineConfig({
   fullyParallel: true,
   use: {
     baseURL,
-    // Someone who has played before, so a run starts on Floor 1. practice.spec.ts starts out new.
+    // Someone who has played before, so nothing is said twice. lobby.spec.ts also starts out new.
     storageState: {
       cookies: [],
       origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: "floor-thirteen/progress", value: '{"practiced":true}' }] }],

@@ -65,18 +65,20 @@ export interface GameParts {
   rules?: readonly StackedRule[];
   /** Where the elevator goes once every floor is cleared. Left out, the run just ends. */
   ending?: () => FloorDef;
-  /** A floor to learn on, before the run starts. */
-  practice?: FloorDef;
+  /** Where a run starts. Without one, it starts on the way to the first floor. */
+  lobby?: () => FloorDef;
   /** Width of the view divided by its height. */
   aspect: () => number;
   onLost?: (floor: FloorDef) => void;
   onWon?: () => void;
   /** A floor was really cleared, not skipped or jumped to. */
   onCleared?: () => void;
-  /** The practice floor was finished. */
-  onPracticed?: () => void;
+  /** The player found the keycard in the lobby and rode up. */
+  onCheckedIn?: () => void;
   /** What the player is wearing. Only changes between runs. */
   perks?: () => readonly PerkId[];
+  /** Perks the last lobby gave, for the next run only. */
+  gifts?: () => readonly PerkId[];
   /** Read when a run starts, and kept until it ends. */
   difficulty?: () => Difficulty;
   /** The run got somewhere worth remembering. */
@@ -116,8 +118,8 @@ export class Game {
   mode: Mode = CONFIG.difficulty.normal;
   /** Floors lost so far this run. */
   losses = 0;
-  /** On the practice floor. The run itself hasn't started. */
-  practicing = false;
+  /** Still in the lobby. The run itself hasn't started. */
+  inLobby = false;
   private difficulty: Difficulty = "normal";
   /** Debug: this run has had floors added, so it can't be planned again from its seed. */
   private altered = false;
@@ -125,6 +127,8 @@ export class Game {
   private jumped = false;
   /** Once-a-run perks that are already spent. */
   private readonly spent = new Set<PerkId>();
+  /** Perks from the last lobby, for this run only. */
+  gifts: readonly PerkId[] = [];
   private skipping = false;
   /** Who runs the building this time. */
   mystery!: Mystery;
@@ -172,20 +176,27 @@ export class Game {
 
   /** What the elevator is stopping at now. After the last floor, that's the way out. */
   private get stop(): Stop {
-    if (this.practicing) return { floor: this.parts.practice!, seconds: CONFIG.practice.seconds, rules: [] };
+    if (this.inLobby) return { floor: this.parts.lobby!(), seconds: 0, rules: [] };
     return this.run[this.cleared] ?? { floor: this.parts.ending!(), seconds: 0, rules: [] };
   }
 
-  startRun(seed: string, practice = false): void {
+  /** Starts in the lobby, unless asked to go straight up. */
+  startRun(seed: string, lobby = false): void {
     this.plan(seed, this.parts.difficulty?.() ?? "normal");
-    this.practicing = practice && !!this.parts.practice;
+    this.inLobby = lobby && !!this.parts.lobby;
     this.board();
-    this.parts.player.place(0, 0, -1.6, 0);
+    if (!this.inLobby) return this.parts.player.place(0, 0, -1.6, 0);
+    // In through the front doors, with the elevator already waiting.
+    this.enter("floor");
+    this.elevator.setOpen(1);
+    this.parts.player.place(0, 0, CONFIG.lobby.start, Math.PI);
+    this.show();
   }
 
   /** Goes back to a run from another visit, at the start of the floor it had reached. False if it can't be the same run anymore. */
   resume(saved: SavedRun): boolean {
     this.plan(saved.seed, saved.difficulty);
+    this.gifts = saved.gifts;
     const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
     if (!same) {
       this.startRun(saved.seed);
@@ -210,17 +221,18 @@ export class Game {
       losses: this.losses + Number(lost),
       skipped: this.run.flatMap((stop, at) => (stop.skipped ? [at] : [])),
       spent: [...this.spent],
+      gifts: [...this.gifts],
       floors: this.run.map(({ floor }) => floor.id),
     };
   }
 
   private remember(): void {
-    if (!this.practicing && !this.altered) this.parts.onProgress?.(this.saved);
+    if (!this.inLobby && !this.altered) this.parts.onProgress?.(this.saved);
   }
 
   private plan(seed: string, difficulty: Difficulty): void {
     this.seed = seed;
-    this.practicing = this.altered = false;
+    this.inLobby = this.altered = false;
     this.cleared = this.losses = 0;
     this.difficulty = difficulty;
     this.mode = CONFIG.difficulty[difficulty];
@@ -228,6 +240,7 @@ export class Game {
     this.mystery = makeMystery(makeRng(`${seed}/manager`), this.run.filter(({ floor }) => !floor.final).length);
     this.jumped = false;
     this.spent.clear();
+    this.gifts = this.parts.gifts?.() ?? [];
   }
 
   /** Where the run picks up after losing: one floor back. The first floor, and a debug jump, start over as they are. */
@@ -249,12 +262,12 @@ export class Game {
   }
 
   private wears(perk: PerkId): boolean {
-    return this.parts.perks?.().includes(perk) ?? false;
+    return this.gifts.includes(perk) || (this.parts.perks?.().includes(perk) ?? false);
   }
 
   /** Uses up a once-a-run perk. False if they don't have it, or already used it. */
   private spend(perk: PerkId): boolean {
-    if (this.practicing || !this.wears(perk) || this.spent.has(perk)) return false;
+    if (this.inLobby || !this.wears(perk) || this.spent.has(perk)) return false;
     this.spent.add(perk);
     this.remember();
     return true;
@@ -263,7 +276,7 @@ export class Game {
   /** Can the player leave this floor out? Only from inside the elevator, and never the last one. */
   canSkip(): boolean {
     return (
-      this.phase === "floor" && !this.practicing && !this.floor.final && !this.floor.peaceful && !this.hasCard &&
+      this.phase === "floor" && !this.inLobby && !this.floor.final && !this.floor.peaceful && !this.hasCard &&
       this.parts.player.pos.z < CONFIG.elevator.insideZ && this.wears("wrong-floor") && !this.spent.has("wrong-floor")
     );
   }
@@ -295,7 +308,7 @@ export class Game {
     if (!floor) throw new Error(`No floor called ${id}`);
     const refused = rules.find((rule) => !floor.allows.includes(rule.id));
     if (refused) throw new Error(`${floor.name} doesn't allow ${refused.name}`);
-    this.practicing = false;
+    this.inLobby = false;
     this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor, rules, this.mode), rules });
     this.jumped = this.altered = true;
     this.board();
@@ -371,7 +384,7 @@ export class Game {
 
   /** The card, real or fake, that pressing E now would take, or the thing it would use. */
   private aimedAt(): Card | Decoy | Usable | null {
-    if (this.phase !== "floor" || this.hasCard) return null;
+    if (this.phase !== "floor" || (this.hasCard && !this.floor.timeless)) return null;
     let best: Card | Decoy | Usable | null = null;
     let bestAim = Math.cos((CONFIG.keycard.aimDegrees * Math.PI) / 180);
     const consider = (spot: Vec3, card: Card | Decoy | Usable): void => {
@@ -490,7 +503,7 @@ export class Game {
         if (this.floor.peaceful) {
           this.instance.update(dt);
           if (interact) this.interact();
-          if (player.pos.z > (this.instance.exit ?? CONFIG.lobby.exit)) {
+          if (player.pos.z > (this.instance.exit ?? CONFIG.roof.edge)) {
             this.enter("won");
             sound.ding();
           }
@@ -498,7 +511,7 @@ export class Game {
         }
         this.protection = Math.max(0, this.protection - dt);
         this.grabWait = Math.max(0, this.grabWait - dt);
-        if (this.timer.tick(dt)) sound.tick();
+        if (!this.floor.timeless && this.timer.tick(dt)) sound.tick();
         this.meter = null;
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
@@ -510,6 +523,7 @@ export class Game {
         if (interact) this.interact();
         // Clearing the floor beats running out of time on the same step.
         if (this.hasCard && player.pos.z < insideZ) this.leave("closing");
+        else if (this.floor.timeless) break;
         else if (this.timer.left <= 0 && this.spend("door-stop")) {
           this.timer.reset(CONFIG.perks.doorStop);
           this.parts.hud.pop(`+${CONFIG.perks.doorStop}`);
@@ -523,12 +537,11 @@ export class Game {
 
       case "closing":
         this.elevator.setOpen(Math.max(0, 1 - this.phaseTime / doorSeconds));
-        if (this.phaseTime >= doorSeconds && this.practicing) {
-          this.practicing = false;
-          // Losses here must not move anything on the real floors.
-          this.losses = 0;
+        if (this.phaseTime >= doorSeconds && this.inLobby) {
+          this.inLobby = false;
+          this.gifts = [...new Set([...this.gifts, ...(this.instance.gifts ?? [])])];
           this.board();
-          this.parts.onPracticed?.();
+          this.parts.onCheckedIn?.();
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
@@ -547,7 +560,8 @@ export class Game {
 
       case "won":
         // A moment to hear the elevator before the end screen.
-        if (this.floor.peaceful && this.phaseTime - dt < CONFIG.lobby.lastLook && this.phaseTime >= CONFIG.lobby.lastLook) this.parts.onWon?.();
+        if (this.floor.peaceful) this.instance.leaving?.(dt);
+        if (this.floor.peaceful && this.phaseTime - dt < CONFIG.roof.lastLook && this.phaseTime >= CONFIG.roof.lastLook) this.parts.onWon?.();
         break;
 
       case "lost": {
@@ -670,7 +684,7 @@ export class Game {
 
   /** One page for every floor behind you, to read on the way up. */
   private get pages(): Notebook | null {
-    if (this.practicing) return null;
+    if (this.inLobby) return null;
     const lines = this.mystery.pages.slice(0, this.cleared);
     return { title: "Somebody runs this place. Find out who.", heading: lines.length ? "" : "The last guest left a page on every floor.", lines, enough: false };
   }
@@ -701,15 +715,16 @@ export class Game {
   private show(): void {
     const riding = this.phase === "ride";
     const { peaceful } = this.floor;
-    const text = peaceful ? "" : String(this.timer.shown);
-    const urgent = !riding && !peaceful && this.timer.urgent;
-    this.elevator.show(peaceful ? "L" : riding ? (this.practicing ? "▲ P" : `▲ ${this.cleared + 1}`) : text, urgent);
+    const untimed = peaceful || this.floor.timeless;
+    const text = untimed ? "" : String(this.timer.shown);
+    const urgent = !riding && !untimed && this.timer.urgent;
+    this.elevator.show(peaceful ? "▲ R" : riding ? `▲ ${this.cleared + 1}` : this.floor.timeless ? "L" : text, urgent);
     if (!riding) this.elevator.sign.set(this.riddle, "#3a2a1c");
     const { level, pan } = this.warning;
     this.parts.sound.scrape(level, pan);
     const { music, musicWaiting, hum } = CONFIG.audio;
     const inside = this.parts.player.pos.z < 0;
-    this.parts.sound.ambience(riding || this.phase === "opening" ? music : inside && this.phase !== "lost" ? musicWaiting : 0, inside || peaceful ? 0 : hum);
+    this.parts.sound.ambience(riding || this.phase === "opening" ? music : inside && this.phase !== "lost" ? musicWaiting : 0, inside || untimed ? 0 : hum);
     this.parts.hud.update({
       shadowLeft: level * Math.min(1, 1 - pan),
       shadowRight: level * Math.min(1, 1 + pan),
@@ -719,7 +734,7 @@ export class Game {
       time: text,
       urgent,
       riddle: riding || this.phase === "won" ? "" : this.riddle,
-      place: riding ? (peaceful ? "Lobby" : this.practicing ? "Practice" : `Floor ${this.cleared + 1}`) : "",
+      place: riding ? (peaceful ? "Roof" : `Floor ${this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
       notebook: riding ? this.pages : this.phase === "won" ? null : (this.instance.notebook ?? null),

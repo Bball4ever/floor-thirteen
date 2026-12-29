@@ -34,7 +34,8 @@ test("changed keys work in the game, show on screen and survive a reload", async
   await page.keyboard.up("KeyS");
   expect((await player(page)).z).toBeCloseTo(start.z, 3);
   await page.keyboard.down("KeyJ");
-  await expect.poll(async () => (await player(page)).z).toBeLessThan(start.z - 0.3);
+  // A run starts facing the elevator, so backward is toward the front doors.
+  await expect.poll(async () => (await player(page)).z).toBeGreaterThan(start.z + 0.3);
   await page.keyboard.up("KeyJ");
 
   await page.evaluate(() => {

@@ -4,6 +4,7 @@ import type { Box, Vec3 } from "../core/physics";
 import type { Player } from "../core/player";
 import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
+import type { PerkId } from "../game/perks";
 import type { Picture } from "../puzzles/art";
 import type { Mystery } from "../puzzles/manager";
 import type { RuleId } from "../rules/types";
@@ -25,6 +26,8 @@ export interface FloorDef {
   debugOnly?: boolean;
   /** Always the last floor of a run. */
   final?: boolean;
+  /** Something to find, but no clock, and nothing that can hurt. */
+  timeless?: boolean;
   /** Nothing to find and no clock. Walking out the far end finishes it. */
   peaceful?: boolean;
   /** The end screen after leaving a peaceful place. */
@@ -52,8 +55,12 @@ export interface FloorInstance {
   update(dt: number): void;
   /** The end screen, if what happened here changes it. */
   farewell?: FloorDef["farewell"];
+  /** Peaceful and timeless places only: perks earned here, free for the next run. */
+  readonly gifts?: readonly PerkId[];
   /** Peaceful places only: how far in counts as leaving, if not the front door. */
   exit?: number;
+  /** Peaceful places only: runs while the player leaves, for the last look. */
+  leaving?(dt: number): void;
   /** How far behind an added copy walks here, in seconds, when the usual delay would be unfair. */
   copyDelay?: number;
   /** Where added enemies may walk. Left out when they may go anywhere. */

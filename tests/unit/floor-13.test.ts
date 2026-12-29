@@ -3,7 +3,7 @@ import { SILENT } from "../../src/audio/sound";
 import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import floor13 from "../../src/floors/floor-13.floor";
-import { LOBBY } from "../../src/floors/lobby";
+import { ROOF } from "../../src/floors/roof";
 import testRoom from "../../src/floors/test-room.floor";
 import { overlaps } from "../../src/core/physics";
 import { planRun } from "../../src/game/run";
@@ -540,7 +540,7 @@ describe("each pair on Floor 13 really does something", () => {
 describe("the ending", () => {
   function finish() {
     let dings = 0;
-    const h = makeGame([floor13], { ending: LOBBY, sound: { ...SILENT, ding: () => dings++ } });
+    const h = makeGame([floor13], { ending: ROOF, sound: { ...SILENT, ding: () => dings++ } });
     h.open();
     while (!h.game.hasCard) h.game.takeCard();
     h.run(1.5);
@@ -550,7 +550,7 @@ describe("the ending", () => {
 
   it("opens on a lobby with no clock, no card and nothing that can hurt", () => {
     const { h } = finish();
-    expect(h.game.floor.id).toBe("lobby");
+    expect(h.game.floor.id).toBe("roof");
     h.run(200, {}, false, 20);
     expect(h.game.phase).toBe("floor");
     expect(h.hud().time).toBe("");
@@ -566,7 +566,7 @@ describe("the ending", () => {
     expect(h.game.phase).toBe("won");
     expect(dings()).toBe(before + 1);
     expect(h.won()).toBe(0);
-    h.run(CONFIG.lobby.lastLook + 0.1);
+    h.run(CONFIG.roof.lastLook + 0.1);
     expect(h.won()).toBe(1);
     h.run(3);
     expect(h.won()).toBe(1);
@@ -575,7 +575,7 @@ describe("the ending", () => {
   it("leaves nothing behind for the next run", () => {
     const { h } = finish();
     h.game.startRun("next");
-    const fresh = makeGame([floor13], { ending: LOBBY, seed: "next" });
+    const fresh = makeGame([floor13], { ending: ROOF, seed: "next" });
     expect(h.census()).toEqual(fresh.census());
     expect(h.game.floor.id).toBe("floor-13");
   });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { play, watchErrors } from "./helpers";
+import { checkIn, play, watchErrors } from "./helpers";
 
 const SAVE = "floor-thirteen/progress";
 const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), SAVE);
@@ -18,6 +18,7 @@ test("unlock a perk by playing, wear it, keep it after a reload, and reset the s
 
   // The third floor cleared unlocks the first perk.
   await play(page);
+  await checkIn(page);
   const phase = () => page.evaluate(() => (window as any).__game.game.phase);
   await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
   await page.evaluate(() => (window as any).__game.game.takeCard());
@@ -54,7 +55,7 @@ test("unlock a perk by playing, wear it, keep it after a reload, and reset the s
   await expect(erase).toHaveText("Erase everything?");
   expect(await saved(page)).toMatchObject({ floors: 3 });
   await erase.click();
-  expect(await saved(page)).toEqual({ floors: 0, wins: 0, equipped: [], practiced: false, difficulty: "normal" });
+  expect(await saved(page)).toEqual({ floors: 0, wins: 0, equipped: [], gifts: [], practiced: false, difficulty: "normal" });
   await expect(page.locator('[name="volume"]')).toHaveValue("0.5");
   await page.locator("#settings-done").click();
   await expect(open).toHaveText("Perks");
@@ -66,6 +67,7 @@ test("skip a floor with the key", async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ floors: 70, wins: 1, equipped: ["good-eyes", "wrong-floor"] })), SAVE);
   await page.goto("./?debug=1&seed=skip");
   await play(page);
+  await checkIn(page);
   await expect(page.locator("#prompt")).toHaveText("Q  Skip this floor", { timeout: 20_000 });
   await page.keyboard.press("KeyQ");
   await expect(page.locator("#place")).toHaveText("Floor 2", { timeout: 20_000 });
