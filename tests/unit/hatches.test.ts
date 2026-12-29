@@ -95,7 +95,8 @@ describe("the hatches in the elevator", () => {
       expect(h.game.phase).toBe("ride");
     }
     expect([cabin.flashlight, cabin.screwdriver, cabin.button]).toEqual([true, true, true]);
-    expect(cabin.usables.length).toBe(9);
+    // Nine keepsakes and the button. The keypad has done its job.
+    expect(cabin.usables.length).toBe(9 + 1);
     h.run(CONFIG.elevator.patience + CONFIG.elevator.doorSeconds + 0.5);
     expect(h.game.phase).not.toBe("ride");
   });
