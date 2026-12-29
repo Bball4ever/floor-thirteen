@@ -85,7 +85,7 @@ test("debug hit and keycard buttons work, and the lost time shows", async ({ pag
   await openFloor(page);
   // The first 4 seconds are safe, so wait them out away from the doorway.
   await page.evaluate(() => (window as any).__game.player.place(0, 0, 9, 0));
-  await expect.poll(() => read(page, "game.timer.left"), { timeout: 30_000 }).toBeLessThan(70);
+  await expect.poll(() => read(page, "game.timer.left"), { timeout: 30_000 }).toBeLessThan(85);
   const before = await read(page, "game.timer.left");
   const press = (label: string) =>
     page.evaluate((text) => {
@@ -97,7 +97,7 @@ test("debug hit and keycard buttons work, and the lost time shows", async ({ pag
   await expect(page.locator("#pops")).toContainText("-5");
   // A hit costs you the card too.
   await expect(page.locator("#card")).not.toHaveClass("on");
-  expect(await read(page, "game.timer.left")).toBeLessThanOrEqual(before - 10);
+  expect(await read(page, "game.timer.left")).toBeLessThanOrEqual(before - 5);
   expect(await read(page, "player.pos.z")).toBeCloseTo(-0.1, 1);
 });
 

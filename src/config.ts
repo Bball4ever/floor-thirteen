@@ -438,7 +438,7 @@ export const CONFIG = {
     edge: 0.5,
   },
   lostAndFound: {
-    /** Extra time to find three verses, finish them, and find one card. */
+    /** Extra time to find three notes and one card. */
     timeBonus: 45,
     cards: 60,
   },
@@ -490,7 +490,7 @@ export const CONFIG = {
   },
   mannequins: {
     /** Extra time for the Department Store, with five trips to make while they hunt you. */
-    timeBonus: 120,
+    timeBonus: 140,
     /** Faster than walking, slower than sprinting. */
     speed: 4.6,
     /** How long one must be out of sight before it moves. Checking often keeps them still. */
@@ -508,7 +508,7 @@ export const CONFIG = {
     /** This close, with a clear line, they walk straight at you. */
     lastStep: 1.5,
     /** Once the Department Store's bell has rung. Still slower than a sprint. */
-    hurried: { speed: 5.5, wakeDelay: 0.7 },
+    hurried: { speed: 5.7, wakeDelay: 0.6 },
     /** They never come this close to the doorway. */
     doorRadius: 3,
     /** How much longer a step through the player's view feels to them. 1 would walk straight in. */

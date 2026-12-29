@@ -9,7 +9,7 @@ Treat these as settled. Don't ask about them again.
 | Topic | Decision |
 |---|---|
 | Tone | Creepy and funny mix. The jokes let you relax right before a scary floor. |
-| Losing | You go back one floor in the same run. Lose several in a row and you keep going back. Unlocked perks are kept. |
+| Losing | On Easy and Normal, you try the same floor again. On Hard, you go back one floor, and losing several in a row keeps sending you back. Unlocked perks are kept. |
 | Winning | Clear 12 floors, then beat Floor 13. |
 | First full version | 12 different floors plus Floor 13. No repeats within a run. |
 | Scares | Tension and surprise. No blood or gore, no swearing. |
@@ -22,23 +22,23 @@ Treat these as settled. Don't ask about them again.
 4. Doors close. Next floor.
 
 ### What's always on screen
-- **Timer:** top center, counting down the seconds until the doors close. It turns red and ticks for the last 10 seconds. Any lost time pops up next to it, like "-10".
+- **Timer:** top center, counting down the seconds until the doors close. It turns red and ticks for the last 10 seconds. Any lost time pops up next to it, like "-5".
 - **Riddle:** one to three short lines under the timer, readable at a glance and never covering the middle of the screen. It's also on a sign inside the elevator.
 - **Keycard icon:** lights up once you have it.
 
 ### The timer is your health
-- There is no health bar. Getting hit costs 10 seconds and sends you back to the elevator doorway. If you had the keycard, you lose it, and it goes back where you found it. On Floor 13 you lose only the newest one.
+- There is no health bar. Getting hit costs 5 seconds (10 on Hard) and sends you back to the elevator doorway. If you had the keycard, you lose it, and it goes back where you found it. On Floor 13 you lose only the newest one.
 - After a hit, you can't be hit again for 2 seconds.
-- When the timer reaches zero, the doors close without you and you go back one floor.
+- When the timer reaches zero, the doors close without you and you lose the floor.
 - Smaller mistakes cost 5 seconds and don't move you.
 
 ### Time per floor
 | Floors | Starting time |
 |---|---|
-| 1 to 4 | 75 seconds |
-| 5 to 8 | 60 seconds |
-| 9 to 12 | 45 seconds |
-| 13 | 175 seconds |
+| 1 to 4 | 90 seconds |
+| 5 to 8 | 75 seconds |
+| 9 to 12 | 60 seconds |
+| 13 | 190 seconds |
 
 Floors 1 to 12 each have only their own rule, in every mode. Rules first meet on Floor 13. (Zane's change: later floors used to get extra rules on top.)
 
@@ -48,10 +48,10 @@ These are starting numbers. Keep them in one config file so they're easy to tune
 | Mode | What it changes |
 |---|---|
 | Easy | 30 more seconds on every floor, and hints for sale |
-| Normal | Nothing. The tables above. |
-| Hard | 10 fewer seconds on every floor |
+| Normal | No hints. The tables above. |
+| Hard | 10 fewer seconds on every floor, hits cost 10 seconds instead of 5, and losing sends you back a floor |
 
-A hit costs 10 seconds and the keycard in every mode. (Zane's change: Easy used to let you keep the card.)
+A hit costs the keycard in every mode. On Easy and Normal, losing a floor means trying that same floor again, with a new puzzle. (Zane's changes.)
 
 Perks and wins count the same in every mode.
 
@@ -70,8 +70,8 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 8 | Budget Cuts | You keep shrinking. Coffee cups make you bigger again. Desks become cliffs. | Being stepped on by a wandering chair |
 | 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
 | 10 | The Long Hallway | Each stretch never ends unless you move the way its picture does. | Wasted time only |
-| 11 | Lost and Found | A room with 60 keycards. Only one is real. Three rhyming verses describe it. | Grabbing a fake (5 seconds) |
-| 12 | Nobody Here | Something invisible hunts you, and only its footprints show. It stops once it gets what it wants. | Being caught |
+| 11 | Lost and Found | A room with 60 keycards. Only one is real. Three short notes describe it. | Grabbing a fake (5 seconds) |
+| 12 | Nobody Here | Something invisible sneaks up behind you. It makes no sound, and only its footprints show. It stops once it gets what it wants. | Being caught |
 
 ### Riddles
 Riddles are always written, never spoken. A good one is confusing at first and obvious once you get it. It must never be a lie, and never just state the rule.
@@ -130,7 +130,7 @@ When gravity flips, enemies flip too.
 ## Floor 13
 - Looks like a wrecked mix of the floors you just cleared.
 - Needs 3 keycards instead of 1.
-- Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, so a visit gets 4 of these and never the same one twice. Exactly one of the 4 is a Locked pair, and never the last. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
+- Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, except the last one, so nothing new starts on the way home. A visit gets 3 of these and never the same one twice. Exactly one of the 3 is a Locked pair. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
 
 | Pair | Why it's trouble |
 |---|---|
@@ -358,8 +358,8 @@ Used unless Zane says otherwise.
 - **Leftover time:** does not carry over to the next floor.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
-- **Losing costs one floor, not the run:** Zane asked for this. The order of floors stays the same, but the keycard and furniture move. "Title" is how to start a new run.
-- **Department Store comes last:** it is always floor 11 or 12, because Zane found it far harder than the rest. It gets 75 seconds there and never has a stacked rule on top.
+- **Losing never costs the run:** Zane asked for this. On Hard it costs one floor. Otherwise you try the same floor again. The order of floors stays the same, but the keycard and furniture move. "Title" is how to start a new run.
+- **Department Store comes last:** it is always floor 11 or 12, because Zane found it far harder than the rest. It gets extra time there and never has a stacked rule on top.
 - **Sneaking:** mannequins circle around out of sight and come from behind, so walking backward is no longer safe.
 - **Sprinting:** you can't sprint backward.
 - **Mannequin speed:** slower than sprinting and faster than walking. They wait 1.1 seconds after you look away. Both are tunable in the config file.
@@ -428,3 +428,14 @@ Used unless Zane says otherwise.
 - **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".
 - **After Zane played again:** puzzles still lock the keycard up, but nobody has to find every note first. Anyone who works it out early can go ahead, on every floor. Writing on signs shrinks until all of it fits.
 - **No red herrings:** every note is a clue, and everything written is true. Gone are the extra notes in eight rooms, the useless numbers and old memo in Budget Cuts, the lies in Motion Lights, the line in the lobby's paper that led nowhere, and the office's false alarm. Empty furniture still has its jokes.
+- **After Zane's answers to 17 questions:**
+  - Easy sells hints, Normal has none, and both let you try a lost floor again. Hard sends you back a floor, and hits cost double there.
+  - 15 more seconds on every floor.
+  - Motion Lights has a new puzzle: three notes about a sleepy guard add up to the time the lights went out. The backwards writing is gone, the lights stay on while you read, and eyes watch from the walls in the dark.
+  - Nobody makes no sound, casts no shadow, is faster, and always circles around to come from behind.
+  - The library is two puzzles instead of three, with shorter back covers.
+  - Lost and Found has plain notes about things everybody knows, instead of rhymes. All 60 cards stay.
+  - Chess Club's pages say how the piece moves, so nobody has to know chess.
+  - Budget Cuts says to shrink, a corner of each memo shows, and the building has something to say about your height. So does The Long Hallway about your progress.
+  - Floor 13 has 3 pairs of rules, and nothing new starts after the last keycard.
+  - The lobby's keycard is always right beside the carpet, and its sign no longer sends anyone to the bell.
