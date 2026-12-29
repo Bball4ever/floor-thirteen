@@ -16,7 +16,7 @@ export class Portraits {
   private readonly wrong = new Set<Person>();
   readonly usables: readonly (Usable & { readonly person: Person })[];
 
-  constructor(ctx: FloorContext, private readonly mystery: Mystery) {
+  constructor(private readonly ctx: FloorContext, private readonly mystery: Mystery) {
     const { scope, sound } = ctx;
     const { size, y } = CONFIG.roof.portrait;
     const sheet = new PictureSheet(scope, mystery.people.flatMap(({ traits }) => traits.map((picture) => ({ picture }))), "#8a5a3c");
@@ -52,6 +52,12 @@ export class Portraits {
   /** Named without any guessing. */
   get firstTry(): boolean {
     return !!this.found && this.guesses === 1;
+  }
+
+  /** The player stands by one, looking at it. */
+  get faced(): boolean {
+    const { pos, yaw } = this.ctx.player;
+    return PLACES.some(([side, z]) => Math.hypot(side * WALL - pos.x, z - pos.z) < CONFIG.roof.near && Math.sin(yaw) * side > 0.6);
   }
 
   /** Everyone who could still be it. */

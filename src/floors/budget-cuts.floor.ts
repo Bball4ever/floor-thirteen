@@ -90,6 +90,7 @@ const budgetCuts: FloorDef = {
   name: "Budget Cuts",
   riddle: "It's not that your problems are getting bigger.",
   accent: "#b8573a",
+  keepsake: { picture: "mug", memories: ["From where coffee made me bigger.", "From where I looked up at the furniture.", "From where I got less important by the minute."] },
   allows: ["mannequins", "bad-lights"],
   timeBonus: CONFIG.budget.timeBonus + CONFIG.puzzle.think,
   build(ctx) {

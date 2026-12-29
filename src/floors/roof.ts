@@ -4,6 +4,7 @@ import { CONFIG } from "../config";
 import type { Scope } from "../core/scope";
 import { buildShell, ELEVATOR_FRONT } from "./kit";
 import { buildWayBack, Staff } from "./night-shift";
+import { Machine } from "./machine";
 import { Portraits } from "./portraits";
 import { shade } from "./shapes";
 import { DAY, hangSky, NIGHT, type Look } from "./sky";
@@ -35,8 +36,6 @@ function buildRoof(scope: Scope, look: Look): FloorInstance["bounds"] {
     slab("rail", ...span(GAP - 0.06, GAP + 0.02), 0, 1.05, edge + 0.12, RAILS_TO, "#7a6a55", { glow: 0.1 * glow });
     slab("shed", ...span(ELEVATOR_FRONT.halfWidth, 2.1), 0, 3.1, 0, 0.12, brick, { solid: false });
     // Air from somewhere below, and a chimney nobody lit.
-    slab("vent", ...span(3.6, 4.4), 0, 0.7, 6.8, 7.6, "#8d9694");
-    scope.detail({ minX: side * 4 - 0.32, maxX: side * 4 + 0.32, minY: 0.3, maxY: 0.36, minZ: 6.78, maxZ: 6.8 }, "#465152");
     scope.round({ x: side * 5.2, z: 1.3, minY: 0, maxY: 1.9, low: 0.34, high: 0.28 }, brick);
     scope.solid({ minX: side * 5.2 - 0.3, maxX: side * 5.2 + 0.3, minY: 0, maxY: 1.9, minZ: 1, maxZ: 1.6 });
     // A string of lights over the way out.
@@ -44,6 +43,9 @@ function buildRoof(scope: Scope, look: Look): FloorInstance["bounds"] {
     scope.detail({ minX: side * 1.55 - 0.01, maxX: side * 1.55 + 0.01, minY: 3.07, maxY: 3.09, minZ: 0.1, maxZ: edge }, "#3a2a1c");
     for (const z of [0.1, edge]) scope.detail({ minX: side * 1.55 - 0.04, maxX: side * 1.55 + 0.04, minY: 0, maxY: 3.1, minZ: z - 0.04, maxZ: z + 0.04 }, look.wood);
   }
+  // Too tall to climb, like everything up here. Otherwise it is a way around the gate.
+  slab("vent", 3.6, 4.4, 0, 0.95, 6.8, 7.6, "#8d9694");
+  scope.detail({ minX: 3.68, maxX: 4.32, minY: 0.3, maxY: 0.36, minZ: 6.78, maxZ: 6.8 }, "#465152");
   slab("shed-top", -2.1, 2.1, ELEVATOR_FRONT.height, 3.1, 0, 0.12, brick, { solid: false });
   // Other buildings, far enough away to look normal.
   const far = glow < 1 ? "#1a2138" : "#8fb4c8";
@@ -77,17 +79,27 @@ function buildBalloon(scope: Scope): { rise(y: number): void } {
   return { rise: (y) => parts.forEach((part, i) => (part.position.y = from[i]! + y)) };
 }
 
-/** Everyone who works here, watching from the sides. Naming the right one is the last puzzle. */
-function hangPortraits(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"]>, roof: FloorInstance): FloorInstance {
+/** The machine that keeps the gate shut, and everyone who works here, watching from the sides. Naming the right one is optional. */
+function addPuzzles(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"]>, roof: FloorInstance): FloorInstance {
   const portraits = new Portraits(ctx, ctx.mystery);
+  const machine = new Machine(ctx);
   return {
     ...roof,
     portraits,
+    machine,
+    update(dt: number) {
+      roof.update(dt);
+      machine.update(dt);
+    },
+    nextStep: () => machine.step,
+    get carrying() {
+      return machine.carrying;
+    },
     get usables() {
-      return portraits.left;
+      return [...machine.usables, ...portraits.left];
     },
     get notebook() {
-      return portraits.notebook;
+      return portraits.faced || machine.open ? portraits.notebook : machine.notebook;
     },
     get gifts() {
       return portraits.firstTry ? (["door-stop"] as const) : [];
@@ -112,7 +124,7 @@ export const ROOF: FloorDef = {
     const bounds = buildRoof(ctx.scope, DAY);
     const balloon = buildBalloon(ctx.scope);
     let up = 0;
-    return hangPortraits(ctx, ROOF.farewell!, {
+    return addPuzzles(ctx, ROOF.farewell!, {
       bounds, height: HEIGHT, cardSpots: [], exit: CONFIG.roof.exit, update() {},
       leaving(dt) {
         up += dt * CONFIG.roof.rise;
@@ -133,6 +145,6 @@ export const NIGHT_ROOF: FloorDef = {
     const lift = CONFIG.roof.edge + CONFIG.nightShift.walk;
     buildWayBack(ctx.scope, lift, { halfWidth: bounds.maxX, hedge: NIGHT.sky });
     const staff = new Staff(ctx);
-    return hangPortraits(ctx, NIGHT_ROOF.farewell!, { bounds, height: HEIGHT, cardSpots: [], exit: lift + CONFIG.nightShift.stepIn, update: () => staff.update(), staff } as FloorInstance);
+    return addPuzzles(ctx, NIGHT_ROOF.farewell!, { bounds, height: HEIGHT, cardSpots: [], exit: lift + CONFIG.nightShift.stepIn, update: () => staff.update(), staff } as FloorInstance);
   },
 };

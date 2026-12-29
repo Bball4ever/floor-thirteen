@@ -8,6 +8,7 @@ import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { World } from "../../src/core/physics";
 import { IDLE, Player, type Intent } from "../../src/core/player";
+import type { Machine } from "../../src/floors/machine";
 import type { FloorDef } from "../../src/floors/types";
 import type { StackedRule } from "../../src/rules/types";
 import type { Difficulty } from "../../src/game/difficulty";
@@ -118,4 +119,15 @@ export function walkForCard(h: Harness, onDone: () => void = () => {}): boolean 
   onDone();
   h.run(CONFIG.elevator.doorSeconds + 0.05);
   return game.cleared === cleared + 1;
+}
+
+/** Works the machine on the roof, without walking there. */
+export function openGate(h: Harness): void {
+  const { machine } = h.game.instance as unknown as { machine: Machine };
+  while (!machine.fed && !machine.open) {
+    machine.step!.use();
+    h.run(1 / 60);
+  }
+  for (let i = 0; i < machine.order.turns; i++) machine.step!.use();
+  h.run(CONFIG.lobby.bellWait + 1.1);
 }

@@ -75,6 +75,7 @@ const chessClub: FloorDef = {
   name: "Chess Club",
   riddle: "You move, they move.\nNobody said you were the king.",
   accent: "#7b3f61",
+  keepsake: { picture: "coin", memories: ["From where everyone waited for me to move first.", "From where nobody walked diagonally by accident.", "From where I had to be taken seriously, or just taken."] },
   allows: ["bad-lights"],
   timeBonus: CONFIG.chess.timeBonus,
   build(ctx) {

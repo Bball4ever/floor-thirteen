@@ -306,7 +306,7 @@ Zane's idea: stop being separate escape rooms and become one connected hotel, an
 Rules for all of it: every puzzle has one answer, and tests prove it. Whatever is needed to finish a run can always be found again. Puzzles off the main path are optional, and pay for themselves.
 
 42. **From the lobby to the roof (done):** a run starts in the lobby, which replaces the practice floor. No clock there. Four optional puzzles, each earning a perk for this run. A run ends on the roof. The manager's portraits move there.
-43. **The big lock:** every floor gives you a keepsake, kept on a shelf in the elevator. On the roof, a machine wants some of them back, described only by the floors they came from.
+43. **The big lock (done):** every floor gives you a keepsake, kept on a shelf in the elevator. On the roof, a machine wants some of them back, described only by the floors they came from.
 44. **The elevator is a puzzle:** a keypad and three hatches. The codes are on the backs of the keepsakes, and each hatch has its own rule for the order. The elevator waits while you work.
 45. **Tools you keep:** a flashlight and a screwdriver from the hatches. The backs of later keepsakes need them, and so do hidden ink and loose panels on later floors.
 46. **The floor between:** the last hatch holds a button for a floor that isn't on the list. Four rooms, each opening the next one, with no clock and nobody there.
@@ -419,4 +419,5 @@ Used unless Zane says otherwise.
 - **Step 40, Pick up where you left off:** close the tab and the title offers "Continue", at the start of the floor you had reached.
 - **Step 41, Another look at the graphics:** a real hotel lobby by day and night, boxes on the shop shelves, a paneled barrier, and marks where the pictures were sold.
 - **Step 42, From the lobby to the roof:** a lobby with four puzzles to start in, and a rooftop, a balloon and the portraits at the end.
+- **Step 43, The big lock:** a keepsake from every floor on shelves in the elevator, and a machine on the roof that wants four of them and the right number of turns.
 - **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".

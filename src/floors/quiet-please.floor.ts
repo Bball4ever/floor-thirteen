@@ -73,6 +73,7 @@ const quietPlease: FloorDef = {
   name: "Quiet Please",
   riddle: "Say my name and you break me.",
   accent: "#3f7d5a",
+  keepsake: { picture: "book", memories: ["From where I was told off for running.", "From where I was the loudest thing in the room.", "From where every story had to be put back."] },
   allows: ["copycat", "bad-lights"],
   timeBonus: CONFIG.library.timeBonus,
   build(ctx) {

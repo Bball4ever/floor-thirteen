@@ -7,10 +7,12 @@ import type { Intent, Player } from "../core/player";
 import { makeRng, pick } from "../core/rng";
 import { Scope } from "../core/scope";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
+import { makeKeepsakes, withArticle, type Keepsake } from "../puzzles/keepsakes";
 import { makeMystery, type Mystery } from "../puzzles/manager";
 import type { LiveRule, StackedRule } from "../rules/types";
 import type { HudPort, HudState } from "../ui/hud";
 import type { Difficulty, Mode } from "./difficulty";
+import { Cabin } from "./cabin";
 import { FrontDesk } from "./front-desk";
 import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
@@ -132,6 +134,9 @@ export class Game {
   private skipping = false;
   /** Who runs the building this time. */
   mystery!: Mystery;
+  /** What each floor of this run leaves you with, whether or not you have it yet. */
+  keepsakes: readonly Keepsake[] = [];
+  private cabin: Cabin | null = null;
   readonly desk = new FrontDesk();
   private scope: Scope | null = null;
   private phaseTime = 0;
@@ -238,6 +243,9 @@ export class Game {
     this.mode = CONFIG.difficulty[difficulty];
     this.run = planRun(seed, this.parts.floors, this.mode);
     this.mystery = makeMystery(makeRng(`${seed}/manager`), this.run.filter(({ floor }) => !floor.final).length);
+    this.keepsakes = makeKeepsakes(makeRng(`${seed}/keepsakes`), this.run.map(({ floor }) => floor));
+    this.cabin?.dispose();
+    this.cabin = new Cabin(new Scope(this.parts.scene, this.parts.world), this.keepsakes);
     this.jumped = false;
     this.spent.clear();
     this.gifts = this.parts.gifts?.() ?? [];
@@ -545,6 +553,7 @@ export class Game {
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
+          const here = this.cleared;
           do this.cleared++;
           while (this.run[this.cleared]?.skipped);
           this.jumped = this.skipping = false;
@@ -554,6 +563,8 @@ export class Game {
             this.enter("won");
             this.parts.onWon?.();
           }
+          const kept = counts && this.keepsakes[here];
+          if (kept) this.announce(`You kept something from that floor: ${withArticle(kept.name)}.`);
           if (counts) this.parts.onCleared?.();
         }
         break;
@@ -652,6 +663,7 @@ export class Game {
     const context: FloorContext = {
       scope, player, rng, sound,
       mystery: this.mystery,
+      keepsakes: this.keepsakes,
       riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
       canBeHit: () => this.canBeHit(),
@@ -671,6 +683,7 @@ export class Game {
       },
       hasCard: () => this.hasCard,
     };
+    this.cabin?.show(this.inLobby ? 0 : this.cleared);
     this.instance = floor.build(context);
     scope.finishLamps();
     scope.finishDetails();

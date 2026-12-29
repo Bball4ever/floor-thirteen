@@ -368,6 +368,11 @@ export const CONFIG = {
     edge: 12,
     balloon: 15.2,
     exit: 14.9,
+    /** How many keepsakes the machine wants, and from which wrong try on it holds on to the right ones. */
+    wants: 4,
+    patience: 3,
+    /** Standing this close to a portrait and looking at it opens the notebook at the pages about the manager. */
+    near: 2.6,
     /** How long the last look lasts, and how fast the balloon rises. */
     lastLook: 2.6,
     rise: 1.7,

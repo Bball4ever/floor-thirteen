@@ -38,16 +38,37 @@ test("the pages about the manager fit in the notebook, on the roof", async ({ pa
   const errors = watchErrors(page);
   for (let seed = 0; seed < 6; seed++) {
     await page.evaluate((seed) => {
-      const { game } = (window as any).__game;
+      const { game, player } = (window as any).__game;
       game.startRun(`pages-${seed}`);
       game.inLobby = false;
       game.cleared = game.run.length;
       game.board();
+      player.place(-5.5, 0, 3.7, -Math.PI / 2);
+      game.phase = "floor";
     }, seed);
     await expect(page.locator("#notebook li")).toHaveCount(12);
     expect(await cutOff(page), `pages ${seed}`).toBeLessThanOrEqual(0);
     const box = (await page.locator("#notebook").boundingBox())!;
     expect(box.y).toBeGreaterThan(300);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("everything the machine on the roof says fits in the notebook", async ({ page }) => {
+  const errors = watchErrors(page);
+  // The machine on the roof, before and after it has what it wants.
+  for (let seed = 0; seed < 6; seed++) {
+    await page.evaluate((seed) => {
+      const { game, player } = (window as any).__game;
+      game.startRun(`machine-${seed}`);
+      game.cleared = game.run.length;
+      game.board();
+      game.phase = "floor";
+      player.place(-4, 0, 5, 0);
+    }, seed);
+    // A slow machine can take a while to build the roof, and shows the old page until then.
+    await expect(page.locator("#notebook li")).toHaveCount(4, { timeout: 20_000 });
+    expect(await cutOff(page), `machine ${seed}`).toBeLessThanOrEqual(0);
   }
   expect(errors).toEqual([]);
 });

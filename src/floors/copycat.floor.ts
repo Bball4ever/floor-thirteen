@@ -55,6 +55,7 @@ const copycat: FloorDef = {
   name: "Copycat",
   riddle: "Your past is catching up with you.",
   accent: "#c2477f",
+  keepsake: { picture: "shoe", memories: ["From where someone never once took a new path.", "From where I kept nearly bumping into my own past.", "From where I was late to everything I had just done."] },
   allows: ["mannequins", "gravity-flip", "bad-lights"],
   timeBonus: CONFIG.copycat.timeBonus,
   build(ctx) {

@@ -103,7 +103,7 @@ describe("The Long Hallway", () => {
 
   it("shows the picture on both sides of every gate, to whoever comes from either end", () => {
     const { h, floor } = start();
-    const pictures = h.scene.meshes.filter((mesh) => mesh.name === "picture");
+    const pictures = h.scene.meshes.filter((mesh) => mesh.name === "picture" && mesh.position.z > 0);
     expect(pictures.length).toBe(12);
     floor.stretches.forEach(({ from, to }, i) => {
       const [a, b, c, d] = pictures.slice(i * 4, i * 4 + 4) as [typeof pictures[0], typeof pictures[0], typeof pictures[0], typeof pictures[0]];

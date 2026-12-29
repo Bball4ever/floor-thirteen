@@ -81,6 +81,7 @@ const departmentStore: FloorDef = {
   name: "Department Store",
   riddle: "It's rude to stare. Do it anyway.",
   accent: "#1fa79b",
+  keepsake: { picture: "hat", memories: ["From where nobody moved while I watched.", "From where turning around was the only safe thing to do.", "From where the customers were on display."] },
   allows: [],
   // The hardest floor, so it waits for the end and gets more time than its neighbors.
   earliest: 11,
