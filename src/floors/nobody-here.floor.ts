@@ -11,7 +11,7 @@ import { nameOf, Things } from "../puzzles/things";
 import type { Place } from "./furniture";
 import { buildRope, buildShell } from "./kit";
 import { shape } from "./shapes";
-import type { FloorDef, Usable } from "./types";
+import type { FloorDef } from "./types";
 
 /** Too high to see over without jumping: minX, maxX, minZ, maxZ. */
 const PARTITIONS = [
@@ -49,7 +49,7 @@ const nobodyHere: FloorDef = {
   allows: ["copycat", "bad-lights"],
   timeBonus: CONFIG.nobody.timeBonus,
   build(ctx) {
-    const { scope, riddleRng, sound } = ctx;
+    const { scope, riddleRng } = ctx;
     const c = CONFIG.nobody;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
@@ -67,8 +67,6 @@ const nobodyHere: FloorDef = {
     const hunt = new ClueHunt(ctx, HIDING, poem.riddles.map((riddle, i) => `(${i + 1}) ${riddle}`), JOKES, { heading: POEM, spares: shuffled(riddleRng, STRAYS).slice(0, 2) });
     const things = new Things(ctx, lyingAround(riddleRng).map((picture, i) => ({ picture, home: { x: DESKS[i]![0], y: 1.25, z: DESKS[i]![1] } })));
     const lock = new GlassCase(ctx);
-    // Guessing would skip the whole poem, so nothing can be taken before every word is found.
-    const waiting = things.all.map(({ home }): Usable => ({ spot: home, label: "Find every word first", use: () => sound.thud() }));
 
     const rope = buildRope(scope, bounds, c.rope, "#d9713c");
     const ghost = buildFigure(scope, "nobody", "#dcebf2", { glow: 0.6 });
@@ -106,7 +104,7 @@ const nobodyHere: FloorDef = {
       },
       get clue() {
         if (lock.open) return "Nobody feels better now.";
-        return hunt.done ? "Bring what the poem is about. In person." : "A poem lost three words. They're in this room somewhere.";
+        return hunt.done ? "Bring what the poem is about. In person." : "A poem lost three words. Bring what it's about. In person.";
       },
       get carrying() {
         return things.carrying;
@@ -120,7 +118,7 @@ const nobodyHere: FloorDef = {
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {
-        return lock.open ? [] : [...hunt.usables, ...(hunt.done ? things.usables : waiting)];
+        return lock.open ? [] : [...hunt.usables, ...things.usables];
       },
       nextStep: () => (lock.open || things.carrying === wish ? null : (hunt.step ?? things.find(wish).usable)),
       update(dt: number) {

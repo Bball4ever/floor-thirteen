@@ -426,3 +426,4 @@ Used unless Zane says otherwise.
 - **Step 47, More than one puzzle per room:** numbers to subtract, a darkness that writes backwards, pictures to spell, and a safe on every floor.
 - **Step 48, The last guest:** better endings, a cat to find on every floor, and a count of everything found.
 - **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".
+- **After Zane played again:** puzzles still lock the keycard up, but nobody has to find every note first. Anyone who works it out early can go ahead, on every floor. Writing on signs shrinks until all of it fits.

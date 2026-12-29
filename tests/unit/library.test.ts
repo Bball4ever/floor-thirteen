@@ -187,6 +187,21 @@ describe("the library escape room", () => {
     expect(h.pops).toEqual(["-5", "-5", "-5"]);
   });
 
+  it("opens for anyone who already knows the answers, without a single page found", () => {
+    const { h, floor, press, parts } = start();
+    for (const n of [0, 1, 2]) {
+      press(floor.books[n]!.usable);
+      h.run(3);
+    }
+    expect(floor.hunt.done).toBe(false);
+    expect(floor.stage.pagesBack).toBe(true);
+    parts[1]!();
+    h.run(5);
+    parts[2]!();
+    expect(floor.lock.open).toBe(true);
+    expect(h.pops).toEqual([]);
+  });
+
   it("puts the books back after a hit if they weren't all out", () => {
     const { h, floor } = start();
     while (!floor.hunt.done) floor.hunt.step!.use();

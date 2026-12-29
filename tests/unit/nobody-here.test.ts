@@ -86,19 +86,21 @@ describe("Nobody Here", () => {
     expect(floor.prints.prints.some(({ mesh }) => mesh.isEnabled())).toBe(false);
   });
 
-  it("won't let anyone pick up a guess before every word is found", () => {
+  it("lets anyone who already knows bring the right thing, without a single word found", () => {
     const { h, floor } = start();
+    h.run(CONFIG.floor.safeStart);
+    const thing = floor.things.all.find(({ picture }) => picture === floor.wish)!;
     h.game.timer.frozen = true;
-    h.game.instance.update = () => {};
-    const thing = floor.things.all[0]!;
     h.player.place(thing.home.x, 0, thing.home.z - 0.9, 0);
     turnTo(h.player, thing.home.x, thing.home.y, thing.home.z);
     h.run(1 / 60, {}, true);
-    expect(h.hud().prompt).toBe("Find every word first");
-    expect(floor.things.held).toBe(null);
-    while (!floor.hunt.done) floor.hunt.step!.use();
-    h.run(1 / 60, {}, true);
     expect(floor.things.held).toBe(thing);
+    // It comes and gets it.
+    h.player.place(0, 0, 18, 0);
+    h.run(5);
+    expect(floor.hunt.done).toBe(false);
+    expect(floor.lock.open).toBe(true);
+    expect(h.pops).toEqual([]);
   });
 
   it("hits anyone with the wrong thing, and takes it back", () => {
