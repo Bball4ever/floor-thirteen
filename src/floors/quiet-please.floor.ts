@@ -7,7 +7,6 @@ import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { ClueHunt } from "../puzzles/clue-hunt";
 import { nameOfTale, TALES, type Tale } from "../puzzles/tales";
-import { nameOf, Things } from "../puzzles/things";
 import type { Place } from "./furniture";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
@@ -104,10 +103,10 @@ const quietPlease: FloorDef = {
 
     const lock = new GlassCase(ctx);
     const tales = shuffled(riddleRng, TALES).slice(0, LECTERNS.length);
-    /** The first three lost a page and a thing, in this order. The bookcase asks about the others. */
+    /** The first three lost a page, in this order. The bookcase asks about the others. */
     const torn = tales.slice(0, TORN);
     const asked = tales.slice(TORN);
-    const stage = { pulled: [] as Tale[], pagesBack: false, thingsBack: false };
+    const stage = { pulled: [] as Tale[], pagesBack: false };
     /** Noise from books since the last step. */
     let bookNoise = 0;
     const wrong = (): void => {
@@ -140,7 +139,7 @@ const quietPlease: FloorDef = {
           if (torn.every((one, at) => one === stage.pulled[at])) {
             stage.pagesBack = true;
             sound.ding();
-            return ctx.say("Much better. They seem to be missing something else.");
+            return ctx.say("Something clicked behind the last bookcase.");
           }
           // Judged only once all of them are out, so there is nothing to learn from the first wrong one.
           wrong();
@@ -158,33 +157,12 @@ const quietPlease: FloorDef = {
     };
     const hunt = new ClueHunt(ctx, HIDING, torn.map(({ quote }, i) => `Page ${i + 1}: \u201c${quote}\u201d`), JOKES);
 
-    // Something from every story, lying around. Only three of them are wanted.
-    const homes = shuffled(riddleRng, TABLES).map(([x, z]) => {
+    // Reading tables, with somebody's books still on them.
+    for (const [i, [x, z]] of TABLES.entries()) {
       shape(scope, "table", { minX: x - 0.3, maxX: x + 0.3, minY: 0, maxY: 0.8, minZ: z - 0.3, maxZ: z + 0.3 }, "#6b4a30");
       scope.detail({ minX: x - 0.35, maxX: x + 0.35, minY: 0.8, maxY: 0.84, minZ: z - 0.35, maxZ: z + 0.35 }, "#96653c");
-      return { x, y: 1.08, z };
-    });
-    const wanted = torn.map(({ thing }) => thing);
-    const things = new Things(ctx, tales.map(({ thing }, i) => ({ picture: thing, home: homes[i]! })), books.slice(0, TORN).map(({ x, z }) => ({ x, y: 1.3, z: z - 0.25 })));
-    const slots: readonly Usable[] = things.slots.map(({ usable, spot }) => ({
-      spot,
-      get label() {
-        return usable.label;
-      },
-      use() {
-        usable.use();
-        bookNoise += c.thing;
-        if (!things.full) return;
-        if (things.holds(wanted)) {
-          stage.thingsBack = true;
-          sound.ding();
-          return ctx.say("Something clicked behind the last bookcase.");
-        }
-        wrong();
-        things.clear();
-      },
-    }));
-    const lying = (): readonly Usable[] => things.usables.filter((usable) => !things.slots.some((slot) => slot.usable === usable));
+      for (let n = 0; n <= i % 3; n++) scope.detail({ minX: x - 0.18 + n * 0.02, maxX: x + 0.16 + n * 0.02, minY: 0.84 + n * 0.08, maxY: 0.91 + n * 0.08, minZ: z - 0.13, maxZ: z + 0.12 }, COLORS[(i + n) % COLORS.length]!);
+    }
 
     // The last row has a secret: two of its bookcases slide away, if you know three numbers.
     const front = SECRET_Z - DEPTH;
@@ -214,10 +192,10 @@ const quietPlease: FloorDef = {
     const push: Usable = {
       spot: { x: -8.8, y: 1.3, z: front - 0.15 },
       get label() {
-        return stage.thingsBack ? "Push the bookcase" : "It won't move";
+        return stage.pagesBack ? "Push the bookcase" : "It won't move";
       },
       use() {
-        if (!stage.thingsBack) return sound.thud();
+        if (!stage.pagesBack) return sound.thud();
         if (dials.some(({ value, many }) => value !== many)) return wrong();
         for (const { box } of secret) scope.world.solids.delete(box);
         desks.push(BACK_DESK);
@@ -261,7 +239,6 @@ const quietPlease: FloorDef = {
       torn,
       asked,
       books,
-      things,
       dials,
       stage,
       secret,
@@ -275,12 +252,11 @@ const quietPlease: FloorDef = {
         const near = books.map((book) => ({ book, away: Math.hypot(book.x - x, book.z - z) })).sort((a, b) => a.away - b.away)[0]!;
         const heading = near.away < c.readRange ? `${nameOfTale(near.book.tale)}. ${near.book.tale.summary}` : "Walk up to a book to read its back cover.";
         const { lines, enough } = hunt.notebook;
-        return { heading, enough, lines: stage.pagesBack ? (stage.thingsBack ? [] : torn.map((tale) => `Something is missing from ${nameOfTale(tale)}.`)) : lines };
+        return { heading, enough, lines: stage.pagesBack ? [] : lines };
       },
       get clue() {
         if (lock.open) return "The end. Return your card at the front desk.";
-        if (stage.thingsBack) return "The last bookcase wants three numbers. Every story knows one.";
-        if (stage.pagesBack) return "Three stories lost something. Bring back what belongs in each.";
+        if (stage.pagesBack) return "The last bookcase wants three numbers. The other stories know them.";
         return hunt.done ? "Pull out the books they came from. First page first." : "Three torn pages are hidden. Pull out their books, in order. Quietly.";
       },
       get hints() {
@@ -289,27 +265,19 @@ const quietPlease: FloorDef = {
           if (!hunt.done) return hunt.hints;
           return ["Each page is something people say in one of these six stories.", `Page 1 is from ${nameOfTale(torn[0]!)}.`, `In order: ${torn.map(nameOfTale).join(", ")}.`];
         }
-        if (!stage.thingsBack) return ["Read the summaries again. Each story needs one thing.", `${nameOfTale(torn[0]!)} wants the ${nameOf(wanted[0]!)}.`, `Bring back the ${wanted.map(nameOf).join(", the ")}. Each to its own book.`];
         return ["Every dial asks about one story. Its back cover knows the number.", `The first dial is ${dials[0]!.many}.`, `The dials are ${dials.map(({ many }) => many).join(", ")}. Then push the bookcase.`];
-      },
-      get carrying() {
-        return things.carrying;
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       get usables() {
         if (lock.open) return [];
-        if (stage.thingsBack) return [...dials.map(({ usable }) => usable), push];
-        if (stage.pagesBack) return [...lying(), ...(things.held ? slots : []), push];
+        if (stage.pagesBack) return [...dials.map(({ usable }) => usable), push];
         return [...hunt.usables, ...books.filter(({ tale }) => !stage.pulled.includes(tale)).map(({ usable }) => usable), push];
       },
       nextStep() {
         if (lock.open) return null;
         if (!stage.pagesBack) return hunt.step ?? books[stage.pulled.length]!.usable;
-        if (stage.thingsBack) return dials.find(({ value, many }) => value !== many)?.usable ?? push;
-        const step = things.stepToward(wanted)!;
-        const at = things.slots.findIndex(({ usable }) => usable === step);
-        return at < 0 ? step : slots[at]!;
+        return dials.find(({ value, many }) => value !== many)?.usable ?? push;
       },
       get noise() {
         return librarian.noise;

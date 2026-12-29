@@ -88,7 +88,7 @@ describe("Budget Cuts", () => {
       h.run(1 / 60);
       warned += Number(h.hud().shadowLeft + h.hud().shadowRight > 0);
     }
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(warned).toBeGreaterThan(30);
   });
 
@@ -104,7 +104,7 @@ describe("Budget Cuts", () => {
       coming = chair.hunting ? coming + 1 / 60 : 0;
       h.run(1 / 60);
     }
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(coming).toBeGreaterThanOrEqual(C.fairWarning - 0.1);
   });
 

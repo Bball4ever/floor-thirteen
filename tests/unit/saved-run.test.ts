@@ -26,7 +26,7 @@ describe("a saved run", () => {
   });
 
   it("remembers a loss, so closing the page is no way out of one", () => {
-    const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
+    const h = makeGame(FLOORS, { seed: "keep", difficulty: "hard", ending: ROOF });
     for (let i = 0; i < 3; i++) clear(h);
     h.open();
     h.game.timer.reset(0.05);
@@ -42,7 +42,7 @@ describe("a saved run", () => {
 
   it("remembers perks that are used up, and floors that were skipped", () => {
     const perks = ["wrong-floor", "door-stop"] as const;
-    const h = makeGame(FLOORS, { seed: "perks", perks, ending: ROOF });
+    const h = makeGame(FLOORS, { seed: "perks", perks, difficulty: "hard", ending: ROOF });
     clear(h);
     h.open();
     h.run(1 / 60, {}, false, 60, true);

@@ -282,7 +282,7 @@ describe("what the lobby gives", () => {
     h.run(CONFIG.floor.hitProtection + 0.1);
     h.player.place(0, 0, 3, 0);
     h.game.hit();
-    expect(h.pops).toEqual(["Thick Skin", `-${CONFIG.floor.hitCost}`]);
+    expect(h.pops).toEqual(["Thick Skin", `-${CONFIG.difficulty.normal.hitCost}`]);
   });
 
   it("goes along with a saved run", () => {

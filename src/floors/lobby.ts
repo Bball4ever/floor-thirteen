@@ -15,8 +15,8 @@ const SIGNS = [
   { x: -6.88, y: 2.1, z: 6, facing: -Math.PI / 2 },
   { x: 4.5, y: 0.65, z: 6.98, facing: 0 },
 ];
-/** Where a guest might have been left a keycard. */
-const STANDS = [{ x: 2.6, z: 1.4 }, { x: -6.2, z: 3 }, { x: 5.6, z: 5 }];
+/** Where a guest might have been left a keycard: right beside the carpet, so nobody has to look for it. */
+const STANDS = [{ x: 2.6, z: 1.4 }, { x: -2.6, z: 1.4 }, { x: 2.6, z: 4 }];
 
 /** Glass front, and what is outside it. The doors are shut: this way only goes in. */
 function buildLobby(scope: Scope, look: Look, signs: readonly string[]): FloorInstance["bounds"] {
@@ -88,7 +88,7 @@ function lobby(id: string, look: Look, signs: readonly string[]): FloorDef {
     id,
     number: 0,
     name: "the Lobby",
-    riddle: "A keycard is waiting to be found.\nThe elevator is waiting for you both.",
+    riddle: "Take the keycard.\nThen take the elevator, or it takes you.",
     accent: "#e8b04a",
     allows: [],
     timeless: true,
@@ -121,6 +121,6 @@ function lobby(id: string, look: Look, signs: readonly string[]): FloorDef {
 }
 
 /** Where every run starts. Not a floor: there is no clock, and nothing here can hurt you. */
-export const LOBBY = lobby("lobby", DAY, ["This door is an entrance.\nThe exit is on the roof.", "Please ring for service.\nService is thinking about it."]);
+export const LOBBY = lobby("lobby", DAY, ["This door is an entrance.\nThe exit is on the roof.", "Reception is resting.\nPlease don't wake it."]);
 /** The same lobby for anyone who has already left once. */
-export const NIGHT_LOBBY = lobby("night-lobby", NIGHT, ["Welcome back.\nWe kept your room.", "Please ring for service.\nService remembers you."]);
+export const NIGHT_LOBBY = lobby("night-lobby", NIGHT, ["Welcome back.\nWe kept your room.", "Reception is resting.\nIt dreams about you."]);

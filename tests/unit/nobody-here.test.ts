@@ -75,16 +75,44 @@ describe("Nobody Here", () => {
     let warned = 0;
     for (let i = 0; i < 60 * 15 && !h.pops.length; i++) {
       h.run(1 / 60);
-      if (h.hud().shadowLeft + h.hud().shadowRight > 0) warned += 1 / 60;
+      expect(h.hud().shadowLeft + h.hud().shadowRight).toBe(0);
+      const near = floor.prints.prints.some(({ mesh }) => mesh.isEnabled() && Math.hypot(mesh.position.x - h.player.pos.x, mesh.position.z - h.player.pos.z) < 5);
+      if (near) warned += 1 / 60;
     }
-    expect(h.pops).toEqual(["-10"]);
-    // Long enough to walk away: it is slower than a walk.
+    expect(h.pops).toEqual(["-5"]);
+    // Nothing but footprints gives it away, but they are there long enough to walk off: it is slower than a walk.
     expect(warned).toBeGreaterThan(1.5);
     expect(C.speed).toBeLessThan(CONFIG.player.walkSpeed);
     // It starts over from its corner, and its old footprints are gone.
     expect([nobody.x, nobody.z]).toEqual([0, 21]);
     expect(floor.prints.prints.some(({ mesh }) => mesh.isEnabled())).toBe(false);
   });
+
+  it("comes up from behind, whichever way you look", () => {
+    let behind = 0;
+    let all = 0;
+    const { h: room } = start();
+    // Anywhere with open floor all around. Beside a wall there may be no way behind you.
+    const open = [-6, -3, 0, 3, 6].flatMap((x) => [6, 9, 12, 15].map((z) => [x, z] as const))
+      .filter(([x, z]) => [...room.world.solids].every((box) => box.minY > 1.7 || box.maxY < 0.1 || Math.max(box.minX - x, x - box.maxX, box.minZ - z, z - box.maxZ) > 1));
+    expect(open.length).toBeGreaterThan(4);
+    for (const [x, z] of open) {
+      for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const { h, floor } = start();
+        h.game.timer.frozen = true;
+        h.player.place(x, 0, z, yaw);
+        let last = { x: 0, z: 0 };
+        for (let i = 0; i < 60 * 30 && !h.pops.length; i++) {
+          last = { x: floor.nobody.x, z: floor.nobody.z };
+          h.run(1 / 60);
+        }
+        expect(h.pops).toEqual(["-5"]);
+        all++;
+        behind += Number((last.x - x) * Math.sin(yaw) + (last.z - z) * Math.cos(yaw) < 0);
+      }
+    }
+    expect(behind / all).toBeGreaterThanOrEqual(0.8);
+  }, 30_000);
 
   it("lets anyone who already knows bring the right thing, without a single word found", () => {
     const { h, floor } = start();
@@ -110,7 +138,7 @@ describe("Nobody Here", () => {
     wrong.usable.use();
     h.player.place(0, 0, 18, 0);
     h.run(5);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(floor.things.held).toBe(null);
     expect(wrong.at).toEqual(wrong.home);
     expect(floor.lock.open).toBe(false);

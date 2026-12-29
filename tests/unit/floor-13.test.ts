@@ -45,17 +45,17 @@ function during(name: string, sound = SILENT) {
 }
 
 describe("Floor 13's place in a run", () => {
-  it("is always last, after 12 other floors, with 175 seconds and no stacked rules", () => {
+  it("is always last, after 12 other floors, with 190 seconds and no stacked rules", () => {
     for (let i = 0; i < 50; i++) {
       const run = planRun(`last-${i}`, FLOORS);
       expect(run.length).toBe(13);
       expect(run.findIndex((stop) => stop.floor.final)).toBe(12);
-      expect(run[12]).toMatchObject({ seconds: 175, rules: [] });
+      expect(run[12]).toMatchObject({ seconds: 190, rules: [] });
     }
   });
 
   it("sends you back to the floor before it when you lose", () => {
-    const h = makeGame([testRoom, floor13].map((floor) => ({ ...floor, debugOnly: false })));
+    const h = makeGame([testRoom, floor13].map((floor) => ({ ...floor, debugOnly: false })), { difficulty: "hard" });
     h.open();
     h.game.takeCard();
     h.run(1.2);
@@ -279,36 +279,46 @@ describe("Floor 13's padlock", () => {
 });
 
 describe("Floor 13's pairs of rules", () => {
-  it("come from the plan's lists, four a visit, never one twice, one of them locked but never the last", () => {
+  it("come from the plan's lists, three a visit, never one twice, one of them locked", () => {
     const seen = new Set<string>();
     const orders = new Set<string>();
+    const lockedAt = new Set<number>();
     for (let i = 0; i < 40; i++) {
       const pairs = order(`pairs-${i}`);
       expect(pairs.filter((name) => LOCKED.includes(name)).length).toBe(1);
-      expect(LOCKED).not.toContain(pairs[3]);
-      expect(pairs.length).toBe(4);
-      expect(new Set(pairs).size).toBe(4);
+      lockedAt.add(pairs.findIndex((name) => LOCKED.includes(name)));
+      expect(pairs.length).toBe(3);
+      expect(new Set(pairs).size).toBe(3);
       for (const pair of pairs) seen.add(pair);
       orders.add(pairs.join());
     }
     expect([...seen].sort()).toEqual([...PAIRS].sort());
     expect(orders.size).toBeGreaterThan(30);
+    expect(lockedAt.size).toBe(3);
     expect(order("a")).toEqual(order("a"));
   }, 20_000);
 
-  it("start with one, and each keycard brings the next after three calm seconds, with both riddle lines under the clue", () => {
+  it("start with one, and each keycard but the last brings the next after three calm seconds, with both riddle lines under the clue", () => {
     expect(C.warning).toBe(3);
     let warnings = 0;
     const { h, floor } = start("steps", { ...SILENT, warning: () => warnings++ });
     h.run(0.05);
-    for (let stage = 0; stage < 4; stage++) {
+    for (let stage = 0; stage < 3; stage++) {
       expect(floor.now).toBe(floor.pairs[stage]);
       const lines = floor.now!.rules.map((rule) => rule.line);
       // The keycard riddle takes the place of the floor's own while there is a card left.
-      expect(h.hud().riddle.split("\n")).toEqual([stage === 3 ? floor13.riddle : floor.clue, ...lines]);
-      if (stage === 3) break;
+      expect(h.hud().riddle.split("\n")).toEqual([floor.clue, ...lines]);
       const before = warnings;
       h.game.takeCard();
+      if (stage === 2) {
+        // The way home brings nothing new. What was going on goes on.
+        h.player.place(0, 0, 2, 0);
+        h.run(C.warning + 1);
+        expect(warnings).toBe(before);
+        expect(floor.now).toBe(floor.pairs[2]);
+        expect(h.hud().riddle.split("\n")).toEqual([floor13.riddle, ...lines]);
+        break;
+      }
       expect(warnings).toBe(before + 1);
       expect(floor.now).toBeUndefined();
       h.run(0.05);
@@ -369,7 +379,7 @@ describe("Floor 13's pairs of rules", () => {
           expect(floor.doors.every((door) => door.open), name).toBe(true);
         }
       };
-      for (let stage = 0; stage < 4; stage++) {
+      for (let stage = 0; stage < 3; stage++) {
         h.run(0.05);
         seen.add(floor.now!.name);
         for (let step = 0; step < 24; step++) {
@@ -377,7 +387,7 @@ describe("Floor 13's pairs of rules", () => {
           h.run(0.5, { forward: 1, sprint: true }, false, 30);
           check(floor.now!.name);
         }
-        if (stage === 3) break;
+        if (stage === 2) break;
         // A hit on the way may have cost some.
         while (floor.stage === stage) h.game.takeCard();
         h.player.place(0, 0, 10, 0);
@@ -421,8 +431,9 @@ describe("Floor 13's pairs of rules", () => {
       return Array.from({ length: 3 }, () => {
         h.player.place(x, 0, z, 0);
         h.run(CALM);
+        const { name } = floor.pairs[floor.stage]!;
         h.game.takeCard();
-        return floor.pairs[floor.stage]!.name;
+        return name;
       });
     };
     expect(from(-7, 20)).toEqual(from(0, 5));
@@ -439,7 +450,7 @@ describe("each pair on Floor 13 really does something", () => {
       h.run(Math.max(delay, CONFIG.floor.safeStart) - 0.3);
       expect(h.pops, name).toEqual([]);
       h.run(0.8);
-      expect(h.pops, name).toEqual(["-10"]);
+      expect(h.pops, name).toEqual(["-5"]);
       expect(floor.copy.visible).toBe(false);
     }
   });
@@ -509,7 +520,7 @@ describe("each pair on Floor 13 really does something", () => {
     const shape = floor.shapes[0]!;
     shape.place(h.player.pos.x + 0.8, h.player.pos.z);
     h.run(0.5);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(near()).toBeGreaterThan(8);
   });
 

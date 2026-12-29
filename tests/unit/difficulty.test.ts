@@ -31,7 +31,8 @@ describe("difficulty", () => {
     }
   });
 
-  it.each(["easy", "normal", "hard"] as const)("%s: a hit costs 10 seconds and the keycard", (difficulty) => {
+  it.each(["easy", "normal", "hard"] as const)("%s: a hit costs time and the keycard", (difficulty) => {
+    const cost = { easy: 5, normal: 5, hard: 10 }[difficulty];
     const h = makeGame([testRoom], { difficulty });
     h.open();
     h.game.takeCard();
@@ -39,7 +40,7 @@ describe("difficulty", () => {
     h.run(CONFIG.floor.safeStart + 0.1);
     const before = h.game.timer.left;
     expect(h.game.hit()).toBe(true);
-    expect(h.game.timer.left).toBeCloseTo(before - 10);
+    expect(h.game.timer.left).toBeCloseTo(before - cost);
     expect(h.player.pos.z).toBeLessThan(0);
     expect(h.game.hasCard).toBe(false);
     h.run(1 / 60);
@@ -57,9 +58,31 @@ describe("difficulty", () => {
         h.player.pos.z = Math.max(h.player.pos.z, 1);
         const before = h.game.timer.left;
         expect(h.game.hit(), floor.id).toBe(true);
-        expect(h.game.timer.left, floor.id).toBeCloseTo(before - CONFIG.floor.hitCost);
+        expect(h.game.timer.left, floor.id).toBeCloseTo(before - CONFIG.difficulty[difficulty].hitCost);
         expect(h.game.cards.filter((card) => card.taken).length, `${difficulty} ${floor.id}`).toBe(h.game.cards.length - 1);
       }
+    }
+  });
+
+  it.each([["easy", 2], ["normal", 2], ["hard", 1]] as const)("%s: losing the third floor picks up at floor index %i", (difficulty, back) => {
+    const h = makeGame([1, 2, 3, 4].map((i) => ({ ...testRoom, id: `room-${i}`, number: 90 + i })), { difficulty });
+    const order = h.game.run.map((stop) => stop.floor.id);
+    for (let i = 0; i < 2; i++) {
+      h.open();
+      h.game.takeCard();
+      h.run(CONFIG.elevator.doorSeconds + 0.1);
+    }
+    for (let i = 0; i < 2; i++) {
+      h.open();
+      h.game.timer.reset(0.05);
+      h.run(CONFIG.elevator.doorSeconds + 0.5);
+      expect(h.game.phase).toBe("lost");
+      // Closing the page there is no way around it.
+      expect(h.game.saved.cleared).toBe(difficulty === "hard" ? back - i : back);
+      h.game.retry();
+      expect(h.game.cleared).toBe(difficulty === "hard" ? back - i : back);
+      expect(h.game.floor.id).toBe(order[h.game.cleared]);
+      expect(h.game.timer.left).toBe(h.game.run[h.game.cleared]!.seconds);
     }
   });
 
@@ -68,9 +91,9 @@ describe("difficulty", () => {
     const h = makeGame([testRoom], options);
     options.difficulty = "easy";
     h.game.jumpTo("test-room");
-    expect(h.game.timer.left).toBe(75);
+    expect(h.game.timer.left).toBe(90);
     h.game.startRun("next");
-    expect(h.game.timer.left).toBe(105);
+    expect(h.game.timer.left).toBe(120);
   });
 
   it("is saved, and anything odd in the save means Normal", () => {

@@ -27,11 +27,12 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const pops: string[] = [];
   const lost: string[] = [];
   let won = 0;
+  let hits = 0;
   const saves: SavedRun[] = [];
   let counted = 0;
   let practiced = 0;
   let hudState!: HudState;
-  const hud: HudPort = { update: (state) => (hudState = state), pop: (text) => pops.push(text), blink() {}, reset() {} };
+  const hud: HudPort = { update: (state) => (hudState = state), pop: (text) => pops.push(text), blink: () => void hits++, reset() {} };
   const game = new Game({
     scene, world, player, hud, floors,
     sound: options.sound ?? SILENT,
@@ -75,7 +76,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     observers: Object.values(scene).reduce(
       (sum: number, value) => sum + (value instanceof Observable ? value.observers.length : 0), 0),
   });
-  return { game, player, world, scene, pops, saves, lost, won: () => won, counted: () => counted, practiced: () => practiced, run, open, census, hud: () => hudState };
+  return { hits: () => hits, game, player, world, scene, pops, saves, lost, won: () => won, counted: () => counted, practiced: () => practiced, run, open, census, hud: () => hudState };
 }
 
 export type Harness = ReturnType<typeof makeGame>;

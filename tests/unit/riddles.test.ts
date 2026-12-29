@@ -3,13 +3,11 @@ import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import type { CardChoice } from "../../src/puzzles/card-choice";
-import type { Picture } from "../../src/puzzles/art";
-import { BACKWARDS, FACTS } from "../../src/puzzles/facts";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
 import { readPrint } from "./reading";
 
-type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { panel: { text: string } }[][]; truths: unknown[]; order: keyof typeof BACKWARDS; print: { text: string }[] };
+type Instance = FloorInstance & { choice: CardChoice<unknown>; print: { text: string }[] };
 
 const floorCalled = (id: string): FloorDef => FLOORS.find((floor) => floor.id === id)!;
 const words = (text: string): number => text.split(/\s+/).length;
@@ -30,21 +28,21 @@ const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown)
     expect((choice.items as { total: number }[]).map(({ total }) => total)).not.toContain(turn(String(work(Number(seen[0]), Number(seen[1])))));
     return (item) => (item as { total: number }).total === work(turn(seen[0]!), turn(seen[1]!));
   },
-  "motion-lights": (_clue, { paint, truths, order }) => {
-    const said = paint.map((panels) => panels.map(({ panel }) => panel.text));
-    // One wall isn't enough, and the two on the way are.
-    expect(new Set(said[0]).size).toBe(2);
-    expect(new Set([...said[0]!, ...said[1]!]).size).toBe(3);
-    for (const line of said[2]!) expect([...said[0]!, ...said[1]!]).toContain(line);
-    for (const [i, line] of said.flat().entries()) expect(words(line), `${i}`).toBeLessThan(15);
-    expect(truths.length).toBe(3);
-    // Every sentence is true, and written from the wrong end.
-    const allowed = [...new Set(said.flat())].map((written) => {
-      const line = BACKWARDS[order](written);
-      const fact = FACTS.find(({ yes, no }) => line === yes || line === no)!;
-      return (item: unknown) => fact.of.includes(item as Picture) === (line === fact.yes);
-    });
-    return (item) => allowed.every((fits) => fits(item));
+  "motion-lights": (_clue, { choice, hunt }) => {
+    for (const { usable } of hunt!.places) usable.use();
+    const { lines } = hunt!.notebook;
+    expect(lines.length).toBe(3);
+    for (const line of lines) expect(words(line), line).toBeLessThan(15);
+    const [, start] = lines.join("\n").match(/started at (\d+):00\./)!;
+    const [, nap] = lines.join("\n").match(/fell asleep (\d+) hours after starting\./)!;
+    const [, gap, way] = lines.join("\n").match(/went out (\d+) hours? (before|after) the guard fell asleep\./)!;
+    const clock = (hour: number): number => ((hour + 23) % 12) + 1;
+    const asleep = clock(Number(start) + Number(nap));
+    const out = clock(asleep + (way === "after" ? 1 : -1) * Number(gap));
+    // Someone who stops halfway finds no card for it.
+    expect(choice.items).not.toContain(Number(start));
+    expect(choice.items).not.toContain(asleep);
+    return (item) => item === out;
   },
   "budget-cuts": (_clue, { print }) => {
     // Both prints on a wall say the same, and each wall has its own part.
@@ -74,13 +72,13 @@ describe.each(Object.keys(SOLVERS))("the riddle on %s", (id) => {
         expect(instance.cardSpots[instance.choice.answer]).toBe(spot);
         expect(instance.decoys!.map((decoy) => decoy.spot)).toEqual(instance.cardSpots.filter((one) => one !== spot));
         expect(words(instance.clue!)).toBeLessThan(15);
-        clues.add(`${instance.clue} ${instance.notebook?.heading} ${instance.order}`);
+        clues.add(`${instance.clue} ${instance.notebook?.heading}`);
         answers.add(JSON.stringify(instance.choice.item));
       }
     }
     expect(answers.size).toBeGreaterThanOrEqual(5);
     // Two kinds of puzzle in the rooms that used to have one.
-    if (id !== "budget-cuts") expect(clues.size).toBe(2);
+    if (id === "upside-down") expect(clues.size).toBe(2);
   });
 
   it("charges for a wrong card, makes you wait, and brings nothing back by mistake", () => {

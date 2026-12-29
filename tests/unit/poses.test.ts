@@ -81,7 +81,7 @@ describe("mannequin poses", () => {
     }
     expect(closest).toBeLessThan(CONFIG.mannequins.reachWithin);
     // Once it has caught you and gone home, its arms are down.
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(POSES[one!.pose]!.name).not.toBe("reaching");
   });
 });

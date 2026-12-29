@@ -5,7 +5,6 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Box, Vec3 } from "../core/physics";
 import { chooseMove, legalMoves, same, SIZE, type Kind, type Move, type Piece, type Square } from "../entities/chess";
-import { pick } from "../core/rng";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { pickSquares, pickWalk } from "../puzzles/chess-walk";
@@ -44,13 +43,13 @@ const OUTLINES: Record<Kind, readonly (readonly [number, number])[]> = {
   knight: [[0.46, 0], [0.46, 0.2], [0.28, 0.4], [0.24, 0.8], [0, 0.85]],
 };
 
-/** Each is true of only one piece. The rulebook shows how all of them move. */
-const RIDDLES: Record<Kind, readonly string[]> = {
-  king: ["Everything is about me, yet I only take small steps.", "One step at a time, any way at all."],
-  queen: ["I go any way I like, as far as I like.", "Straight or slanted, I never stop until I want to."],
-  rook: ["I'm a tower. I go far, but never cut a corner.", "I'm a castle that slides in straight lines."],
-  bishop: ["I'll never leave the color I started on.", "However far I go, I only go slanted."],
-  knight: ["Nothing blocks my way. I jump right over it.", "Two ahead, one aside, and I land on my hooves."],
+/** How each piece moves, for someone who never played. The rulebook has a picture of each. */
+const MOVES: Record<Kind, string> = {
+  king: "You're the king. One step, any way you like.",
+  queen: "You're the queen. Straight or slanted, as far as you like.",
+  rook: "You're the rook. Straight lines only, as far as you like.",
+  bishop: "You're the bishop. Slanted lines only, as far as you like.",
+  knight: "You're the knight. Two squares ahead, then one to the side.",
 };
 const CHART: readonly Kind[] = ["king", "queen", "rook", "bishop", "knight"];
 const SYMBOLS = ["star", "moon", "heart", "bolt", "eye", "fish"] as const;
@@ -131,7 +130,7 @@ const chessClub: FloorDef = {
       marks.cube(i, { x, y: 2.95, z }, 0.55);
     });
     const walk = pickWalk(riddleRng, squares, hops);
-    const puzzle = { walk, step: 0, riddles: walk.map(({ kind }) => pick(riddleRng, RIDDLES[kind])) };
+    const puzzle = { walk, step: 0, riddles: walk.map(({ kind }) => MOVES[kind]) };
     const pages = puzzle.riddles.map((riddle, i) => `Move ${i + 1}, from ${i ? "there" : `the ${symbols[walk[0]!.from]}`}:\n${riddle}`);
     const hunt = new ClueHunt(ctx, HIDING, pages, JOKES);
     const standsOn = ({ col, row }: Square): boolean => Math.floor((player.pos.x - LEFT) / TILE) === col && Math.floor((player.pos.z - NEAR) / TILE) === row;
@@ -294,7 +293,7 @@ const chessClub: FloorDef = {
         if (lock.open) return ["Watch the red square. That's where the next piece lands."];
         if (!hunt.done) return hunt.hints;
         const { kind, to } = puzzle.walk[puzzle.step]!;
-        return [`Move ${puzzle.step + 1} is about a piece. The rulebook shows how they all move.`, `For this move, you're a ${kind}.`, `Go stand on the ${symbols[to]}, and claim it.`];
+        return [`Read move ${puzzle.step + 1}. Only one other symbol can be reached that way.`, `For this move, you're a ${kind}.`, `Go stand on the ${symbols[to]}, and claim it.`];
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),

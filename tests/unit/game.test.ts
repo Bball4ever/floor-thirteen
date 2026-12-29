@@ -85,7 +85,7 @@ describe("floor flow", () => {
     expect(h.game.elevator.displays[0]!.text).toBe("▲ 1");
     h.open();
     expect(h.hud().place).toBe("");
-    expect(h.game.elevator.displays[0]!.text).toBe("75");
+    expect(h.game.elevator.displays[0]!.text).toBe("90");
   });
 
   it("puts a debug jump before the planned floor, without piling up", () => {
@@ -99,9 +99,9 @@ describe("floor flow", () => {
     expect(h.game.floor.id).toBe(planned);
   });
 
-  it("goes back one floor for every loss, in the same run, and can climb again", () => {
+  it("on Hard, goes back one floor for every loss, in the same run, and can climb again", () => {
     const five = [testRoom, ...[1, 2, 3, 4].map((i) => ({ ...testRoom, id: `copy-${i}`, number: 90 + i }))];
-    const h = makeGame(five);
+    const h = makeGame(five, { difficulty: "hard" });
     const order = h.game.run.map((stop) => stop.floor.id);
     const clear = (): void => {
       h.open();
@@ -195,20 +195,20 @@ describe("hits", () => {
     return h;
   };
 
-  it("cost 10 seconds, return you to the doorway and put the card back where it was", () => {
+  it("cost 5 seconds, return you to the doorway and put the card back where it was", () => {
     const h = ready();
     const spot = h.game.cardSpot;
     h.game.takeCard();
     expect(h.game.cards[0]!.mesh.isEnabled()).toBe(false);
     const before = h.game.timer.left;
     expect(h.game.hit()).toBe(true);
-    expect(h.game.timer.left).toBeCloseTo(before - 10, 5);
+    expect(h.game.timer.left).toBeCloseTo(before - 5, 5);
     expect(h.player.pos).toEqual({ x: 0, y: 0, z: -0.1 });
     expect(h.game.hasCard).toBe(false);
     expect(h.game.cardSpot).toBe(spot);
     expect(h.game.cards[0]!.mesh.position.z).toBe(spot.z);
     expect(h.game.cards[0]!.mesh.isEnabled()).toBe(true);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     h.run(0.05);
     expect(h.hud().line).toContain("dropped the keycard");
     // Without it the elevator won't leave. Finding it again works.
@@ -228,7 +228,7 @@ describe("hits", () => {
     expect(h.game.hit()).toBe(false);
     h.run(0.2);
     expect(h.game.hit()).toBe(true);
-    expect(h.pops).toEqual(["-10", "-10"]);
+    expect(h.pops).toEqual(["-5", "-5"]);
   });
 
   it("can't happen in the safe start, in the elevator or on the ride", () => {
@@ -246,7 +246,7 @@ describe("hits", () => {
 
   it("end the run if they use up the time", () => {
     const h = ready();
-    h.game.timer.reset(9);
+    h.game.timer.reset(4);
     h.game.hit();
     h.run(0.1);
     expect(h.game.phase).toBe("lost");

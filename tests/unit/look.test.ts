@@ -165,7 +165,7 @@ describe("the sounds of moving around", () => {
     h.run(CONFIG.floor.safeStart + 0.5);
     h.game.hit();
     h.run(0.5);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(heard).not.toContain("land");
   });
 

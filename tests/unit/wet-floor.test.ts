@@ -114,7 +114,7 @@ describe("Wet Floor", () => {
     const x = [-5.25, -3.75, -2.25, -0.75, 0.75, 2.25, 3.75, 5.25].find((at) => ground!(at, 3.75))!;
     h.player.place(x, 0, 3.75, 0);
     h.run(2.5);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(h.player.pos.z).toBeLessThan(0.1);
     expect(h.world.solids.size).toBe(solids);
   });

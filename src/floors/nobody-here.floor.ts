@@ -70,7 +70,7 @@ const nobodyHere: FloorDef = {
     const ghost = buildFigure(scope, "nobody", "#dcebf2", { glow: 0.6 });
     ghost.material!.alpha = 0.45;
     ghost.setEnabled(false);
-    const nobody = new Stalker(ctx, bounds, ghost, { speed: c.speed, halfWidth: c.halfWidth, earshot: c.earshot, doorRadius: c.doorRadius, ignores: [rope.box] });
+    const nobody = new Stalker(ctx, bounds, ghost, { speed: c.speed, halfWidth: c.halfWidth, earshot: c.earshot, doorRadius: c.doorRadius, sneakCost: c.sneakCost, circles: c.circles, ignores: [rope.box] });
     nobody.place(LAIR.x, LAIR.z);
     const prints = new Footprints(scope, "#26363d");
 
@@ -123,8 +123,8 @@ const nobodyHere: FloorDef = {
         rope.update(dt);
         prints.update(dt);
         if (lock.open || !ctx.canBeHit()) return;
+        // No sound and no shadow. Only the footprints ever give it away.
         nobody.chase(dt);
-        nobody.warn();
         prints.walk(nobody.x, nobody.z);
         if (!nobody.touching()) return;
         if (things.carrying === wish) calm();

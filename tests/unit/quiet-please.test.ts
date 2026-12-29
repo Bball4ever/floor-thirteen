@@ -60,7 +60,7 @@ describe("Quiet Please", () => {
     floor.noise = 0.9;
     h.run(1 / 60, { jump: true });
     h.run(8);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(floor.noise).toBe(0);
     expect(floor.chasing).toBe(false);
     expect(floor.piles.every((pile) => !pile.down)).toBe(true);

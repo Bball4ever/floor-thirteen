@@ -252,9 +252,9 @@ const floor13: FloorDef = {
     // Its own dice, so where the player stands never changes what comes next.
     const orderRng = makeRng(`rules/${rng()}`);
     const pairOf = (names: readonly RuleName[]) => ({ name: names.join("+"), rules: names.map((name) => rules[name]) });
-    // One to start with, and one for every keycard. One of them is locked, but not the last, when there is nothing left to lock.
-    const pairs = shuffled(orderRng, PAIRS).slice(0, groups.length).map(pairOf);
-    pairs.splice(Math.floor(orderRng() * groups.length), 0, pairOf(["locked", pick(orderRng, LOCKED)]));
+    // One to start with, and one after every keycard but the last. The way home brings nothing new. One of them is locked.
+    const pairs = shuffled(orderRng, PAIRS).slice(0, c.pairs - 1).map(pairOf);
+    pairs.splice(Math.floor(orderRng() * c.pairs), 0, pairOf(["locked", pick(orderRng, LOCKED)]));
 
     const state = {
       bounds,
@@ -333,6 +333,8 @@ const floor13: FloorDef = {
       onCard(found: number) {
         if (found <= state.stage) return;
         state.stage = found;
+        // Whatever is going on now goes on until the elevator.
+        if (found >= pairs.length) return;
         for (const rule of state.now?.rules ?? []) rule.stop();
         state.now = undefined;
         state.wait = c.warning;
@@ -346,7 +348,7 @@ const floor13: FloorDef = {
     const announce = (): void => {
       // The padlock's line is only true while it is shut.
       const opened = !!state.now && !padlock.shut;
-      ctx.hint(pairs[state.stage]!.rules.filter((rule) => !(opened && rule === rules.locked)).map((rule) => rule.line).join("\n"));
+      ctx.hint(pairs[Math.min(state.stage, pairs.length - 1)]!.rules.filter((rule) => !(opened && rule === rules.locked)).map((rule) => rule.line).join("\n"));
     };
     return state;
   },

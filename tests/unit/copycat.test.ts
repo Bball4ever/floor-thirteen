@@ -29,7 +29,7 @@ describe("Copycat", () => {
     h.run(CONFIG.copycat.delay - 0.5);
     expect(h.pops).toEqual([]);
     h.run(1);
-    expect(h.pops).toEqual(["-10"]);
+    expect(h.pops).toEqual(["-5"]);
     expect(copy.visible).toBe(false);
     expect(copy.path.length).toBe(0);
   });
@@ -45,7 +45,7 @@ describe("Copycat", () => {
         shown += Number(copy.visible);
         warned += Number(h.hud().shadowLeft + h.hud().shadowRight > 0);
       }
-      expect(h.pops).toEqual(["-10"]);
+      expect(h.pops).toEqual(["-5"]);
       expect(shown).toBeGreaterThan(60);
       expect(warned).toBeGreaterThan(60);
     }

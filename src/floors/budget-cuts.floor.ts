@@ -10,7 +10,7 @@ import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { whereabouts } from "../puzzles/clue-hunt";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
-import type { Decoy, FloorDef } from "./types";
+import type { Decoy, FloorDef, Usable } from "./types";
 
 const HEIGHT = 3.2;
 /** Low gaps only a small person fits through. */
@@ -71,6 +71,12 @@ interface Chair {
   huntedFor: number;
   goal: readonly [number, number];
 }
+
+/** What the building has to say about it, once each. */
+const REMARKS = [
+  { size: 0.8, line: "Have you lost weight? Or height?" },
+  { size: 0.5, line: "Your desk hasn't grown. We checked." },
+] as const;
 
 const PAINTS: Record<string, { paint: Paint }> = {
   wall: { paint: { pattern: "wallpaper", accent: "#b8573a", height: HEIGHT } },
@@ -137,6 +143,14 @@ const budgetCuts: FloorDef = {
     const print = memos.flatMap(({ x, z }, i) => [-1, 1].map((side) =>
       new TextPanel(scope, `print-${i}-${side}`, { width, height, size: letters, background: "#f7efd8", frame: "#b8573a", at: { x, y, z: z + side * 0.02 }, facing: side < 0 ? 0 : Math.PI })));
 
+    const tooSoon = memos.map(({ x, z }): Usable => ({
+      spot: { x, y: 0.8, z },
+      label: "A tiny memo, under the desk. Shrink to read it.",
+      use: () => sound.thud(),
+    }));
+    // A corner of each sticks out in front and behind, so the right desks can be told from the others.
+    for (const { x, z } of memos) for (const side of [-1, 1]) scope.detail({ minX: x - 0.16, maxX: x + 0.16, minY: 0.6, maxY: 0.78, minZ: z + side * 0.47 - 0.005, maxZ: z + side * 0.47 + 0.005 }, "#f7efd8", 0.3);
+
     const nav = new NavGrid(bounds, scope.world.solids, CHAIR_HALF, (x, z) => Math.hypot(x, z) >= c.doorRadius);
     const chairs: Chair[] = CHAIRS.map((home) => {
       const mesh = scope.box("chair", { minX: -0.3, maxX: 0.3, minY: 0.46, maxY: 0.56, minZ: -0.3, maxZ: 0.3 }, "#2f3a44", { solid: false, moves: true });
@@ -183,6 +197,7 @@ const budgetCuts: FloorDef = {
       if (small && chair.huntedFor >= c.fairWarning && overlaps(player.box(), bodyAt(chair.x, chair.z))) ctx.hit();
     };
 
+    let said = 0;
     const instance = {
       bounds,
       height: HEIGHT,
@@ -192,7 +207,7 @@ const budgetCuts: FloorDef = {
       print,
       memos,
       get clue() {
-        return memos.every(({ found }) => found) ? "Work it out. The answer is over a card." : "Two memos are stuck under desks. Get down to their level.";
+        return memos.every(({ found }) => found) ? "Work it out. The answer is over a card." : "Two memos are taped under desks. Shrink first, then look underneath.";
       },
       get notebook() {
         return { heading: "", enough: memos.every(({ found }) => found), lines: read.map(says) };
@@ -218,10 +233,19 @@ const budgetCuts: FloorDef = {
       onDecoy: (decoy: Decoy) => choice.take(decoy),
       alsoGlow: choice.cards,
       cups: shrinking.cups,
+      /** Anyone who bends down too early hears why they can't read it. */
+      get usables(): readonly Usable[] {
+        return player.size > c.print.clear ? tooSoon.filter((_, i) => !memos[i]!.found) : [];
+      },
       outOfReach: () => shrinking.outOfReach(),
       update(dt: number) {
         choice.update(dt);
         shrinking.update(dt);
+        const next = REMARKS[said];
+        if (next && player.size < next.size) {
+          said++;
+          ctx.say(next.line);
+        }
         // Too small for big people to make out.
         const clear = Math.max(0, Math.min(1, (c.print.hidden - player.size) / (c.print.hidden - c.print.clear)));
         for (const panel of print) panel.fade(clear);

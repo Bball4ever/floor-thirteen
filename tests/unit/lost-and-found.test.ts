@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
-import lostAndFound, { VERSES } from "../../src/floors/lost-and-found.floor";
+import lostAndFound, { CLUES } from "../../src/floors/lost-and-found.floor";
 import { tally } from "./drive";
 import { makeGame, turnTo } from "./harness";
 import { type Card, type Instance, beside, faceCard, play, start } from "./players/lost-and-found";
 
 describe("Lost and Found", () => {
-  it("has 60 different cards, and its three verses fit exactly one, whatever the seed", () => {
+  it("has 60 different cards, and its three notes fit exactly one, whatever the seed", () => {
     const wanted = new Set<string>();
     const has = (lines: readonly string[], posters: string[]): boolean => lines.some((line) => posters.includes(line));
     for (let i = 0; i < 200; i++) {
@@ -18,37 +18,34 @@ describe("Lost and Found", () => {
       const real = floor.cards.filter((card) => !floor.decoys!.includes(card));
       expect(real.length).toBe(1);
       expect(h.game.cardSpot).toEqual(real[0]!.spot);
-      // Only from what the verses say.
+      // Only from what the notes say.
       const fits = floor.cards.filter((card) =>
-        has(Object.values(VERSES.color)[card.color]!, floor.wanted) &&
-        has(Object.values(VERSES.symbol)[card.symbol]!, floor.wanted) &&
-        has(VERSES.stripes[card.stripes - 1]!, floor.wanted));
+        has(Object.values(CLUES.color)[card.color]!, floor.wanted) &&
+        has(Object.values(CLUES.symbol)[card.symbol]!, floor.wanted) &&
+        has(CLUES.stripes[card.stripes - 1]!, floor.wanted));
       expect(fits).toEqual(real);
       wanted.add(floor.wanted.join());
     }
     expect(wanted.size).toBeGreaterThan(150);
   });
 
-  it("has verses that rhyme with their own missing word, never say it, and stay short", () => {
-    /** Words that rhyme, by what they end the first line with. */
-    const SOUNDS: Record<string, RegExp> = {
-      red: /(overhead|head)$/, blue: /(knew|too)$/, green: /(between|seen)$/, yellow: /(fellow|mellow)$/, purple: /(sigh|you)$/,
-      circle: /(found|ground)$/, square: /(there|care)$/, triangle: /(stop|nice)$/, star: /(far|car)$/,
-      one: /(fun|done)$/, two: /(do|flew)$/, three: /(me|agree)$/,
+  it("has short notes about things everybody knows, each for one answer, and none says it outright", () => {
+    /** What each note leans on, written separately from the notes. */
+    const KNOWN: Record<string, RegExp> = {
+      red: /fire truck|stop sign/, blue: /sky at noon|blueberry/, green: /frog|grass/, yellow: /banana|school bus/, purple: /grape juice|red and blue/,
+      circle: /roll|no corners/, square: /side of a box|four corners/, triangle: /slice of pizza|three corners/, star: /at night|sheriff/,
+      one: /noses|unicycle/, two: /ears|bicycle/, three: /traffic light|tricycle/,
     };
     const groups: [string, readonly string[]][] = [
-      ...Object.entries(VERSES.color), ...Object.entries(VERSES.symbol), ...VERSES.stripes.map((verses, i): [string, readonly string[]] => [["one", "two", "three"][i]!, verses]),
+      ...Object.entries(CLUES.color), ...Object.entries(CLUES.symbol), ...CLUES.stripes.map((notes, i): [string, readonly string[]] => [["one", "two", "three"][i]!, notes]),
     ];
-    const all = groups.flatMap(([name, verses]) => verses.map((verse) => ({ name, verse })));
+    const all = groups.flatMap(([name, notes]) => notes.map((note) => ({ name, note })));
     expect(all.length).toBe(24);
-    expect(new Set(all.map(({ verse }) => verse)).size).toBe(24);
-    for (const { name, verse } of all) {
-      const lines = verse.split("\n");
-      expect(lines.length).toBe(2);
-      expect(lines[0]!.replace(/\W+$/, ""), verse).toMatch(SOUNDS[name]!);
-      expect(lines[1]).toMatch(/ ____\.$/);
-      expect(verse.toLowerCase()).not.toMatch(new RegExp(`\\b${name}s?\\b`));
-      for (const line of lines) expect(line.split(" ").length, line).toBeLessThan(15);
+    expect(new Set(all.map(({ note }) => note)).size).toBe(24);
+    for (const { name, note } of all) {
+      expect(Object.keys(KNOWN).filter((one) => note.match(KNOWN[one]!)), note).toEqual([name]);
+      expect(note.toLowerCase()).not.toMatch(new RegExp(`\\b${name}s?\\b`));
+      expect(note.split(" ").length, note).toBeLessThan(15);
     }
   });
 

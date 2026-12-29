@@ -38,15 +38,13 @@ export const CONFIG = {
   run: {
     /** Floors to clear in a full run. */
     floors: 12,
-    /** Losing a floor sends you this many back. */
-    floorsBack: 1,
     /** Starting time on Floor 13. */
-    finalSeconds: 175,
+    finalSeconds: 190,
     /** Starting time by place in the run. */
     tiers: [
-      { upTo: 4, seconds: 75 },
-      { upTo: 8, seconds: 60 },
-      { upTo: 12, seconds: 45 },
+      { upTo: 4, seconds: 90 },
+      { upTo: 8, seconds: 75 },
+      { upTo: 12, seconds: 60 },
     ],
   },
   difficulty: {
@@ -55,25 +53,30 @@ export const CONFIG = {
       effect: "30 more seconds on every floor, and hints for sale.",
       extraSeconds: 30,
       hints: true,
+      floorsBack: 0,
+      hitCost: 5,
     },
     normal: {
       name: "Normal",
-      effect: "The way the building likes it.",
+      effect: "No hints. Lose a floor, and you try that floor again.",
       extraSeconds: 0,
       hints: false,
+      floorsBack: 0,
+      hitCost: 5,
     },
     /** Every floor was measured with this much less time, and a careful player can still clear them all. */
     hard: {
       name: "Hard",
-      effect: "10 fewer seconds on every floor.",
+      effect: "10 fewer seconds, hits cost double, and losing sends you back a floor.",
       extraSeconds: -10,
       hints: false,
+      floorsBack: 1,
+      hitCost: 10,
     },
   },
   floor: {
     /** The timer turns red and ticks from here down. */
     urgentAt: 10,
-    hitCost: 10,
     mistakeCost: 5,
     /** Nothing can hit the player this long after the timer starts. */
     safeStart: 4,
@@ -163,18 +166,17 @@ export const CONFIG = {
     chairDistance: 1.5,
   },
   motionLights: {
-    /** How often the dark turns every letter around, instead of only the words. */
-    byLetter: 0.5,
-    /** Extra time. Standing still to read is dangerous here. */
-    timeBonus: 35,
+    /** Extra time, for three notes behind doors that make you wait. */
+    timeBonus: 60,
+    /** Seconds the lights stay on after finding a note, and after the last one, so nobody has to read or think in the dark. */
+    noteLight: 8,
+    lastNoteLight: 20,
     stackedBonus: 20,
     /** You count as moving if you are this far from where you were `window` seconds ago. */
     distance: 0.8,
     window: 1,
     fadeSeconds: 0.4,
     dark: 0.14,
-    /** Each sentence on the walls, and from how far and how straight on it can be read. */
-    writing: { width: 1.7, height: 0.85, apart: 1.9, size: 0.2, range: 6, facing: 0.6 },
     /** How long it must be dark before a door trusts that nobody is there. */
     doorWait: 0.7,
     /** An added copy hangs back a little longer here, where every door makes you wait. */
@@ -182,7 +184,7 @@ export const CONFIG = {
     doorRange: 3,
     /** Share of the way a door opens each second. */
     doorSpeed: 5,
-    speed: 2.4,
+    speed: 2.2,
     halfWidth: 0.3,
     earshot: 9,
     doorRadius: 3,
@@ -193,9 +195,8 @@ export const CONFIG = {
     timeBonus: 230,
     /** How close to a book its back cover can be read. */
     readRange: 1.9,
-    /** Noise from one book, from putting something down, and from getting it wrong. */
+    /** Noise from one book, and from getting it wrong. */
     book: 0.2,
-    thing: 0.1,
     wrongStory: 0.4,
     /** How fast the secret bookcases slide. */
     slideSpeed: 1.2,
@@ -334,6 +335,8 @@ export const CONFIG = {
   },
   /** Floor 13. */
   finale: {
+    /** How many pairs of rules a visit gets: one at the start, and one after each of the first keycards. */
+    pairs: 3,
     /** A calm moment after each keycard, before the next pair of rules begins. */
     warning: 3,
     /** The copy follows closer here than on its own floor, except while doors make you stand still. */
@@ -420,6 +423,8 @@ export const CONFIG = {
     timeBonus: 20,
     /** Between these distances from the elevator, only one way of walking gets you anywhere. */
     stretches: [{ from: 6, to: 12 }, { from: 15, to: 21 }, { from: 24, to: 30 }],
+    /** Meters walked on the spot before the building says something. */
+    patience: 10,
     /** How far you must be facing away from where you're going. 0 is sideways, 1 is straight back. */
     backward: 0.8,
     /** Closer to 0 than this counts as sideways. */
@@ -469,11 +474,14 @@ export const CONFIG = {
   /** Nobody Here. */
   nobody: {
     /** Extra time for a poem, three riddles, one errand and being caught on purpose. */
-    timeBonus: 65,
-    /** Slower than walking, but it never stops, and it comes for whoever stands still. */
-    speed: 2.3,
+    timeBonus: 50,
+    /** Slower than walking, but it never stops, and it goes the long way around to come up from behind. */
+    speed: 3,
+    sneakCost: 10,
+    /** It keeps this far from anyone facing it, until it is behind them. */
+    circles: 4,
     halfWidth: 0.3,
-    earshot: 9,
+    earshot: 0,
     doorRadius: 3,
     partition: 1.8,
     /** The rope across the way in. */
@@ -482,7 +490,7 @@ export const CONFIG = {
   },
   mannequins: {
     /** Extra time for the Department Store, with five trips to make while they hunt you. */
-    timeBonus: 105,
+    timeBonus: 120,
     /** Faster than walking, slower than sprinting. */
     speed: 4.6,
     /** How long one must be out of sight before it moves. Checking often keeps them still. */
@@ -500,7 +508,7 @@ export const CONFIG = {
     /** This close, with a clear line, they walk straight at you. */
     lastStep: 1.5,
     /** Once the Department Store's bell has rung. Still slower than a sprint. */
-    hurried: { speed: 5, wakeDelay: 0.8 },
+    hurried: { speed: 5.5, wakeDelay: 0.7 },
     /** They never come this close to the doorway. */
     doorRadius: 3,
     /** How much longer a step through the player's view feels to them. 1 would walk straight in. */

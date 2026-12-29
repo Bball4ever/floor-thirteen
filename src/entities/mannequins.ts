@@ -1,6 +1,7 @@
 import "@babylonjs/core/Meshes/instancedMesh";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
 import { CONFIG } from "../config";
+import { avoidTheirEyes } from "./ambush";
 import { NavGrid, type Field } from "../core/nav";
 import { overlaps, sightBlocked, type Box } from "../core/physics";
 import { canSee } from "../core/view";
@@ -243,7 +244,7 @@ export class Mannequins {
     this.untilReplan -= dt;
     if (this.untilReplan <= 0) {
       this.untilReplan = c.replanSeconds;
-      this.planAmbush(aspect);
+      this.planAmbush();
     }
     let nearest: Mannequin | null = null;
     let nearestDistance = Infinity;
@@ -267,21 +268,9 @@ export class Mannequins {
   }
 
   /** Paths to the player that go the long way around whatever they are looking at. */
-  private planAmbush(aspect: number): void {
-    const { player, scope } = this.ctx;
-    const { sneakCost } = CONFIG.mannequins;
-    const eye = player.eye();
-    const sin = Math.sin(player.yaw);
-    const cos = Math.cos(player.yaw);
-    const tan = Math.tan(CONFIG.camera.fov / 2) * aspect;
-    for (let cell = 0; cell < this.cost.length; cell++) {
-      this.cost[cell] = 1;
-      if (!this.nav.free[cell]) continue;
-      const { x, z } = this.nav.center(cell);
-      const ahead = (x - eye.x) * sin + (z - eye.z) * cos;
-      const across = Math.abs((x - eye.x) * cos - (z - eye.z) * sin);
-      if (ahead > 0 && across < ahead * tan && !sightBlocked(eye, { x, y: eye.y, z }, scope.world)) this.cost[cell] = sneakCost;
-    }
+  private planAmbush(): void {
+    avoidTheirEyes(this.ctx, this.nav, this.cost, CONFIG.mannequins.sneakCost);
+    const { player } = this.ctx;
     this.nav.fieldTo(player.pos.x, player.pos.z, this.chase, this.cost);
   }
 

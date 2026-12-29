@@ -34,33 +34,29 @@ const TABLE = { halfWidth: 0.95, halfDepth: 0.45, top: 0.95 };
 const ALONG = 3;
 const GAP = 0.65;
 
-/**
- * Verses about each thing printed on the card. The last word is missing, and the rhyme gives it away.
- * Purple is the one color nothing rhymes with, so its verses are about that. Other colors, shapes and
- * numbers turn up too, but only as what the card is not.
- */
-export const VERSES = {
+/** One note for each thing printed on the card. Each points at something everybody knows. */
+export const CLUES = {
   color: {
-    red: ["Green is the grass, and the blue's overhead.\nBoth of them lovely, but my color's ____.", "I blushed when you lost me, from chin up to head.\nNot yellow with worry. My color was ____."],
-    blue: ["Roses are red, as you already knew.\nI'm in the next line, and my color is ____.", "Bananas are yellow, and plums purple, too.\nI'm not in the fruit bowl. My color is ____."],
-    green: ["Not red like a stop sign. I'm more in between\nthe yellow and blue, and my color is ____.", "The cleanest lost card that the clerk's ever seen\nis not red or blue, and its color is ____."],
-    yellow: ["The blues aren't for me. I'm a cheerful old fellow.\nI'm never seen red, and my color is ____.", "Purple is loud, but I'm quiet and mellow.\nI ripened from green, and my color is ____."],
-    purple: ["My color's like orange. We both make you sigh.\nNo poet can rhyme us. They don't even ____.", "Red rhymes with bed, and blue rhymes with you.\nMy color has no rhyme, whatever you ____."],
+    red: ["It's the color of a fire truck.", "It's the color of a stop sign."],
+    blue: ["It's the color of the sky at noon.", "It's the color of a blueberry."],
+    green: ["It's the color of a frog.", "It's the color of grass."],
+    yellow: ["It's the color of a ripe banana.", "It's the color of a school bus."],
+    purple: ["It's the color of grape juice.", "It's the color you get from red and blue."],
   },
   symbol: {
-    circle: ["Stars have their points. I have none to be found.\nI've no corners either. My shape is just ____.", "Set me on a hill and I'll roll to the ground.\nA square would just sit there. My shape is all ____."],
-    square: ["Round things may roll, but I'm stuck over there.\nMy sides are all equal. My shape is a ____.", "A star has five points, but I don't really care.\nFour corners will do me. My shape is a ____."],
-    triangle: ["A square has four corners. I knew when to stop.\nI'm flat on the bottom, one point at the ____.", "Cut up a pizza and take me. How nice!\nThe pie may be round, but my shape is a ____."],
-    star: ["Round is the moon, and it's ever so far.\nLook right beside it. My shape is a ____.", "I'm not on the square where they park every car.\nLook up after dark, and my shape is a ____."],
+    circle: ["The shape on it could roll away.", "The shape on it has no corners at all."],
+    square: ["The shape on it looks like one side of a box.", "The shape on it has four corners."],
+    triangle: ["The shape on it looks like a slice of pizza.", "The shape on it has three corners."],
+    star: ["The shape on it comes out at night.", "The shape on it is worn by sheriffs."],
   },
   stripes: [
-    ["Two is a crowd, and three isn't much fun.\nCount up my stripes, and you'll stop after ____.", "Don't look for twins. When the counting is done,\nmy stripe has no brother. The number is ____."],
-    ["One would be lonely, and three wouldn't do.\nStripes come in pairs here. The number is ____.", "Three mice had stripes, and then one of them flew.\nCount who was left, and the number is ____."],
-    ["One stripe for you, and then two more for me.\nAdd them together. The number is ____.", "Not one little pig, and not two, you'll agree.\nMy stripes match the story. The number is ____."],
+    ["It has as many stripes as you have noses.", "It has as many stripes as a unicycle has wheels."],
+    ["It has as many stripes as you have ears.", "It has as many stripes as a bicycle has wheels."],
+    ["It has as many stripes as a traffic light has lights.", "It has as many stripes as a tricycle has wheels."],
   ],
 } as const;
 
-/** Where a verse may be hidden. */
+/** Where a note may be hidden. */
 const HIDING: readonly Place[] = [
   { piece: "suitcase", x: -5.6, z: 0.8, turn: 2 }, { piece: "coat", x: 5.6, z: 0.6, turn: 2 }, { piece: "carton", x: -7.5, z: 7.65, turn: 3 },
   { piece: "bin", x: 7.6, z: 11.95 }, { piece: "crate", x: -7.5, z: 16.25, turn: 3 }, { piece: "cabinet", x: 2.5, z: 21.5 }, { piece: "armchair", x: -6.6, z: 21.2 },
@@ -168,9 +164,9 @@ const lostAndFound: FloorDef = {
 
     const real = cards[Math.floor(rng() * cards.length)]!;
     const wanted = [
-      pick(riddleRng, VERSES.color[COLORS[real.color]!.name]),
-      pick(riddleRng, VERSES.symbol[SYMBOLS[real.symbol]!]),
-      pick(riddleRng, VERSES.stripes[real.stripes - 1]!),
+      pick(riddleRng, CLUES.color[COLORS[real.color]!.name]),
+      pick(riddleRng, CLUES.symbol[SYMBOLS[real.symbol]!]),
+      pick(riddleRng, CLUES.stripes[real.stripes - 1]!),
     ];
     const hunt = new ClueHunt(ctx, HIDING, wanted, JOKES, { heading: "Wanted: one keycard." });
 
@@ -194,12 +190,12 @@ const lostAndFound: FloorDef = {
       },
       nextStep: () => hunt.step,
       get clue() {
-        return hunt.done ? "The last word of each verse is lost, too." : "Three verses describe it. Somebody lost those as well.";
+        return hunt.done ? "Three notes, one card. Color, shape and stripes." : "Three hidden notes describe it: its color, its shape and its stripes.";
       },
       get hints() {
         if (!hunt.done) return hunt.hints;
         const [color, symbol] = [COLORS[real.color]!.name, SYMBOLS[real.symbol]!];
-        return ["Say each verse out loud. The missing word rhymes.", `The color is ${color}.`, `A ${color} card with a ${symbol}. Stripes: ${real.stripes}.`];
+        return ["One note is about the color, one about the shape, one about the stripes.", `The color is ${color}.`, `A ${color} card with a ${symbol}. Stripes: ${real.stripes}.`];
       },
       onDecoy(decoy: Decoy) {
         (decoy as Card).mesh.setEnabled(false);

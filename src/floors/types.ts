@@ -156,7 +156,7 @@ export interface FloorContext {
   aspect(): number;
   /** False during the safe start, after a hit, in the elevator, and whenever the timer isn't running. */
   canBeHit(): boolean;
-  /** Costs 10 seconds and returns the player to the doorway. Does nothing if they can't be hit. */
+  /** Costs time and returns the player to the doorway. Does nothing if they can't be hit. */
   hit(): boolean;
   /**
    * Tells the player something is closing in, by sound and by a shadow at the screen edge.

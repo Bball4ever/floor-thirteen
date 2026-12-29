@@ -75,7 +75,7 @@ test("debug menu jumps, freezes the timer and takes hits", async ({ page }) => {
   await play(page);
   await expect.poll(() => read(page, "game.phase"), { timeout: 20_000 }).toBe("floor");
   await page.waitForTimeout(1500);
-  expect(await read(page, "game.timer.left")).toBe(75);
+  expect(await read(page, "game.timer.left")).toBe(90);
   await expect(page.locator("#debug")).toContainText("FPS");
 });
 
@@ -94,7 +94,7 @@ test("debug hit and keycard buttons work, and the lost time shows", async ({ pag
   await press("Give keycard");
   await expect(page.locator("#card")).toHaveClass("on");
   await press("Hit me");
-  await expect(page.locator("#pops")).toContainText("-10");
+  await expect(page.locator("#pops")).toContainText("-5");
   // A hit costs you the card too.
   await expect(page.locator("#card")).not.toHaveClass("on");
   expect(await read(page, "game.timer.left")).toBeLessThanOrEqual(before - 10);

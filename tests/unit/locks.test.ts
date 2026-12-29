@@ -5,7 +5,7 @@ import copycat, { SIDES } from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
 import { COUPLES, SPELLINGS } from "../../src/puzzles/couples";
 import type { Picture } from "../../src/puzzles/art";
-import type { FloorDef, FloorInstance, Notebook } from "../../src/floors/types";
+import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
 import { makeGame } from "./harness";
 import { readPrint } from "./reading";
@@ -121,35 +121,26 @@ describe("the buttons in Copycat", () => {
   });
 });
 
-describe("the writing in Motion Lights", () => {
-  type Dark = { dark: boolean; paint: { panel: { shown: boolean } }[][]; notebook: Notebook };
-  it("shows only while the lights are off", () => {
+describe("the eyes in Motion Lights", () => {
+  type Dark = { dark: boolean };
+  it("are only there in the dark, up out of reach, and never the same ones for long", () => {
     const { h, floor } = start<Dark>(motionLights);
-    const shown = () => floor.paint.flat().filter(({ panel }) => panel.shown).length;
-    expect(shown()).toBe(0);
-    h.player.place(0, 0, 7.4, 0);
-    h.run(1.2);
-    expect(floor.dark).toBe(true);
-    expect(shown()).toBe(floor.paint.length * 2);
-    // Read, so remembered, and only what this wall says.
-    expect(floor.notebook.lines.length).toBe(2);
-    expect(floor.notebook.enough).toBe(false);
-    h.player.place(0, 0, 4, 0);
-    h.run(0.6, { strafe: 1 });
-    expect(floor.dark).toBe(false);
-    expect(shown()).toBe(0);
-    expect(floor.notebook.lines.length).toBe(2);
-  });
-
-  it("isn't remembered by someone who never looked", () => {
-    const { h, floor } = start<Dark>(motionLights);
-    h.player.place(0, 0, 7.4, Math.PI);
-    h.run(1.5);
-    expect(floor.dark).toBe(true);
-    expect(floor.notebook.lines).toEqual([]);
+    const open = () => h.scene.meshes.filter((mesh) => mesh.name === "eyes" && mesh.isEnabled());
+    const seen = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      h.player.place(-8, 0, 4, Math.PI / 2);
+      h.run(0.8, { forward: 1 });
+      expect(floor.dark).toBe(false);
+      expect(open()).toEqual([]);
+      h.run(1.5);
+      expect(floor.dark).toBe(true);
+      for (const { position } of open()) expect(position.y).toBeGreaterThan(CONFIG.player.height + 0.5);
+      seen.add(open().map(({ position }) => position.x + position.z).join());
+    }
+    expect(seen.size).toBeGreaterThan(3);
+    expect(h.pops).toEqual([]);
   });
 });
-
 describe("the fine print in Budget Cuts", () => {
   it("comes out right for every number, in good English", () => {
     const rng = makeRng("sums");
