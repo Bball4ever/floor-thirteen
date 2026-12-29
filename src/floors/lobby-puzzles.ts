@@ -104,7 +104,9 @@ class Keys {
     fixed(scope, middle, [-1.15, 1.15, 0.3, 0.35, 0, 0.07], "#8a5a3c");
     const cupboard = beside(middle, 0, 0.62);
     fixed(scope, cupboard, [-0.4, 0.4, -0.24, 0.26, 0, 0.05], "#2f2018");
-    this.shoes = treasure(scope, this.motions, "shoe", beside(cupboard, 0, -0.05, 0.12));
+    for (const side of [[-0.4, -0.35, -0.24, 0.26], [0.35, 0.4, -0.24, 0.26], [-0.4, 0.4, -0.24, -0.19], [-0.4, 0.4, 0.21, 0.26]] as const) fixed(scope, cupboard, [...side, 0.05, 0.22], "#8a5a3c");
+    this.shoes = treasure(scope, this.motions, "shoe", beside(cupboard, 0, -0.05, 0.36));
+    new TextPanel(scope, "keys-sign", { width: 0.9, height: 0.16, size: 0.7, background: "#f7efd8", at: beside(middle, 0, 0.21, 0.05), facing: middle.facing }).set("ROOM KEYS", "#3a2a1c");
     this.door = cluster(scope, cupboard, [
       [[-0.4, 0.4, -0.24, 0.26, 0.22, 0.26], "#8a5a3c"], [[-0.33, 0.33, -0.17, 0.19, 0.26, 0.27], "#a8713f"], [[0.24, 0.3, -0.03, 0.05, 0.27, 0.31], "#d9b05a", 0.2],
     ], "cupboard");
@@ -113,7 +115,7 @@ class Keys {
       fixed(scope, at, [-0.09, 0.09, -0.09, 0.09, 0.04, 0.06], "#d9b05a", 0.15);
       // A colored head with a hole in it, and the teeth in the lock.
       const mesh = cluster(scope, at, [
-        [[-0.03, 0.03, -0.05, 0.05, 0.06, 0.12], "#d9b05a", 0.15], [[-0.1, 0.1, -0.1, 0.1, 0.12, 0.15], color, 0.25], [[-0.035, 0.035, -0.035, 0.035, 0.15, 0.155], "#2f2018"],
+        [[-0.03, 0.03, -0.05, 0.05, 0.06, 0.12], "#d9b05a", 0.15], [[-0.02, 0.02, -0.17, -0.1, 0.12, 0.14], "#d9b05a", 0.15], [[-0.1, 0.1, -0.1, 0.1, 0.12, 0.15], color, 0.25], [[-0.035, 0.035, -0.035, 0.035, 0.15, 0.155], "#2f2018"],
       ], "room-key");
       new TextPanel(scope, "key-name", { width: 0.42, height: 0.14, size: 0.7, background: "#f7efd8", at: beside(at, 0, -0.24, 0.05), facing: at.facing }).set(name.toUpperCase(), "#3a2a1c");
       return { name, mesh, usable: { spot: beside(at, 0, 0, 0.14), label: `Turn the ${name} key`, use: () => this.turn(name) } };

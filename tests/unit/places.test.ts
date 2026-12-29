@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
-import { SILENT, type Air } from "../../src/audio/sound";
+import { airLoudness, SILENT, type Air } from "../../src/audio/sound";
 import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
+import { LOBBY } from "../../src/floors/lobby";
 import { makeGame } from "./harness";
 
 const real = FLOORS.filter(({ debugOnly }) => !debugOnly);
@@ -34,6 +35,23 @@ it("plays the floor's own tune, and stops it for the next one", () => {
   expect(heard.at(-1)).toBe(second.air);
 });
 
-it("keeps the tunes under every sound that means something", () => {
-  expect(CONFIG.audio.air).toBeLessThan(CONFIG.audio.music);
+it("has no tune in the lobby", () => {
+  const heard: (Air | null)[] = [];
+  const h = makeGame([real[0]!], { lobby: LOBBY, sound: { ...SILENT, air: (air) => void heard.push(air) } });
+  h.game.jumpTo(real[0]!.id);
+  expect(heard.at(-1)).toBe(real[0]!.air);
+  h.game.startRun("quiet", true);
+  expect(heard.at(-1)).toBe(null);
+});
+
+it("makes way for a warning, long before anything is close", () => {
+  const { hum, air, airGoneBy } = CONFIG.audio;
+  expect(airLoudness(hum, 0)).toBe(air);
+  expect(airLoudness(hum, airGoneBy / 2)).toBeCloseTo(air / 2);
+  expect(airLoudness(hum, airGoneBy)).toBe(0);
+  expect(airLoudness(hum, 1)).toBe(0);
+  // Warnings run from 0 to 1.
+  expect(airGoneBy).toBeLessThanOrEqual(0.3);
+  // And never inside the elevator, where the hum stops.
+  expect(airLoudness(0, 0)).toBe(0);
 });

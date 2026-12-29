@@ -114,7 +114,7 @@ const upsideDown: FloorDef = {
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };
     buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles", lamps: false });
     // Balloons fall here, and lie on the floor with their strings in the air.
-    for (const [x, z, color] of [[-6.2, 0.7, "#e07b39"], [6.2, 0.7, "#5b98a8"], [5.6, 0.9, "#d9b05a"]] as const) balloon(scope, { x, z }, HEIGHT, color, true);
+    for (const [x, z, color] of [[-3.9, 0.25, "#e07b39"], [4.3, 0.25, "#5b98a8"], [3.8, 0.27, "#d9b05a"]] as const) balloon(scope, { x, z }, HEIGHT, color, true);
     const hazards: Box[] = [];
     const spikes: { x: number; y: number; z: number; flip: boolean }[] = [];
     const pads: { x: number; y: number; z: number }[] = [];

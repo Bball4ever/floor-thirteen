@@ -4,6 +4,8 @@ import { fixed, type WallAt } from "./fixtures";
 /** Things that only look nice. Nobody bumps into them, nothing hides in them, and all of it is drawn in one go. */
 
 const STEPS = 7;
+/** A glow nothing else uses, so only the bulbs go dim. */
+const BULB = 0.95;
 
 /** Little flags on a string that sags in the middle, straight along x or z. */
 export function garland(scope: Scope, from: readonly [x: number, z: number], to: readonly [x: number, z: number], y: number, colors: readonly string[], flags = 22): void {
@@ -44,8 +46,10 @@ export function chandelier(scope: Scope, { x, z }: { x: number; z: number }, cei
     const [ax, az] = [x + dx * 0.5, z + dz * 0.5];
     scope.detail({ minX: Math.min(x, ax) - 0.02, maxX: Math.max(x, ax) + 0.02, minY: y - 0.06, maxY: y - 0.02, minZ: Math.min(z, az) - 0.02, maxZ: Math.max(z, az) + 0.02 }, metal);
     scope.round({ x: ax, z: az, minY: y - 0.04, maxY: y + 0.03, low: 0.05, high: 0.08 }, metal);
-    scope.round({ x: ax, z: az, minY: y + 0.03, maxY: y + 0.2, low: 0.07, high: 0.03 }, light, 1, 8);
+    scope.round({ x: ax, z: az, minY: y + 0.03, maxY: y + 0.2, low: 0.07, high: 0.03 }, light, BULB, 8);
   }
+  // They go dim with the rest of the room.
+  scope.dimWithRoom("#ffffff", BULB);
 }
 
 /** A long cloth on a rod, high up on a wall. */

@@ -73,6 +73,10 @@ export const SILENT: GameSound = {
   scrape() {},
 };
 
+/** How loud a floor's own tune is. It makes way for whatever is closing in. */
+export const airLoudness = (hum: number, warning: number): number =>
+  hum > 0 ? CONFIG.audio.air * Math.max(0, 1 - warning / CONFIG.audio.airGoneBy) : 0;
+
 /** Every sound is made in code. Nothing is loaded. */
 export class Sound implements GameSound {
   private context: AudioContext | null = null;
@@ -82,6 +86,8 @@ export class Sound implements GameSound {
   private room: { music: GainNode; hum: GainNode } | null = null;
   /** The floor's own loop: what it should be, and what is playing. */
   private wanted: Air | null = null;
+  /** How loud the warning is right now. */
+  private closingIn = 0;
   private tune: { of: Air; source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private left = false;
   private drag: { gain: GainNode; pan: StereoPannerNode } | null = null;
@@ -180,6 +186,7 @@ export class Sound implements GameSound {
   }
 
   scrape(level: number, pan: number): void {
+    this.closingIn = level;
     if (!this.context || (!this.drag && level === 0)) return;
     this.drag ??= this.makeDrag(this.context);
     this.drag.gain.gain.setTargetAtTime(level * level * 0.5, this.context.currentTime, 0.05);
@@ -202,7 +209,7 @@ export class Sound implements GameSound {
     this.room.music.gain.setTargetAtTime(music, context.currentTime, CONFIG.audio.fadeSeconds);
     this.room.hum.gain.setTargetAtTime(hum, context.currentTime, CONFIG.audio.fadeSeconds);
     if (this.tune?.of !== this.wanted) this.startTune(context);
-    this.tune?.gain.gain.setTargetAtTime(hum > 0 ? CONFIG.audio.air : 0, context.currentTime, CONFIG.audio.fadeSeconds);
+    this.tune?.gain.gain.setTargetAtTime(airLoudness(hum, this.closingIn), context.currentTime, CONFIG.audio.fadeSeconds);
   }
 
   air(air: Air | null): void {
@@ -210,9 +217,17 @@ export class Sound implements GameSound {
   }
 
   private startTune(context: AudioContext): void {
-    this.tune?.source.stop();
-    this.tune?.source.disconnect();
-    this.tune?.gain.disconnect();
+    if (this.tune) {
+      const { source, gain } = this.tune;
+      const { airStop } = CONFIG.audio;
+      gain.gain.cancelScheduledValues(context.currentTime);
+      gain.gain.setTargetAtTime(0, context.currentTime, airStop / 5);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.stop(context.currentTime + airStop);
+    }
     this.tune = null;
     if (!this.wanted) return;
     const source = context.createBufferSource();

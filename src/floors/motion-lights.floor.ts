@@ -91,7 +91,7 @@ const motionLights: FloorDef = {
     const c = CONFIG.motionLights;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6d675d", wall: "#a89878", ceiling: "#8e8674", accent: "#e5c44c", ground: "carpet" });
-    for (const at of [onFar(-1.95, 8.35, 2.72), onFar(2.45, 8.35, 2.72), onFar(-0.6, 15.85, 2.72), onNear(-3, 16.15, 2.72)]) camera(scope, at);
+    for (const at of [onFar(-1.2, 8.35, 2.72), onFar(2.45, 8.35, 2.72), onFar(-0.6, 15.85, 2.72), onNear(-3, 16.15, 2.72)]) camera(scope, at);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, maxY: number, color: string) =>
       scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color, PAINTS[name]);
     for (const [minX, maxX, minZ, maxZ] of SHELVES) shape(scope, "files", { minX, maxX, minY: 0, maxY: 2.3, minZ, maxZ }, "#7c5a3c");

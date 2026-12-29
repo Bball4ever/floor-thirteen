@@ -344,8 +344,11 @@ export const CONFIG = {
     musicWaiting: 0.09,
     /** The building's own quiet hum, out on a floor. */
     hum: 0.035,
-    /** Each floor's own quiet loop. Well under every sound that means something. */
-    air: 0.12,
+    /** Each floor's own quiet loop. It fades out as a warning grows, and is gone once the warning is this loud. */
+    air: 0.06,
+    airGoneBy: 0.3,
+    /** How long it takes to stop, so it never clicks. */
+    airStop: 0.05,
     fadeSeconds: 0.4,
   },
   perks: {
