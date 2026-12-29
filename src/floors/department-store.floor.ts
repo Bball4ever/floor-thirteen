@@ -243,6 +243,7 @@ const departmentStore: FloorDef = {
     };
 
     const mannequins = new Mannequins(ctx, bounds, HOMES, { height: 3.4 });
+    let leaving = false;
     const wear = (i: number): string => nameOf(clothes[i]!);
     const trail: Trail = new Trail([
       {
@@ -296,6 +297,9 @@ const departmentStore: FloorDef = {
       update(dt: number) {
         motions.update(dt);
         mannequins.update(dt);
+        // Whoever waited by the bell until they all came close finds them ahead again, on the way out.
+        if (ctx.hasCard() && !leaving) mannequins.sendHome(true);
+        leaving = ctx.hasCard();
       },
       onHit: () => mannequins.sendHome(),
     });

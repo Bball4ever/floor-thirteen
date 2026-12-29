@@ -165,9 +165,9 @@ export const CONFIG = {
     slideSeconds: 0.35,
     knightLift: 1.2,
     /** Chance that a move goes for the squares around the player. The rest just wander closer. */
-    boldness: 0.3,
-    /** A square must have glowed this long before stepping on it counts. */
-    fairWarning: 0.45,
+    boldness: 0.35,
+    /** A square must have glowed this long before stepping on it counts. A sprint crosses one in 0.446, and has to be careful, too. */
+    fairWarning: 0.42,
     /** How far past a line you must be before it counts as a new square. */
     lineSlack: 0.35,
   },
@@ -540,7 +540,7 @@ export const CONFIG = {
     /** This close, with a clear line, they walk straight at you. */
     lastStep: 1.5,
     /** Once the Department Store's bell has rung. Still slower than a sprint. */
-    hurried: { speed: 5.7, wakeDelay: 0.6 },
+    hurried: { speed: 5.2, wakeDelay: 0.6 },
     /** They never come this close to the doorway. */
     doorRadius: 3,
     /** How much longer a step through the player's view feels to them. 1 would walk straight in. */

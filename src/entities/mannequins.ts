@@ -212,9 +212,10 @@ export class Mannequins {
     one.mesh.rotation.set(0, yaw, up ? 0 : Math.PI);
   }
 
-  /** Straight back to where they started. Used after a hit, while the screen is dark. */
-  sendHome(): void {
+  /** Straight back to where they started. Used after a hit, while the screen is dark. `unseen` leaves whoever is in view where they are. */
+  sendHome(unseen = false): void {
     for (const one of this.all) {
+      if (unseen && one.unseen === 0) continue;
       this.place(one, one.home.x, one.home.z, one.mesh.rotation.y);
       one.unseen = 0;
       // Arms down again. Nobody is close behind you now.
