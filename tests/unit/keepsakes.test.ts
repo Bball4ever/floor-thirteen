@@ -157,3 +157,21 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the machine on t
     for (const usable of [...machine.usables]) press(usable);
   });
 });
+
+it("names what this floor left behind, even when the next one is skipped", () => {
+  const h = makeGame(FLOORS, { seed: "skip", ending: ROOF });
+  h.game.run[1]!.skipped = true;
+  h.open();
+  while (!h.game.hasCard) h.game.takeCard();
+  h.run(CONFIG.elevator.doorSeconds + 0.1);
+  expect(h.game.cleared).toBe(2);
+  expect(h.hud().line).toContain(h.game.keepsakes[0]!.name);
+});
+
+it.each([ROOF, NIGHT_ROOF])("nothing on the $id can be climbed, so the gate is the only way", (roof) => {
+  const h = makeGame(FLOORS, { seed: "climb", ending: roof });
+  h.game.cleared = h.game.run.length;
+  (h.game as unknown as { board(): void }).board();
+  const low = [...h.world.solids].filter(({ maxY, minZ }) => minZ > 0 && maxY > 0.05 && maxY <= CONFIG.player.jumpHeight + 0.03);
+  expect(low).toEqual([]);
+});
