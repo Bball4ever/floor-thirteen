@@ -112,13 +112,33 @@ export const CONFIG = {
     /** How big something you can carry is. */
     thing: 0.42,
   },
+  /** Things on the walls, and lamps with something under the shade. */
+  fixtures: {
+    /** How high the middle of a thing on a wall is. Everyone can reach it. */
+    height: 1.55,
+    /** How long one takes to swing aside. */
+    moveSeconds: 0.6,
+    /** A picture in its frame, across. */
+    picture: 0.72,
+    /** Between two dials, two switches and two plates of the same lock. */
+    dials: 0.5,
+    switches: 0.42,
+    /** Half the thickness of a lamp's foot, which people walk around. */
+    lampFoot: 0.16,
+    /** What was under a lampshade rises this far while it is being taken. */
+    found: { rise: 0.3, seconds: 1.4 },
+    /** How directly someone has to face something to be looking at it. 1 is dead on. */
+    facing: 0.8,
+    /** The longest riddle that fits at the top of the screen with a few words before it. */
+    riddleWords: 11,
+  },
   /** Hints, for whoever is stuck: what the first, second and third cost, and after how long the offer lights up. */
   frontDesk: { costs: [5, 10, 15], stuckAfter: 40 },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
   gravityFlip: {
     /** Extra time for Upside Down, which makes you wait for flips and do sums. */
-    timeBonus: 25,
+    timeBonus: 45,
     /** And this much more when another rule is added on top. */
     stackedBonus: 30,
     every: 10,
@@ -166,10 +186,13 @@ export const CONFIG = {
     chairDistance: 1.5,
   },
   motionLights: {
-    /** Extra time, for three notes behind doors that make you wait. */
-    timeBonus: 60,
-    /** Seconds the lights stay on after finding a note, and after the last one, so nobody has to read or think in the dark. */
-    noteLight: 8,
+    /** Extra time, for three clues that make you stand in the dark, behind doors that make you wait. */
+    timeBonus: 95,
+    /** How close to the guard's board, and how long in the dark in front of it, counts as having read it. */
+    boardRange: 9,
+    boardSeconds: 1,
+    switches: 4,
+    /** Seconds the lights stay on after the last note, so nobody has to think in the dark. */
     lastNoteLight: 20,
     stackedBonus: 20,
     /** You count as moving if you are this far from where you were `window` seconds ago. */
@@ -438,16 +461,16 @@ export const CONFIG = {
     edge: 0.5,
   },
   lostAndFound: {
-    /** Extra time to find three notes and one card. */
+    /** Extra time for a number, a hook and one card out of sixty. */
     timeBonus: 45,
     cards: 60,
   },
   budget: {
-    /** Extra time for Budget Cuts, where small legs make a second trip slow. */
-    timeBonus: 40,
+    /** Extra time for Budget Cuts, for a key, a tiny door and a desk, on ever smaller legs. */
+    timeBonus: 85,
     smallest: 0.25,
-    /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, are clear below `clear`, and can be read from this close. */
-    print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6, range: 2.2 },
+    /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, and are clear below `clear`. */
+    print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6 },
     shrinkSeconds: 12,
     /** Smaller than this, the card is too high up. */
     cardSize: 0.5,

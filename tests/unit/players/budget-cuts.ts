@@ -6,7 +6,6 @@ import { drive, type Extra, type Plan } from "../drive";
 import { makeGame } from "../harness";
 
 export type Instance = FloorInstance & {
-  memos: { x: number; z: number; found: boolean }[];
   chairs: { x: number; z: number; hunting: boolean; huntedFor: number }[];
   cups: { x: number; z: number; gone: number }[];
 };
@@ -25,16 +24,21 @@ export const play = (drinks: boolean) => (seed: string, spot: number, extra: Ext
       const small = size < C.stepSize + 0.1;
       const avoid = drinks && small ? (cx: number, cz: number) => floor.chairs.some((chair) => Math.hypot(chair.x - cx, chair.z - cz) < 1.5) : undefined;
       const { cardSpot, hasCard } = h.game;
-      const print = floor.memos.find(({ found }) => !found);
-      if (print && !hasCard) {
-        const at = { x: print.x, z: print.z - 1 };
-        if (Math.hypot(at.x - x, at.z - z) > 0.7) return { goal: at, sprint: true, patient: true };
+      const trail = floor.trail!;
+      const near = (cup: { x: number; z: number }): number => Math.hypot(cup.x - x, cup.z - z);
+      const coffee = floor.cups.filter((c) => c.gone === 0).sort((a, b) => near(a) - near(b))[0];
+      // The key is for tall people.
+      if (trail.at === 0 && !hasCard) return size < C.cardSize + 0.05 && coffee ? { goal: coffee, avoid, sprint: true, patient: true } : { avoid, sprint: true, patient: true };
+      const spot = floor.nextStep!()?.spot;
+      if (spot && !hasCard) {
+        const under = trail.at === 2;
+        const beside = under ? { x: spot.x, z: spot.z - 1 } : { x: spot.x - 0.8, z: spot.z };
+        if (Math.hypot(beside.x - x, beside.z - z) > 0.7) return { goal: beside, avoid, sprint: true, patient: true };
         // Waits to be small enough, then takes a quick look under the desk, even with a mannequin around.
-        return { goal: { x: print.x, z: print.z - 0.6 }, sprint: false, oblivious: size < C.print.clear };
+        return under ? { goal: { x: spot.x, z: spot.z - 0.6 }, sprint: false, oblivious: size < C.print.clear } : {};
       }
       if (!hasCard && (reading -= 0.25) > 0) return { avoid, patient: true, goal: { x, z } };
-      const near = (cup: { x: number; z: number }): number => Math.hypot(cup.x - x, cup.z - z);
-      const cup = floor.cups.filter((c) => c.gone === 0).sort((a, b) => near(a) - near(b))[0];
+      const cup = coffee;
       const needsCup = !hasCard && size < C.cardSize + 0.12 && Math.hypot(cardSpot.x - x, cardSpot.z - z) < 7;
       const detour = drinks && size < taste && cup && near(cup) < 3.5;
       if (cup && (needsCup || detour)) return { goal: cup, avoid, sprint: true, patient: true };

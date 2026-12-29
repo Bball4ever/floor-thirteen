@@ -52,7 +52,8 @@ describe.each(FLOORS.map((floor) => [floor.name, floor] as const))("%s", (_name,
       // Locks are opened by pressing things on the way, or by the rule that was just switched off.
       if (OPENED_BY_RULE.has(floor.id) || !h.game.instance.nextStep) h.game.instance.outOfReach = () => "";
       // Clues that open nothing aren't needed to walk out, and may be up on the ceiling.
-      if (!h.game.instance.outOfReach) h.game.instance.nextStep = undefined;
+      // In Budget Cuts, only size keeps anyone from a card.
+      if (!h.game.instance.outOfReach || floor.id === "budget-cuts") h.game.instance.nextStep = undefined;
       for (const gate of h.game.instance.gates ?? []) h.world.solids.delete(gate);
       h.open();
       let left = 0;

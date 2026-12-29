@@ -162,7 +162,18 @@ describe("the fine print in Budget Cuts", () => {
     expect(riding.scene.meshes.filter((mesh) => mesh.name.startsWith("print-")).some((mesh) => mesh.isEnabled())).toBe(false);
     const panels = () => h.scene.meshes.filter((mesh) => mesh.name.startsWith("print-"));
     h.run(1 / 60);
-    expect(panels().length).toBe(4);
+    expect(panels().length).toBe(2);
+    expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
+    // The first part is behind the tiny door, and the second isn't there before it.
+    h.player.size = CONFIG.budget.smallest;
+    h.run(1 / 60);
+    expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
+    h.player.size = 1;
+    h.game.instance.trail!.solve(1);
+    h.run(1 / 60);
+    expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
+    h.game.instance.trail!.solve(2);
+    h.run(1 / 60);
     expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
     h.run(CONFIG.budget.shrinkSeconds * 0.7);
     expect(h.player.size).toBeLessThan(CONFIG.budget.print.clear);

@@ -12,13 +12,15 @@ export function mayMisread(h: Harness, rng: () => number): number {
   return 1;
 }
 
-/** How long a clue takes to read once it is found. */
+/** How long a note takes to read once it is found, and a new clue to read, think about and look around for. */
 const CLUE_SECONDS = 2.5;
+const TRAIL_SECONDS = 6;
 
 /** Stops to read every clue that goes into the notebook. */
 export class Study {
   /** How many clues the notebook had, and how long is left to read the newest. */
   private known = 0;
+  private clue: string | undefined;
   private left = 0;
 
   constructor(private readonly h: Harness) {}
@@ -26,8 +28,11 @@ export class Study {
   /** Call every frame. True while reading a clue that was just found. */
   reading(dt: number): boolean {
     const lines = this.h.game.instance.notebook?.lines.length ?? 0;
+    const { trail, clue } = this.h.game.instance;
     if (lines > this.known) this.left = CLUE_SECONDS;
+    if (trail && this.clue !== undefined && clue !== this.clue) this.left = TRAIL_SECONDS;
     this.known = lines;
+    this.clue = clue;
     return (this.left -= dt) > 0;
   }
 }

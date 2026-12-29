@@ -315,6 +315,46 @@ Rules for all of it: every puzzle has one answer, and tests prove it. Whatever i
 
 If unsure: optional, fair, and harder.
 
+### One clue leads to the next
+Zane's request: more like an escape room. No boxes or suitcases. Things on the walls, a key hidden in a lamp after a puzzle, every floor with its own flair, and no more finding every clue before you can start. The full list of ideas is in `FUN-LIST.md`. Where this section differs from anything above, this section wins.
+
+Rules for all of it:
+- **The trail.** Every room is a chain. The line at the top is always the clue for what to do right now. Solving it reveals the next one. The first clue is there when the doors open.
+- **Nothing to hunt for.** Nobody searches furniture anymore. What a clue points to is in plain sight, on a wall or standing in the room. Working out which one is the puzzle.
+- **No crates, boxes, suitcases or bins to search,** on any floor or in the lobby.
+- **At least three different puzzles per room,** and at least one that only works because of that floor's rule. No two rooms have the same chain.
+- **The room reacts:** solved things click, move, open or light up.
+- **Guessing costs.** When the clue asks for one of several things, a wrong one costs 5 seconds, or trying them all would beat reading. Something that isn't part of the current clue costs nothing.
+- **Clever people may skip ahead.** A lock opens for the right answer, even if its clue hasn't turned up. Everything before it then counts as solved, and the notebook fills in. Something that is only put there by an earlier puzzle, like a key in a lamp, isn't there before.
+- **The top line is short** and never says the floor's rule. Long clues go on the wall and in the notebook.
+- **Every wall thing keeps its space:** each floor lists all of its spots, so a hidden safe, cat, page or panel never lands on a puzzle.
+- **A solved step stays solved** after a hit. Losing the floor starts a new puzzle.
+- **The notebook** keeps what each step told you, in order.
+- Enemies, difficulty modes, perks, keepsakes and Floor 13's pairs stay as they are. Floors get more time where the longer chain needs it, measured with test players.
+- One answer per puzzle, nothing that lies, and nothing told by color alone.
+
+| Floor | The chain |
+|---|---|
+| Upside Down | Five pictures by the elevator, and one hangs the wrong way up: it swings aside for the first number. A lamp stands on the ceiling with a key under its shade, and only people on the ceiling can reach it. The key opens the fuse box past the barrier, with the second number. Whoever wrote them stood on the ceiling, so turn them, then work them out: that card. |
+| Lost and Found | The poster at the desk says whose card it is, with a riddle for your number. Turn the counter's two dials to that number and ring: the shape comes up on its board, with a riddle about a thing on one of the hooks. The right one has the tag with the stripes. Then find the card among sixty. |
+| Motion Lights | The guard's starting hour is painted on the first room's wall, and only glows in the dark. A riddle names one of the guard's things on the wall, which says how long until the guard fell asleep. Then four switches, set by the glowing eyes above each one, that light the last note. It gives the hour on the right card. |
+| Budget Cuts | A key hangs near the ceiling, for people of full size. It opens a tiny door in the baseboard, for small people, with part 1 of the sum and a riddle about what stands on a desk. Under that desk is part 2. The sum is the number on the card. |
+| Wet Floor | Five valves, to turn in an order the clue names, like smallest water first. The mirror by the door fogs up, with the riddle about what to sink. Sink all three, and get home. |
+| Nobody Here | The poem hangs on the wall with three words missing. The first riddle is by the elevator. Each blank is a board with its words on it, and the right one brings the next riddle and points across the room. Then bring Nobody what the poem is about. |
+| Copycat | By the elevator, where the copy never comes, four pictures and their copies. One was copied wrong. Then one side is always a riddle about two things that belong together, and the other is always two that make one word. |
+| The Long Hallway | The first guest's line is at the top. Behind each gate, something on the wall has the next guest's line: a telephone, then a door sign. Each guest also leaves one digit of a room number, in the order you met them. In the last room, the key with that number opens the case. |
+| Department Store | Five sale signs by the elevator: the one with the most money off has a note behind it. The cash register wants the price of two of those things together. Its key fits the mirror. Each gives one note about the window. Dress it, then ring the bell. |
+| Chess Club | Five portraits of the club's players, each saying who they beat. The champion is the one nobody beat. Behind that portrait is the first move. Each right square gives the next page. The last symbol is on one of the cups, and the key to the case is inside. |
+| Perfectly Normal Office | The riddle about the key is at the top at once. Room 2: the first note says whose portrait hides the second, and the second says what the cold page needs. All three hours are still needed for the clock. Room 3: one wall shelf at a time, each with its riddle once the one before is right, and the lever asks one last question about all three. |
+| Quiet Please | The first torn page is at the top. The right book drops the next page. After the third, the bookcase wants its three numbers. Then the reading lamps come on in the back, and the last line of the story says which one has the key to the case under its shade. |
+
+49. (done) **The trail, and the four weakest rooms:** the shared pieces, then Upside Down, Lost and Found, Motion Lights and Budget Cuts.
+50. **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
+51. **The four big ones:** Department Store, Chess Club, Perfectly Normal Office and Quiet Please. The old clue hunt is deleted.
+52. **Every floor its own place:** the lobby's suitcases become keys on the wall, every floor gets its own decorations and its own sound, and one last pass over time, notes and signs.
+
+If unsure: clearer, kinder, and more to do.
+
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
 - **More floors:** 16 to 18 in all, so each run leaves some out.
@@ -439,3 +479,4 @@ Used unless Zane says otherwise.
   - Budget Cuts says to shrink, a corner of each memo shows, and the building has something to say about your height. So does The Long Hallway about your progress.
   - Floor 13 has 3 pairs of rules, and nothing new starts after the last keycard.
   - The lobby's keycard is always right beside the carpet, and its sign no longer sends anyone to the bell.
+- **Step 49, The trail and the four weakest rooms:** the line at the top is now the clue for what to do right now, and solving it reveals the next. Pictures that swing aside, number dials, switches, a key under a lampshade and little doors with keyholes. Upside Down, Lost and Found, Motion Lights and Budget Cuts are new from start to finish, with nothing to search.

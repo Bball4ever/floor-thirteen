@@ -25,6 +25,8 @@ test("every note fits in the notebook, on every floor", async ({ page }) => {
       game.jumpTo(id);
       game.phase = "floor";
       for (const { usable } of game.instance.hunt?.places ?? []) usable.use();
+      const { trail } = game.instance;
+      if (trail) trail.at = trail.links.length - 1;
       // Nobody can run out of time while being measured.
       game.timer.frozen = true;
     }, [floor, i] as const);

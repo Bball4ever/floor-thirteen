@@ -8,8 +8,14 @@ import { CONFIG } from "../config";
 import { pick } from "../core/rng";
 import type { Scope } from "../core/scope";
 import { shuffled } from "../puzzles/card-choice";
-import { ClueHunt } from "../puzzles/clue-hunt";
-import type { Place } from "./furniture";
+import { TextPanel } from "../core/text-panel";
+import type { Picture } from "../puzzles/art";
+import { Dials } from "../puzzles/locks";
+import { PictureSheet } from "../puzzles/pictures";
+import { brief, OBJECTS } from "../puzzles/riddles";
+import { nameOf } from "../puzzles/things";
+import { follow, PickOne, Trail } from "../puzzles/trail";
+import { beside, fixed, hiddenNote, onFar, onLeft, onRight } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
@@ -34,7 +40,7 @@ const TABLE = { halfWidth: 0.95, halfDepth: 0.45, top: 0.95 };
 const ALONG = 3;
 const GAP = 0.65;
 
-/** One note for each thing printed on the card. Each points at something everybody knows. */
+/** The color and the shape on the card. Each line points at something everybody knows. */
 export const CLUES = {
   color: {
     red: ["It's the color of a fire truck.", "It's the color of a stop sign."],
@@ -49,22 +55,20 @@ export const CLUES = {
     triangle: ["The shape on it looks like a slice of pizza.", "The shape on it has three corners."],
     star: ["The shape on it comes out at night.", "The shape on it is worn by sheriffs."],
   },
-  stripes: [
-    ["It has as many stripes as you have noses.", "It has as many stripes as a unicycle has wheels."],
-    ["It has as many stripes as you have ears.", "It has as many stripes as a bicycle has wheels."],
-    ["It has as many stripes as a traffic light has lights.", "It has as many stripes as a tricycle has wheels."],
-  ],
 } as const;
 
-/** Where a note may be hidden. */
-const HIDING: readonly Place[] = [
-  { piece: "suitcase", x: -5.6, z: 0.8, turn: 2 }, { piece: "coat", x: 5.6, z: 0.6, turn: 2 }, { piece: "carton", x: -7.5, z: 7.65, turn: 3 },
-  { piece: "bin", x: 7.6, z: 11.95 }, { piece: "crate", x: -7.5, z: 16.25, turn: 3 }, { piece: "cabinet", x: 2.5, z: 21.5 }, { piece: "armchair", x: -6.6, z: 21.2 },
-];
-/** Other people's things. Everything about them is true, and none of it is about a keycard. */
-const JOKES = [
-  "Lost: sense of direction. Reward: directions.", "Unclaimed items become furniture.", "Somebody lost this empty space. They want it back.", "Nothing here. It was lost, too.",
-];
+/** For each digit from 1 to 9, something everybody can count. */
+export const COUNTS = [
+  "horns on a unicorn", "wings on a bird", "sides on a triangle", "wheels on a car", "toes on one foot", "legs on a bee", "days in a week", "legs on a spider", "lives of a cat",
+] as const;
+
+/** The claims counter, on the left as you come in, and the board above it. */
+const COUNTER = onLeft(-8, 2.6);
+/** Five hooks with something lost on each. */
+const HOOKS = [1.4, 2.75, 4.1, 5.45, 6.8].map((z) => onRight(8, z));
+const HUNG: readonly Picture[] = ["umbrella", "hat", "glasses", "teddy", "scissors", "book", "shoe", "clock", "key"];
+/** What nobody ever comes back for, high on the far wall: one of the first, two of the next, three of the last. */
+const LEFT_BEHIND: readonly Picture[] = ["tie", "saw", "scarf", "fish", "crab"];
 
 interface Card extends Decoy {
   /** -1 on the side of its table nearest the elevator, 1 on the far side. */
@@ -163,15 +167,66 @@ const lostAndFound: FloorDef = {
     });
 
     const real = cards[Math.floor(rng() * cards.length)]!;
-    const wanted = [
-      pick(riddleRng, CLUES.color[COLORS[real.color]!.name]),
-      pick(riddleRng, CLUES.symbol[SYMBOLS[real.symbol]!]),
-      pick(riddleRng, CLUES.stripes[real.stripes - 1]!),
-    ];
-    const hunt = new ClueHunt(ctx, HIDING, wanted, JOKES, { heading: "Wanted: one keycard." });
+    const color = pick(riddleRng, CLUES.color[COLORS[real.color]!.name]);
+    const symbol = pick(riddleRng, CLUES.symbol[SYMBOLS[real.symbol]!]);
+
+    // The counter, with a number to dial and a board that answers.
+    shape(scope, "counter", { minX: -8, maxX: -7.5, minY: 0, maxY: 0.95, minZ: 1.2, maxZ: 4 }, "#8a5a3c");
+    const board = new TextPanel(scope, "claims", { width: 2.4, height: 0.62, size: 0.26, background: "#22303a", frame: "#d9b05a", at: beside(COUNTER, 0, 0.92, 0.03), facing: COUNTER.facing });
+    board.set("CLAIMS\nWhat's your number?", "#ffd27a");
+    const digits = shuffled(riddleRng, COUNTS.map((_, i) => i + 1)).slice(0, 2) as [number, number];
+    const dials = new Dials(ctx, digits, {
+      at: COUNTER, labels: ["FIRST", "SECOND"], button: "Ring for service", wrong: "Nobody by that number has lost anything.",
+      onSolved: () => {
+        board.set(`NOW SERVING ${digits.join("")}\n${color}`, "#ffd27a");
+        trail.solve(0);
+      },
+    });
+
+    // Five lost things, and one of them has the rest of the claim pinned to it.
+    const hung = shuffled(riddleRng, HUNG).slice(0, HOOKS.length);
+    const tagged = Math.floor(riddleRng() * hung.length);
+    const riddle = pick(riddleRng, brief(OBJECTS[hung[tagged]!]!));
+    const things = new PictureSheet(scope, hung.map((picture) => ({ picture })), "#8a5a3c");
+    const tags = HOOKS.map((at, i) => {
+      fixed(scope, at, [-0.03, 0.03, 0.36, 0.44, 0, 0.12], "#d9b05a", 0.2);
+      things.flat(i, beside(at, 0, 0, 0.05), at.facing, 0.66);
+      return hiddenNote(scope, beside(at, 0, -0.62, 0.02), 0.62, 0.42);
+    });
+    const leftBehind = shuffled(riddleRng, LEFT_BEHIND).slice(0, STRIPES.length);
+    const hooks = new PickOne(ctx, HOOKS.map((at, i) => ({ spot: beside(at, 0, 0, 0.1), label: `Check the ${nameOf(hung[i]!)}` })), tagged, () => {
+      tags[tagged]!.write(symbol);
+      sound.ding();
+      trail.solve(1);
+    }, "No tag on that one. It isn't even yours.");
+
+    // How many of each hang on the far wall. The clue names the one there are as many of as stripes.
+    const counted = leftBehind[real.stripes - 1]!;
+    const wall = shuffled(riddleRng, STRIPES.flatMap((count, i) => Array.from({ length: count }, () => i)));
+    const sheet = new PictureSheet(scope, leftBehind.map((picture) => ({ picture })), "#4d7fa8");
+    wall.forEach((kind, i) => sheet.flat(kind, beside(onFar((i - 2.5) * 2.1, bounds.maxZ, 2.35), 0, 0, 0.03), 0, 1.15));
+
+    const trail: Trail = new Trail([
+      {
+        clue: `Your number? First: ${COUNTS[digits[0] - 1]}. Then: ${COUNTS[digits[1] - 1]}.`,
+        get usables() { return dials.usables; },
+        get step() { return dials.step; },
+        hints: ["It's a number with two digits. The counter is on the left.", "Count each thing. Turn the dials to those numbers, then ring.", `The number is ${digits.join("")}.`],
+      },
+      {
+        clue: `On a hook: ${riddle}`, note: color, placed: true,
+        get usables() { return hooks.usables; },
+        get step() { return hooks.step; },
+        hints: ["Five lost things hang on the right wall. The riddle is one of them.", "Read it again, and picture each one saying it.", `Check the ${nameOf(hung[tagged]!)}.`],
+      },
+      {
+        clue: `Color, shape, and one stripe for every ${counted} on the far wall.`, note: symbol,
+        hints: ["You know the color and the shape. The far wall knows the stripes.", `Count the pictures high on the far wall. Each ${counted} is one stripe.`, `A ${COLORS[real.color]!.name} card with a ${SYMBOLS[real.symbol]}. Stripes: ${real.stripes}.`],
+      },
+    ]);
 
     const decoys = cards.filter((card) => card !== real);
-    const instance = {
+    return follow(trail, {
       bounds,
       height: 3.2,
       cardSpots: [real.spot],
@@ -180,23 +235,8 @@ const lostAndFound: FloorDef = {
       decoys,
       cards,
       tables,
-      wanted,
-      hunt,
-      get notebook() {
-        return hunt.notebook;
-      },
-      get usables() {
-        return hunt.usables;
-      },
-      nextStep: () => hunt.step,
-      get clue() {
-        return hunt.done ? "Three notes, one card. Color, shape and stripes." : "Three hidden notes describe it: its color, its shape and its stripes.";
-      },
-      get hints() {
-        if (!hunt.done) return hunt.hints;
-        const [color, symbol] = [COLORS[real.color]!.name, SYMBOLS[real.symbol]!];
-        return ["One note is about the color, one about the shape, one about the stripes.", `The color is ${color}.`, `A ${color} card with a ${symbol}. Stripes: ${real.stripes}.`];
-      },
+      clues: { color, symbol, counted },
+      wall: wall.map((kind) => leftBehind[kind]!),
       onDecoy(decoy: Decoy) {
         (decoy as Card).mesh.setEnabled(false);
         sound.creak();
@@ -204,8 +244,7 @@ const lostAndFound: FloorDef = {
       update() {
         real.mesh.setEnabled(!ctx.hasCard());
       },
-    };
-    return instance;
+    });
   },
 };
 

@@ -19,6 +19,9 @@ export const play = (lingers: number) => (seed: string, spot: number, extra: Ext
     let goAt = 0;
     return (): Plan => {
       const { x, z } = h.player.pos;
+      // The board is straight ahead, and only says something to people who stop.
+      const look = floor.trail!.look;
+      if (look && !h.game.hasCard) return Math.hypot(look.spot.x - x, look.spot.z - z) < 5.5 ? { wait: true, turn: 0 } : { goal: { x: look.spot.x, z: look.spot.z - 4 }, avoid: undefined };
       const target = h.game.hasCard ? { x: 0, z: 0.25 } : (floor.nextStep!()?.spot ?? h.game.cardSpot);
       const avoid = (cx: number, cz: number): boolean => floor.shapes.some(({ stalker }) => Math.hypot(stalker.x - cx, stalker.z - cz) < 1);
       const wall = [8.5, 16].filter((at) => (z < at) !== (target.z < at)).sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0];

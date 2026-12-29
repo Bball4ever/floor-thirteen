@@ -1,11 +1,16 @@
+import { TextPanel } from "../core/text-panel";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CONFIG } from "../config";
 import { overlaps, type Box, type Vec3 } from "../core/physics";
 import { pick, type Rng } from "../core/rng";
 import { GravityFlip } from "../entities/gravity-flip";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
-import { ClueHunt } from "../puzzles/clue-hunt";
-import type { Place } from "./furniture";
+import { Motions } from "../core/motions";
+import type { Picture } from "../puzzles/art";
+import { WallSafe } from "../puzzles/locks";
+import { nameOf } from "../puzzles/things";
+import { follow, PickOne, Trail } from "../puzzles/trail";
+import { beside, hangPictures, onLeft, onRight, standLamp } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
@@ -54,8 +59,8 @@ export const turned = (text: string): string => [...text].reverse().map((digit) 
 
 /** What to do with the two numbers. */
 export const SUMS = {
-  add: { of: (a: number, b: number) => a + b, heading: "Add up what they meant.", plainly: "add them" },
-  take: { of: (a: number, b: number) => Math.abs(a - b), heading: "Take the smaller one they meant from the bigger one.", plainly: "take the smaller one from the bigger one" },
+  add: { of: (a: number, b: number) => a + b, clue: "Add up what they meant.", plainly: "add them" },
+  take: { of: (a: number, b: number) => Math.abs(a - b), clue: "Take the smaller from the bigger.", plainly: "take the smaller one from the bigger one" },
 } as const;
 export type SumKind = keyof typeof SUMS;
 
@@ -82,11 +87,12 @@ export function pickSums(rng: Rng, kind: SumKind): Sum[] {
   }
 }
 
-/** Two on the floor and two on the ceiling, always beside a safe way past. */
-const HIDING: readonly Place[] = [
-  { piece: "plant", x: -6.5, z: 3 }, { piece: "crate", x: 6.4, z: 3, turn: 1 }, { piece: "armchair", x: -6.4, z: 13.2, turn: 3, ceiling: HEIGHT }, { piece: "cabinet", x: 6.4, z: 14.8, turn: 1, ceiling: HEIGHT },
-];
-const JOKES = ["Please wipe your feet before using the ceiling.", "Low ceiling. High floor.", "Contents may have shifted during your stay."];
+/** Five pictures by the elevator, where both sides are safe. All of them have an obvious top. */
+const WALL = [onLeft(-7, 1.4), onLeft(-7, 2.7), onLeft(-7, 4), onRight(7, 2), onRight(7, 3.4)];
+const PORTRAITS: readonly Picture[] = ["chair", "bottle", "umbrella", "candle", "teddy", "giraffe", "mug", "plant", "ostrich"];
+/** Past the wall, where both sides are safe, so nobody falls while they read. */
+const LAMP = { x: 0, z: 17 };
+const FUSES = onRight(7, 17);
 
 const center = (col: number, row: number): { x: number; z: number } => ({ x: (col - 3) * TILE, z: (row + 0.5) * TILE });
 
@@ -101,7 +107,7 @@ const upsideDown: FloorDef = {
   timeBonus: CONFIG.gravityFlip.timeBonus + CONFIG.puzzle.think,
   stackedBonus: CONFIG.gravityFlip.stackedBonus,
   build(ctx) {
-    const { scope, player, riddleRng } = ctx;
+    const { scope, player, riddleRng, sound } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };
     buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles", lamps: false });
     const hazards: Box[] = [];
@@ -148,38 +154,80 @@ const upsideDown: FloorDef = {
     const sum = SUMS[kind];
     const choice = new CardChoice(scope, "#e07b39", cardSpots, pickSums(riddleRng, kind), ({ total }) => ({ text: String(total) }), CONFIG.gravityFlip.numberAbove);
 
-    // What they say depends on which card is real, and that is settled after the furniture is in place.
-    const numbers: string[] = ["", ""];
-    const hunt = new ClueHunt(ctx, HIDING, numbers, JOKES, {
-      heading: `Two notes were written on the ceiling.\n${sum.heading}`,
+    const motions = new Motions();
+    const shown = shuffled(riddleRng, PORTRAITS).slice(0, WALL.length);
+    const odd = Math.floor(riddleRng() * WALL.length);
+    const pictures = hangPictures(scope, motions, shown.map((picture) => ({ picture })), WALL, "#c9502f", (i) => ({ over: i === odd, name: `the ${nameOf(shown[i]!)}` }));
+    const lamp = standLamp(scope, motions, { ...LAMP, ceiling: HEIGHT }, { under: "key", lit: false });
+    let hasKey = false;
+    /** The way it looks to someone on the floor. Whoever wrote it was on the ceiling. */
+    const written = (i: number): string => turned(choice.item.parts[i]!);
+    const pickOdd = new PickOne(ctx, pictures, odd, () => {
+      pictures[odd]!.open(written(0));
+      lamp.light(true);
+      sound.ding();
+      trail.solve(0);
+    }, "It hangs just like the others.");
+    const box = new WallSafe(ctx, motions, FUSES, {
+      label: "the fuse box", key: () => hasKey,
+      onOpen: () => {
+        hasKey = false;
+        box.write(written(1));
+        trail.solve(2);
+      },
     });
+    // Easy to find from either side of the room, even though left and right trade places.
+    new TextPanel(scope, "fuses", { width: 0.8, height: 0.22, size: 0.7, background: "#e8c25a", at: beside(FUSES, 0, 0.5, 0.02), facing: FUSES.facing }).set("FUSES", "#3a2a1c");
+    const lift = {
+      spot: lamp.spot,
+      get label() { return player.gravity < 0 ? "Look under the lampshade" : "It's standing on the ceiling. You aren't."; },
+      use: () => {
+        if (player.gravity > 0) return sound.thud();
+        if (hasKey || trail.at > 1) return;
+        lamp.open();
+        hasKey = true;
+        sound.pickup();
+        trail.solve(1);
+      },
+    };
+    const trail: Trail = new Trail([
+      {
+        clue: "Five pictures by the elevator. One hangs like nobody else.",
+        get usables() { return pickOdd.usables; }, get step() { return pickOdd.step; },
+        hints: ["Compare the tops and bottoms.", "One is the wrong way up, compared to the other four.", `It's the ${nameOf(shown[odd]!)}.`],
+      },
+      {
+        clue: "A lamp just came on. You'll have to stand where it stands.",
+        get note() { return `Behind the ${nameOf(shown[odd]!)}, seen from the floor: ${written(0)}`; },
+        placed: true, usables: [lift], step: lift,
+        hints: ["The lamp isn't standing on the floor.", "It stands on the ceiling. Wait for the flip, then walk over to it.", "It's past the big wall, near the middle. Look under its shade."],
+      },
+      {
+        clue: "The key says FUSES. The box is on a wall, past the counter.",
+        note: "Under the lampshade: a key that says FUSES.",
+        usables: [box.usable], step: box.usable,
+        hints: ["Look at the walls behind the big counter.", "There's a yellow FUSES sign on a side wall, level with the lamp.", "Go from the lamp to the yellow sign, and unlock the box."],
+      },
+      {
+        clue: `Both were written by someone on the ceiling. ${sum.clue}`,
+        get note() { return `In the fuse box, seen from the floor: ${written(1)}`; },
+        get hints() {
+          const [a, b] = choice.item.parts;
+          return ["Whoever wrote these was standing on the ceiling. How did they look to them?", `Turn each number upside down. Then ${sum.plainly}.`, `Turned over, they are ${a} and ${b}. The card says ${choice.item.total}.`];
+        },
+      },
+    ]);
     const flip = new GravityFlip(ctx);
-    const instance = {
+    return follow(trail, {
       bounds,
       height: HEIGHT,
       cardSpots,
       choice,
       kind,
-      get clue() {
-        return hunt.done ? "The answer is over a card." : "Two numbers are hiding. Look low. Look high.";
+      get carrying() {
+        return hasKey ? ("key" as const) : null;
       },
-      hunt,
-      get notebook() {
-        return hunt.notebook;
-      },
-      get usables() {
-        return hunt.usables;
-      },
-      nextStep: () => hunt.step,
-      get hints() {
-        if (!hunt.done) return hunt.hints;
-        const [a, b] = choice.item.parts;
-        return ["Whoever wrote these was standing on the ceiling. You weren't.", `Turn each number upside down. Then ${sum.plainly}.`, `Turned over, they are ${a} and ${b}. The card says ${choice.item.total}.`];
-      },
-      cardPlaced(spot: Vec3) {
-        choice.place(spot);
-        choice.item.parts.forEach((part, i) => (numbers[i] = `${turned(part)}\n(written on the ceiling)`));
-      },
+      cardPlaced: (spot: Vec3) => choice.place(spot),
       get decoys() {
         return choice.decoys;
       },
@@ -191,12 +239,12 @@ const upsideDown: FloorDef = {
       copyDelay: CONFIG.gravityFlip.every,
       update(dt: number) {
         choice.update(dt);
+        motions.update(dt);
         flip.update(dt);
         const body = player.box();
         if (hazards.some((hazard) => overlaps(body, hazard))) ctx.hit();
       },
-    };
-    return instance;
+    });
   },
 };
 
