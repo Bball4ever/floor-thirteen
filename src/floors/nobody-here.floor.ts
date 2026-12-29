@@ -4,10 +4,13 @@ import { buildFigure } from "../entities/figure";
 import { Footprints } from "../entities/footprints";
 import { Stalker } from "../entities/stalker";
 import { GlassCase } from "../puzzles/case";
-import { ClueHunt } from "../puzzles/clue-hunt";
-import { lyingAround, POEM, writePoem } from "../puzzles/poem";
+import { Motions } from "../core/motions";
+import { TextPanel } from "../core/text-panel";
+import { shuffled } from "../puzzles/card-choice";
+import { BLANKS, fillIn, lyingAround, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
-import type { Place } from "./furniture";
+import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
+import { beside, fixed, onLeft, onNear, onRight, wallLamp } from "./fixtures";
 import { buildRope, buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { FloorDef } from "./types";
@@ -29,13 +32,9 @@ const CARD_STANDS = [[-6.5, 24.8], [-2.5, 24.8], [2.5, 24.8], [6.5, 24.8]] as co
 /** Where it waits, and where it goes after catching someone. */
 const LAIR = { x: 0, z: 21 };
 
-/** Where the riddles for the missing words may be. The ones by the walls have room to get away. */
-const HIDING: readonly Place[] = [
-  { piece: "cabinet", x: -8.6, z: 0.5, turn: 2 }, { piece: "plant", x: 8.6, z: 0.7 }, { piece: "armchair", x: -9.4, z: 16, turn: 3 }, { piece: "crate", x: 9.4, z: 10.5, turn: 1 },
-  { piece: "bin", x: 0, z: 25.3 }, { piece: "coat", x: -5.4, z: 20 }, { piece: "carton", x: 5.4, z: 20 },
-];
-/** Riddles for blanks the poem doesn't have. It stops at three. */
-const JOKES = ["Everyone has gone home. Nobody stayed late.", "Be kind to Nobody.", "Nothing here. Nobody checked first.", "Empty. Nobody was hoping for a snack."];
+/** The poem, by the elevator, and a board of words for each blank. The first is where Nobody comes, and the others have room to get away. */
+const POEM_AT = onNear(-4.6, 0, 1.6);
+const BOARDS = [onNear(4.6), onRight(10, 11.2), onLeft(-10, 16)];
 
 const nobodyHere: FloorDef = {
   id: "nobody-here",
@@ -47,7 +46,7 @@ const nobodyHere: FloorDef = {
   allows: ["copycat", "bad-lights"],
   timeBonus: CONFIG.nobody.timeBonus,
   build(ctx) {
-    const { scope, riddleRng } = ctx;
+    const { scope, riddleRng, sound } = ctx;
     const c = CONFIG.nobody;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, 3, { floor: "#7f8a86", wall: "#d2c6a5", ceiling: "#e8e2d0", accent: "#d9713c", ground: "carpet" });
@@ -62,7 +61,32 @@ const nobodyHere: FloorDef = {
 
     const poem = writePoem(riddleRng);
     const { wish } = poem;
-    const hunt = new ClueHunt(ctx, HIDING, poem.riddles.map((riddle, i) => `(${i + 1}) ${riddle}`), JOKES, { heading: POEM });
+    const motions = new Motions();
+    const verse = new TextPanel(scope, "poem", { width: 4.4, height: 1.5, size: 0.14, background: "#fbf3dc", frame: "#d9713c", at: beside(POEM_AT, 0, 0, 0.02), facing: POEM_AT.facing });
+    verse.set(fillIn([]), "#3a2a1c");
+    // The lamp over a board is lit while its word is missing and its riddle is being asked.
+    const boards = BOARDS.map((at, i) => {
+      const words = shuffled(riddleRng, Object.keys(BLANKS[i]!));
+      const right = words.indexOf(poem.words[i]!);
+      const along = (n: number): number => (n - (words.length - 1) / 2) * 0.92;
+      fixed(scope, at, [along(0) - 0.55, along(words.length - 1) + 0.55, -0.32, 0.62, 0, 0.02], "#5f8a83");
+      new TextPanel(scope, "blank", { width: 0.9, height: 0.28, size: 0.6, background: "#5f8a83", at: beside(at, 0, 0.42, 0.03), facing: at.facing }).set(`(${i + 1})____`, "#fff3d2");
+      const plates = words.map((word, n) => {
+        const plate = new TextPanel(scope, "word", { width: 0.82, height: 0.4, size: 0.42, background: "#fbf3dc", at: beside(at, along(n), 0, 0.03), facing: at.facing });
+        plate.set(word, "#3a2a1c");
+        return plate;
+      });
+      const lamp = wallLamp(scope, motions, beside(at, 0, 0.95), { lit: i === 0 });
+      const pickWord = new PickOne(ctx, words.map((word, n) => ({ spot: beside(at, along(n), 0, 0.08), label: `Choose \u201c${word}\u201d` })), right, () => {
+        plates.forEach((plate, n) => n !== right && plate.fade(0.25));
+        lamp.light(false);
+        boards[i + 1]?.lamp.light(true);
+        sound.ding();
+        verse.set(fillIn(poem.words.slice(0, i + 1)), "#3a2a1c");
+        trail.solve(i);
+      }, "Nobody winces. That word doesn't belong.");
+      return { lamp, pickWord };
+    });
     const things = new Things(ctx, lyingAround(riddleRng).map((picture, i) => ({ picture, home: { x: DESKS[i]![0], y: 1.25, z: DESKS[i]![1] } })));
     const lock = new GlassCase(ctx);
 
@@ -82,9 +106,30 @@ const nobodyHere: FloorDef = {
       held!.mesh.position.set(nobody.x, 1.25, nobody.z);
       held!.mesh.setEnabled(true);
       lock.unlock();
+      trail.solve(3);
       ctx.say(`It holds the ${nameOf(wish)} tight. Nobody has ever looked happier.`);
     };
 
+    const WHERE = ["beside the elevator, to the right of the doors", "on the right wall, halfway in", "on the left wall, past the middle"];
+    const trail: Trail = new Trail([
+      ...boards.map(({ pickWord }, i): Link => ({
+        clue: poem.riddles[i]!, placed: i > 0,
+        get usables() { return pickWord.usables; },
+        get step() { return pickWord.step; },
+        hints: [`It's one word, and it goes in blank ${i + 1} of the poem.`, `Look for the lamp that's lit ${i ? WHERE[i]! : "beside the elevator"}.`, `The word is ${poem.words[i]}.`],
+      })),
+      {
+        clue: "Bring Nobody what the poem is about. In person.",
+        get usables() { return things.usables; },
+        get step() { return things.carrying === wish ? null : things.find(wish).usable; },
+        look: { spot: { ...LAIR, y: 1.25 }, see: () => calm() },
+        get hints() {
+          if (things.carrying === wish) return ["Stop running.", "It only wants to have it back.", "Stand still and let the footprints come to you."];
+          return ["Read the whole poem again, now that it has its words.", "Six things lie around on desks. Only one fits all three words.", `It misses the ${nameOf(wish)}. Bring it over.`];
+        },
+      },
+      { clue: "Nobody feels better now.", hints: [] },
+    ]);
     const instance = {
       bounds,
       height: 3,
@@ -96,31 +141,14 @@ const nobodyHere: FloorDef = {
       prints,
       lock,
       gates: [rope.box],
-      hunt,
-      get notebook() {
-        return lock.open ? null : hunt.notebook;
-      },
-      get clue() {
-        if (lock.open) return "Nobody feels better now.";
-        return hunt.done ? "Bring what the poem is about. In person." : "A poem lost three words. Bring what it's about. In person.";
-      },
       get carrying() {
         return things.carrying;
       },
-      get hints() {
-        if (lock.open) return [];
-        if (!hunt.done) return hunt.hints;
-        if (things.carrying === wish) return ["Stop running. It only wants to have it back."];
-        return ["Put the missing words into the poem. Then read it again.", `The words are ${poem.words.join(", ")}.`, `It misses the ${nameOf(wish)}. Bring it over.`];
-      },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
-      get usables() {
-        return lock.open ? [] : [...hunt.usables, ...things.usables];
-      },
-      nextStep: () => (lock.open || things.carrying === wish ? null : (hunt.step ?? things.find(wish).usable)),
       update(dt: number) {
         rope.update(dt);
+        motions.update(dt);
         prints.update(dt);
         if (lock.open || !ctx.canBeHit()) return;
         // No sound and no shadow. Only the footprints ever give it away.
@@ -137,7 +165,9 @@ const nobodyHere: FloorDef = {
         prints.clear();
       },
     };
-    return instance;
+    follow(trail, instance);
+    // The poem itself is the notebook, and it fills up.
+    return Object.defineProperty(instance, "notebook", { get: () => (lock.open ? null : { title: "The poem", heading: fillIn(poem.words.slice(0, trail.at)), lines: [], enough: trail.at >= boards.length }) });
   },
 };
 

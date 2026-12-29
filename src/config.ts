@@ -253,8 +253,6 @@ export const CONFIG = {
     fallen: -2,
   },
   copycat: {
-    /** How often a side is about spelling instead of a riddle. */
-    spelling: 0.5,
     /** Extra time for the two pairs of buttons, and how wide each is from its middle. */
     timeBonus: 50,
     button: 0.7,
@@ -442,6 +440,8 @@ export const CONFIG = {
     stretches: [{ from: 6, to: 12 }, { from: 15, to: 21 }, { from: 24, to: 30 }],
     /** Meters walked on the spot before the building says something. */
     patience: 10,
+    /** Between two rings of the telephone. */
+    ringSeconds: 0.8,
     /** How far you must be facing away from where you're going. 0 is sideways, 1 is straight back. */
     backward: 0.8,
     /** Closer to 0 than this counts as sideways. */

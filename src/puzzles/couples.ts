@@ -1,4 +1,3 @@
-import { CONFIG } from "../config";
 import { pick, type Rng } from "../core/rng";
 import type { Picture } from "./art";
 import { shuffled } from "./card-choice";
@@ -21,7 +20,7 @@ export const COUPLES: readonly Couple[] = [
   { riddle: "One is full of air. The other is full of stuffing.", both: ["balloon", "teddy"], never: ["bottle", "shoe"] },
   { riddle: "One has a head and a tail. The other only needs a head.", both: ["coin", "hat"], never: ["comb", "glasses", "hammer", "umbrella", "teddy"] },
   { riddle: "One gets broken for breakfast. The other does the breaking.", both: ["egg", "hammer"], never: ["bottle"] },
-  { riddle: "One is all steps. The other has four legs and never takes one.", both: ["ladder", "chair"], never: ["teddy", "shoe"] },
+  { riddle: "One is all steps. The other has four legs and never walks.", both: ["ladder", "chair"], never: ["teddy", "shoe"] },
 ];
 
 /** Pictures nobody would call anything else, so their spelling can be the puzzle. */
@@ -51,27 +50,15 @@ export interface Quartet {
   readonly shown: readonly Picture[];
 }
 
-/** Puzzles with four pictures each. No picture turns up twice. */
-export function pickQuartets(rng: Rng, count: number): Quartet[] {
+/** Two puzzles with four pictures each, one of each kind: a riddle about two of them, and two that are spelled alike. No picture turns up twice. */
+export function pickQuartets(rng: Rng): Quartet[] {
   for (;;) {
-    const couples = shuffled(rng, COUPLES).slice(0, count);
-    const used = new Set<Picture>(couples.flatMap(({ both }) => both));
-    const quartets = couples.map(({ riddle, both, never = [] }) => {
-      const others = shuffled(rng, COUPLES.flatMap((one) => one.both).filter((picture) => !used.has(picture) && !never.includes(picture))).slice(0, 2);
-      for (const picture of others) used.add(picture);
-      return { riddle, hint: "Each half of the riddle is one of the four pictures.", both, shown: shuffled(rng, [...both, ...others]) };
-    });
+    const { riddle, both, never = [] } = pick(rng, COUPLES);
+    const others = shuffled(rng, COUPLES.flatMap((one) => one.both).filter((picture) => !both.includes(picture) && !never.includes(picture))).slice(0, 2);
+    const shown = shuffled(rng, [...both, ...others]);
     // The two spare pictures must not be a couple of their own, or somebody would try them first.
-    const fair = quartets.every(({ both, shown }) => shown.length === 4 && !COUPLES.some((one) => one.both.every((picture) => shown.includes(picture) && !both.includes(picture))));
-    if (!fair) continue;
-    // Any side may have a spelling puzzle instead.
-    const mixed: Quartet[] = [];
-    for (const [i, quartet] of quartets.entries()) {
-      const taken = new Set([...mixed, ...quartets.slice(i + 1)].flatMap(({ shown }) => shown));
-      let other: Quartet | null = null;
-      if (rng() < CONFIG.copycat.spelling) for (let tries = 0; !other && tries < 200; tries++) other = spell(rng, taken);
-      mixed.push(other ?? quartet);
-    }
-    return mixed;
+    if (COUPLES.some((one) => one.both.every((picture) => others.includes(picture)))) continue;
+    const spelled = spell(rng, new Set(shown));
+    if (spelled) return shuffled(rng, [{ riddle, hint: "Each half of the riddle is one of the four pictures.", both, shown }, spelled]);
   }
 }

@@ -7,9 +7,11 @@ import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { PictureSheet } from "../puzzles/pictures";
-import { ClueHunt } from "../puzzles/clue-hunt";
+import { Motions } from "../core/motions";
+import { Order } from "../puzzles/locks";
+import { follow, PickOne, Trail } from "../puzzles/trail";
+import { beside, carry, fixed, hiddenNote, loose, onLeft, onNear, shift } from "./fixtures";
 import { nameOf } from "../puzzles/things";
-import type { Place } from "./furniture";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { FloorDef } from "./types";
@@ -90,10 +92,20 @@ export function layTiles(rng: Rng, missing: number): Layout {
 }
 
 /** All on the near ledge, so nobody has to use up a tile before they know what to sink. */
-const HIDING: readonly Place[] = [
-  { piece: "bin", x: -5.5, z: 0.5 }, { piece: "plant", x: -3, z: 0.5 }, { piece: "crate", x: 3, z: 0.5, turn: 2 }, { piece: "cabinet", x: 5.5, z: 0.5, turn: 2 },
-];
-const JOKES = ["Pool closed. There was never a pool.", "Wet paint on the ceiling. Probably paint.", "Dry in here. How embarrassing."];
+const VALVES = [-5.2, -4.45, -3.7, -2.95, -2.2].map((x) => onNear(x, 0, 1.25)).reverse();
+const LOCKERS = [2.2, 2.95, 3.7, 4.45, 5.2].map((x) => onNear(x, 0, 1.3)).reverse();
+const MIRROR = onLeft(LEFT, 1.6);
+/** What the pipes ask for, and how that reads. */
+const FLOWS = [
+  { clue: "Five pipes behind you. Open the driest first and the fullest last.", up: true },
+  { clue: "Five pipes behind you. Open the fullest first and the driest last.", up: false },
+] as const;
+
+/** Five locker numbers. The first is right, the second is how it looks in the mirror, and the rest look a lot like both. */
+export function pickLockers(rng: Rng): string[] {
+  const [a, b, c] = shuffled(rng, [2, 3, 4, 5, 6, 7, 9]) as [number, number, number];
+  return [`${a}${b}`, `${b}${a}`, `${a}${c}`, `${c}${b}`, `${c}${a}`];
+}
 
 interface Tile {
   x: number;
@@ -161,7 +173,59 @@ const wetFloor: FloorDef = {
     });
 
     const lock = new GlassCase(ctx);
-    const hunt = new ClueHunt(ctx, HIDING, [`Today:\n${pile.riddle}`], JOKES);
+    const motions = new Motions();
+
+    // Five pipes, each with a wheel and a glass that shows how much water is in it.
+    const levels = shuffled(riddleRng, VALVES.map((_, i) => i));
+    const flow = pick(riddleRng, FLOWS);
+    const wheels = VALVES.map((at, i) => {
+      fixed(scope, at, [-0.09, 0.09, -1.25, 1.5, 0, 0.09], "#6f8f92");
+      fixed(scope, at, [-0.17, 0.17, 0.28, 1.16, 0.09, 0.12], "#33474a");
+      fixed(scope, at, [-0.13, 0.13, 0.32, 1.12, 0.12, 0.13], "#dfeeee", 0.35);
+      const full = 0.08 + levels[i]! * 0.18;
+      fixed(scope, at, [-0.13, 0.13, 0.32, 0.32 + full, 0.13, 0.14], "#2f86c4", 0.45);
+      const rim = loose(scope, at, [-0.2, 0.2, -0.03, 0.03, 0.12, 0.17], "#b0413a", 0.2, "valve");
+      return carry(rim, loose(scope, at, [-0.03, 0.03, -0.2, 0.2, 0.12, 0.17], "#b0413a", 0.2, "valve"), loose(scope, at, [-0.06, 0.06, -0.06, 0.06, 0.1, 0.19], "#8a2f2a", 0.2, "valve"));
+    });
+    const inOrder = levels.map((_, i) => i).sort((a, b) => (levels[a]! - levels[b]!) * (flow.up ? 1 : -1));
+    const valves = new Order(ctx, inOrder, {
+      places: VALVES, label: () => "Open the valve", wrong: "The pipes cough. Everything closes again.",
+      onSolved: () => {
+        fog.setEnabled(true);
+        writing.setEnabled(true);
+        trail.solve(0);
+      },
+    });
+
+    // The mirror steams up, and somebody wrote on it from the other side.
+    const numbers = pickLockers(riddleRng);
+    fixed(scope, MIRROR, [-0.62, 0.62, -0.47, 0.47, 0, 0.03], "#d9b05a");
+    fixed(scope, MIRROR, [-0.56, 0.56, -0.41, 0.41, 0.03, 0.035], "#9cc3c8", 0.3);
+    const fog = loose(scope, MIRROR, [-0.56, 0.56, -0.41, 0.41, 0.035, 0.04], "#dbe9ea", 0.5, "fog");
+    const writing = new PictureSheet(scope, [{ text: numbers[0]! }], "", null).flat(0, beside(MIRROR, 0, 0, 0.05), MIRROR.facing, 0.8, true);
+    fog.setEnabled(false);
+    writing.setEnabled(false);
+
+    // Five lockers on the other side of the elevator.
+    const doors = shuffled(riddleRng, numbers);
+    const right = doors.indexOf(numbers[0]!);
+    const plates = new PictureSheet(scope, doors.map((text) => ({ text })), "#3a8fb7");
+    const lockers = LOCKERS.map((at, i) => {
+      fixed(scope, at, [-0.35, 0.35, -1.3, 0.75, 0, 0.02], "#2b4a55");
+      const door = loose(scope, at, [-0.33, 0.33, -1.25, 0.72, 0.02, 0.08], i % 2 ? "#5b98a8" : "#4f8797", 0.08, "locker");
+      const slits = [0.62, 0.55, 0.48].map((y) => loose(scope, at, [-0.2, 0.2, y - 0.015, y + 0.015, 0.08, 0.085], "#2b4a55", 0, "locker"));
+      const plate = plates.flat(i, beside(at, 0, 0.16, 0.09), at.facing, 0.42);
+      return carry(door, ...slits, plate);
+    });
+    const inside = hiddenNote(scope, beside(LOCKERS[right]!, 0, 0.1, 0.02), 0.6, 0.8);
+    const search = new PickOne(ctx, LOCKERS.map((at, i) => ({ spot: beside(at, 0, 0.16, 0.12), label: `Open locker ${doors[i]}` })), right, () => {
+      shift(motions, LOCKERS[right]!, lockers[right]!, 0, -1.6);
+      inside.set(pile.riddle, "#3a2a1c");
+      inside.fade(1);
+      sound.ding();
+      trail.solve(1);
+    }, "Locked. It belongs to somebody drier.");
+
     const left = (): number => tiles.filter(({ mark }) => mark?.right && !mark.done).length;
 
     const reset = (): void => {
@@ -178,7 +242,40 @@ const wetFloor: FloorDef = {
       }
     };
 
-    const instance = {
+    const trail: Trail = new Trail([
+      {
+        clue: flow.clue,
+        get usables() { return valves.usables; },
+        get step() { return valves.step; },
+        hints: ["The pipes are on the wall beside the elevator. Each has a water glass.", `Order them by water, ${flow.up ? "lowest" : "highest"} first.`, `Count from the left: ${inOrder.map((i) => i + 1).join(", ")}.`],
+      },
+      {
+        clue: "The mirror remembers a locker. It has everything backward.", placed: true,
+        note: "The pipes are open, and the mirror is all steam.",
+        get usables() { return search.usables; },
+        get step() { return search.step; },
+        hints: ["The mirror hangs on the left wall. Read what's written in the steam.", "Mirrors turn numbers around. Which one comes first?", `Open locker ${numbers[0]}.`],
+      },
+      {
+        clue: pile.riddle, note: `In the locker: ${pile.riddle}`,
+        // Three tiles do it, not one press.
+        look: { spot: { x: 0, y: 0, z: NEAR }, see: () => open() },
+        get hints() {
+          const [a, b, c] = shownPictures.map(nameOf);
+          return ["Step on whatever fits all of it, and let it go down.", `One of them is the ${a}.`, `Sink the ${a}, the ${b} and the ${c}.`];
+        },
+      },
+      {
+        clue: "All gone. Mind the way home.",
+        hints: ["The case is open. The tiles you used are not coming back.", "There's always a second way home.", "Look for tiles nobody has touched."],
+      },
+    ]);
+    const open = (): void => {
+      lock.unlock();
+      trail.solve(2);
+    };
+
+    return follow(trail, {
       bounds,
       height: 3.6,
       cardSpots,
@@ -186,28 +283,15 @@ const wetFloor: FloorDef = {
       tiles,
       pile,
       lock,
-      hunt,
-      get notebook() {
-        return lock.open ? null : hunt.notebook;
-      },
-      get usables() {
-        return lock.open ? [] : hunt.usables;
-      },
-      nextStep: () => hunt.step,
-      get clue() {
-        return lock.open ? "All gone. Mind the way home." : hunt.done ? "Step on the right ones, and let them go." : "Some of these want to sink. A note by the door says which.";
-      },
-      get hints() {
-        if (lock.open) return ["There's always a second way home. Look for tiles nobody has touched."];
-        if (!hunt.done) return hunt.hints;
-        const [a, b, c] = shownPictures.map(nameOf);
-        return ["Read every word of the note. Three of these fit all of it.", `One of them is the ${a}.`, `Sink the ${a}, the ${b} and the ${c}.`];
-      },
+      levels,
+      flow,
+      numbers,
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       ground: (x: number, z: number) =>
         z < NEAR || z > FAR || tiles.some(({ box }) => world.solids.has(box) && x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ),
       update(dt: number) {
+        motions.update(dt);
         const body = player.box();
         for (const tile of tiles) {
           const { box, mesh } = tile;
@@ -229,7 +313,7 @@ const wetFloor: FloorDef = {
                 ctx.say("That one wanted to stay.");
               } else if (left() > 0) sound.flip();
               else if (!lock.open) {
-                lock.unlock();
+                open();
                 for (const other of tiles) if (other !== tile) other.mark?.mesh.setEnabled(false);
               }
             }
@@ -256,8 +340,7 @@ const wetFloor: FloorDef = {
         }
       },
       onHit: reset,
-    };
-    return instance;
+    });
   },
 };
 

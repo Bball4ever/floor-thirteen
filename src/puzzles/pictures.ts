@@ -73,9 +73,10 @@ export class PictureSheet {
   }
 
   /** Flat on a wall. `facing` is which way someone looks to see it: 0 is toward +z. */
-  flat(i: number, at: Vec3, facing: number, size: number): Mesh {
+  flat(i: number, at: Vec3, facing: number, size: number, mirrored = false): Mesh {
     const mesh = this.add(CreatePlane("picture", { size }, this.scope.scene), at);
-    const { x: left, z: right } = this.part(i);
+    const part = this.part(i);
+    const [left, right] = mirrored ? [part.z, part.x] : [part.x, part.z];
     mesh.setVerticesData(VertexBuffer.UVKind, [left, 0, right, 0, right, 1, left, 1]);
     mesh.rotation.y = facing;
     return mesh;
