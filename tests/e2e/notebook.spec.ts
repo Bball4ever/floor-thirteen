@@ -77,7 +77,7 @@ test("everything the machine on the roof says fits in the notebook", async ({ pa
 test("every note fits in the notebook, in the lobby", async ({ page }) => {
   const errors = watchErrors(page);
   for (let seed = 0; seed < 4; seed++) {
-    for (const [label, at] of [["Read the guest book", [3.5, 6.3]], ["Look behind the plant", [-4.6, 6]], ["Read yesterday's paper", [-4.6, 9.8]]] as const) {
+    for (const [label, at] of [["Read the guest book", [3.5, 6.3]], ["Look behind the plant", [-4.6, 3.75]], ["Read yesterday's paper", [-4.6, 9.8]]] as const) {
       await page.evaluate(([seed, label, at]) => {
         const { game, player } = (window as any).__game;
         game.startRun(`lobby-${seed}`, true);
