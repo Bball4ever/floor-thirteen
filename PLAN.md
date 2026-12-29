@@ -311,7 +311,7 @@ Rules for all of it: every puzzle has one answer, and tests prove it. Whatever i
 45. **Tools you keep (done):** a flashlight and a screwdriver from the hatches. The backs of later keepsakes need them, and so do hidden ink and loose panels on later floors.
 46. **The floor between (done):** the last hatch holds a button for a floor that isn't on the list. Four rooms, each opening the next one, with no clock and nobody there.
 47. **More than one puzzle per room (done):** Upside Down, Motion Lights and Copycat only had one kind of puzzle. Each gets another, picked by the seed. Every floor also gets an optional safe on a wall, with one of twelve kinds of question.
-48. **The last guest:** one story through the pages, hatches and hidden ink, a better goodbye for whoever finds all of it, and small touches everywhere.
+48. **The last guest (done):** whoever you met on the floor between waits in the balloon. Finding the whole story earns the best ending. A hotel cat hides on every floor, and comes along if you pet it often enough. The end screen counts what you found, and the plaque in the elevator changes every floor.
 
 If unsure: optional, fair, and harder.
 
@@ -424,4 +424,5 @@ Used unless Zane says otherwise.
 - **Step 45, Tools you keep:** blank pages the flashlight can read and loose panels the screwdriver can open, on every floor from 4 up. Each gives some time back and a bit of the last guest's story.
 - **Step 46, The floor between:** floor 9½, behind the last hatch: a broken mirror, a wall of windows, five beds and a letter. Each wall sinks when its room is solved, so it ends as one long room.
 - **Step 47, More than one puzzle per room:** numbers to subtract, a darkness that writes backwards, pictures to spell, and a safe on every floor.
+- **Step 48, The last guest:** better endings, a cat to find on every floor, and a count of everything found.
 - **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".

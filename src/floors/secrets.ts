@@ -12,7 +12,8 @@ import { TextPanel } from "../core/text-panel";
 import { shuffled } from "../puzzles/card-choice";
 import { PictureSheet } from "../puzzles/pictures";
 import { makeTeaser, type Teaser } from "../puzzles/teasers";
-import { INK, STASH, type Hiding } from "../puzzles/story";
+import { CAT, INK, STASH, type Finds, type Hiding } from "../puzzles/story";
+import { sitCat } from "./cat";
 import { ELEVATOR_FRONT } from "./kit";
 import type { FloorInstance, Usable } from "./types";
 
@@ -68,22 +69,22 @@ function drawnIn(box: Box, meshes: readonly AbstractMesh[]): boolean {
   });
 }
 
-/** Clear bits of wall, not far in, that can be walked up to and touched. Works for any floor, without the floor knowing. */
-export function findWallSpots(scope: Scope, floor: FloorInstance, meshes: readonly AbstractMesh[], rng: Rng, many: number): WallSpot[] {
-  const { from, to, apart, height, clear, stand } = CONFIG.secrets;
+/** Clear bits of wall, not far in, that can be walked up to and touched, one for each height. Works for any floor, without the floor knowing. */
+export function findWallSpots(scope: Scope, floor: FloorInstance, meshes: readonly AbstractMesh[], rng: Rng, heights: readonly number[]): WallSpot[] {
+  const { from, to, apart, clear, stand } = CONFIG.secrets;
   const { minX, maxX, maxZ } = floor.bounds;
   const places: WallSpot[] = [];
   // Things that open or drop by themselves are not in the way for good.
   const solids = [...scope.world.solids].filter((box) => !floor.gates?.includes(box));
-  for (let z = from; z <= Math.min(to, maxZ - 1); z += apart) {
+  for (let z = from; z <= maxZ - 1; z += apart) {
     // The first real wall on each side of the middle. Some floors have walls inside their walls.
     const walls = solids.filter((box) => box.minY <= 0 && box.maxY >= floor.height - 0.01 && box.minZ <= z - HALF && box.maxZ >= z + HALF);
     const left = Math.max(minX, ...walls.filter((box) => box.maxX <= 0).map((box) => box.maxX));
     const right = Math.min(maxX, ...walls.filter((box) => box.minX >= 0).map((box) => box.minX));
-    places.push({ x: left + 0.02, y: height, z, facing: -Math.PI / 2 }, { x: right - 0.02, y: height, z, facing: Math.PI / 2 });
+    places.push({ x: left + 0.02, y: 0, z, facing: -Math.PI / 2 }, { x: right - 0.02, y: 0, z, facing: Math.PI / 2 });
   }
-  for (let x = ELEVATOR_FRONT.halfWidth + 0.6; x < maxX - 0.6; x += apart) places.push({ x, y: height, z: 0.02, facing: Math.PI });
-  for (let x = -ELEVATOR_FRONT.halfWidth - 0.6; x > minX + 0.6; x -= apart) places.push({ x, y: height, z: 0.02, facing: Math.PI });
+  for (let x = ELEVATOR_FRONT.halfWidth + 0.6; x < maxX - 0.6; x += apart) places.push({ x, y: 0, z: 0.02, facing: Math.PI });
+  for (let x = -ELEVATOR_FRONT.halfWidth - 0.6; x > minX + 0.6; x -= apart) places.push({ x, y: 0, z: 0.02, facing: Math.PI });
 
   const grid = new NavGrid(floor.bounds, solids, CONFIG.player.halfWidth + 0.05, floor.ground);
   const field = grid.fieldTo(0, 0.7);
@@ -94,16 +95,22 @@ export function findWallSpots(scope: Scope, floor: FloorInstance, meshes: readon
   // Things that can move are only put in place when they are first drawn.
   for (const mesh of meshes) if (!mesh.isWorldMatrixFrozen) mesh.computeWorldMatrix(true);
   const good: WallSpot[] = [];
-  for (const spot of shuffled(rng, places)) {
-    if (good.length === many) break;
-    if (floor.slides?.(spot.z)) continue;
-    const at = { x: spot.x - Math.sin(spot.facing) * stand, y: CONFIG.player.eyeHeight, z: spot.z - Math.cos(spot.facing) * stand };
-    const cell = grid.cell(at.x, at.z);
-    if (!grid.free[cell] || (field[cell] ?? -1) < 0) continue;
-    if ([...busy, ...good].some((one) => Math.hypot(one.x - spot.x, one.y - spot.y, one.z - spot.z) < clear)) continue;
-    const front = { ...spot, x: spot.x - Math.sin(spot.facing) * 0.05, z: spot.z - Math.cos(spot.facing) * 0.05 };
-    if (sightBlocked(at, front, scope.world) || drawnIn(around(spot), meshes)) continue;
-    good.push(spot);
+  // Farther in only once the places near the elevator run out.
+  const mixed = shuffled(rng, places);
+  const tried = [...mixed.filter(({ z }) => z <= to), ...mixed.filter(({ z }) => z > to)];
+  for (const y of heights) {
+    for (const place of tried) {
+      const spot = { ...place, y };
+      if (floor.slides?.(spot.z)) continue;
+      const at = { x: spot.x - Math.sin(spot.facing) * stand, y: CONFIG.player.eyeHeight, z: spot.z - Math.cos(spot.facing) * stand };
+      const cell = grid.cell(at.x, at.z);
+      if (!grid.free[cell] || (field[cell] ?? -1) < 0) continue;
+      if ([...busy, ...good].some((one) => Math.hypot(one.x - spot.x, one.y - spot.y, one.z - spot.z) < clear)) continue;
+      const front = { ...spot, x: spot.x - Math.sin(spot.facing) * 0.05, z: spot.z - Math.cos(spot.facing) * 0.05 };
+      if (sightBlocked(at, front, scope.world) || drawnIn(around(spot), meshes)) continue;
+      good.push(spot);
+      break;
+    }
   }
   return good;
 }
@@ -112,14 +119,14 @@ export interface SecretParts {
   readonly scope: Scope;
   readonly tools: { readonly flashlight: boolean; readonly screwdriver: boolean };
   /** How many of each kind this run has found, so the story is always told in order. */
-  readonly found: Readonly<Record<Hiding, number>>;
+  readonly found: Finds;
   readonly rng: Rng;
   readonly sound: GameSound;
   say(text: string): void;
   onFound(kind: Hiding): void;
 }
 
-/** What is on the walls for the curious: a page in lemon juice, a loose panel, or a safe. */
+/** What is on the walls for the curious: a page in lemon juice, a loose panel, a safe, or the cat. */
 export class Secrets {
   readonly all: readonly { readonly kind: Hiding; readonly usables: readonly Usable[]; readonly spot: WallSpot }[];
   /** The question on this floor's safe. */
@@ -130,7 +137,7 @@ export class Secrets {
     this.all = kinds.slice(0, spots.length).map((kind, i) => {
       const spot = spots[i]!;
       const touch = { x: spot.x - Math.sin(spot.facing) * 0.05, y: spot.y, z: spot.z - Math.cos(spot.facing) * 0.05 };
-      return { kind, spot, usables: kind === "safe" ? this.vault(parts, spot, touch) : [kind === "ink" ? this.page(parts, spot, touch) : this.panel(parts, spot, touch)] };
+      return { kind, spot, usables: kind === "safe" ? this.vault(parts, spot, touch) : kind === "cat" ? [this.cat(parts, spot)] : [kind === "ink" ? this.page(parts, spot, touch) : this.panel(parts, spot, touch)] };
     });
   }
 
@@ -172,6 +179,19 @@ export class Secrets {
         },
       };
     });
+  }
+
+  private cat(parts: SecretParts, at: WallSpot): Usable {
+    sitCat(parts.scope, at.x - Math.sin(at.facing) * 0.24, 0, at.z - Math.cos(at.facing) * 0.24, at.facing);
+    parts.scope.finishDetails();
+    return {
+      spot: { x: at.x - Math.sin(at.facing) * 0.24, y: 0.3, z: at.z - Math.cos(at.facing) * 0.24 }, label: "Pet the cat",
+      use: () => {
+        parts.say(CAT[parts.found.cat]!);
+        this.done.add("cat");
+        parts.onFound("cat");
+      },
+    };
   }
 
   private page(parts: SecretParts, at: WallSpot, spot: Vec3): Usable {

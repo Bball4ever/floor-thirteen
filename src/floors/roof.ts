@@ -1,6 +1,9 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { CONFIG } from "../config";
+import { buildFigure, FIGURE_LIFT } from "../entities/figure";
+import { TOTALS } from "../puzzles/story";
+import { sitCat } from "./cat";
 import type { Scope } from "../core/scope";
 import { buildShell, ELEVATOR_FRONT } from "./kit";
 import { buildWayBack, Staff } from "./night-shift";
@@ -58,7 +61,7 @@ function buildRoof(scope: Scope, look: Look): FloorInstance["bounds"] {
 }
 
 /** The way off, by day: a basket to step into, and a lot of hot air. */
-function buildBalloon(scope: Scope): { rise(y: number): void } {
+function buildBalloon({ scope, metGuest, finds }: FloorContext): { rise(y: number): void } {
   const z = CONFIG.roof.balloon;
   const parts: Mesh[] = [];
   const wicker = (name: string, minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number, solid = true): void =>
@@ -75,8 +78,39 @@ function buildBalloon(scope: Scope): { rise(y: number): void } {
     ball.position.set(0, 5.9, z);
     parts.push(ball);
   }
+  // Whoever sewed it has been waiting for somebody to finish the list.
+  if (metGuest) {
+    const guest = buildFigure(scope, "last-guest", "#4d7fa8", { eyes: "#fff6e0" });
+    guest.position.set(0.55, FIGURE_LIFT, z + 0.45);
+    guest.rotation.y = Math.PI;
+    parts.push(guest);
+  }
+  if (finds.cat >= CONFIG.roof.catComes) {
+    // Its own detail, so that it can go up with the rest.
+    const before = new Set(scope.scene.meshes);
+    scope.finishDetails();
+    const others = new Set(scope.scene.meshes);
+    sitCat(scope, -0.6, 0.06, z + 0.5, 0);
+    scope.finishDetails();
+    for (const mesh of scope.scene.meshes) if (!before.has(mesh) && !others.has(mesh)) parts.push(mesh as Mesh);
+    for (const mesh of parts) mesh.unfreezeWorldMatrix();
+  }
   const from = parts.map((part) => part.position.y);
   return { rise: (y) => parts.forEach((part, i) => (part.position.y = from[i]! + y)) };
+}
+
+/** The end screen, for everything this run found out. The night shift has a goodbye of its own. */
+export function sayGoodbye({ guest, metGuest, finds }: Pick<FloorContext, "guest" | "metGuest" | "finds">, plain: NonNullable<FloorDef["farewell"]>, named: boolean): NonNullable<FloorDef["farewell"]> {
+  const name = guest[0] + guest.slice(1).toLowerCase();
+  const whole = metGuest && finds.ink === TOTALS.ink && finds.panel === TOTALS.panel;
+  const night = plain === NIGHT_ROOF.farewell;
+  const extra = [
+    ...(whole ? [night ? `${name} hands you the whole story, and the staff take the night off.` : `${name}, you and forty hotel sheets. The building gets very small.`]
+      : metGuest ? [night ? `${name} saved you a seat in the staff room.` : `${name} unties the rope. It was made for two.`] : []),
+    ...(named ? ["The manager waves."] : []),
+    ...(finds.cat >= CONFIG.roof.catComes ? ["The cat came too."] : []),
+  ];
+  return { title: whole ? "Nobody left behind" : metGuest && !night ? "Two guests checked out" : plain.title, text: [plain.text, ...extra].join(" ") };
 }
 
 /** The machine that keeps the gate shut, and everyone who works here, watching from the sides. Naming the right one is optional. */
@@ -105,7 +139,7 @@ function addPuzzles(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"
       return portraits.firstTry ? (["door-stop"] as const) : [];
     },
     get farewell() {
-      return portraits.found ? { ...farewell, text: `${farewell.text} The manager waves.` } : farewell;
+      return sayGoodbye(ctx, farewell, !!portraits.found);
     },
   } as FloorInstance;
 }
@@ -122,7 +156,7 @@ export const ROOF: FloorDef = {
   farewell: { title: "You checked out", text: "Far below, the elevator dings. It would like you back." },
   build(ctx) {
     const bounds = buildRoof(ctx.scope, DAY);
-    const balloon = buildBalloon(ctx.scope);
+    const balloon = buildBalloon(ctx);
     let up = 0;
     return addPuzzles(ctx, ROOF.farewell!, {
       bounds, height: HEIGHT, cardSpots: [], exit: CONFIG.roof.exit, update() {},

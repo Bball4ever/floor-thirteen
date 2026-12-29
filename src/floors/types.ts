@@ -7,6 +7,7 @@ import type { Scope } from "../core/scope";
 import type { PerkId } from "../game/perks";
 import type { Picture } from "../puzzles/art";
 import type { Mystery } from "../puzzles/manager";
+import type { Finds } from "../puzzles/story";
 import type { Keepsake } from "../puzzles/keepsakes";
 import type { RuleId } from "../rules/types";
 
@@ -138,6 +139,10 @@ export interface FloorContext {
   readonly mystery: Mystery;
   /** What the last guest was called, in capitals. */
   readonly guest: string;
+  /** Has been through the floor between, this run. */
+  readonly metGuest: boolean;
+  /** Hidden things found this run. */
+  readonly finds: Finds;
   /** One from every floor of the run, in order. */
   readonly keepsakes: readonly Keepsake[];
   /** Build everything through this and it is cleaned up for you. */

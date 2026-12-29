@@ -357,7 +357,7 @@ export const CONFIG = {
   between: { mirror: 4, windows: 5, beds: 5, sink: 1.6 },
   /** Things the last guest hid on the walls of later floors. */
   secrets: {
-    /** How far in they may be, and how far apart the places tried are. */
+    /** How far in they may be if there is room, and how far apart the places tried are. */
     from: 1.4,
     to: 9,
     apart: 0.7,
@@ -373,6 +373,9 @@ export const CONFIG = {
     ink: 8,
     panel: 12,
     safe: 15,
+    cat: 5,
+    /** Where the cat sits: right on the floor. */
+    catHeight: 0.33,
     /** This many open safes earn a Door Stop. */
     safesForGift: 5,
   },
@@ -402,6 +405,8 @@ export const CONFIG = {
     patience: 3,
     /** Standing this close to a portrait and looking at it opens the notebook at the pages about the manager. */
     near: 2.6,
+    /** Pet the cat this often in a run, and it comes along. */
+    catComes: 6,
     /** How long the last look lasts, and how fast the balloon rises. */
     lastLook: 2.6,
     rise: 1.7,
