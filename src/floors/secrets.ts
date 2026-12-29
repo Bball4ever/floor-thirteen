@@ -1,3 +1,4 @@
+import type { GameSound } from "../audio/sound";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -10,6 +11,7 @@ import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
 import { shuffled } from "../puzzles/card-choice";
 import { PictureSheet } from "../puzzles/pictures";
+import { makeTeaser, type Teaser } from "../puzzles/teasers";
 import { INK, STASH, type Hiding } from "../puzzles/story";
 import { ELEVATOR_FRONT } from "./kit";
 import type { FloorInstance, Usable } from "./types";
@@ -21,6 +23,7 @@ interface WallSpot extends Vec3 {
 
 const HALF = 0.3;
 const DEEP = 0.25;
+const LIT = "#ffc861";
 
 /** The room a thing on the wall needs in front of it. */
 function around({ x, y, z, facing }: WallSpot): Box {
@@ -110,25 +113,65 @@ export interface SecretParts {
   readonly tools: { readonly flashlight: boolean; readonly screwdriver: boolean };
   /** How many of each kind this run has found, so the story is always told in order. */
   readonly found: Readonly<Record<Hiding, number>>;
+  readonly rng: Rng;
+  readonly sound: GameSound;
   say(text: string): void;
   onFound(kind: Hiding): void;
 }
 
-/** What the last guest left on a wall: a page in lemon juice, or a loose panel. */
+/** What is on the walls for the curious: a page in lemon juice, a loose panel, or a safe. */
 export class Secrets {
-  readonly all: readonly { readonly kind: Hiding; readonly usable: Usable; readonly spot: WallSpot }[];
+  readonly all: readonly { readonly kind: Hiding; readonly usables: readonly Usable[]; readonly spot: WallSpot }[];
+  /** The question on this floor's safe. */
+  teaser: Teaser | null = null;
   private readonly done = new Set<Hiding>();
 
   constructor(parts: SecretParts, kinds: readonly Hiding[], spots: readonly WallSpot[]) {
     this.all = kinds.slice(0, spots.length).map((kind, i) => {
       const spot = spots[i]!;
       const touch = { x: spot.x - Math.sin(spot.facing) * 0.05, y: spot.y, z: spot.z - Math.cos(spot.facing) * 0.05 };
-      return { kind, spot, usable: kind === "ink" ? this.page(parts, spot, touch) : this.panel(parts, spot, touch) };
+      return { kind, spot, usables: kind === "safe" ? this.vault(parts, spot, touch) : [kind === "ink" ? this.page(parts, spot, touch) : this.panel(parts, spot, touch)] };
     });
   }
 
   get usables(): readonly Usable[] {
-    return this.all.filter(({ kind }) => !this.done.has(kind)).map(({ usable }) => usable);
+    return this.all.filter(({ kind }) => !this.done.has(kind)).flatMap(({ usables }) => usables);
+  }
+
+  /** Where the safe is and what it asks, until it has been answered. */
+  get safe(): { spot: Vec3; question: string } | null {
+    const vault = this.done.has("safe") ? undefined : this.all.find(({ kind }) => kind === "safe");
+    return vault && this.teaser ? { spot: vault.spot, question: this.teaser.question } : null;
+  }
+
+  private vault(parts: SecretParts, at: WallSpot, touch: Vec3): Usable[] {
+    const { scope, sound } = parts;
+    const teaser = (this.teaser = makeTeaser(parts.rng));
+    const [c, s] = [Math.cos(at.facing), Math.sin(at.facing)];
+    const beside = (along: number, up: number, out = 0): Vec3 => ({ x: touch.x + c * along - s * out, y: at.y + up, z: touch.z - s * along - c * out });
+    const [wx, wz] = [Math.abs(c) * 0.3 + Math.abs(s) * 0.03, Math.abs(s) * 0.3 + Math.abs(c) * 0.03];
+    scope.box("safe", { minX: at.x - wx, maxX: at.x + wx, minY: at.y - 0.28, maxY: at.y + 0.28, minZ: at.z - wz, maxZ: at.z + wz }, "#4d575e", { solid: false });
+    const screen = new TextPanel(scope, "safe-screen", { width: 0.52, height: 0.26, size: 0.17, background: "#17120e", at: beside(0, 0.1), facing: at.facing });
+    screen.set(teaser.question, LIT);
+    const keys = new PictureSheet(scope, teaser.choices.map((choice) => ({ text: String(choice) })), "#c99a3f");
+    return teaser.choices.map((choice, i) => {
+      const spot = beside((i - 1.5) * 0.135, -0.16);
+      keys.flat(i, spot, at.facing, 0.12).name = "safe-key";
+      return {
+        spot, label: `Answer ${choice}`,
+        use: () => {
+          this.done.add("safe");
+          if (choice === teaser.answer) {
+            screen.set("OPEN", "#8fe08a");
+            parts.say("The safe opens. It was only keeping time.");
+            return parts.onFound("safe");
+          }
+          screen.set("NO", "#ff5a3c");
+          sound.thud();
+          parts.say("The safe sulks. It was hoping for someone else.");
+        },
+      };
+    });
   }
 
   private page(parts: SecretParts, at: WallSpot, spot: Vec3): Usable {

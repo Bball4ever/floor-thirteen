@@ -27,10 +27,11 @@ export const STASH: readonly { readonly picture: Picture; readonly line: string 
 /** Everything hidden like this in one run. */
 export const HIDDEN = INK.length + STASH.length;
 
-export type Hiding = "ink" | "panel";
+export type Hiding = "ink" | "panel" | "safe";
 
 /** What is hidden on the nth floor of a run, counting from 1. Each kind starts once its tool can be had. */
 export function hidingOn(floor: number): Hiding[] {
   const within = (first: number, many: number): boolean => floor >= first && floor < first + many;
-  return [...(within(4, INK.length) ? (["ink"] as const) : []), ...(within(7, STASH.length) ? (["panel"] as const) : [])];
+  // Every floor has a safe. Nobody needs a tool to think.
+  return [...(within(4, INK.length) ? (["ink"] as const) : []), ...(within(7, STASH.length) ? (["panel"] as const) : []), ...(floor >= 1 ? (["safe"] as const) : [])];
 }

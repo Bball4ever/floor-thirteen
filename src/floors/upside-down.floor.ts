@@ -52,24 +52,33 @@ const TWINS = [
 /** The same number, read by someone on the ceiling. */
 export const turned = (text: string): string => [...text].reverse().map((digit) => ({ "6": "9", "9": "6" })[digit] ?? digit).join("");
 
+/** What to do with the two numbers. */
+export const SUMS = {
+  add: { of: (a: number, b: number) => a + b, heading: "Add up what they meant.", plainly: "add them" },
+  take: { of: (a: number, b: number) => Math.abs(a - b), heading: "Take the smaller one they meant from the bigger one.", plainly: "take the smaller one from the bigger one" },
+} as const;
+export type SumKind = keyof typeof SUMS;
+
 export interface Sum {
-  /** What gets added, the way it reads after turning. */
+  /** What gets added, or taken away, the way it reads after turning. */
   readonly parts: readonly [string, string];
   readonly total: number;
 }
 
 /**
  * Five sums. Four come from the same two pairs, so forgetting to turn one number, or both, always
- * leads to a card that is really there. Adding first and turning the total never does.
+ * leads to a card that is really there. Turning only the answer never does.
  */
-export function pickSums(rng: Rng): Sum[] {
-  const add = (a: string, b: string): Sum => ({ parts: [a, b], total: Number(a) + Number(b) });
+export function pickSums(rng: Rng, kind: SumKind): Sum[] {
+  const { of } = SUMS[kind];
+  const add = (a: string, b: string): Sum => ({ parts: [a, b], total: of(Number(a), Number(b)) });
   for (;;) {
     const [a, b, c] = shuffled(rng, TWINS);
     const sums = [add(a![0], b![0]), add(a![0], b![1]), add(a![1], b![0]), add(a![1], b![1]), add(pick(rng, c!), pick(rng, b!))];
     const totals = sums.map(({ total }) => total);
-    const muddled = sums.map(({ parts }) => Number(turned(String(Number(turned(parts[0])) + Number(turned(parts[1]))))));
-    if (new Set(totals).size === 5 && !muddled.some((total) => totals.includes(total))) return shuffled(rng, sums);
+    // Only some digits are still numbers the other way up.
+    const muddled = sums.map(({ parts }) => String(of(Number(turned(parts[0])), Number(turned(parts[1]))))).filter((text) => /^[01689]+$/.test(text)).map((text) => Number(turned(text)));
+    if (new Set(totals).size === 5 && !totals.includes(0) && !muddled.some((total) => totals.includes(total))) return shuffled(rng, sums);
   }
 }
 
@@ -135,12 +144,14 @@ const upsideDown: FloorDef = {
       return { x, y: HEIGHT / 2, z };
     });
 
-    const choice = new CardChoice(scope, "#e07b39", cardSpots, pickSums(riddleRng), ({ total }) => ({ text: String(total) }), CONFIG.gravityFlip.numberAbove);
+    const kind = pick(riddleRng, Object.keys(SUMS) as SumKind[]);
+    const sum = SUMS[kind];
+    const choice = new CardChoice(scope, "#e07b39", cardSpots, pickSums(riddleRng, kind), ({ total }) => ({ text: String(total) }), CONFIG.gravityFlip.numberAbove);
 
     // What they say depends on which card is real, and that is settled after the furniture is in place.
     const numbers: string[] = ["", ""];
     const hunt = new ClueHunt(ctx, HIDING, numbers, JOKES, {
-      heading: "Two notes were written on the ceiling.\nAdd up what they meant.",
+      heading: `Two notes were written on the ceiling.\n${sum.heading}`,
       spares: [`${pick(riddleRng, TWINS.flat())}\n(written on the floor)`],
     });
     const flip = new GravityFlip(ctx);
@@ -149,6 +160,7 @@ const upsideDown: FloorDef = {
       height: HEIGHT,
       cardSpots,
       choice,
+      kind,
       get clue() {
         return hunt.done ? "The answer is over a card." : "Two numbers are hiding. Look low. Look high.";
       },
@@ -163,7 +175,7 @@ const upsideDown: FloorDef = {
       get hints() {
         if (!hunt.done) return hunt.hints;
         const [a, b] = choice.item.parts;
-        return ["Whoever wrote these was standing on the ceiling. You weren't.", "Turn each number upside down first. Then add them.", `You want the card that says ${a} plus ${b}.`];
+        return ["Whoever wrote these was standing on the ceiling. You weren't.", `Turn each number upside down. Then ${sum.plainly}.`, `Turned over, they are ${a} and ${b}. The card says ${choice.item.total}.`];
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);

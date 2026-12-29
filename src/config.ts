@@ -163,6 +163,8 @@ export const CONFIG = {
     chairDistance: 1.5,
   },
   motionLights: {
+    /** How often the dark tells the truth, backwards, instead of lying. */
+    honest: 0.5,
     /** Extra time. Standing still to read is dangerous here. */
     timeBonus: 35,
     stackedBonus: 20,
@@ -233,6 +235,8 @@ export const CONFIG = {
     fallen: -2,
   },
   copycat: {
+    /** How often a side is about spelling instead of a riddle. */
+    spelling: 0.5,
     /** Extra time for the two pairs of buttons, and how wide each is from its middle. */
     timeBonus: 50,
     button: 0.7,
@@ -363,9 +367,14 @@ export const CONFIG = {
     /** Where someone stands to reach one. */
     stand: 0.8,
     aimDegrees: 14,
+    /** Looking this close to a safe is enough to read it. */
+    readDegrees: 24,
     /** Seconds back for finding one. */
     ink: 8,
     panel: 12,
+    safe: 15,
+    /** This many open safes earn a Door Stop. */
+    safesForGift: 5,
   },
   lobby: {
     /** How far the front door is from the elevator, and where a run starts. */

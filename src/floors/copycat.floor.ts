@@ -78,7 +78,7 @@ const copycat: FloorDef = {
     const quartets = pickQuartets(riddleRng, SIDES.length);
     const sheet = new PictureSheet(scope, quartets.flatMap(({ shown }) => shown.map((picture) => ({ picture }))), "#c2477f");
     const pairs = SIDES.map((side, at) => {
-      const { both, shown, riddle } = quartets[at]!;
+      const { both, shown, riddle, hint } = quartets[at]!;
       const all = side.map(({ x, z }, i) => {
         const mesh = scope.own(CreateCylinder("button", { diameter: c.button * 2, height: 0.08, tessellation: 24 }, scope.scene), "#c2477f", 0.3);
         mesh.position.set(x, 0.04, z);
@@ -87,7 +87,7 @@ const copycat: FloorDef = {
         const under = (at: { x: number; z: number } | null): boolean => !!at && Math.hypot(at.x - x, at.z - z) < c.button;
         return { x, z, mesh, under, picture: shown[i]!, right: both.includes(shown[i]!) };
       });
-      return { done: false, riddle, all, /** The two that belong together. */ buttons: all.filter(({ right }) => right), /** How long two wrong ones have been down. */ wrong: 0 };
+      return { done: false, riddle, hint, all, /** The two that belong together. */ buttons: all.filter(({ right }) => right), /** How long two wrong ones have been down. */ wrong: 0 };
     });
     const press = (dt: number): void => {
       for (const pair of pairs) {
@@ -133,7 +133,7 @@ const copycat: FloorDef = {
         const pair = asking();
         if (!pair) return ["Go around the first wall, on either side.", "Your copy walks wherever you walked, five seconds later. So it can press buttons."];
         const [one, other] = pair.buttons.map(({ picture }) => nameOf(picture));
-        return ["Each half of the riddle is one of the four pictures.", `One of them is the ${one}.`, `Stand on the ${one}, then the ${other}. Your copy gets the first one.`];
+        return [pair.hint, `One of them is the ${one}.`, `Stand on the ${one}, then the ${other}. Your copy gets the first one.`];
       },
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),

@@ -446,9 +446,13 @@ export class Game {
     };
     if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable, false);
     // Looking right at one beats everything else. On some floors, there is always something just ahead.
-    const straight = Math.cos((CONFIG.secrets.aimDegrees * Math.PI) / 180);
-    const secret = this.phase === "floor" && this.secrets?.usables.find(({ spot }) => this.aimAt(spot, false) > straight && !sightBlocked(this.parts.player.eye(), spot, this.parts.world));
-    if (secret) return secret;
+    if (this.phase === "floor" && this.secrets) {
+      const usual = bestAim;
+      bestAim = Math.cos((CONFIG.secrets.aimDegrees * Math.PI) / 180);
+      for (const usable of this.secrets.usables) consider(usable.spot, usable, false);
+      if (best) return best;
+      bestAim = usual;
+    }
     if (!out) return best;
     for (const card of this.cards) if (!card.taken) consider(card.spot, card);
     for (const decoy of this.instance.decoys ?? []) if (!decoy.taken) consider(decoy.spot, decoy);
@@ -762,7 +766,14 @@ export class Game {
   /** How many of each kind of hidden thing this run has found. */
   get finds(): Record<Hiding, number> {
     const count = (kind: Hiding): number => [...this.found].filter((one) => one.startsWith(kind)).length;
-    return { ink: count("ink"), panel: count("panel") };
+    return { ink: count("ink"), panel: count("panel"), safe: count("safe") };
+  }
+
+  /** The question on a safe, for whoever stands in front of it and looks. */
+  private safeInView(): Notebook | null {
+    const safe = this.phase === "floor" ? this.secrets?.safe : null;
+    if (!safe || this.aimAt(safe.spot, false) < Math.cos((CONFIG.secrets.readDegrees * Math.PI) / 180)) return null;
+    return { title: "A safe. It allows one guess.", heading: "", lines: [safe.question], enough: false };
   }
 
   /** Puts what the last guest hid on this floor's walls. */
@@ -779,9 +790,13 @@ export class Game {
       this.timer.give(seconds);
       this.parts.hud.pop(`+${seconds}`);
       this.parts.sound.ding();
+      if (kind === "safe" && this.finds.safe === CONFIG.secrets.safesForGift && !this.wears("door-stop")) {
+        this.gifts = [...this.gifts, "door-stop"];
+        this.announce("Five safes. The hotel is impressed, and gives you a Door Stop.");
+      }
       this.remember();
     };
-    this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, say: (text) => this.announce(text), onFound }, kinds, spots);
+    this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, rng, sound: this.parts.sound, say: (text) => this.announce(text), onFound }, kinds, spots);
   }
 
   /** One page for every floor behind you, to read on the way up. */
@@ -839,7 +854,7 @@ export class Game {
       place: riding ? (peaceful ? "Roof" : `Floor ${this.floor.sign ?? this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
-      notebook: this.phase === "won" ? null : (this.cabin.notebook ?? (riding ? this.pages : (this.instance.notebook ?? null))),
+      notebook: this.phase === "won" ? null : (this.cabin.notebook ?? this.safeInView() ?? (riding ? this.pages : (this.instance.notebook ?? null))),
       desk: this.phase === "floor" ? this.desk.state : null,
       stamina: this.parts.player.stamina,
       ...this.prompt(),
