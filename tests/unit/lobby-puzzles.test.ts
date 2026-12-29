@@ -115,7 +115,6 @@ describe.each([["day", LOBBY], ["night", NIGHT_LOBBY]] as const)("the lobby by %
 
   it("really has as many of everything as the verse counts on", () => {
     const { h } = arrive();
-    const count = (name: string) => h.scene.meshes.filter((mesh) => mesh.name === name).length;
     expect(PLANTS.length).toBe(COUNTED.plants.count);
     expect(h.scene.meshes.filter((mesh) => mesh.name === "room-key" && !mesh.parent).length).toBe(COUNTED.keys.count);
     expect(CHAIRS.length).toBe(COUNTED.chairs.count);
