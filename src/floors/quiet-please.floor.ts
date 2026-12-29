@@ -103,7 +103,7 @@ const quietPlease: FloorDef = {
 
     // Hangs over the gap that leads to the stories.
     const first = ROWS[0];
-    new TextPanel(scope, "story-time", { width: 2.4, height: 0.7, size: 0.36, background: "#f2ead2", frame: "#3f7d5a", at: { x: first.gap, y: 2.95, z: first.z - DEPTH - 0.03 }, facing: 0 }).set("STORY TIME\nSix books, straight ahead", "#3a2a1c");
+    new TextPanel(scope, "story-time", { width: 2.4, height: 0.7, size: 0.36, background: "#f2ead2", frame: "#3f7d5a", at: { x: first.gap, y: 2.95, z: first.z - DEPTH - 0.03 }, facing: 0 }).set("STORY TIME\nSix books, in the next two rows", "#3a2a1c");
     const lock = new GlassCase(ctx);
     const tales = shuffled(riddleRng, TALES).slice(0, LECTERNS.length);
     /** The first three lost a page, in this order. The bookcase asks about the others. */
@@ -221,13 +221,13 @@ const quietPlease: FloorDef = {
     const trail: Trail = new Trail([
       ...torn.map((tale, i): Link => ({
         clue: `Torn page ${i + 1}: \u201c${tale.quote}\u201d`, placed: i > 0,
-        note: i ? undefined : "Six storybooks lie open past the first shelves. This page fell out of one of them.",
+        note: i ? undefined : "Six storybooks lie open: three past the first shelves, three past the second. This page fell out of one.",
         get usables() { return pages[i]!.usables; },
         get step() { return pages[i]!.step; },
         hints: ["Somebody says it in one of these six stories. Pull out that book.", "Walk up to a book to read its back cover.", `It's from ${nameOfTale(tale)}.`],
       })),
       {
-        clue: "The last bookcase wants three numbers. The other books know.", placed: true,
+        clue: "The last bookcase wants three numbers. The other books know.",
         get usables() { return [...dials.map(({ usable }) => usable), push]; },
         get step() { return dials.find(({ value, many }) => value !== many)?.usable ?? push; },
         hints: ["Every dial asks about one story. Its back cover knows the number.", `The first dial is ${asked[0]!.count.many}.`, `The dials are ${asked.map(({ count }) => count.many).join(", ")}. Then push the bookcase.`],

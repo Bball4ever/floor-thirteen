@@ -162,6 +162,16 @@ describe("the library escape room", () => {
     expect(h.pops).toEqual(["-5", "-5"]);
   });
 
+  it("opens for anyone who already knows the numbers, without a single page", () => {
+    const { h, floor, parts } = start();
+    parts[1]!();
+    expect(floor.stage.pulled.length).toBe(0);
+    expect(floor.opened).toBe(true);
+    parts[2]!();
+    expect(floor.lock.open).toBe(true);
+    expect(h.pops).toEqual([]);
+  });
+
   it("keeps the books that are out after a hit", () => {
     const { h, floor, press } = start();
     press(floor.nextStep!()!);
