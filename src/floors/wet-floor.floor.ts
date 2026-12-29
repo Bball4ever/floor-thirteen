@@ -12,7 +12,7 @@ import { Order } from "../puzzles/locks";
 import { follow, PickOne, Trail } from "../puzzles/trail";
 import { beside, carry, fixed, hiddenNote, loose, onLeft, onNear, shift } from "./fixtures";
 import { nameOf } from "../puzzles/things";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { FloorDef } from "./types";
 
@@ -173,6 +173,10 @@ const wetFloor: FloorDef = {
     });
 
     const lock = new GlassCase(ctx);
+    hangPosters(scope, bounds, "#3a8fb7", [
+      { wall: "right", along: 1.5, text: "Pool closed.\nThere was never\na pool." },
+      { wall: "left", along: 23, text: "Dry in here.\nHow embarrassing." },
+    ]);
     const motions = new Motions();
 
     // Five pipes, each with a wheel and a glass that shows how much water is in it.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import budgetCuts, { finePrint } from "../../src/floors/budget-cuts.floor";
-import copycat, { SIDES } from "../../src/floors/copycat.floor";
+import copycat from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
 import { COUPLES, SPELLINGS } from "../../src/puzzles/couples";
 import type { Picture } from "../../src/puzzles/art";
@@ -32,19 +32,21 @@ describe("the buttons in Copycat", () => {
     [0, 0], [0, 1], [1, 0], [1, 1],
   ] as const)("finish side %i with one person and their copy, whichever comes first (%i)", (pair, which) => {
     const { h, floor } = start<Office>(copycat);
+    // Everything before it is solved.
+    floor.trail!.solve(pair);
+    if (pair) floor.pairs[0]!.done = true;
     const [first, second] = [floor.pairs[pair]!.buttons[which]!, floor.pairs[pair]!.buttons[1 - which]!];
-    // The other pair is done already.
-    floor.pairs[1 - pair]!.done = true;
     h.player.place(first.x, 0, first.z, 0);
     walk(h, first.x, first.z);
     walk(h, second.x, second.z);
     expect(floor.lock.open).toBe(false);
     expect(h.game.instance.clue).toBeTruthy();
     h.run(CONFIG.copycat.delay - 1);
-    expect(floor.lock.open).toBe(true);
+    expect(floor.pairs[pair]!.done).toBe(true);
+    expect(floor.lock.open).toBe(pair === 1);
     // Nobody had to be touched, and there is still time to step away.
     expect(h.pops).toEqual([]);
-    expect(h.game.instance.clue).toBeUndefined();
+    expect(floor.trail!.at).toBe(pair + 2);
     // To the side of where the copy is coming from.
     if (first.x === second.x) walk(h, second.x + (Math.abs(second.x) < 5 ? 2.6 : -2.6) * Math.sign(second.x), second.z);
     else walk(h, second.x, second.z + (second.z > 9 ? -2.7 : 2.9));
@@ -54,6 +56,7 @@ describe("the buttons in Copycat", () => {
 
   it("need both pairs, and a finished pair stays finished after a hit", () => {
     const { h, floor } = start<Office>(copycat);
+    floor.trail!.solve(0);
     const [a, b] = floor.pairs[0]!.buttons as [Spot, Spot];
     h.player.place(a.x, 0, a.z, 0);
     walk(h, b.x, b.z);
@@ -62,11 +65,12 @@ describe("the buttons in Copycat", () => {
     expect(floor.lock.open).toBe(false);
     h.game.hit();
     expect(floor.pairs[0]!.done).toBe(true);
-    expect(h.game.instance.clue).toBe(floor.pairs[1]!.riddle);
+    expect(h.game.instance.clue).toBe(`Right side: ${floor.pairs[1]!.riddle}`);
   });
 
   it("cost time when two that don't belong together are held down, once each time", () => {
     const { h, floor } = start<Office>(copycat);
+    floor.trail!.solve(0);
     const { all } = floor.pairs[0]!;
     const wrong = all.find(({ right }) => !right)!;
     const other = all.find((one) => one !== wrong && one.right)!;
@@ -81,7 +85,7 @@ describe("the buttons in Copycat", () => {
   it("have a riddle that fits two of the four pictures on each side, and never the same picture twice", () => {
     const riddles = new Set<string>();
     for (let i = 0; i < 60; i++) {
-      const { h, floor } = start<Office>(copycat, `couple-${i}`);
+      const { floor } = start<Office>(copycat, `couple-${i}`);
       const pictures = floor.pairs.flatMap(({ all }) => all.map(({ picture }) => picture));
       expect(new Set(pictures).size).toBe(8);
       floor.pairs.forEach(({ riddle, all, buttons }, side) => {
@@ -93,14 +97,33 @@ describe("the buttons in Copycat", () => {
         expect(buttons.map(({ picture }) => picture).sort()).toEqual([...couple.both].sort());
         for (const { picture } of all) expect((couple.never ?? []) as readonly string[]).not.toContain(picture);
         expect(riddle.split(" ").length, riddle).toBeLessThan(15);
-        // The riddle on screen is about the side they are on.
-        const { x, z } = SIDES[side]![0];
-        h.player.place(x, 0, z, 0);
-        expect(floor.clue).toBe(riddle);
+        // One side after the other, and the clue says which.
+        floor.trail!.solve(side);
+        expect(floor.clue).toBe(`${side ? "Right" : "Left"} side: ${riddle}`);
+        expect(all.every(({ x }) => (side ? x > -0.8 : x < -1.2))).toBe(true);
         riddles.add(riddle);
       });
     }
     expect(riddles.size).toBe(COUPLES.length + SPELLINGS.length);
+  });
+
+  it("ask about one side with a riddle and the other by spelling, every time", () => {
+    for (let i = 0; i < 30; i++) {
+      const { floor } = start<Office>(copycat, `kinds-${i}`);
+      expect(floor.pairs.filter(({ riddle }) => SPELLINGS.some((one) => one.riddle === riddle)).length).toBe(1);
+    }
+  });
+
+  it("do nothing before their own turn", () => {
+    const { h, floor } = start<Office>(copycat);
+    for (const { buttons } of floor.pairs) {
+      const [a, b] = buttons as [Spot, Spot];
+      h.player.place(a.x, 0, a.z, 0);
+      walk(h, b.x, b.z);
+      h.run(CONFIG.copycat.delay - 1);
+    }
+    expect(h.game.instance.trail!.at).toBe(0);
+    expect(floor.pairs.some(({ done }) => done)).toBe(false);
   });
 
   it("never open for one person alone, however fast", () => {
@@ -111,7 +134,8 @@ describe("the buttons in Copycat", () => {
       update(dt);
       (floor as unknown as { copy: { reset(): void } }).copy.reset();
     };
-    for (const { buttons } of floor.pairs) {
+    for (const [i, { buttons }] of floor.pairs.entries()) {
+      floor.trail!.solve(i);
       const [a, b] = buttons as [Spot, Spot];
       h.player.place(a.x, 0, a.z, 0);
       for (let i = 0; i < 6; i++) walk(h, (i % 2 ? a : b).x, (i % 2 ? a : b).z, true);

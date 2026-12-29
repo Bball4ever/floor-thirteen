@@ -10,8 +10,8 @@ const C = CONFIG.nobody;
 
 /** The word a person would say, from its riddle alone. */
 const READ: [RegExp, string][] = [
-  [/fall all day|drum on the roof/, "rain"], [/carrot|gone by spring/, "snow"], [/Owls|before dawn/, "night"],
-  [/crown|every shirt/, "wore"], [/birthday|the door/, "opened"], [/make it fly|once it was dry/, "folded"],
+  [/puddles|drum on the roof/, "rain"], [/carrot|gone by spring/, "snow"], [/Owls|before dawn/, "night"],
+  [/crown|pajamas/, "wore"], [/birthday|the door/, "opened"], [/make it fly|a map/, "folded"],
   [/A nail|nods/, "head"], [/a yard|toes/, "feet"], [/shrug|Parrots/, "shoulders"], [/stand up|Cats/, "lap"],
 ];
 
@@ -28,16 +28,19 @@ describe("the poem in Nobody Here", () => {
     const poems = new Set<string>();
     for (let i = 0; i < 80; i++) {
       const { h, floor } = start(`wish-${i}`);
-      expect(h.hud().notebook ?? floor.notebook).toEqual({ heading: POEM, lines: [], enough: false });
-      while (!floor.notebook!.enough) floor.nextStep!()!.use();
-      // The poem has three blanks, so riddles for any other don't matter.
-      const mine = floor.notebook!.lines.filter((line) => POEM.includes(line.slice(0, 3))).sort();
-      expect(mine.length).toBe(3);
-      const words = mine.map((riddle) => {
-        const said = READ.filter(([hint]) => hint.test(riddle)).map(([, word]) => word);
-        expect(said.length, riddle).toBe(1);
-        return said[0]!;
-      });
+      expect(floor.notebook).toEqual({ title: "The poem", heading: POEM, lines: [], enough: false });
+      const words: string[] = [];
+      for (let blank = 0; blank < 3; blank++) {
+        const said = READ.filter(([hint]) => hint.test(floor.clue!)).map(([, word]) => word);
+        expect(said.length, floor.clue).toBe(1);
+        // It's on the board for that blank, and it goes into the poem.
+        expect(floor.usables!.map(({ label }) => label)).toContain(`Choose \u201c${said[0]}\u201d`);
+        floor.nextStep!()!.use();
+        expect(floor.notebook!.heading).toContain(said[0]!.toUpperCase());
+        words.push(said[0]!);
+      }
+      expect(floor.notebook!.enough).toBe(true);
+      expect(h.pops).toEqual([]);
       expect(words).toEqual(floor.poem.words);
       const lying = floor.things.all.map(({ picture }) => picture as string);
       expect(new Set(lying).size).toBe(6);
@@ -126,7 +129,7 @@ describe("Nobody Here", () => {
     // It comes and gets it.
     h.player.place(0, 0, 18, 0);
     h.run(5);
-    expect(floor.hunt.done).toBe(false);
+    expect(floor.trail!.done).toBe(true);
     expect(floor.lock.open).toBe(true);
     expect(h.pops).toEqual([]);
   });

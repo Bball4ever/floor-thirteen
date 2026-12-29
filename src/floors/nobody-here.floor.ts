@@ -11,7 +11,7 @@ import { BLANKS, fillIn, lyingAround, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
 import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
 import { beside, fixed, onLeft, onNear, onRight, wallLamp } from "./fixtures";
-import { buildRope, buildShell } from "./kit";
+import { buildRope, buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { FloorDef } from "./types";
 
@@ -61,6 +61,10 @@ const nobodyHere: FloorDef = {
 
     const poem = writePoem(riddleRng);
     const { wish } = poem;
+    hangPosters(scope, bounds, "#d9713c", [
+      { wall: "left", along: 6, text: "Everyone went home.\nNobody stayed late." },
+      { wall: "right", along: 20, text: "Employee of\nthe month:\nNobody." },
+    ]);
     const motions = new Motions();
     const verse = new TextPanel(scope, "poem", { width: 4.4, height: 1.5, size: 0.14, background: "#fbf3dc", frame: "#d9713c", at: beside(POEM_AT, 0, 0, 0.02), facing: POEM_AT.facing });
     verse.set(fillIn([]), "#3a2a1c");
@@ -128,7 +132,7 @@ const nobodyHere: FloorDef = {
           return ["Read the whole poem again, now that it has its words.", "Six things lie around on desks. Only one fits all three words.", `It misses the ${nameOf(wish)}. Bring it over.`];
         },
       },
-      { clue: "Nobody feels better now.", hints: [] },
+      { clue: "Nobody feels better now.", hints: ["You won't be followed anymore.", "Something has just come unlocked, too.", "Take the card from its stand, and go home."] },
     ]);
     const instance = {
       bounds,

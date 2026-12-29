@@ -250,7 +250,7 @@ export const CONFIG = {
     missing: 0.25,
     depth: 8,
     /** Extra time to work out what to sink and how to get home. */
-    timeBonus: 65,
+    timeBonus: 50,
     /** Pictures to sink, pictures to leave alone, and how big they are. */
     targets: 3,
     others: 5,

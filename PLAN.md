@@ -349,7 +349,7 @@ Rules for all of it:
 | Quiet Please | The first torn page is at the top. The right book drops the next page. After the third, the bookcase wants its three numbers. Then the reading lamps come on in the back, and the last line of the story says which one has the key to the case under its shade. |
 
 49. (done) **The trail, and the four weakest rooms:** the shared pieces, then Upside Down, Lost and Found, Motion Lights and Budget Cuts.
-50. **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
+50. (done) **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
 51. **The four big ones:** Department Store, Chess Club, Perfectly Normal Office and Quiet Please. The old clue hunt is deleted.
 52. **Every floor its own place:** the lobby's suitcases become keys on the wall, every floor gets its own decorations and its own sound, and one last pass over time, notes and signs.
 
@@ -480,3 +480,4 @@ Used unless Zane says otherwise.
   - Floor 13 has 3 pairs of rules, and nothing new starts after the last keycard.
   - The lobby's keycard is always right beside the carpet, and its sign no longer sends anyone to the bell.
 - **Step 49, The trail and the four weakest rooms:** the line at the top is now the clue for what to do right now, and solving it reveals the next. Pictures that swing aside, number dials, switches, a key under a lampshade and little doors with keyholes. Upside Down, Lost and Found, Motion Lights and Budget Cuts are new from start to finish, with nothing to search.
+- **Step 50, Wet Floor, Nobody Here, Copycat and The Long Hallway:** pipes that steam up a mirror that remembers a locker, a poem that fills up word by word, paintings the copy got wrong, and a hallway where the telephone rings behind the first gate.

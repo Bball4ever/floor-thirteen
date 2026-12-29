@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { makeRng } from "../../src/core/rng";
-import wetFloor, { layTiles, PILES } from "../../src/floors/wet-floor.floor";
+import wetFloor, { layTiles, PILES, pickLockers } from "../../src/floors/wet-floor.floor";
 import { tally } from "./drive";
 import { makeGame } from "./harness";
 import { play, separateRoutes, type Instance } from "./players/wet-floor";
@@ -52,8 +52,9 @@ describe("Wet Floor", () => {
     const right = floor.tiles.filter(({ mark }) => mark?.right);
     const wrong = floor.tiles.filter(({ mark }) => mark && !mark.right);
     expect([right.length, wrong.length]).toEqual([3, 5]);
-    while (!floor.hunt.done) floor.hunt.step!.use();
-    expect(floor.notebook!.lines.filter((line) => line.startsWith("Today"))).toEqual([`Today:\n${floor.pile.riddle}`]);
+    while (floor.trail!.at < 2) floor.nextStep!()!.use();
+    expect(floor.clue).toBe(floor.pile.riddle);
+    expect(floor.notebook!.lines).toContain(`In the locker: ${floor.pile.riddle}`);
     // Touching the edge of a wrong one from beside it.
     h.player.place(wrong[0]!.x - 0.95, 0, wrong[0]!.z, 0);
     h.run(1 / 60);
@@ -74,6 +75,37 @@ describe("Wet Floor", () => {
     h.run(0.1);
     expect(h.pops.length).toBe(pops);
     expect(floor.lock.open).toBe(true);
+  });
+
+  it("has five pipes with their own water, and a clue that says which end to start from", () => {
+    const ways = new Set<boolean>();
+    for (let i = 0; i < 30; i++) {
+      const h = makeGame([wetFloor], { seed: `pipes-${i}` });
+      h.open();
+      const floor = h.game.instance as Instance;
+      expect([...floor.levels].sort()).toEqual([0, 1, 2, 3, 4]);
+      ways.add(floor.flow.up);
+      expect(floor.clue!.indexOf("driest") < floor.clue!.indexOf("fullest")).toBe(floor.flow.up);
+      // Pressing them in that order works, and nothing else is needed.
+      const order = [0, 1, 2, 3, 4].map((level) => floor.levels.indexOf(floor.flow.up ? level : 4 - level));
+      const valves = floor.usables!.filter(({ label }) => label === "Open the valve");
+      for (const at of order) valves[at]!.use();
+      expect(floor.trail!.at).toBe(1);
+      expect(h.pops).toEqual([]);
+    }
+    expect(ways.size).toBe(2);
+  });
+
+  it("has a mirror that shows exactly one locker, and another that looks like it to anyone who forgets", () => {
+    for (let i = 0; i < 50; i++) {
+      const numbers = pickLockers(makeRng(`lockers-${i}`));
+      expect(new Set(numbers).size).toBe(5);
+      const [right, turned] = numbers as [string, string];
+      expect(turned).toBe([...right].reverse().join(""));
+      expect(turned).not.toBe(right);
+      // Nothing that could be read either way.
+      for (const number of numbers) expect(number).not.toMatch(/[018]/);
+    }
   });
 
   it("starts the sinking over after a fall, so nobody can get stuck", () => {

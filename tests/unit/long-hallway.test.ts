@@ -103,7 +103,7 @@ describe("The Long Hallway", () => {
 
   it("shows the picture on both sides of every gate, to whoever comes from either end", () => {
     const { h, floor } = start();
-    const pictures = h.scene.meshes.filter((mesh) => mesh.name === "picture" && mesh.position.z > 0);
+    const pictures = h.scene.meshes.filter((mesh) => mesh.name === "picture" && mesh.position.z > 0 && mesh.position.z < C.stretches[2]!.to + 1);
     expect(pictures.length).toBe(12);
     floor.stretches.forEach(({ from, to }, i) => {
       const [a, b, c, d] = pictures.slice(i * 4, i * 4 + 4) as [typeof pictures[0], typeof pictures[0], typeof pictures[0], typeof pictures[0]];
@@ -133,21 +133,43 @@ describe("The Long Hallway", () => {
     expect(sides.size).toBe(2);
   });
 
-  it("hides what each guest says before its own gate, and keeps it for the way home", () => {
+  it("asks about the next gate, answers behind it, and keeps it all for the way home", () => {
     const { h, floor, press } = start();
-    floor.hunts.forEach((hunt, i) => {
-      const { from, name } = floor.stretches[i]!;
-      h.player.place(0, 0, from - 1, 0);
-      for (const { usable } of hunt.places) {
-        expect(usable.spot.z).toBeLessThan(from - 0.5);
-        expect(usable.spot.z).toBeGreaterThan(i ? floor.stretches[i - 1]!.to : 0);
-      }
-      while (!hunt.done) press(hunt.step!);
-      expect(floor.notebook!.lines.length).toBe(i + 1);
-      expect(floor.notebook!.lines[i]).toBe(`Gate ${i + 1}: \u201c${WALKS[name].caption}\u201d`);
+    floor.stretches.forEach(({ to, name }, i) => {
+      const line = `Gate ${i + 1}: \u201c${WALKS[name].caption}\u201d`;
+      expect(floor.clue).toBe(line);
+      const call = floor.nextStep!()!;
+      // Past this gate, and before the next.
+      expect(call.spot.z).toBeGreaterThan(to + 0.5);
+      expect(call.spot.z).toBeLessThan((floor.stretches[i + 1]?.from ?? 99) - 0.5);
+      press(call);
+      expect(floor.trail!.at).toBe(i + 1);
+      expect(floor.notebook!.lines.join("\n")).toContain(line);
     });
+    floor.nextStep!()!.use();
+    expect(floor.lock.open).toBe(true);
+    for (const { name } of floor.stretches) expect(floor.notebook!.lines.join("\n")).toContain(WALKS[name].caption);
     expect(h.pops).toEqual([]);
-    for (const { caption } of Object.values(WALKS)) expect(caption.split(" ").length).toBeLessThan(15);
+    for (const { caption } of Object.values(WALKS)) expect(caption.split(" ").length).toBeLessThan(13);
+  });
+
+  it("has one key that fits all three numbers, and five that miss by one thing", () => {
+    // Counted by hand, away from the floor.
+    const legs: Partial<Record<WalkName, number>> = { rower: 2, ostrich: 2, frog: 4, giraffe: 4 };
+    for (let i = 0; i < 60; i++) {
+      const { floor } = start(`keys-${i}`);
+      const last = legs[floor.stretches[floor.counted]!.name];
+      expect(last).toBeDefined();
+      floor.trail!.solve(2);
+      expect(floor.clue).toContain(`gate ${floor.counted + 1}`);
+      const said = floor.notebook!.lines.join(" ").match(/(First|Second) number: \d/g)!.map((line) => line.at(-1)!);
+      expect(said.length).toBe(2);
+      const number = `${said.join("")}${last}`;
+      const keys = floor.usables!.map(({ label }) => label.match(/\d+/)![0]);
+      expect(new Set(keys).size).toBe(6);
+      expect(keys.filter((key) => key === number)).toEqual([number]);
+      expect(floor.rooms[0]).toBe(number);
+    }
   });
 
   it("slides the walls past, without a gap, and never moves anything solid", () => {
@@ -180,8 +202,12 @@ describe("The Long Hallway", () => {
   });
 
   it("lets you pick up the keycard in the last room", () => {
-    const { h } = start();
+    const { h, floor } = start();
+    floor.trail!.solve(2);
     const { cardSpot } = h.game;
+    expect(floor.outOfReach!()).toBe("Locked");
+    floor.nextStep!()!.use();
+    expect(floor.outOfReach!()).toBe("");
     h.player.place(cardSpot.x * 0.6, 0, cardSpot.z - 0.9, 0);
     h.run(0.1);
     turnTo(h.player, cardSpot.x, cardSpot.y, cardSpot.z);

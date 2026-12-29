@@ -35,7 +35,7 @@ const WALLS = [
   [5.1, 5.5, 20, 23],
 ] as const;
 
-/** Four pictures and their copies, facing each other. All of them can be seen from the doorway, where nobody is ever copied. */
+/** Four pictures and their copies, facing each other. The copy stays away until they are solved. */
 const HUNG_AT = [1.1, 2.3, 3.5, 4.7];
 /** Pictures that are plainly different the other way around. */
 export const ONE_SIDED: readonly Picture[] = ["shoe", "key", "mug", "giraffe", "fish", "ostrich", "hammer", "saw"];
@@ -177,7 +177,8 @@ const copycat: FloorDef = {
       outOfReach: () => lock.outOfReach(),
       update(dt: number) {
         motions.update(dt);
-        copy.update(dt);
+        // It only gets up once somebody has seen through its paintings.
+        if (trail.at > 0) copy.update(dt);
         press(dt);
       },
       onHit: () => copy.reset(),

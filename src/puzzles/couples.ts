@@ -12,11 +12,11 @@ export interface Couple {
 
 export const COUPLES: readonly Couple[] = [
   { riddle: "One has teeth, the other has hands. Neither can bite or clap.", both: ["comb", "clock"], never: ["key", "teddy", "scissors"] },
-  { riddle: "One has a neck, the other has a spine. No head on either.", both: ["bottle", "book"], never: ["teddy", "chair"] },
-  { riddle: "One has a single eye, the other has a tongue. Nobody sees or talks.", both: ["needle", "shoe"], never: ["teddy", "glasses"] },
+  { riddle: "One has a neck, the other a spine. No head on either.", both: ["bottle", "book"], never: ["teddy", "chair"] },
+  { riddle: "One has an eye, the other a tongue. Neither sees or talks.", both: ["needle", "shoe"], never: ["teddy", "glasses"] },
   { riddle: "One opens in the rain. The other opens doors.", both: ["umbrella", "key"] },
   { riddle: "One gets shorter every night. The other gets rounder, then thinner.", both: ["candle", "moon"], never: ["balloon", "coin"] },
-  { riddle: "One has two rings, the other has two lenses. No weddings, no cameras.", both: ["scissors", "glasses"], never: ["coin"] },
+  { riddle: "One has two rings, the other two lenses. No weddings, no cameras.", both: ["scissors", "glasses"], never: ["coin"] },
   { riddle: "One is full of air. The other is full of stuffing.", both: ["balloon", "teddy"], never: ["bottle", "shoe"] },
   { riddle: "One has a head and a tail. The other needs a head.", both: ["coin", "hat"], never: ["comb", "glasses", "hammer", "umbrella", "teddy"] },
   { riddle: "One gets broken for breakfast. The other does the breaking.", both: ["egg", "hammer"], never: ["bottle"] },
