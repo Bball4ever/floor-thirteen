@@ -155,7 +155,7 @@ describe("The Long Hallway", () => {
 
   it("has one key that fits all three numbers, and five that miss by one thing", () => {
     // Counted by hand, away from the floor.
-    const legs: Partial<Record<WalkName, number>> = { rower: 2, ostrich: 2, frog: 4, giraffe: 4 };
+    const legs: Partial<Record<WalkName, number>> = { ostrich: 2, frog: 4, giraffe: 4 };
     for (let i = 0; i < 60; i++) {
       const { floor } = start(`keys-${i}`);
       const last = legs[floor.stretches[floor.counted]!.name];

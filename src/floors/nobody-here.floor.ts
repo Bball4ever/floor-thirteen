@@ -72,7 +72,7 @@ const nobodyHere: FloorDef = {
     const boards = BOARDS.map((at, i) => {
       const words = shuffled(riddleRng, Object.keys(BLANKS[i]!));
       const right = words.indexOf(poem.words[i]!);
-      const along = (n: number): number => (n - (words.length - 1) / 2) * 0.92;
+      const along = (n: number): number => (n - (words.length - 1) / 2) * c.wordSpacing;
       fixed(scope, at, [along(0) - 0.55, along(words.length - 1) + 0.55, -0.32, 0.62, 0, 0.02], "#5f8a83");
       new TextPanel(scope, "blank", { width: 0.9, height: 0.28, size: 0.6, background: "#5f8a83", at: beside(at, 0, 0.42, 0.03), facing: at.facing }).set(`(${i + 1})____`, "#fff3d2");
       const plates = words.map((word, n) => {
@@ -111,6 +111,9 @@ const nobodyHere: FloorDef = {
       held!.mesh.setEnabled(true);
       lock.unlock();
       trail.solve(3);
+      // Somebody clever may get here with blanks left.
+      verse.set(fillIn(poem.words), "#3a2a1c");
+      for (const { lamp } of boards) lamp.light(false);
       ctx.say(`It holds the ${nameOf(wish)} tight. Nobody has ever looked happier.`);
     };
 
