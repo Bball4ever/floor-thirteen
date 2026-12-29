@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { tally } from "./drive";
+import copycat, { ONE_SIDED } from "../../src/floors/copycat.floor";
+import type { Trail } from "../../src/puzzles/trail";
+import { makeGame } from "./harness";
 import { play, start } from "./players/copycat";
 
 describe("Copycat", () => {
@@ -49,6 +52,27 @@ describe("Copycat", () => {
       expect(shown).toBeGreaterThan(60);
       expect(warned).toBeGreaterThan(60);
     }
+  });
+
+  it("hangs one copy the wrong way around, where nobody is copied while they look", () => {
+    const wrongs = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      const h = makeGame([copycat], { seed: `copies-${i}` });
+      h.open();
+      const floor = h.game.instance as unknown as { painted: string[]; wrong: number; trail: Trail };
+      expect(new Set(floor.painted).size).toBe(4);
+      for (const picture of floor.painted) expect(ONE_SIDED).toContain(picture);
+      wrongs.add(floor.wrong);
+      // The four copies are the only planes on the right wall, and one has its left and right swapped.
+      const flipped = h.scene.meshes.filter((mesh) => mesh.name === "picture" && mesh.getAbsolutePosition().x > 7.8).map((mesh) => {
+        const uv = mesh.getVerticesData("uv")!;
+        return uv[0]! > uv[2]!;
+      });
+      expect(flipped.length).toBe(4);
+      expect(flipped.indexOf(true)).toBe(floor.wrong);
+      expect(flipped.filter(Boolean).length).toBe(1);
+    }
+    expect(wrongs.size).toBe(4);
   });
 
   it("never lets two people pass in the narrow way", () => {

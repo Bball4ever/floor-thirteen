@@ -250,7 +250,10 @@ export const CONFIG = {
     missing: 0.25,
     depth: 8,
     /** Extra time to work out what to sink and how to get home. */
-    timeBonus: 40,
+    timeBonus: 50,
+    /** How full the emptiest pipe is, how much more each next one has, and how far a locker drops as it opens. */
+    gauge: { least: 0.08, step: 0.18 },
+    lockerDrops: 1.6,
     /** Pictures to sink, pictures to leave alone, and how big they are. */
     targets: 3,
     others: 5,
@@ -259,13 +262,13 @@ export const CONFIG = {
     fallen: -2,
   },
   copycat: {
-    /** How often a side is about spelling instead of a riddle. */
-    spelling: 0.5,
-    /** Extra time for the two pairs of buttons, and how wide each is from its middle. */
-    timeBonus: 50,
+    /** Extra time for a picture and two pairs of buttons, and how wide each is from its middle. */
+    timeBonus: 60,
     button: 0.7,
     /** Two that don't belong together count as a mistake after this long. Walking over them doesn't. */
     wrongAfter: 0.6,
+    /** How big the paintings in the doorway are. */
+    painting: 0.86,
     /** The picture above each button. */
     picture: { y: 2.3, size: 0.62 },
     delay: 5,
@@ -442,12 +445,14 @@ export const CONFIG = {
   /** `longList` is how many notes it takes before the notebook opens to two pages. */
   hud: { longList: 6, lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },
   hallway: {
-    /** Extra time for reading three gates. */
-    timeBonus: 20,
+    /** Extra time for three gates, and a key with the right number. */
+    timeBonus: 45,
     /** Between these distances from the elevator, only one way of walking gets you anywhere. */
     stretches: [{ from: 6, to: 12 }, { from: 15, to: 21 }, { from: 24, to: 30 }],
     /** Meters walked on the spot before the building says something. */
     patience: 10,
+    /** Between two rings of the telephone. */
+    ringSeconds: 0.8,
     /** How far you must be facing away from where you're going. 0 is sideways, 1 is straight back. */
     backward: 0.8,
     /** Closer to 0 than this counts as sideways. */
@@ -496,8 +501,10 @@ export const CONFIG = {
   },
   /** Nobody Here. */
   nobody: {
+    /** From one word on a board to the next. */
+    wordSpacing: 0.92,
     /** Extra time for a poem, three riddles, one errand and being caught on purpose. */
-    timeBonus: 50,
+    timeBonus: 65,
     /** Slower than walking, but it never stops, and it goes the long way around to come up from behind. */
     speed: 3,
     sneakCost: 10,

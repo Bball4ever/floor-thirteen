@@ -1,6 +1,5 @@
 import type { FloorInstance } from "../../../src/floors/types";
 import wetFloor, { type Layout } from "../../../src/floors/wet-floor.floor";
-import type { ClueHunt } from "../../../src/puzzles/clue-hunt";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 
@@ -52,7 +51,9 @@ export function separateRoutes(tiles: boolean[][]): number {
 export type Instance = FloorInstance & {
   layout: Layout;
   tiles: { x: number; z: number; mark: { right: boolean; done: boolean } | null }[];
-  hunt: ClueHunt;
+  levels: number[];
+  flow: { up: boolean };
+  numbers: string[];
   pile: { riddle: string; sink: readonly string[]; keep: readonly string[] };
   lock: { open: boolean };
 };
@@ -62,17 +63,21 @@ export const at = ([row, col]: readonly [number, number]) => ({ x: -6 + (col + 0
 export const play = (remembers: boolean) => (seed: string, spot: number, extra: Extra = {}) =>
   drive<Instance>(wetFloor, { seed, spot, seconds: SECONDS, ...extra }, ({ h, floor }) => {
     const out = floor.layout.ways[0].map(at);
+    // Reads what to sink on solid ground, never on a tile.
+    let read = 6.5;
     const visited: { x: number; z: number }[] = [];
     return (): Plan => {
       const { x, z } = h.player.pos;
-      if (!floor.hunt.done) return {};
+      if (floor.trail!.at < 2) return {};
+      if ((read -= 0.25) > 0) return { wait: true };
       if (!h.game.hasCard) {
         visited.push({ x, z });
         // Out along the way with everything to sink, so the other is left for the way home.
         const avoid = (cx: number, cz: number): boolean => cz > 3 && cz < 21 && !out.some((tile) => Math.abs(tile.x - cx) < 0.75 && Math.abs(tile.z - cz) < 0.75);
         // The rest of the way passes every target by itself. Only the first row can be entered past one.
         const next = floor.tiles.find((tile) => tile.z < 4 && tile.mark?.right && !tile.mark.done && !floor.lock.open);
-        return { avoid, goal: next && { x: next.x, z: next.z } };
+        const { cardSpot } = h.game;
+        return { avoid, goal: next ? { x: next.x, z: next.z } : { x: cardSpot.x, z: cardSpot.z - 0.8 } };
       }
       if (remembers) return {};
       const back = visited.filter((spot) => spot.z < z - 0.6).at(-1);

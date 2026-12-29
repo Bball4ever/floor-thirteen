@@ -12,14 +12,14 @@ interface Word {
 /** The words that can be missing from each blank in the poem. */
 export const BLANKS: readonly Record<string, Word>[] = [
   {
-    rain: { fits: ["hat", "shoe", "umbrella"], riddles: ["I fall all day and never get hurt.", "I drum on the roof, and I have no hands."] },
+    rain: { fits: ["hat", "shoe", "umbrella"], riddles: ["I fill the puddles and wash the windows.", "I drum on the roof, and I have no hands."] },
     snow: { fits: ["hat", "shoe", "scarf", "blanket"], riddles: ["Roll me up, add a carrot, and I'm a man.", "I'm white and quiet, and I'm gone by spring."] },
     night: { fits: ["book", "blanket"], riddles: ["Owls wait up for me. The sun never does.", "I come after evening, and I leave before dawn."] },
   },
   {
-    wore: { fits: ["hat", "shoe", "scarf"], riddles: ["What the king did with his crown.", "What you did with every shirt in the laundry."] },
+    wore: { fits: ["hat", "shoe", "scarf"], riddles: ["What the king did with his crown.", "What you did with your pajamas, all night long."] },
     opened: { fits: ["umbrella", "book"], riddles: ["What you did to every present on your birthday.", "What you did to the door before you walked in."] },
-    folded: { fits: ["umbrella", "scarf", "blanket"], riddles: ["What you did to paper to make it fly.", "What you did to the laundry once it was dry."] },
+    folded: { fits: ["umbrella", "scarf", "blanket"], riddles: ["What you did to paper to make it fly.", "What you did to a map to fit it in your pocket."] },
   },
   {
     head: { fits: ["hat", "umbrella"], riddles: ["A nail has one. A bed has one. So do you.", "It nods when you agree."] },
@@ -36,6 +36,9 @@ export const POEM = [
   "I kept it right over my (3)____. Now it's lost.",
   "Bring it to Nobody, whatever the cost.",
 ].join("\n");
+
+/** The poem with the first few words back in it. */
+export const fillIn = (words: readonly string[]): string => words.reduce((poem, word, i) => poem.replace(`(${i + 1})____`, word.toUpperCase()), POEM);
 
 export const LOST: readonly Picture[] = ["hat", "shoe", "scarf", "umbrella", "book", "blanket"];
 

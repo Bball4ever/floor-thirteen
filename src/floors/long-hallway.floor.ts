@@ -2,15 +2,18 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Paint } from "../core/paint";
 import type { Player } from "../core/player";
-import { pick } from "../core/rng";
+import { pick, type Rng } from "../core/rng";
+import type { Vec3 } from "../core/physics";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
-import { ClueHunt } from "../puzzles/clue-hunt";
+import { Motions } from "../core/motions";
+import { GlassCase } from "../puzzles/case";
+import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
+import { beside, fixed, hang, loose, onLeft, onRight, type Kind } from "./fixtures";
 import { PictureSheet } from "../puzzles/pictures";
-import type { Place } from "./furniture";
 import { ELEVATOR_FRONT } from "./kit";
 import { shape } from "./shapes";
-import type { FloorDef, Usable } from "./types";
+import type { FloorDef } from "./types";
 
 const LAMP = "#f2dc9b";
 const HALF = 1.75;
@@ -23,13 +26,22 @@ const REPEAT = 2;
 /** Half the width of the way through each gate. The pictures hang on both sides of it. */
 const GATE = 0.75;
 
-/** Left behind before each gate. One of the two holds what the guest in the picture has to say. */
-const HIDING: readonly (readonly Place[])[] = [
-  [{ piece: "suitcase", x: -1.5, z: 2.6, turn: 3 }, { piece: "plant", x: 1.4, z: 3.8 }],
-  [{ piece: "bin", x: -1.45, z: 13.7 }, { piece: "coat", x: 1.4, z: 13.4, turn: 1 }],
-  [{ piece: "plant", x: -1.4, z: 22.4 }, { piece: "suitcase", x: 1.5, z: 22.8, turn: 1 }],
+/** What waits on the wall behind each gate. Every one of them has something to say. */
+const CALLS: readonly { kind: Kind; at: ReturnType<typeof onLeft> }[] = [
+  { kind: "telephone", at: onRight(HALF, 13.5) }, { kind: "bell", at: onLeft(-HALF, 22.5) }, { kind: "coat", at: onRight(HALF, 31.4) },
 ];
-const JOKES = ["A guest left this behind. The guest was also left.", "Do not disturb. It took hours to settle.", "Housekeeping has been here. Housekeeping never left."];
+/** Six room keys, on the left wall of the last room. */
+const KEYS = [1.85, 1.15].flatMap((y) => [32.9, 33.8, 34.7].map((z) => onLeft(-ROOM.halfWidth, z, y)));
+
+/** How many legs a guest has, for the ones nobody could argue about. The rower's don't show, and a crab's are hard to count. */
+export const LEGS: Partial<Record<WalkName, number>> = { ostrich: 2, frog: 4, giraffe: 4 };
+
+/** Six room numbers. The first is right, and each of the others gets one thing wrong. */
+export function pickRooms(rng: Rng, last: number): string[] {
+  const [a, b, c] = shuffled(rng, [1, 3, 5, 6, 7, 8, 9]) as [number, number, number];
+  const other = 6 - last;
+  return [[a, b, last], [b, a, last], [a, b, other], [b, a, other], [a, c, last], [c, b, last]].map((digits) => digits.join(""));
+}
 
 /** The other guest on a gate. The note there has to settle it, and a rower's feet never touch the ground either. */
 export const confused = (name: WalkName, other: WalkName): boolean => name === other || (name === "frog" && other === "rower");
@@ -91,7 +103,7 @@ const longHallway: FloorDef = {
   allows: ["mannequins", "bad-lights"],
   timeBonus: c.timeBonus,
   build(ctx) {
-    const { scope, player, riddleRng } = ctx;
+    const { scope, player, riddleRng, sound } = ctx;
     const bounds = { minX: -ROOM.halfWidth, maxX: ROOM.halfWidth, maxZ: ROOM.to };
     const colors = { floor: "#7a3b3f", wall: "#d8c39a", ceiling: "#e9dfc6", trim: "#5b2e2a" };
     const T = 0.2;
@@ -114,7 +126,9 @@ const longHallway: FloorDef = {
 
     // The rower is always one of the three.
     const others = shuffled(riddleRng, (Object.keys(WALKS) as WalkName[]).filter((name) => name !== "rower"));
-    const walks = shuffled(riddleRng, ["rower", ...others.slice(0, c.stretches.length - 1)] as WalkName[]);
+    // One of the first two has legs to count.
+    const three = shuffled(riddleRng, ["rower", ...others.slice(0, c.stretches.length - 1)] as WalkName[]);
+    const walks = three.slice(0, 2).some((name) => LEGS[name]) ? three : [three[2]!, ...three.slice(0, 2)];
     const gates = walks.map((name) => shuffled(riddleRng, [name, pick(riddleRng, (Object.keys(WALKS) as WalkName[]).filter((other) => !confused(name, other)))]));
     const sheet = new PictureSheet(scope, gates.flat().map((name) => ({ picture: WALKS[name].picture })), "#8c3f4f");
 
@@ -154,45 +168,95 @@ const longHallway: FloorDef = {
       return { from, to, name, /** Who is on the gate, from left to right. */ shown: gates[i]!, sliding, slid: 0 };
     });
     scope.dimWithRoom(LAMP, 0.8);
-    const hunts = walks.map((name, i) => new ClueHunt(ctx, HIDING[i]!, [`Gate ${i + 1}: \u201c${WALKS[name].caption}\u201d`], [JOKES[i]!]));
-
     const cardSpots = [[-2.8, 36.5], [0, 37], [2.8, 36.5], [2.8, 33.5]].map(([x, z]) => {
       shape(scope, "table", { minX: x! - 0.35, maxX: x! + 0.35, minY: 0, maxY: 1.05, minZ: z! - 0.35, maxZ: z! + 0.35 }, "#6e3a2a");
       return { x: x!, y: 1.3, z: z! };
     });
 
+    const motions = new Motions();
+    const lock = new GlassCase(ctx);
+    const calls = CALLS.map(({ kind, at }) => hang(scope, motions, kind, at));
+    // Somebody whose legs can be counted, from any gate but the last. That one is still on everybody's mind.
+    const counted = pick(riddleRng, [0, 1].filter((i) => LEGS[walks[i]!]));
+    const rooms = pickRooms(riddleRng, LEGS[walks[counted]!]!);
+    const says = ["First number", "Second number"].map((which, i) => `${which}: ${rooms[0]![i]}.`);
+    const board = shuffled(riddleRng, rooms);
+    const right = board.indexOf(rooms[0]!);
+    const tags = new PictureSheet(scope, board.map((text) => ({ text })), "#d9a441");
+    KEYS.forEach((at, i) => {
+      fixed(scope, at, [-0.03, 0.03, 0.27, 0.33, 0, 0.08], "#d9a441", 0.2);
+      tags.flat(i, beside(at, 0, 0.02, 0.05), at.facing, 0.6);
+    });
+    const keys = new PickOne(ctx, KEYS.map((at, i) => ({ spot: beside(at, 0, 0, 0.08), label: `Take the key to room ${board[i]}` })), right, () => {
+      lock.unlock();
+      trail.solve(3);
+    }, "That guest is still in their room.");
+    const line = (i: number): string => `Gate ${i + 1}: \u201c${WALKS[walks[i]!]!.caption}\u201d`;
+    const answer = (i: number, text: string) => ({
+      spot: calls[i]!.spot, label: calls[i]!.label,
+      use: () => {
+        if (trail.at > i) return;
+        calls[i]!.open(text);
+        sound.pickup();
+        trail.solve(i);
+      },
+    });
+    const gateLink = (i: number, call: ReturnType<typeof answer>, note: string, plainly: string): Link => ({
+      clue: line(i), note, usables: [call], step: call,
+      get hints() {
+        // Through the gate already: what's left is on the wall.
+        if (player.pos.z > c.stretches[i]!.to) return ["You're through. Something on the wall here has more to say.", "It's the one with the red light.", `${call.label}.`];
+        return ["Two guests hang on every gate. Only one of them could say that.", `Do as that guest does. It's the ${walks[i]}.`, plainly];
+      },
+    });
+    const trail: Trail = new Trail([
+      gateLink(0, answer(0, says[0]!), line(0), WALKS[walks[0]!]!.plainly),
+      gateLink(1, answer(1, says[1]!), `${says[0]}\n${line(1)}`, WALKS[walks[1]!]!.plainly),
+      gateLink(2, answer(2, "The last number has legs."), `${says[1]}\n${line(2)}`, WALKS[walks[2]!]!.plainly),
+      {
+        clue: `Last number: the legs on your guest from gate ${counted + 1}. Find the key.`,
+        note: `Last number: how many legs your guest from gate ${counted + 1} has.`,
+        get usables() { return keys.usables; },
+        get step() { return keys.step; },
+        hints: ["Your notes have the first two numbers, in order.", `Your guest from gate ${counted + 1} was the ${walks[counted]}. Count its legs.`, `Take the key to room ${rooms[0]}.`],
+      },
+      {
+        clue: "Checked out. The way back is as strange as the way in.",
+        hints: ["Every gate still wants the same walk.", "Your notes say how each guest walks.", "Walk each gate the way you did coming in."],
+      },
+    ]);
+    /** Until the light over the next thing on the wall blinks again. The telephone rings with it. */
+    let ring = 0;
+    const bulbs = CALLS.map(({ at }) => loose(scope, beside(at, 0, 0.55), [-0.06, 0.06, -0.06, 0.06, 0, 0.08], "#ff5a3c", 1, "bulb"));
+
     let lastZ = player.pos.z;
     /** How far they have walked without getting anywhere. */
     let walked = 0;
     let teased = false;
-    const instance = {
+    return follow(trail, {
       bounds,
       height: HEIGHT,
       cardSpots,
       stretches,
-      hunts,
-      get notebook() {
-        return { heading: "", enough: hunts.every(({ done }) => done), lines: hunts.flatMap(({ notebook }) => notebook.lines) };
-      },
-      get clue() {
-        return hunts.every(({ done }) => done) ? "One guest on each gate wrote a note. Walk like that one does." : "Two guests on every gate, and only one way through. Find the notes.";
-      },
-      get hints() {
-        const next = c.stretches.findIndex(({ to }) => player.pos.z < to);
-        if (next < 0) return [];
-        const { caption, plainly } = WALKS[walks[next]!];
-        return [`Gate ${next + 1} has two pictures. Only one of them could have written the note.`, caption, plainly];
-      },
-      get usables(): readonly Usable[] {
-        return hunts.flatMap(({ usables }) => usables);
-      },
-      /** Whatever is lying before the next gate. */
-      nextStep: () => hunts.find((hunt, i) => !hunt.done && player.pos.z < c.stretches[i]!.from && player.pos.z > (c.stretches[i - 1]?.to ?? -Infinity))?.step ?? null,
+      lock,
+      rooms,
+      counted,
+      cardPlaced: (spot: Vec3) => lock.place(spot),
+      outOfReach: () => lock.outOfReach(),
       // Only in the far room. In the hall you can't look where you're going.
       roam: (_x: number, z: number) => z > END,
       slides: (z: number) => c.stretches.some(({ from, to }) => z > from - 0.9 && z < to + 0.9),
-      update() {
+      update(dt: number) {
+        motions.update(dt);
         const { pos, yaw } = player;
+        // Whoever got through a gate is called to what waits behind it.
+        const waiting = c.stretches[trail.at];
+        if (waiting && pos.z > waiting.to && (ring -= dt) <= 0) {
+          ring = c.ringSeconds;
+          if (trail.at === 0) sound.ding();
+          bulbs[trail.at]!.setEnabled(!bulbs[trail.at]!.isEnabled());
+        }
+        bulbs.forEach((bulb, i) => i < trail.at && bulb.setEnabled(false));
         const moved = pos.z - lastZ;
         const stretch = stretches.find(({ from, to }) => [pos.z, lastZ].every((z) => z > from && z < to));
         if (stretch && moved !== 0 && Math.abs(moved) < 1) {
@@ -218,8 +282,7 @@ const longHallway: FloorDef = {
       onHit() {
         lastZ = player.pos.z;
       },
-    };
-    return instance;
+    });
   },
 };
 

@@ -2,12 +2,18 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CONFIG } from "../config";
 import type { Vec3 } from "../core/physics";
 import { Copycat } from "../entities/copycat";
+import { TextPanel } from "../core/text-panel";
+import { Motions } from "../core/motions";
+import type { Picture } from "../puzzles/art";
+import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { pickQuartets } from "../puzzles/couples";
 import { PictureSheet } from "../puzzles/pictures";
 import { nameOf } from "../puzzles/things";
+import { follow, PickOne, Trail } from "../puzzles/trail";
 import { buildShell } from "./kit";
 import { sconces, shape } from "./shapes";
+import { beside, fixed, hangPictures, onFar, onLeft, onRight } from "./fixtures";
 import type { FloorDef } from "./types";
 
 const HEIGHT = 2.9;
@@ -29,8 +35,10 @@ const WALLS = [
   [5.1, 5.5, 20, 23],
 ] as const;
 
-/** Where the first wall ends, and the buttons begin. */
-const SIDES_FROM = 6.4;
+/** Four pictures and their copies, facing each other. The copy stays away until they are solved. */
+const HUNG_AT = [1.1, 2.3, 3.5, 4.7];
+/** Pictures that are plainly different the other way around. */
+export const ONE_SIDED: readonly Picture[] = ["shoe", "key", "mug", "giraffe", "fish", "ostrich", "hammer", "saw"];
 
 const CARD_SPOTS = [
   [-6.8, 21.5],
@@ -75,7 +83,7 @@ const copycat: FloorDef = {
     const copy = new Copycat(ctx, "#c2477f");
     const lock = new GlassCase(ctx);
     const [up, down] = [scope.material("#c2477f", 0.3), scope.material("#fff3d2", 0.9)];
-    const quartets = pickQuartets(riddleRng, SIDES.length);
+    const quartets = pickQuartets(riddleRng);
     const sheet = new PictureSheet(scope, quartets.flatMap(({ shown }) => shown.map((picture) => ({ picture }))), "#c2477f");
     const pairs = SIDES.map((side, at) => {
       const { both, shown, riddle, hint } = quartets[at]!;
@@ -90,8 +98,9 @@ const copycat: FloorDef = {
       return { done: false, riddle, hint, all, /** The two that belong together. */ buttons: all.filter(({ right }) => right), /** How long two wrong ones have been down. */ wrong: 0 };
     });
     const press = (dt: number): void => {
-      for (const pair of pairs) {
-        if (pair.done) continue;
+      // Only the side being asked about listens.
+      const pair = pairs[trail.at - 1];
+      if (pair && !pair.done) {
         const pressed = pair.all.filter(({ mesh, under }) => {
           const on = under(player.pos) || under(copy.at);
           mesh.material = on ? down : up;
@@ -102,48 +111,82 @@ const copycat: FloorDef = {
         if (pressed.length < 2) pair.wrong = 0;
         else if (pressed.every(({ right }) => right)) {
           // A finished pair stays down and lit.
-          pair.done = true;
-          if (pairs.every(({ done }) => done)) lock.unlock();
-          else sound.flip();
+          finish(trail.at - 1);
         } else if ((pair.wrong += dt) >= c.wrongAfter && before < c.wrongAfter) {
           ctx.mistake();
           ctx.say("Those two have never met.");
         }
       }
     };
-    /** The side they are on, unless it is finished. Nothing until they are past the first wall. */
-    const asking = () => {
-      if (player.pos.z < SIDES_FROM && !pairs.some(({ done }) => done)) return undefined;
-      const here = pairs[player.pos.x < -1 ? 0 : 1]!;
-      return here.done ? pairs.find(({ done }) => !done) : here;
+    const finish = (i: number): void => {
+      pairs[i]!.done = true;
+      for (const { mesh } of pairs[i]!.buttons) [mesh.material, mesh.position.y] = [down, 0.01];
+      if (pairs.every(({ done }) => done)) lock.unlock();
+      else sound.flip();
+      trail.solve(i + 1);
     };
-    const instance = {
+
+    // The copy tried its hand at painting first.
+    const motions = new Motions();
+    const painted = shuffled(riddleRng, ONE_SIDED).slice(0, HUNG_AT.length);
+    const wrong = Math.floor(riddleRng() * painted.length);
+    hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onLeft(-8, HUNG_AT[i]!)), "#8a4b2a", () => ({ size: c.painting }));
+    const copies = hangPictures(scope, motions, painted.map((picture) => ({ picture })), painted.map((_, i) => onRight(8, HUNG_AT[i]!)), "#c2477f", (i) => ({ size: c.painting, mirrored: i === wrong, name: `the copy of the ${nameOf(painted[i]!)}` }));
+    for (const [at, color] of [[onLeft(-8, 2.9, 2.35), "#8a4b2a"], [onRight(8, 2.9, 2.35), "#c2477f"]] as const) {
+      fixed(scope, at, [-0.7, 0.7, -0.14, 0.14, 0, 0.02], color);
+      new TextPanel(scope, "title", { width: 1.3, height: 0.24, size: 0.62, background: "#fbf3dc", at: beside(at, 0, 0, 0.03), facing: at.facing }).set(color === "#8a4b2a" ? "ORIGINALS" : "COPIES", "#3a2a1c");
+    }
+    // What to do with the buttons, for everyone, for free.
+    const rules = onFar(0, WALLS[0]![2], 2.42);
+    new TextPanel(scope, "rules", { width: 3.6, height: 0.62, size: 0.34, background: "#fbf3dc", frame: "#c2477f", at: beside(rules, 0, 0, 0.02), facing: rules.facing }).set("TWO BELONG TOGETHER\nBoth buttons down at once, please.", "#3a2a1c");
+    const spotted = new PickOne(ctx, copies, wrong, () => {
+      copies[wrong]!.open(quartets[0]!.riddle);
+      sound.ding();
+      trail.solve(0);
+    }, "That one is copied perfectly.");
+    const sideLink = (i: number) => {
+      const { buttons, riddle, hint } = pairs[i]!;
+      const which = `${i ? "Right" : "Left"} side: ${riddle}`;
+      const [one, other] = buttons.map(({ picture }) => nameOf(picture));
+      return {
+        clue: which, note: i ? which : `Find the two that belong together. Both buttons down at once.\n${which}`,
+        look: { spot: { x: buttons[1]!.x, y: 0.04, z: buttons[1]!.z }, see: () => finish(i) },
+        hints: [hint, "Press both at once. Somebody walks wherever you walked, five seconds later.", `Stand on the ${one}, then on the ${other}, and wait there.`],
+      };
+    };
+    const trail: Trail = new Trail([
+      {
+        clue: "Originals on the left, copies on the right. One was copied wrong.",
+        get usables() { return spotted.usables; },
+        get step() { return spotted.step; },
+        hints: ["Stay in the doorway and look from wall to wall.", "One of the copies faces the other way.", `It's the copy of the ${nameOf(painted[wrong]!)}.`],
+      },
+      sideLink(0),
+      sideLink(1),
+      {
+        clue: "Take the card. Somebody is still on the way in.",
+        hints: ["Your copy walks exactly where you walked.", "Two people don't fit in the narrow way.", "Let it come through first, step aside, then go."],
+      },
+    ]);
+    return follow(trail, {
       bounds,
       height: HEIGHT,
       cardSpots,
       copy,
       lock,
       pairs,
-      get clue() {
-        if (lock.open) return undefined;
-        return asking()?.riddle ?? "On each side, two of four belong together. Press both at once.";
-      },
-      get hints() {
-        if (lock.open) return ["Your copy walks exactly where you walked. Go home another way."];
-        const pair = asking();
-        if (!pair) return ["Go around the first wall, on either side.", "Your copy walks wherever you walked, five seconds later. So it can press buttons."];
-        const [one, other] = pair.buttons.map(({ picture }) => nameOf(picture));
-        return [pair.hint, `One of them is the ${one}.`, `Stand on the ${one}, then the ${other}. Your copy gets the first one.`];
-      },
+      painted,
+      wrong,
       cardPlaced: (spot: Vec3) => lock.place(spot),
       outOfReach: () => lock.outOfReach(),
       update(dt: number) {
-        copy.update(dt);
+        motions.update(dt);
+        // It only gets up once somebody has seen through its paintings.
+        if (trail.at > 0) copy.update(dt);
         press(dt);
       },
       onHit: () => copy.reset(),
-    };
-    return instance;
+    });
   },
 };
 

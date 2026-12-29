@@ -191,17 +191,17 @@ export function hang(scope: Scope, motions: Motions, kind: Kind, at: WallAt): Fi
 }
 
 /** Several framed pictures of the same size, drawn from one sheet. */
-export function hangPictures(scope: Scope, motions: Motions, marks: readonly Mark[], places: readonly WallAt[], frame: string, each: (i: number) => { size?: number; over?: boolean; name?: string }): Fixture[] {
+export function hangPictures(scope: Scope, motions: Motions, marks: readonly Mark[], places: readonly WallAt[], frame: string, each: (i: number) => { size?: number; over?: boolean; mirrored?: boolean; name?: string }): Fixture[] {
   const sheet = new PictureSheet(scope, marks, shade(frame, -0.3));
   return marks.map((_, i) => hangPicture(scope, motions, sheet, i, places[i]!, { frame, ...each(i) }));
 }
 
 /** A framed picture that swings aside. */
-function hangPicture(scope: Scope, motions: Motions, sheet: PictureSheet, i: number, at: WallAt, options: { frame?: string; size?: number; /** Hangs the wrong way up. */ over?: boolean; name?: string } = {}): Fixture {
+function hangPicture(scope: Scope, motions: Motions, sheet: PictureSheet, i: number, at: WallAt, options: { frame?: string; size?: number; /** Hangs the wrong way up. */ over?: boolean; /** Left and right swapped. */ mirrored?: boolean; name?: string } = {}): Fixture {
   const { frame = BRASS, size = CONFIG.fixtures.picture, over = false } = options;
   const half = size / 2;
   const moving = loose(scope, at, [-half - 0.05, half + 0.05, -half - 0.05, half + 0.05, 0.01, 0.045], frame);
-  const face = sheet.flat(i, beside(at, 0, 0, 0.05), at.facing, size);
+  const face = sheet.flat(i, beside(at, 0, 0, 0.05), at.facing, size, options.mirrored);
   if (over) face.rotation.z = Math.PI;
   carry(moving, face);
   const note = hiddenNote(scope, at, size, size);

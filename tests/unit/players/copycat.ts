@@ -13,11 +13,21 @@ export const play = (minds: boolean, sprint = false) => (seed: string, spot: num
   drive<Instance>(copycat, { seed, spot, seconds: SECONDS, ...extra }, ({ h, floor, rng }) => {
     const wait = rng() * 0.6;
     let since = 0;
+    let part = 0;
+    let read = 0;
     let pair = 0;
     let button = 0;
     let stoodFor = 0;
     return (): Plan => {
       since += 0.25;
+      if (floor.trail!.at === 0) return { sprint };
+      // Whoever knows the copy is coming reads the next clue back in the doorway.
+      if (floor.trail!.at !== part) [part, read] = [floor.trail!.at, minds ? 4 : 0];
+      if ((read -= 0.25) > 0) {
+        // Not through whoever is just coming from there.
+        const path = floor.copy.visible ? floor.copy.path.filter((at, i) => i % 6 === 0 && at.time < floor.copy.path[0]!.time + 2.2) : [];
+        return { goal: { x: 0, z: 1.8 }, sprint, avoid: (cx, cz) => path.some((at) => Math.hypot(at.x - cx, at.z - cz) < 0.95) };
+      }
       if (!floor.lock.open) {
         // On one button for a moment, then on the other until the copy catches up. If that fails, once more.
         const now = floor.pairs.findIndex(({ done }) => !done);
@@ -60,5 +70,7 @@ export const play = (minds: boolean, sprint = false) => (seed: string, spot: num
 export function start() {
   const h = makeGame([copycat]);
   h.open();
+  // It only gets up after the paintings.
+  h.game.instance.trail!.solve(0);
   return { h, copy: (h.game.instance as Instance).copy };
 }
