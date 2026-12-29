@@ -145,11 +145,8 @@ const chessClub: FloorDef = {
         const level = Math.cos(player.pitch) * ahead;
         return { x: eye.x + Math.sin(player.yaw) * level, y: eye.y - Math.sin(player.pitch) * ahead, z: eye.z + Math.cos(player.yaw) * level };
       },
-      get label() {
-        return hunt.done ? `Claim the ${symbols[i]}` : "Find every move first";
-      },
+      label: `Claim the ${symbols[i]}`,
       use() {
-        if (!hunt.done) return sound.thud();
         if (puzzle.walk[puzzle.step]!.to !== i) {
           ctx.mistake();
           ctx.say("That was no legal move. Start again.");
@@ -290,7 +287,7 @@ const chessClub: FloorDef = {
       },
       get clue() {
         if (lock.open) return "Good game. Take your prize.";
-        if (!hunt.done) return "You are a piece, too. Three pages know which.";
+        if (!hunt.done) return `You're a piece, too. Three pages know which. Start on the ${symbols[walk[0]!.from]}.`;
         return `Start on the ${symbols[walk[0]!.from]}. Move like each page says. Claim where you land.`;
       },
       get hints() {

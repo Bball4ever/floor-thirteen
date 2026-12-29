@@ -76,7 +76,6 @@ export class TextPanel {
     if (!this.texture) return;
     const context = this.texture.getContext() as CanvasRenderingContext2D;
     const { width, height } = this.texture.getSize();
-    const size = Math.round(height * this.options.size);
     context.fillStyle = this.options.background;
     context.fillRect(0, 0, width, height);
     if (this.options.frame) {
@@ -85,10 +84,18 @@ export class TextPanel {
       context.strokeRect(0, 0, width, height);
     }
     context.fillStyle = color;
-    context.font = `${size}px ${this.options.font ?? "Georgia, serif"}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    const lines = wrap(context, text, width * 0.88);
+    // Letters are wider on some computers than on others, so they shrink until all of it fits.
+    let size = Math.round(height * this.options.size);
+    let lines: string[] = [];
+    for (; ; size--) {
+      context.font = `${size}px ${this.options.font ?? "Georgia, serif"}`;
+      lines = wrap(context, text, width * 0.88);
+      const widest = Math.max(...lines.map((line) => context.measureText(line).width));
+      const tall = ((lines.length - 1) * 1.25 + 1) * size;
+      if (size <= 8 || (widest <= width * 0.9 && tall <= height * 0.96)) break;
+    }
     lines.forEach((line, i) => {
       context.fillText(line, width / 2, height / 2 + (i - (lines.length - 1) / 2) * size * 1.25);
     });

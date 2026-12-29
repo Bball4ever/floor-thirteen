@@ -286,7 +286,7 @@ const quietPlease: FloorDef = {
         if (lock.open) return "The end. Return your card at the front desk.";
         if (stage.thingsBack) return "The last bookcase wants three numbers. Every story knows one.";
         if (stage.pagesBack) return "Three stories lost something. Bring back what belongs in each.";
-        return hunt.done ? "Pull out the books they came from. First page first." : "Someone tore pages out of three books. Find them. Quietly.";
+        return hunt.done ? "Pull out the books they came from. First page first." : "Three torn pages are hidden. Pull out their books, in order. Quietly.";
       },
       get hints() {
         if (lock.open) return [];
@@ -306,7 +306,7 @@ const quietPlease: FloorDef = {
         if (lock.open) return [];
         if (stage.thingsBack) return [...dials.map(({ usable }) => usable), push];
         if (stage.pagesBack) return [...lying(), ...(things.held ? slots : []), push];
-        return [...hunt.usables, ...(hunt.done ? books.filter(({ tale }) => !stage.pulled.includes(tale)).map(({ usable }) => usable) : []), push];
+        return [...hunt.usables, ...books.filter(({ tale }) => !stage.pulled.includes(tale)).map(({ usable }) => usable), push];
       },
       nextStep() {
         if (lock.open) return null;

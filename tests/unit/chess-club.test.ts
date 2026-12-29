@@ -78,14 +78,13 @@ describe("the chess puzzle", () => {
     const { h, floor } = start();
     h.game.timer.frozen = true;
     h.run(1);
-    // Nothing can be claimed before every page is found.
-    const first = at(floor.squares[floor.puzzle.walk[0]!.to]!);
+    // Nobody has to find a page first. This is all done without one.
+    const { walk } = floor.puzzle;
+    const first = at(floor.squares[walk[0]!.to]!);
     h.player.place(first.x, 0, first.z, 2);
     h.run(1 / 60);
-    expect(h.hud().prompt).toBe("Find every move first");
-    findAll(floor);
-    const { walk } = floor.puzzle;
-    floor.nextStep!()!.use();
+    expect(h.hud().prompt).toBe(`Claim the ${floor.symbols[walk[0]!.to]}`);
+    h.run(1 / 60, {}, true);
     expect(floor.puzzle.step).toBe(1);
     const right = floor.squares.indexOf(floor.squares[floor.puzzle.walk[1]!.to]!);
     const wrong = floor.squares.findIndex((_, i) => i !== right && i !== floor.puzzle.walk[1]!.from);
