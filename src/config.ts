@@ -112,6 +112,20 @@ export const CONFIG = {
     /** How big something you can carry is. */
     thing: 0.42,
   },
+  /** Things on the walls, and lamps with something under the shade. */
+  fixtures: {
+    /** How high the middle of a thing on a wall is. Everyone can reach it. */
+    height: 1.55,
+    /** How long one takes to swing aside. */
+    moveSeconds: 0.6,
+    /** A picture in its frame, across. */
+    picture: 0.72,
+    /** Between two dials, two switches and two plates of the same lock. */
+    dials: 0.5,
+    switches: 0.42,
+    /** Half the thickness of a lamp's foot, which people walk around. */
+    lampFoot: 0.16,
+  },
   /** Hints, for whoever is stuck: what the first, second and third cost, and after how long the offer lights up. */
   frontDesk: { costs: [5, 10, 15], stuckAfter: 40 },
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */

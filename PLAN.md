@@ -315,6 +315,44 @@ Rules for all of it: every puzzle has one answer, and tests prove it. Whatever i
 
 If unsure: optional, fair, and harder.
 
+### One clue leads to the next
+Zane's request: more like an escape room. No boxes or suitcases. Things on the walls, a key hidden in a lamp after a puzzle, every floor with its own flair, and no more finding every clue before you can start. The full list of ideas is in `FUN-LIST.md`. Where this section differs from anything above, this section wins.
+
+Rules for all of it:
+- **The trail.** Every room is a chain. The line at the top is always the clue for what to do right now. Solving it reveals the next one. The first clue is there when the doors open.
+- **Nothing to hunt for.** Nobody searches furniture anymore. What a clue points to is in plain sight, on a wall or standing in the room. Working out which one is the puzzle.
+- **No crates, boxes, suitcases or bins to search,** on any floor or in the lobby.
+- **At least three different puzzles per room,** and at least one that only works because of that floor's rule. No two rooms have the same chain.
+- **The room reacts:** solved things click, move, open or light up.
+- **Wrong place, no charge:** looking at the wrong wall thing costs nothing. A wrong answer costs 5 seconds, as before.
+- **Clever people may skip ahead.** A lock opens for the right answer, even if its clue hasn't turned up. Something that is only put there by an earlier puzzle, like a key in a lamp, isn't there before.
+- **A solved step stays solved** after a hit. Losing the floor starts a new puzzle.
+- **The notebook** keeps what each step told you, in order.
+- Enemies, difficulty modes, perks, keepsakes and Floor 13's pairs stay as they are. Floors get more time where the longer chain needs it, measured with test players.
+- One answer per puzzle, nothing that lies, and nothing told by color alone.
+
+| Floor | The chain |
+|---|---|
+| Upside Down | Four pictures hang upside down and one doesn't: behind it is the first number. A lamp stands on the ceiling, with a key under its shade. The key opens a wall safe with the second number. Both were written on the ceiling, so turn them, then work them out: that card. |
+| Lost and Found | A ticket machine by the door gives a ticket: the card's color, and a riddle for your number. Set the counter to that number, and it gives the shape. One of the wall lamps isn't lit, and the stripes are under its shade. |
+| Motion Lights | The guard's starting hour is painted on a wall, and only shows in the dark. A riddle names a thing of the guard's on the wall, with how long until the guard fell asleep. Four switches: marks that only show in the dark say which are up. That gives the last note, and the hour on the right card. |
+| Budget Cuts | A key hangs where only tall people reach. It opens a tiny door in the baseboard, for small people only, with part 1 of the sum and a riddle about what stands on a desk. Under that desk is part 2. The sum is the number on the card. |
+| Wet Floor | Five valves, to turn in an order the clue names, like smallest water first. The mirror by the door fogs up, with the riddle about what to sink. Sink all three, and get home. |
+| Nobody Here | The poem hangs on the wall with three words missing. The first riddle is at the top. Each blank is a board with three words on it, and the right one brings the next riddle and points across the room. Then bring Nobody what the poem is about. |
+| Copycat | Four pictures on the left wall, and their copies on the right. One was copied wrong. Then the two pairs of buttons, one side after the other. |
+| The Long Hallway | The first guest's line is at the top. Behind each gate, something on the wall has the next guest's line: a telephone, then a door sign. Each guest also leaves one digit of a room number. In the last room, the key with that number opens the case. |
+| Department Store | Five sale signs: the one with the most money off has a note behind it. The cash register wants the price of two things together. Its key fits the mirror. Each gives one note about the window. Dress it, then ring the bell. |
+| Chess Club | Portraits of the champions, each saying who beat them: follow them to the one nobody beat. Behind it is the first move. Each right square gives the next page. The last symbol is on one of the cups, and the key to the case is inside. |
+| Perfectly Normal Office | The riddle about the key is at the top at once. Room 2: the first note says whose portrait hides the second, and the second says what the cold page needs. Room 3: one shelf at a time, each with its riddle once the one before is right. |
+| Quiet Please | The first torn page is at the top. The right book drops the next page. After the third, the bookcase wants its three numbers. Then a reading lamp comes on in the back, with the key to the case under its shade. |
+
+49. **The trail, and the four weakest rooms:** the shared pieces, then Upside Down, Lost and Found, Motion Lights and Budget Cuts.
+50. **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
+51. **The four big ones:** Department Store, Chess Club, Perfectly Normal Office and Quiet Please. The old clue hunt is deleted.
+52. **Every floor its own place:** the lobby's suitcases become keys on the wall, every floor gets its own decorations and its own sound, and one last pass over time, notes and signs.
+
+If unsure: clearer, kinder, and more to do.
+
 ## Maybe later
 Ideas Zane likes, but not yet. Don't build these until Zane says so.
 - **More floors:** 16 to 18 in all, so each run leaves some out.
