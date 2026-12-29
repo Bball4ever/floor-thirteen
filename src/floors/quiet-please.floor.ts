@@ -3,7 +3,6 @@ import { CONFIG } from "../config";
 import { overlaps, type Box, type Vec3 } from "../core/physics";
 import { TextPanel } from "../core/text-panel";
 import { Librarian } from "../entities/librarian";
-import { pick } from "../core/rng";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { ClueHunt } from "../puzzles/clue-hunt";
@@ -157,11 +156,7 @@ const quietPlease: FloorDef = {
         mesh.rotation.x = 0;
       }
     };
-    // A page that fell out of nowhere, from a story that is whole.
-    const kept = pick(riddleRng, books.map(({ tale }) => tale).filter((tale) => !torn.includes(tale)));
-    const hunt = new ClueHunt(ctx, HIDING, torn.map(({ quote }, i) => `Page ${i + 1}: \u201c${quote}\u201d`), JOKES, {
-      spares: [`A bookmark, from a book nobody tore:\n\u201c${kept.quote}\u201d`, "Overdue: one wolf. Last seen in a nightgown."],
-    });
+    const hunt = new ClueHunt(ctx, HIDING, torn.map(({ quote }, i) => `Page ${i + 1}: \u201c${quote}\u201d`), JOKES);
 
     // Something from every story, lying around. Only three of them are wanted.
     const homes = shuffled(riddleRng, TABLES).map(([x, z]) => {

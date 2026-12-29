@@ -7,7 +7,7 @@ import { MotionSensor } from "../entities/motion-sensor";
 import { Shutters } from "../entities/shutters";
 import { Stalker } from "../entities/stalker";
 import { CardChoice } from "../puzzles/card-choice";
-import { backwards, pickSubjects, threeLies, type Lie } from "../puzzles/lies";
+import { BACKWARDS, pickSubjects, threeTruths, type Saying } from "../puzzles/facts";
 import { nameOf } from "../puzzles/things";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
@@ -43,9 +43,9 @@ const CARD_SPOTS = [
   [7.5, 18.5],
 ] as const;
 
-/** Where the dark writes, two sentences at each, on the walls people have to rest beside. `lies` are which two. */
+/** Where the dark writes, two sentences at each, on the walls people have to rest beside. `says` are which two. */
 const WRITING = [
-  { x: 0, z: 8.33, lies: [0, 1] }, { x: -2.75, z: 15.83, lies: [2, 0] }, { x: 0, z: 25.98, lies: [1, 2] },
+  { x: 0, z: 8.33, says: [0, 1] }, { x: -2.75, z: 15.83, says: [2, 0] }, { x: 0, z: 25.98, says: [1, 2] },
 ] as const;
 
 const HOMES = [
@@ -97,30 +97,30 @@ const motionLights: FloorDef = {
     const choice = new CardChoice(scope, "#e5c44c", cardSpots, pickSubjects(riddleRng, CARD_SPOTS.length), (picture) => ({ picture }));
     // Writing nobody can see until the lights go out.
     const { width, height, apart, size } = c.writing;
-    const paint = WRITING.map(({ x, z, lies: which }) =>
-      which.map((lie, side) => ({ lie, panel: new TextPanel(scope, "dark-writing", { width, height, size, at: { x: x + (side - 0.5) * apart, y: 1.6, z }, facing: 0, background: "#1d3a2b", frame: "#4f9a6a" }) })));
-    /** Three sentences, all false, that only fit the real card. Nobody has all of them without resting at both walls on the way. */
-    let lies: readonly Lie[] = [];
-    /** Some nights it tells the truth instead, but writes it from the wrong end. */
-    const honest = riddleRng() < CONFIG.motionLights.honest;
-    const write = ({ text, truth }: Lie): string => (honest ? backwards(truth) : text);
+    const paint = WRITING.map(({ x, z, says: which }) =>
+      which.map((line, side) => ({ line, panel: new TextPanel(scope, "dark-writing", { width, height, size, at: { x: x + (side - 0.5) * apart, y: 1.6, z }, facing: 0, background: "#1d3a2b", frame: "#4f9a6a" }) })));
+    /** Three sentences, all true, that only fit the real card. Nobody has all of them without resting at both walls on the way. */
+    let truths: readonly Saying[] = [];
+    /** It always starts at the wrong end: some nights with the letters, and some nights only with the words. */
+    const order = riddleRng() < c.byLetter ? "letters" : "words";
+    const write = ({ text }: Saying): string => BACKWARDS[order](text);
     const seen: number[] = [];
     const layOut = (): void => {
-      lies = threeLies(riddleRng, choice.items, choice.item)!;
+      truths = threeTruths(riddleRng, choice.items, choice.item)!;
       seen.length = 0;
-      for (const { lie, panel } of paint.flat()) panel.set(write(lies[lie]!), "#b7ffd9");
+      for (const { line, panel } of paint.flat()) panel.set(write(truths[line]!), "#b7ffd9");
     };
     const showPaint = (): void => {
       const { x, z } = ctx.player.pos;
       paint.forEach((panels, at) => {
-        for (const { lie, panel } of panels) {
+        for (const { line, panel } of panels) {
           panel.fade(sensor.dark ? 1 : 0);
-          if (!sensor.dark || seen.includes(lie)) continue;
+          if (!sensor.dark || seen.includes(line)) continue;
           // Looking at it from the front is enough to remember it.
           const [dx, dz] = [panel.at.x - x, WRITING[at]!.z - z];
           const away = Math.hypot(dx, dz);
           const facing = (Math.sin(ctx.player.yaw) * dx + Math.cos(ctx.player.yaw) * dz) / away;
-          if (dz > 0 && away < c.writing.range && facing > c.writing.facing) seen.push(lie);
+          if (dz > 0 && away < c.writing.range && facing > c.writing.facing) seen.push(line);
         }
       });
     };
@@ -142,16 +142,16 @@ const motionLights: FloorDef = {
       doors,
       choice,
       paint,
-      honest,
-      clue: honest ? "The dark writes on the walls. It means well, but starts at the end." : "The dark writes on the walls. Every word of it is a lie.",
-      get lies() {
-        return lies;
+      order,
+      clue: "The dark writes on the walls. It means well, but starts at the end.",
+      get truths() {
+        return truths;
       },
       get notebook() {
-        return { heading: honest ? "The dark wrote this, starting at the wrong end:" : "The dark said this, so none of it is true:", lines: seen.map((lie) => write(lies[lie]!)), enough: seen.length === lies.length };
+        return { heading: "The dark wrote this, starting at the wrong end:", lines: seen.map((line) => write(truths[line]!)), enough: seen.length === truths.length };
       },
       get hints() {
-        return ["Stand still by a wall until it's dark. Then read that wall.", honest ? "All of it is true. Read every sentence from right to left." : "All of it is false. Turn every sentence around, then look at the cards.", `It's the card under the ${nameOf(choice.item)}.`];
+        return ["Stand still by a wall until it's dark. Then read that wall.", "All of it is true. Read every sentence from right to left.", `It's the card under the ${nameOf(choice.item)}.`];
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);

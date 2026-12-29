@@ -160,8 +160,8 @@ describe("the fine print in Budget Cuts", () => {
       for (const count of text.match(/\d+/g)!) expect(Number(count)).toBeGreaterThan(0);
       expect(text).not.toMatch(/\b1 (people|teams)|\b1 of them quit/);
       for (const line of parts.join("\n").split("\n")) expect(line.split(" ").length, line).toBeLessThan(15);
-      // Something useless on both, and never about people.
-      for (const part of parts) expect(part.split("\n")[1]).not.toMatch(/people|hired|quit|teams|staff/);
+      // One line each, with nothing on it that doesn't count.
+      for (const part of parts) expect(part).not.toContain("\n");
     }
   });
 
@@ -171,7 +171,7 @@ describe("the fine print in Budget Cuts", () => {
     expect(riding.scene.meshes.filter((mesh) => mesh.name.startsWith("print-")).some((mesh) => mesh.isEnabled())).toBe(false);
     const panels = () => h.scene.meshes.filter((mesh) => mesh.name.startsWith("print-"));
     h.run(1 / 60);
-    expect(panels().length).toBe(6);
+    expect(panels().length).toBe(4);
     expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
     h.run(CONFIG.budget.shrinkSeconds * 0.7);
     expect(h.player.size).toBeLessThan(CONFIG.budget.print.clear);

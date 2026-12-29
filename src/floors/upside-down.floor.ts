@@ -152,7 +152,6 @@ const upsideDown: FloorDef = {
     const numbers: string[] = ["", ""];
     const hunt = new ClueHunt(ctx, HIDING, numbers, JOKES, {
       heading: `Two notes were written on the ceiling.\n${sum.heading}`,
-      spares: [`${pick(riddleRng, TWINS.flat())}\n(written on the floor)`],
     });
     const flip = new GravityFlip(ctx);
     const instance = {

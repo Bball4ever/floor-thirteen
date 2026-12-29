@@ -163,8 +163,8 @@ export const CONFIG = {
     chairDistance: 1.5,
   },
   motionLights: {
-    /** How often the dark tells the truth, backwards, instead of lying. */
-    honest: 0.5,
+    /** How often the dark turns every letter around, instead of only the words. */
+    byLetter: 0.5,
     /** Extra time. Standing still to read is dangerous here. */
     timeBonus: 35,
     stackedBonus: 20,

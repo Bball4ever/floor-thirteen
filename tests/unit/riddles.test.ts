@@ -4,12 +4,12 @@ import { FLOORS } from "../../src/floors";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import type { CardChoice } from "../../src/puzzles/card-choice";
 import type { Picture } from "../../src/puzzles/art";
-import { FACTS } from "../../src/puzzles/lies";
+import { BACKWARDS, FACTS } from "../../src/puzzles/facts";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { makeGame, turnTo } from "./harness";
 import { readPrint } from "./reading";
 
-type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { panel: { text: string } }[][]; lies: unknown[]; print: { text: string }[] };
+type Instance = FloorInstance & { choice: CardChoice<unknown>; paint: { panel: { text: string } }[][]; truths: unknown[]; order: keyof typeof BACKWARDS; print: { text: string }[] };
 
 const floorCalled = (id: string): FloorDef => FLOORS.find((floor) => floor.id === id)!;
 const words = (text: string): number => text.split(/\s+/).length;
@@ -30,29 +30,27 @@ const SOLVERS: Record<string, (clue: string, floor: Instance) => (item: unknown)
     expect((choice.items as { total: number }[]).map(({ total }) => total)).not.toContain(turn(String(work(Number(seen[0]), Number(seen[1])))));
     return (item) => (item as { total: number }).total === work(turn(seen[0]!), turn(seen[1]!));
   },
-  "motion-lights": (clue, { paint, lies }) => {
-    const honest = !clue.includes("lie");
+  "motion-lights": (_clue, { paint, truths, order }) => {
     const said = paint.map((panels) => panels.map(({ panel }) => panel.text));
     // One wall isn't enough, and the two on the way are.
     expect(new Set(said[0]).size).toBe(2);
     expect(new Set([...said[0]!, ...said[1]!]).size).toBe(3);
     for (const line of said[2]!) expect([...said[0]!, ...said[1]!]).toContain(line);
     for (const [i, line] of said.flat().entries()) expect(words(line), `${i}`).toBeLessThan(15);
-    expect(lies.length).toBe(3);
-    // Either every sentence is false, so a yes means no, or every one is true and written from the wrong end.
+    expect(truths.length).toBe(3);
+    // Every sentence is true, and written from the wrong end.
     const allowed = [...new Set(said.flat())].map((written) => {
-      const line = honest ? [...written].reverse().join("") : written;
+      const line = BACKWARDS[order](written);
       const fact = FACTS.find(({ yes, no }) => line === yes || line === no)!;
-      return (item: unknown) => fact.of.includes(item as Picture) === (line === (honest ? fact.yes : fact.no));
+      return (item: unknown) => fact.of.includes(item as Picture) === (line === fact.yes);
     });
     return (item) => allowed.every((fits) => fits(item));
   },
   "budget-cuts": (_clue, { print }) => {
     // Both prints on a wall say the same, and each wall has its own part.
-    const [a, b, c, d, old, same] = print.map(({ text }) => text) as [string, string, string, string, string, string];
-    // Nobody from last year counts, and the note says so.
-    expect(old).toMatch(/^Last year/);
-    expect(old).toBe(same);
+    const [a, b, c, d, ...more] = print.map(({ text }) => text) as [string, string, string, string];
+    // And nothing else is written anywhere.
+    expect(more).toEqual([]);
     expect([a, c]).toEqual([b, d]);
     expect([a.slice(0, 6), c.slice(0, 6)]).toEqual(["Part 1", "Part 2"]);
     const answer = readPrint([a, c]);
@@ -76,7 +74,7 @@ describe.each(Object.keys(SOLVERS))("the riddle on %s", (id) => {
         expect(instance.cardSpots[instance.choice.answer]).toBe(spot);
         expect(instance.decoys!.map((decoy) => decoy.spot)).toEqual(instance.cardSpots.filter((one) => one !== spot));
         expect(words(instance.clue!)).toBeLessThan(15);
-        clues.add(`${instance.clue} ${instance.notebook?.heading}`);
+        clues.add(`${instance.clue} ${instance.notebook?.heading} ${instance.order}`);
         answers.add(JSON.stringify(instance.choice.item));
       }
     }

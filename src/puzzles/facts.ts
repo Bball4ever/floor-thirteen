@@ -27,43 +27,44 @@ export const FACTS: readonly Fact[] = [
   { yes: "It goes on your foot.", no: "It doesn't go on your foot.", of: ["shoe"] },
 ];
 
-export interface Lie {
+export interface Saying {
   readonly text: string;
-  /** The same thing, said truthfully. */
-  readonly truth: string;
-  /** Could it still be this one, once you know the sentence is false? */
+  /** Could it be this one, going by that? */
   allows(picture: Picture): boolean;
 }
 
-/** Written from the wrong end. */
-export const backwards = (text: string): string => [...text].reverse().join("");
+/** Ways to write something from the wrong end. */
+export const BACKWARDS = {
+  letters: (text: string): string => [...text].reverse().join(""),
+  words: (text: string): string => text.split(" ").reverse().join(" "),
+} as const;
 
-/** Everything false that can be said about this picture. */
-export function liesAbout(picture: Picture): Lie[] {
+/** Everything true that can be said about this picture. */
+export function truthsAbout(picture: Picture): Saying[] {
   return FACTS.map(({ yes, no, of }) => {
     const holds = of.includes(picture);
-    return { text: holds ? no : yes, truth: holds ? yes : no, allows: (one) => of.includes(one) === holds };
+    return { text: holds ? yes : no, allows: (one) => of.includes(one) === holds };
   });
 }
 
-/** Three lies that leave only the real one, and never with one of them missing. Null if these pictures can't do it. */
-export function threeLies(rng: Rng, shown: readonly Picture[], real: Picture): Lie[] | null {
-  const left = (lies: readonly Lie[]): number => shown.filter((picture) => lies.every((lie) => lie.allows(picture))).length;
-  const lies = shuffled(rng, liesAbout(real)).filter((lie) => left([lie]) < shown.length);
-  for (const [i, a] of lies.entries()) {
-    for (const [j, b] of lies.entries()) {
+/** Three truths that leave only the real one, and never with one of them missing. Null if these pictures can't do it. */
+export function threeTruths(rng: Rng, shown: readonly Picture[], real: Picture): Saying[] | null {
+  const left = (truths: readonly Saying[]): number => shown.filter((picture) => truths.every((one) => one.allows(picture))).length;
+  const truths = shuffled(rng, truthsAbout(real)).filter((one) => left([one]) < shown.length);
+  for (const [i, a] of truths.entries()) {
+    for (const [j, b] of truths.entries()) {
       if (j <= i || left([a, b]) < 2) continue;
-      const c = lies.slice(j + 1).find((one) => left([a, b, one]) === 1 && left([a, one]) > 1 && left([b, one]) > 1);
+      const c = truths.slice(j + 1).find((one) => left([a, b, one]) === 1 && left([a, one]) > 1 && left([b, one]) > 1);
       if (c) return [a, b, c];
     }
   }
   return null;
 }
 
-/** Pictures for the cards. Whichever of them turns out to be real, three lies can settle it. */
+/** Pictures for the cards. Whichever of them turns out to be real, three truths can settle it. */
 export function pickSubjects(rng: Rng, count: number): Picture[] {
   for (;;) {
     const shown = shuffled(rng, SUBJECTS).slice(0, count);
-    if (shown.every((real) => threeLies(rng, shown, real))) return shown;
+    if (shown.every((real) => threeTruths(rng, shown, real))) return shown;
   }
 }

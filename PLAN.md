@@ -63,7 +63,7 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 1 | Department Store | Mannequins move only when you aren't looking at them. | Being touched |
 | 2 | Upside Down | Gravity flips every 10 seconds. A warning sound plays 2 seconds before. | Falling onto spikes or hazards |
 | 3 | Chess Club | The floor is a giant chessboard. Each time you step onto a new square, one piece moves. Its next target square glows. | Being captured |
-| 4 | Perfectly Normal Office | An escape room with three locked rooms. Fake warnings and small noises make you doubt it. | Nothing |
+| 4 | Perfectly Normal Office | An escape room with three locked rooms. Small noises make you doubt it. | Nothing |
 | 5 | Motion Lights | The lights only stay on while you're moving. Something shuffles closer in the dark. | Being touched |
 | 6 | Quiet Please | A library. Sprinting, jumping and knocking things over fill a noise meter. Fill it and the Librarian comes for you. | Being caught |
 | 7 | Wet Floor | Every tile falls shortly after you step on it, so you can't go back the way you came. | Falling |
@@ -285,15 +285,15 @@ Zane asked for a check of every room, no more banners on the walls, clues you ha
 ### Pitch-ready
 Zane asked whether the game could be pitched as it is, and for a deeper look. The honest answer was no. What was missing:
 - **Nothing helps a stuck player.** Escape rooms always sell or give hints, from vague to plain. Here, being stuck meant losing.
-- **Every note matters.** A real puzzle has things to rule out. Useless notes are fair only when they are true, and something in the room says why they don't count.
+- **Every note matters.** A real puzzle has things to rule out. Zane later took every useless note out: things to rule out are fair, but no note may mislead.
 - **Five rooms are too simple** once you know the trick: Copycat, Motion Lights, The Long Hallway, Wet Floor and Budget Cuts.
 - **Nothing ties the floors together.** There was no question to carry through a run, and no reason to care who runs the building.
 - **Closing the tab loses the run.**
 
-Rules for all of it: one answer per puzzle, nothing you have to know from outside, and nothing that lies unless the room says so.
+Rules for all of it: one answer per puzzle, nothing you have to know from outside, and nothing that lies, ever.
 
 35. **The front desk (done):** only on Easy, a key that buys a hint about whatever comes next. Three per part of a puzzle: a nudge, a bigger nudge, then the plain answer, for 5, 10 and 15 seconds. The offer lights up after 40 seconds without getting anywhere.
-36. **Useless information (done):** true notes that don't matter, mixed in with the ones that do. The notebook stops saying how many clues there are, and says when you have enough.
+36. **Useless information (done, and taken out again):** true notes that don't matter, mixed in with the ones that do. The notebook stops saying how many clues there are, and says when you have enough.
 37. **Copycat and Motion Lights, harder (done):** pictures on the buttons and a riddle for which two belong together. In Motion Lights, sentences in the dark that are all false.
 38. **The Long Hallway, Wet Floor and Budget Cuts, harder (done):** two pictures on every gate, near misses among the tiles, and memos that are out of date.
 39. **Who runs this place (done):** each cleared floor gives one line about whoever is in charge. In the lobby, you say who it is.
@@ -427,3 +427,4 @@ Used unless Zane says otherwise.
 - **Step 48, The last guest:** better endings, a cat to find on every floor, and a count of everything found.
 - **After Zane played:** hints are only sold on Easy, and "Reset save" is now "Reset whole game".
 - **After Zane played again:** puzzles still lock the keycard up, but nobody has to find every note first. Anyone who works it out early can go ahead, on every floor. Writing on signs shrinks until all of it fits.
+- **No red herrings:** every note is a clue, and everything written is true. Gone are the extra notes in eight rooms, the useless numbers and old memo in Budget Cuts, the lies in Motion Lights, the line in the lobby's paper that led nowhere, and the office's false alarm. Empty furniture still has its jokes.

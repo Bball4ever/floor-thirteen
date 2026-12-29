@@ -66,10 +66,6 @@ const HIDING: readonly Place[] = [
   { piece: "bin", x: 7.6, z: 11.95 }, { piece: "crate", x: -7.5, z: 16.25, turn: 3 }, { piece: "cabinet", x: 2.5, z: 21.5 }, { piece: "armchair", x: -6.6, z: 21.2 },
 ];
 /** Other people's things. Everything about them is true, and none of it is about a keycard. */
-const OTHERS = [
-  "Lost: one umbrella. It's yellow, with two stripes.", "Lost: one scarf. Green, and it has three stripes.", "Lost: one balloon. Shaped like a star, and very red.",
-  "Lost: one blue cushion. Square, with a single stripe.", "Lost: one purple hat. From above, it's a circle.",
-];
 const JOKES = [
   "Lost: sense of direction. Reward: directions.", "Unclaimed items become furniture.", "Somebody lost this empty space. They want it back.", "Nothing here. It was lost, too.",
 ];
@@ -132,7 +128,7 @@ const lostAndFound: FloorDef = {
   id: "lost-and-found",
   number: 11,
   name: "Lost and Found",
-  riddle: "Fifty-nine liars and one honest card.",
+  riddle: "Fifty-nine strangers and one old friend.",
   accent: "#4d7fa8",
   keepsake: { picture: "umbrella", memories: ["From where the truth was outnumbered.", "From where I found what everyone else had lost.", "From where picking the first one I liked cost me."] },
   allows: ["mannequins", "copycat"],
@@ -176,7 +172,7 @@ const lostAndFound: FloorDef = {
       pick(riddleRng, VERSES.symbol[SYMBOLS[real.symbol]!]),
       pick(riddleRng, VERSES.stripes[real.stripes - 1]!),
     ];
-    const hunt = new ClueHunt(ctx, HIDING, wanted, JOKES, { heading: "Wanted: one keycard.", spares: shuffled(riddleRng, OTHERS).slice(0, 2) });
+    const hunt = new ClueHunt(ctx, HIDING, wanted, JOKES, { heading: "Wanted: one keycard." });
 
     const decoys = cards.filter((card) => card !== real);
     const instance = {

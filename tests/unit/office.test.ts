@@ -12,11 +12,12 @@ import { makeGame, turnTo } from "./harness";
 
 it("Perfectly Normal Office never does anything to anyone, however they behave", () => {
   let noises = 0;
+  let warnings = 0;
   const heard = () => void noises++;
   let shadows = 0;
   let dimmest = 1;
   for (const seed of ["a", "b", "c", "d"]) {
-    const h = makeGame([office], { seed, sound: { ...SILENT, phone: heard, knock: heard, creak: heard, warning: heard } });
+    const h = makeGame([office], { seed, sound: { ...SILENT, phone: heard, knock: heard, creak: heard, warning: () => void warnings++ } });
     const rng = makeRng(seed);
     h.open();
     for (let i = 0; i < 70; i++) {
@@ -32,6 +33,8 @@ it("Perfectly Normal Office never does anything to anyone, however they behave",
   }
   // It does try to worry you, though. Never with darkness.
   expect(noises).toBeGreaterThan(10);
+  // A warning always means something, so there is never one here.
+  expect(warnings).toBe(0);
   expect(shadows).toBeGreaterThan(0);
   expect(dimmest).toBeGreaterThan(0.4);
 });
@@ -110,11 +113,11 @@ function enter(seed = "test") {
     },
     () => {
       while (!floor.timeHunt.done) press(floor.timeHunt.step!.label, floor.usables!.filter(({ label }) => label === floor.timeHunt.step!.label).indexOf(floor.timeHunt.step!));
-      expect(floor.notebook!.lines.filter((line) => !/^(Yesterday|Last week)/.test(line)).length).toBe(2);
+      expect(floor.notebook!.lines.length).toBe(2);
       expect(floor.notebook!.enough).toBe(false);
       press("Pick up the candle");
       press("Hold the candle to the page");
-      const read = (pattern: RegExp) => floor.notebook!.lines.filter((line) => !/^(Yesterday|Last week)/.test(line)).map((line) => line.match(pattern)).find(Boolean)!;
+      const read = (pattern: RegExp) => floor.notebook!.lines.map((line) => line.match(pattern)).find(Boolean)!;
       const [, talk, side] = read(/opens (\d+) hours? (before|after)/);
       const total = Number(read(/arrives at (\d+)/)[1]) + Number(read(/starts (\d+) hour/)[1]) + Number(talk) * (side === "before" ? -1 : 1);
       const due = ((total + 11) % 12) + 1;
