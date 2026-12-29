@@ -20,7 +20,6 @@ export type Shape =
   /** A thin pillar with a wide top, for one keycard. */
   | "stand"
   | "table"
-  | "crate"
   /** Drawers on both sides. The front faces the elevator. */
   | "desk"
   | "counter"
@@ -54,13 +53,6 @@ export function shape(scope: Scope, kind: Shape, box: Box, color: string): void 
       part(0.06, 0.06, tall - 0.17, tall - 0.06, 0.06, 0.06, color);
       for (const left of [0.03, wide - 0.11]) for (const near of [0.03, deep - 0.11]) part(left, wide - left - 0.08, 0, tall - 0.06, near, deep - near - 0.08, dark);
       part(0.07, 0.07, 0.16, 0.2, 0.07, 0.07, color);
-      return;
-    }
-    case "crate": {
-      part(0.03, 0.03, 0, tall - 0.02, 0.03, 0.03, shade(color, -0.12));
-      const slats = Math.max(3, Math.round(tall / 0.24));
-      for (let i = 0; i < slats; i++) part(0.01, 0.01, (i * tall) / slats + 0.03, ((i + 1) * tall) / slats - 0.03, 0.01, 0.01, i % 2 ? color : light);
-      for (const left of [0, wide - 0.09]) for (const near of [0, deep - 0.09]) part(left, wide - left - 0.09, 0, tall, near, deep - near - 0.09, dark);
       return;
     }
     case "desk": {

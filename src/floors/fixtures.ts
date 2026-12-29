@@ -56,9 +56,9 @@ export function carry(mesh: Mesh, ...parts: Mesh[]): Mesh {
 }
 
 /** Slides along the wall or up it, and leans. */
-export function shift(motions: Motions, { facing }: WallAt, mesh: Mesh, right: number, up: number, lean = 0): void {
+export function shift(motions: Motions, { facing }: WallAt, mesh: Mesh, right: number, up: number, lean = 0, out = 0): void {
   const [c, s] = [Math.round(Math.cos(facing)), Math.round(Math.sin(facing))];
-  motions.move(mesh, [c * right, up, -s * right], [s * lean, 0, c * lean]);
+  motions.move(mesh, [c * right - s * out, up, -s * right - c * out], [s * lean, 0, c * lean]);
 }
 
 /** Several parts that move as one, drawn in one go. */
@@ -208,7 +208,7 @@ function hangPicture(scope: Scope, motions: Motions, sheet: PictureSheet, i: num
   return {
     at, spot: beside(at, 0, 0, 0.08), label: options.name ? `Look behind ${options.name}` : "Look behind the picture",
     open(text) {
-      shift(motions, at, moving, 0.08, -size - 0.1, 0.12);
+      shift(motions, at, moving, 0.08, -size - 0.1, 0.12, 0.06);
       note.write(text);
     },
   };

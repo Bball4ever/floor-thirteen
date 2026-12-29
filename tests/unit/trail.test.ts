@@ -30,6 +30,8 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
       let lines = -1;
       for (let at = 0; ; at = trail.at) {
         expect(words(room.clue!), room.clue).toBeLessThan(15);
+        // One line on the screen, whoever's screen it is.
+        expect(room.clue!.length, room.clue).toBeLessThanOrEqual(80);
         expect(room.clue).not.toMatch(/undefined|NaN|\n/);
         expect(clues.has(room.clue!), room.clue).toBe(false);
         clues.add(room.clue!);
@@ -120,6 +122,11 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
       }
     }
   });
+});
+
+it("is how every floor works", () => {
+  const without = FLOORS.filter((floor) => !floor.debugOnly && !TRAILS.includes(floor)).map(({ id }) => id);
+  expect(without).toEqual([]);
 });
 
 it("has riddles for things on walls that fit after a word or two, and no two alike", () => {

@@ -38,7 +38,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #stamina.on { opacity: 1; }
 #stamina i { display: block; height: 100%; background: #f4ecdc; border-radius: 2px; transform-origin: left; }
 
-#top { position: absolute; top: 0.4rem; left: 50%; width: max-content; min-width: 8rem; max-width: min(36rem, 72vw); padding: 0.35rem 1rem 0.45rem; transform: translateX(-50%); text-align: center; background: rgb(20 17 15 / 0.9); border-radius: 6px; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+#top { position: absolute; top: 0.4rem; left: 50%; width: max-content; min-width: 8rem; max-width: min(44rem, 72vw); padding: 0.35rem 1rem 0.45rem; transform: translateX(-50%); text-align: center; background: rgb(20 17 15 / 0.9); border-radius: 6px; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
 #clock { position: relative; display: inline-block; }
 #timer { font: 700 clamp(1.8rem, 7vh, 2.6rem)/1 ui-monospace, Menlo, Consolas, monospace; }
 #timer.urgent { color: #ff5a3c; }

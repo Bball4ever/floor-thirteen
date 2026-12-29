@@ -406,7 +406,7 @@ const office: FloorDef = {
         hints: ["The dials say what to count. All of it is in this room.", `There are ${count("clocks")} clocks.`, `Clocks ${count("clocks")}, mugs ${count("mugs")}, plants ${count("plants")}. Then the fuse.`],
       },
       {
-        clue: `Ask this employee of the month: \u201c${EMPLOYEES[staff[honest]!]!}\u201d`,
+        clue: `Find this employee: \u201c${EMPLOYEES[staff[honest]!]!}\u201d`,
         get usables() { return employee.usables; },
         get step() { return employee.step; },
         hints: ["Four employees hang on the left wall. One of them would say that.", "Look behind that picture.", `Look behind the ${nameOf(staff[honest]!)}.`],

@@ -218,7 +218,7 @@ const chessClub: FloorDef = {
     const offered = (): readonly Usable[] => (puzzle.step < hops ? claims.filter((_, i) => i !== walk[puzzle.step]!.from && standsOn(squares[i]!)) : []);
     const trail: Trail = new Trail([
       {
-        clue: "Five portraits by the elevator. Look behind the one nobody ever beat.",
+        clue: "Behind you: five portraits. Look behind the one nobody ever beat.",
         get usables() { return champion.usables; },
         get step() { return champion.step; },
         hints: ["They hang behind you, beside the elevator. Each says who they beat.", "Cross out everybody who is on somebody's list.", `Nobody ever beat the ${members[games.champion]!}.`],
