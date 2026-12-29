@@ -61,6 +61,22 @@ describe("the hatches in the elevator", () => {
     return { h, press, cabin: h.game.cabin };
   };
 
+  it("every key says its own number, even on the way to a floor full of fake cards", () => {
+    let fakes = 0;
+    for (let cleared = 1; cleared < 13; cleared++) {
+      const { h, cabin } = ride(cleared);
+      if (h.game.instance.decoys) fakes++;
+      for (const key of cabin.usables.filter(({ label }) => label.startsWith("Press "))) {
+        for (const [x, z] of [[0, -1.6], [-0.6, -1.6], [-0.6, -1.4]] as const) {
+          h.player.place(x, 0, z, 0);
+          turnTo(h.player, key.spot.x, key.spot.y, key.spot.z);
+          expect(h.game.canUse(key), `${h.game.floor.name}, ${key.label} from ${x}, ${z}`).toBe(true);
+        }
+      }
+    }
+    expect(fakes).toBeGreaterThan(2);
+  });
+
   it("are solved on the way up, one after another, and the elevator waits", () => {
     const { h, press, cabin } = ride(9);
     const { keepsakes } = h.game;
@@ -109,7 +125,8 @@ describe("the hatches in the elevator", () => {
   it("start over with a new run, and survive a saved one", () => {
     const { h, cabin } = ride(4);
     for (const digit of cabin.next!.code) cabin.usables.find(({ label }) => label === `Press ${digit}`)!.use();
-    const saved = h.game.saved;
+    // Kept right away, so closing the page on this floor loses nothing.
+    const saved = h.saves.at(-1)!;
     expect(saved.opened).toBe(1);
     h.game.startRun("again");
     expect(h.game.cabin.opened).toBe(0);
