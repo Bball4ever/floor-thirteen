@@ -1,3 +1,4 @@
+import { pennant } from "./decor";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import { Motions } from "../core/motions";
@@ -14,7 +15,7 @@ import { PictureSheet } from "../puzzles/pictures";
 import { brief, OBJECTS } from "../puzzles/riddles";
 import { nameOf } from "../puzzles/things";
 import { follow, PickOne, Trail } from "../puzzles/trail";
-import { beside, fixed, onFar, onRight } from "./fixtures";
+import { beside, fixed, onFar, onLeft, onRight } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef, Usable } from "./types";
@@ -103,6 +104,8 @@ const budgetCuts: FloorDef = {
   riddle: "It's not that your problems are getting bigger.",
   accent: "#b8573a",
   keepsake: { picture: "mug", memories: ["From where coffee made me bigger.", "From where I looked up at the furniture.", "From where I got less important by the minute."] },
+  /** A very small piano, missing a few keys. */
+  air: { beat: 0.4, beats: 16, voice: "tick", notes: [[0, 24, 1], [1, 22, 1], [2, 24, 1], [4, 19, 1], [5, 24, 1], [8, 22, 1], [9, 20, 1], [10, 22, 1], [13, 17, 1]] },
   allows: ["mannequins", "bad-lights"],
   timeBonus: CONFIG.budget.timeBonus + CONFIG.puzzle.think,
   build(ctx) {
@@ -110,6 +113,8 @@ const budgetCuts: FloorDef = {
     const c = CONFIG.budget;
     const bounds = { minX: -10, maxX: 10, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf", accent: "#b8573a", ground: "tiles" });
+    // The company flags, one for each year.
+    for (const [i, z] of [1.4, 2.6, 3.8, 5, 6.2].entries()) pennant(scope, onLeft(bounds.minX, z, 3), "#b8573a", "#f2ead2", 1.3 - i * 0.28);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, minY: number, maxY: number, color: string) =>
       scope.box(name, { minX, maxX, minY, maxY, minZ, maxZ }, color, PAINTS[name]);
 

@@ -126,7 +126,8 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
 
 it("is how every floor works", () => {
   const without = FLOORS.filter((floor) => !floor.debugOnly && !TRAILS.includes(floor)).map(({ id }) => id);
-  expect(without).toEqual([]);
+  // It has a hunt of its own, all through the building.
+  expect(without).toEqual(["floor-13"]);
 });
 
 it("has riddles for things on walls that fit after a word or two, and no two alike", () => {

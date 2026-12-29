@@ -14,6 +14,7 @@ import { beside, carry, cluster, fixed, hiddenNote, loose, onLeft, onNear, shift
 import { nameOf } from "../puzzles/things";
 import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
+import { garland } from "./decor";
 import type { FloorDef } from "./types";
 
 const TILE = 1.5;
@@ -126,6 +127,8 @@ const wetFloor: FloorDef = {
   riddle: "You'll never take the same step twice.",
   accent: "#3a8fb7",
   keepsake: { picture: "bottle", memories: ["From where I could never go back the way I came.", "From where the ground had had enough of me.", "From where every step was the last one there."] },
+  /** Drips, each a little further away. */
+  air: { beat: 0.5, beats: 20, voice: "drop", notes: [[0, 24, 1], [2.5, 19, 1], [6, 26, 1], [7, 21, 1], [11.5, 24, 1], [13, 28, 1], [17, 19, 1]] },
   allows: ["bad-lights"],
   timeBonus: CONFIG.wetFloor.timeBonus,
   build(ctx) {
@@ -134,6 +137,8 @@ const wetFloor: FloorDef = {
     const c = CONFIG.wetFloor;
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: FAR + 4 };
     buildShell(scope, bounds, 3.6, { floor: "#cfc4a8", wall: "#7fb3b5", ceiling: "#e8e2d0", accent: "#3a8fb7", ground: "tiles" }, { from: NEAR, to: FAR, depth: c.depth });
+    // Flags like the ones over a swimming pool, so you know when to turn around.
+    for (const z of [5, 11, 17]) garland(scope, [bounds.minX, z], [bounds.maxX, z], 3.4, ["#3a8fb7", "#fff8e6", "#d4553f", "#fff8e6"], 24);
     scope.box("deep", { minX: LEFT, maxX: -LEFT, minY: -c.depth - 0.2, maxY: -c.depth, minZ: NEAR, maxZ: FAR }, "#10151a");
 
     const tiles: Tile[] = [];

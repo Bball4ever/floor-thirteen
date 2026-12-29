@@ -16,6 +16,7 @@ import { nameOf, Things } from "../puzzles/things";
 import { beside, fixed, hang, hangPictures, onFar, onLeft, onNear, onRight, type Kind } from "./fixtures";
 import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
+import { garland } from "./decor";
 import type { FloorDef, Usable } from "./types";
 
 /** Three rooms in a row. The first two end in a locked door, and the last one has the card. */
@@ -93,6 +94,8 @@ const office: FloorDef = {
   riddle: "Nothing is wrong here.\nExcept, maybe, your answers.",
   accent: "#d9a441",
   keepsake: { picture: "clock", memories: ["From where nothing chased me, which was worse.", "From where I did an honest day's work to get out.", "From where everything was fine. It said so."] },
+  /** Three cheerful notes. They are never quite the same distance apart. */
+  air: { beat: 0.55, beats: 16, voice: "box", notes: [[0, 12, 1], [1, 16, 1], [2, 19, 2], [7, 12, 1], [8.5, 16, 1], [10, 19, 2]] },
   allows: [],
   timeBonus: CONFIG.office.timeBonus,
   build(ctx) {
@@ -102,6 +105,8 @@ const office: FloorDef = {
     const wall = "#cfc7ae";
     const paper = { paint: { pattern: "wallpaper", accent: "#d9a441", height: 3 } } as const;
     buildShell(scope, BOUNDS, 3, { floor: "#8f8a78", wall, ceiling: "#e6e0cf", accent: "#d9a441", ground: "carpet" });
+    // Somebody was going to have a party. It would have been perfectly normal.
+    for (const z of [6, 14, 20]) garland(scope, [BOUNDS.minX, z], [BOUNDS.maxX, z], 2.95, ["#d9a441", "#8fa39a", "#f7efd8"], 30);
 
     const doors = DOORS.map((z) => {
       const maxZ = z + DOOR.thick;

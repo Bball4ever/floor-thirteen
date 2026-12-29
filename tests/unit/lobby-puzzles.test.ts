@@ -10,7 +10,7 @@ import type { Portraits } from "../../src/floors/portraits";
 import testRoom from "../../src/floors/test-room.floor";
 import type { FloorInstance, Usable } from "../../src/floors/types";
 import { FRESH, parseProgress, ProgressStore } from "../../src/game/perks";
-import { COUNTED, EVERY_ORDER, flip, makeBagOrder, makeBellVerse, makeBulbs, makeClockNotes, solveBulbs } from "../../src/puzzles/lobby";
+import { COUNTED, EVERY_ORDER, flip, makeKeyOrder, makeBellVerse, makeBulbs, makeClockNotes, solveBulbs } from "../../src/puzzles/lobby";
 import { makeGame, turnTo, walkForCard } from "./harness";
 
 const words = (text: string): number => text.split(/\s+/).length;
@@ -35,7 +35,7 @@ describe("the puzzles", () => {
   it("the porter's notes leave one order, and every note is needed", () => {
     const seen = new Set<string>();
     for (let i = 0; i < 300; i++) {
-      const { order, notes } = makeBagOrder(makeRng(`bags-${i}`));
+      const { order, notes } = makeKeyOrder(makeRng(`keys-${i}`));
       const left = (some: typeof notes) => EVERY_ORDER.filter((one) => some.every((note) => note.fits(one)));
       expect(left(notes)).toEqual([order]);
       expect(notes.length).toBeGreaterThan(1);
@@ -117,7 +117,7 @@ describe.each([["day", LOBBY], ["night", NIGHT_LOBBY]] as const)("the lobby by %
     const { h } = arrive();
     const count = (name: string) => h.scene.meshes.filter((mesh) => mesh.name === name).length;
     expect(PLANTS.length).toBe(COUNTED.plants.count);
-    expect(count("suitcase")).toBe(COUNTED.bags.count);
+    expect(count("room-key")).toBe(COUNTED.keys.count);
     expect(CHAIRS.length).toBe(COUNTED.chairs.count);
     expect(3 * 2).toBe(COUNTED.lamps.count);
   });
@@ -140,22 +140,22 @@ describe.each([["day", LOBBY], ["night", NIGHT_LOBBY]] as const)("the lobby by %
     expect(lobby.gifts).toEqual(["thick-skin"]);
   });
 
-  it("the luggage goes on in the porter's order, from a note behind a plant", () => {
+  it("the keys turn in the porter's order, from a note behind a plant", () => {
     for (const seed of ["one", "two", "three", "four", "five"]) {
       const { h, lobby, press } = arrive(seed);
-      const { luggage } = lobby.puzzles;
-      const load = (order: readonly string[]) => order.forEach((name) => press(`Load the ${name} suitcase`));
-      load([...luggage.answer.order].reverse());
-      expect(luggage.solved).toBe(false);
+      const { keys } = lobby.puzzles;
+      const turn = (order: readonly string[]) => order.forEach((name) => press(`Turn the ${name} key`));
+      turn([...keys.answer.order].reverse());
+      expect(keys.solved).toBe(false);
       expect(h.hud().line).toContain("plant");
-      for (let i = 0; !luggage.read; i++) {
+      for (let i = 0; !keys.read; i++) {
         expect(i).toBeLessThan(PLANTS.length);
         press("Look behind the plant");
       }
-      load(luggage.answer.order);
+      turn(keys.answer.order);
       h.run(1 / 60);
-      expect(h.hud().notebook!.lines).toEqual(luggage.answer.notes.map(({ text }) => text));
-      expect(luggage.solved).toBe(true);
+      expect(h.hud().notebook!.lines).toEqual(keys.answer.notes.map(({ text }) => text));
+      expect(keys.solved).toBe(true);
       expect(lobby.gifts).toEqual(["good-shoes"]);
     }
   });

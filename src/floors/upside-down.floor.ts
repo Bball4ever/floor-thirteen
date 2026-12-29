@@ -1,3 +1,4 @@
+import { balloon } from "./decor";
 import { TextPanel } from "../core/text-panel";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CONFIG } from "../config";
@@ -103,6 +104,8 @@ const upsideDown: FloorDef = {
   riddle: "What goes up must come down.\nThen up. Then down.",
   accent: "#e07b39",
   keepsake: { picture: "balloon", memories: ["From where I walked on the lamps' side of things.", "From where falling was how you got around.", "From where up was a temporary arrangement."] },
+  /** Every rising line comes back down the same way. */
+  air: { beat: 0.6, beats: 16, voice: "box", notes: [[0, 0, 1], [1, 4, 1], [2, 7, 1], [3, 12, 3], [8, 12, 1], [9, 7, 1], [10, 4, 1], [11, 0, 3]] },
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.gravityFlip.timeBonus + CONFIG.puzzle.think,
   stackedBonus: CONFIG.gravityFlip.stackedBonus,
@@ -110,6 +113,8 @@ const upsideDown: FloorDef = {
     const { scope, player, riddleRng, sound } = ctx;
     const bounds = { minX: -7, maxX: 7, maxZ: LAYOUT.length * TILE };
     buildShell(scope, bounds, HEIGHT, { floor: "#2f6f73", wall: "#d8c8a4", ceiling: "#2f6f73", accent: "#e07b39", ground: "tiles", lamps: false });
+    // Balloons fall here, and lie on the floor with their strings in the air.
+    for (const [x, z, color] of [[-6.2, 0.7, "#e07b39"], [6.2, 0.7, "#5b98a8"], [5.6, 0.9, "#d9b05a"]] as const) balloon(scope, { x, z }, HEIGHT, color, true);
     const hazards: Box[] = [];
     const spikes: { x: number; y: number; z: number; flip: boolean }[] = [];
     const pads: { x: number; y: number; z: number }[] = [];

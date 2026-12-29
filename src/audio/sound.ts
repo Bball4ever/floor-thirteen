@@ -1,5 +1,16 @@
 import { CONFIG } from "../config";
 
+/** A quiet loop that belongs to one floor. */
+export interface Air {
+  /** Seconds. */
+  readonly beat: number;
+  /** How long the loop is. */
+  readonly beats: number;
+  readonly voice: keyof typeof VOICES;
+  /** Each note: the beat, how many half steps above A3, and its length in beats. */
+  readonly notes: readonly (readonly [beat: number, note: number, beats: number])[];
+}
+
 /** The sounds the game asks for. Tests use the silent version. */
 export interface GameSound {
   ding(): void;
@@ -32,6 +43,8 @@ export interface GameSound {
   land(): void;
   /** Elevator music and the hum of the building, as loudness. */
   ambience(music: number, hum: number): void;
+  /** What the floor out there sounds like, or null for only the hum. It plays whenever the hum does. */
+  air(air: Air | null): void;
   /** A dragging sound that follows whatever is closing in. Level 0 is silent. */
   scrape(level: number, pan: number): void;
 }
@@ -56,6 +69,7 @@ export const SILENT: GameSound = {
   step() {},
   land() {},
   ambience() {},
+  air() {},
   scrape() {},
 };
 
@@ -66,6 +80,9 @@ export class Sound implements GameSound {
   private volume = 1;
   private noise: AudioBuffer | null = null;
   private room: { music: GainNode; hum: GainNode } | null = null;
+  /** The floor's own loop: what it should be, and what is playing. */
+  private wanted: Air | null = null;
+  private tune: { of: Air; source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private left = false;
   private drag: { gain: GainNode; pan: StereoPannerNode } | null = null;
 
@@ -184,6 +201,28 @@ export class Sound implements GameSound {
     this.room ??= this.makeRoom(context);
     this.room.music.gain.setTargetAtTime(music, context.currentTime, CONFIG.audio.fadeSeconds);
     this.room.hum.gain.setTargetAtTime(hum, context.currentTime, CONFIG.audio.fadeSeconds);
+    if (this.tune?.of !== this.wanted) this.startTune(context);
+    this.tune?.gain.gain.setTargetAtTime(hum > 0 ? CONFIG.audio.air : 0, context.currentTime, CONFIG.audio.fadeSeconds);
+  }
+
+  air(air: Air | null): void {
+    this.wanted = air;
+  }
+
+  private startTune(context: AudioContext): void {
+    this.tune?.source.stop();
+    this.tune?.source.disconnect();
+    this.tune?.gain.disconnect();
+    this.tune = null;
+    if (!this.wanted) return;
+    const source = context.createBufferSource();
+    source.buffer = render(context, this.wanted);
+    source.loop = true;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    source.connect(gain).connect(this.master!);
+    source.start();
+    this.tune = { of: this.wanted, source, gain };
   }
 
   /** A short soft burst of noise. */
@@ -220,7 +259,7 @@ export class Sound implements GameSound {
       source.start();
       return gain;
     };
-    return { music: loop(elevatorTune(context), 1800), hum: loop(this.noise, 150) };
+    return { music: loop(render(context, ELEVATOR), 1800), hum: loop(this.noise, 150) };
   }
 
   /** One looping scrape, made once and turned up or down as needed. */
@@ -272,29 +311,44 @@ function hiss(context: AudioContext): AudioBuffer {
   return buffer;
 }
 
-/** Four slow bars of something pleasant, over and over. Each entry is the beat, the note in half steps above A3, and the length in beats. */
-const TUNE = [
-  [0, 3, 3], [0, 7, 3], [0, 10, 3], [0.5, 19, 0.5], [1, 15, 1], [2, 14, 0.5], [2.5, 12, 1.5],
-  [4, 0, 3], [4, 7, 3], [4, 8, 3], [4.5, 12, 0.5], [5, 15, 1], [6, 12, 1.5],
-  [8, 5, 3], [8, 8, 3], [8, 12, 3], [8.5, 17, 0.5], [9, 15, 1], [10, 12, 0.5], [10.5, 10, 1.5],
-  [12, -2, 3], [12, 5, 3], [12, 8, 3], [12.5, 14, 0.5], [13, 10, 1], [14, 14, 2],
-] as const;
-const BEATS = 16;
-const BEAT_SECONDS = 0.62;
+/** What a note sounds like: how fast it comes in, how fast it fades, and what is in it besides the note itself. */
+const VOICES = {
+  /** The elevator's. */
+  organ: { swell: 200, fade: 4, over: [[1, 1], [2, 0.25]] },
+  box: { swell: 40, fade: 7, over: [[1, 1], [4, 0.3], [6.2, 0.08]] },
+  tick: { swell: 10, fade: 26, over: [[1, 1], [3.1, 0.4]] },
+  drop: { swell: 60, fade: 16, over: [[1, 1], [1.5, 0.3]] },
+  pad: { swell: 9000, fade: 2.5, over: [[1, 1], [2, 0.3], [3, 0.1]] },
+  buzz: { swell: 14000, fade: 1.5, over: [[1, 1], [2, 0.5], [3, 0.35], [5, 0.15]] },
+} as const satisfies Record<string, { swell: number; fade: number; over: readonly (readonly [times: number, loud: number])[] }>;
 
-function elevatorTune(context: AudioContext): AudioBuffer {
+/** Four slow bars of something pleasant, over and over. */
+const ELEVATOR: Air = {
+  beat: 0.62, beats: 16, voice: "organ",
+  notes: [
+    [0, 3, 3], [0, 7, 3], [0, 10, 3], [0.5, 19, 0.5], [1, 15, 1], [2, 14, 0.5], [2.5, 12, 1.5],
+    [4, 0, 3], [4, 7, 3], [4, 8, 3], [4.5, 12, 0.5], [5, 15, 1], [6, 12, 1.5],
+    [8, 5, 3], [8, 8, 3], [8, 12, 3], [8.5, 17, 0.5], [9, 15, 1], [10, 12, 0.5], [10.5, 10, 1.5],
+    [12, -2, 3], [12, 5, 3], [12, 8, 3], [12.5, 14, 0.5], [13, 10, 1], [14, 14, 2],
+  ],
+};
+
+function render(context: AudioContext, { beat: seconds, beats: long, voice, notes }: Air): AudioBuffer {
   const rate = 22050;
-  const buffer = context.createBuffer(1, Math.round(BEATS * BEAT_SECONDS * rate), rate);
+  const buffer = context.createBuffer(1, Math.round(long * seconds * rate), rate);
   const data = buffer.getChannelData(0);
-  for (const [beat, note, beats] of TUNE) {
+  const { swell: rise, fade, over } = VOICES[voice];
+  for (const [beat, note, beats] of notes) {
     const turn = (2 * Math.PI * 220 * 2 ** (note / 12)) / rate;
-    const start = Math.round(beat * BEAT_SECONDS * rate);
+    const start = Math.round(beat * seconds * rate);
     // Notes ring a little past their length, and past the end of the loop into its start.
-    const length = Math.round((beats * BEAT_SECONDS + 0.5) * rate);
-    for (let i = 0; i < length; i++) {
-      const swell = Math.min(1, i / 200) * Math.exp((-4 * i) / length) * (1 - i / length);
-      const at = (start + i) % data.length;
-      data[at] = data[at]! + 0.16 * swell * (Math.sin(turn * i) + 0.25 * Math.sin(2 * turn * i));
+    const length = Math.round((beats * seconds + 0.5) * rate);
+    for (const [times, loud] of over) {
+      for (let i = 0; i < length; i++) {
+        const swell = Math.min(1, i / rise) * Math.exp((-fade * i) / length) * (1 - i / length);
+        const at = (start + i) % data.length;
+        data[at] = data[at]! + 0.16 * loud * swell * Math.sin(times * turn * i);
+      }
     }
   }
   return buffer;

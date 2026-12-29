@@ -13,6 +13,7 @@ import { beside, fixed, hang, loose, onLeft, onRight, type Kind } from "./fixtur
 import { PictureSheet } from "../puzzles/pictures";
 import { ELEVATOR_FRONT } from "./kit";
 import { shape } from "./shapes";
+import { chandelier } from "./decor";
 import type { FloorDef } from "./types";
 
 const LAMP = "#f2dc9b";
@@ -100,6 +101,8 @@ const longHallway: FloorDef = {
   riddle: "It's not how far you go.\nIt's how you go.",
   accent: "#8c3f4f",
   keepsake: { picture: "ladder", memories: ["From where the way I walked mattered more than where.", "From where going forward was often a waste of time.", "From where the end stayed the same distance away."] },
+  /** A piano in some room you will never pass. */
+  air: { beat: 0.9, beats: 12, voice: "pad", notes: [[0, 3, 3], [0, 7, 3], [3, 2, 3], [3, 5, 3], [6, 0, 3], [6, 3, 3], [9, 2, 3], [9, -2, 3]] },
   allows: ["mannequins", "bad-lights"],
   timeBonus: c.timeBonus,
   build(ctx) {
@@ -174,6 +177,7 @@ const longHallway: FloorDef = {
     });
 
     const motions = new Motions();
+    chandelier(scope, { x: 0, z: 34.4 }, HEIGHT, "#d9a441", "#ffe6a8", 0.45);
     const lock = new GlassCase(ctx);
     const calls = CALLS.map(({ kind, at }) => hang(scope, motions, kind, at));
     // Somebody whose legs can be counted, from any gate but the last. That one is still on everybody's mind.

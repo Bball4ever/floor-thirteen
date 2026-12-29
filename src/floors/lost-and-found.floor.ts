@@ -1,3 +1,4 @@
+import { balloon } from "./decor";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -131,12 +132,16 @@ const lostAndFound: FloorDef = {
   riddle: "Fifty-nine strangers and one old friend.",
   accent: "#4d7fa8",
   keepsake: { picture: "umbrella", memories: ["From where the truth was outnumbered.", "From where I found what everyone else had lost.", "From where picking the first one I liked cost me."] },
+  /** A music box somebody left here, still wound. */
+  air: { beat: 0.42, beats: 24, voice: "box", notes: [[0, 15, 1], [1, 12, 1], [2, 10, 1], [3, 12, 2], [6, 15, 1], [7, 17, 1], [8, 19, 3], [12, 19, 1], [13, 17, 1], [14, 15, 1], [15, 12, 2], [18, 10, 1], [19, 7, 1], [20, 12, 3]] },
   allows: ["mannequins", "copycat"],
   timeBonus: CONFIG.lostAndFound.timeBonus,
   build(ctx) {
     const { scope, rng, riddleRng, sound } = ctx;
     const bounds = { minX: -8, maxX: 8, maxZ: 22 };
     buildShell(scope, bounds, 3.2, { floor: "#7c6a55", wall: "#b9c4b0", ceiling: "#e6dfcc", accent: "#4d7fa8", ground: "tiles" });
+    // The ceiling has a collection of its own.
+    for (const [x, z, color] of [[-6.8, 3.6, "#d4553f"], [2.6, 7.6, "#4d7fa8"], [-2.4, 11.9, "#e5c44c"], [6.7, 16.2, "#6aa85c"], [-6.5, 20.6, "#8a5a9a"]] as const) balloon(scope, { x, z }, 3.2, color);
     const faces = paintFaces(scope);
 
     const cards: Card[] = [];

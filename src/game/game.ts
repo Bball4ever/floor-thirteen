@@ -773,6 +773,7 @@ export class Game {
     this.cabin.show(this.inLobby ? 0 : this.cleared);
     const before = new Set(scene.meshes);
     this.instance = floor.build(context);
+    this.parts.sound.air(floor.air ?? null);
     scope.finishLamps();
     scope.finishDetails();
     scope.finishShadows(this.instance.height, (x, z) => this.instance.ground?.(x, z) ?? true);

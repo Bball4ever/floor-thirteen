@@ -1,10 +1,12 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
+import { Motions } from "../core/motions";
 import { TextPanel } from "../core/text-panel";
 import { pick } from "../core/rng";
 import type { PerkId } from "../game/perks";
-import { BAGS, flip, makeBagOrder, makeBellVerse, makeBulbs, makeClockNotes, type Bag, type BagOrder, type BellVerse, type ClockNotes } from "../puzzles/lobby";
-import { shade, shape } from "./shapes";
+import { KEYS, flip, makeKeyOrder, makeBellVerse, makeBulbs, makeClockNotes, type KeyColor, type KeyOrder, type BellVerse, type ClockNotes } from "../puzzles/lobby";
+import { beside, cluster, fixed, onLeft, treasure } from "./fixtures";
+import { shape } from "./shapes";
 import type { FloorContext, Notebook, Usable } from "./types";
 
 /** Where the lobby's plants stand. One has the porter's note behind it. */
@@ -79,33 +81,43 @@ class Bell {
   }
 }
 
-/** Four suitcases nobody loaded. The porter wrote down the order. */
-class Luggage {
+/** Four room keys, each in its own little lock. The night porter wrote down the order. */
+class Keys {
   solved = false;
   read = false;
-  readonly answer: BagOrder;
-  private picked: Bag[] = [];
-  private readonly bags: readonly { readonly name: Bag; readonly mesh: Mesh; readonly from: number; readonly usable: Usable }[];
+  readonly answer: KeyOrder;
+  private turned: KeyColor[] = [];
+  private readonly motions = new Motions();
+  private readonly keys: readonly { readonly name: KeyColor; readonly mesh: Mesh; readonly usable: Usable }[];
+  private readonly shoes: { find(): void };
+  private readonly door: Mesh;
   private readonly plants: readonly Usable[];
   private readonly searched = new Set<Usable>();
 
   constructor(private readonly ctx: FloorContext) {
     const { scope, sound, riddleRng } = ctx;
-    this.answer = makeBagOrder(riddleRng);
-    const { x, z, apart } = CONFIG.lobby.bags;
-    this.bags = BAGS.map(({ name, color }, i) => {
-      const at = z + i * apart;
-      const tall = 0.62 + (i % 2) * 0.12;
-      const mesh = scope.box("suitcase", { minX: x - 0.3, maxX: x + 0.12, minY: 0.02, maxY: tall, minZ: at - 0.21, maxZ: at + 0.21 }, color, { solid: false, moves: true, glow: 0.12 });
-      const handle = scope.box("handle", { minX: x - 0.14, maxX: x - 0.04, minY: tall, maxY: tall + 0.07, minZ: at - 0.09, maxZ: at + 0.09 }, shade(color, -0.35), { solid: false, moves: true });
-      handle.setParent(mesh);
-      return {
-        name, mesh, from: mesh.position.x,
-        usable: { spot: { x: x + 0.14 + CONFIG.lobby.bags.out, y: tall, z: at }, label: `Load the ${name} suitcase`, use: () => this.load(name) },
-      };
+    this.answer = makeKeyOrder(riddleRng);
+    const { x, z, apart, y } = CONFIG.lobby.keys;
+    const middle = onLeft(x, z + ((KEYS.length - 1) / 2) * apart, y);
+    // A board with the keys on it, and a cupboard above.
+    fixed(scope, middle, [-1.1, 1.1, -0.36, 0.3, 0, 0.04], "#5f3d26");
+    fixed(scope, middle, [-1.15, 1.15, 0.3, 0.35, 0, 0.07], "#8a5a3c");
+    const cupboard = beside(middle, 0, 0.62);
+    fixed(scope, cupboard, [-0.4, 0.4, -0.24, 0.26, 0, 0.05], "#2f2018");
+    this.shoes = treasure(scope, this.motions, "shoe", beside(cupboard, 0, -0.05, 0.12));
+    this.door = cluster(scope, cupboard, [
+      [[-0.4, 0.4, -0.24, 0.26, 0.22, 0.26], "#8a5a3c"], [[-0.33, 0.33, -0.17, 0.19, 0.26, 0.27], "#a8713f"], [[0.24, 0.3, -0.03, 0.05, 0.27, 0.31], "#d9b05a", 0.2],
+    ], "cupboard");
+    this.keys = KEYS.map(({ name, color }, i) => {
+      const at = beside(onLeft(x, z + i * apart, y), 0);
+      fixed(scope, at, [-0.09, 0.09, -0.09, 0.09, 0.04, 0.06], "#d9b05a", 0.15);
+      // A colored head with a hole in it, and the teeth in the lock.
+      const mesh = cluster(scope, at, [
+        [[-0.03, 0.03, -0.05, 0.05, 0.06, 0.12], "#d9b05a", 0.15], [[-0.1, 0.1, -0.1, 0.1, 0.12, 0.15], color, 0.25], [[-0.035, 0.035, -0.035, 0.035, 0.15, 0.155], "#2f2018"],
+      ], "room-key");
+      new TextPanel(scope, "key-name", { width: 0.42, height: 0.14, size: 0.7, background: "#f7efd8", at: beside(at, 0, -0.24, 0.05), facing: at.facing }).set(name.toUpperCase(), "#3a2a1c");
+      return { name, mesh, usable: { spot: beside(at, 0, 0, 0.14), label: `Turn the ${name} key`, use: () => this.turn(name) } };
     });
-    // One solid for the lot, as far out as a loaded one stands.
-    scope.solid({ minX: x - 0.3, maxX: x + 0.12 + CONFIG.lobby.bags.out, minY: 0, maxY: 0.8, minZ: z - 0.25, maxZ: z + (BAGS.length - 1) * apart + 0.25 });
     const hiding = pick(riddleRng, PLANTS);
     this.plants = PLANTS.map((plant) => {
       const usable: Usable = {
@@ -116,7 +128,7 @@ class Luggage {
           if (plant === hiding) {
             this.read = true;
             sound.pickup();
-            ctx.say("A note from the porter, about the luggage.");
+            ctx.say("A note from the night porter, about the keys.");
           } else {
             sound.creak();
             ctx.say("Just a plant. It enjoyed the company.");
@@ -130,30 +142,37 @@ class Luggage {
   get usables(): readonly Usable[] {
     if (this.solved) return [];
     const plants = this.read ? [] : this.plants.filter((plant) => !this.searched.has(plant));
-    return [...plants, ...this.bags.filter(({ name }) => !this.picked.includes(name)).map(({ usable }) => usable)];
+    return [...plants, ...this.keys.filter(({ name }) => !this.turned.includes(name)).map(({ usable }) => usable)];
   }
 
-  private load(name: Bag): void {
-    const { ctx, answer } = this;
-    this.picked.push(name);
-    ctx.sound.slide();
-    if (this.picked.length === BAGS.length) {
-      this.solved = this.picked.every((bag, i) => bag === answer.order[i]);
-      if (this.solved) {
-        ctx.sound.ding();
-        ctx.say("One pops open. Good shoes, in your size.");
-      } else {
-        this.picked = [];
-        ctx.sound.thud();
-        ctx.say(this.read ? "They all slide off. Not in that order." : "They all slide off. The porter kept a note by a plant.");
-      }
+  private turn(name: KeyColor): void {
+    const { ctx, answer, motions } = this;
+    this.turned.push(name);
+    ctx.sound.creak();
+    motions.move(this.keys.find((key) => key.name === name)!.mesh, [0, 0, 0], [Math.PI / 4, 0, 0]);
+    if (this.turned.length < KEYS.length) return;
+    this.solved = this.turned.every((key, i) => key === answer.order[i]);
+    if (this.solved) {
+      ctx.sound.ding();
+      // The door swings down out of the way.
+      motions.move(this.door, [0.02, -0.5, 0], [0, 0, 0]);
+      this.shoes.find();
+      ctx.say("The cupboard opens. Good shoes, in your size.");
+      return;
     }
-    for (const bag of this.bags) bag.mesh.position.x = bag.from + (this.picked.includes(bag.name) ? CONFIG.lobby.bags.out : 0);
+    this.turned = [];
+    for (const { mesh } of this.keys) motions.move(mesh, [0, 0, 0], [-Math.PI / 4, 0, 0]);
+    ctx.sound.thud();
+    ctx.say(this.read ? "They all turn back. Not in that order." : "They all turn back. The porter kept a note by a plant.");
+  }
+
+  update(dt: number): void {
+    this.motions.update(dt);
   }
 
   get notebook(): Notebook | null {
     if (!this.read) return null;
-    return { title: this.solved ? "The luggage is loaded." : "The porter's note", heading: "One bag at a time.", lines: this.answer.notes.map(({ text }) => text), enough: false };
+    return { title: this.solved ? "The cupboard is open." : "The porter's note", heading: "Turn all four, one at a time.", lines: this.answer.notes.map(({ text }) => text), enough: false };
   }
 }
 
@@ -287,38 +306,39 @@ class CoffeeMachine {
 /** Four things to work out before the first floor, for anyone who isn't in a hurry. Each is worth a perk for the run. */
 export class LobbyPuzzles {
   readonly bell: Bell;
-  readonly luggage: Luggage;
+  readonly keys: Keys;
   readonly clock: Clock;
   readonly coffee: CoffeeMachine;
 
   constructor(private readonly ctx: FloorContext) {
     this.bell = new Bell(ctx);
-    this.luggage = new Luggage(ctx);
+    this.keys = new Keys(ctx);
     this.clock = new Clock(ctx);
     this.coffee = new CoffeeMachine(ctx);
   }
 
   update(dt: number): void {
     this.bell.update(dt);
+    this.keys.update(dt);
     this.clock.update(dt);
   }
 
   get usables(): readonly Usable[] {
-    return [this.bell, this.luggage, this.clock, this.coffee].flatMap(({ usables }) => usables);
+    return [this.bell, this.keys, this.clock, this.coffee].flatMap(({ usables }) => usables);
   }
 
   /** The note for whatever the player is standing next to, if they found it. */
   get notebook(): Notebook | null {
     const { x, z } = this.ctx.player.pos;
-    const { bags, near } = CONFIG.lobby;
+    const { keys, near } = CONFIG.lobby;
     if (Math.hypot(x - BELL.x, z - BELL.z) < near) return this.bell.notebook;
-    if (Math.hypot(x - bags.x, z - (bags.z + bags.apart * 1.5)) < near) return this.luggage.notebook;
+    if (Math.hypot(x - keys.x, z - (keys.z + keys.apart * 1.5)) < near) return this.keys.notebook;
     if ([CLOCK, CHAIRS[0]].some((at) => Math.hypot(x - at.x, z - at.z) < near)) return this.clock.notebook;
     return null;
   }
 
   get gifts(): PerkId[] {
-    const { bell, luggage, clock, coffee } = this;
-    return ([[bell, "thick-skin"], [luggage, "good-shoes"], [clock, "door-stop"], [coffee, "coffee"]] as const).filter(([puzzle]) => puzzle.solved).map(([, perk]) => perk);
+    const { bell, keys, clock, coffee } = this;
+    return ([[bell, "thick-skin"], [keys, "good-shoes"], [clock, "door-stop"], [coffee, "coffee"]] as const).filter(([puzzle]) => puzzle.solved).map(([, perk]) => perk);
   }
 }
