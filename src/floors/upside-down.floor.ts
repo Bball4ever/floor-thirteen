@@ -1,3 +1,4 @@
+import { TextPanel } from "../core/text-panel";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CONFIG } from "../config";
 import { overlaps, type Box, type Vec3 } from "../core/physics";
@@ -9,7 +10,7 @@ import type { Picture } from "../puzzles/art";
 import { WallSafe } from "../puzzles/locks";
 import { nameOf } from "../puzzles/things";
 import { follow, PickOne, Trail } from "../puzzles/trail";
-import { hangPicture, onLeft, onRight, standLamp } from "./fixtures";
+import { beside, hangPictures, onLeft, onRight, standLamp } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
@@ -156,7 +157,7 @@ const upsideDown: FloorDef = {
     const motions = new Motions();
     const shown = shuffled(riddleRng, PORTRAITS).slice(0, WALL.length);
     const odd = Math.floor(riddleRng() * WALL.length);
-    const pictures = WALL.map((at, i) => hangPicture(scope, motions, { picture: shown[i]! }, at, { over: i === odd, frame: "#c9502f", name: `the ${nameOf(shown[i]!)}` }));
+    const pictures = hangPictures(scope, motions, shown.map((picture) => ({ picture })), WALL, "#c9502f", (i) => ({ over: i === odd, name: `the ${nameOf(shown[i]!)}` }));
     const lamp = standLamp(scope, motions, { ...LAMP, ceiling: HEIGHT }, { under: "key", lit: false });
     let hasKey = false;
     /** The way it looks to someone on the floor. Whoever wrote it was on the ceiling. */
@@ -175,6 +176,8 @@ const upsideDown: FloorDef = {
         trail.solve(2);
       },
     });
+    // Easy to find from either side of the room, even though left and right trade places.
+    new TextPanel(scope, "fuses", { width: 0.8, height: 0.22, size: 0.7, background: "#e8c25a", at: beside(FUSES, 0, 0.5, 0.02), facing: FUSES.facing }).set("FUSES", "#3a2a1c");
     const lift = {
       spot: lamp.spot,
       get label() { return player.gravity < 0 ? "Look under the lampshade" : "It's standing on the ceiling. You aren't."; },
@@ -203,7 +206,7 @@ const upsideDown: FloorDef = {
         clue: "The key says FUSES. The box is on a wall, past the counter.",
         note: "Under the lampshade: a key that says FUSES.",
         usables: [box.usable], step: box.usable,
-        hints: ["Look at the walls behind the big counter.", "The fuse box is on the right, just past the counter.", "Stand by the right wall, past the counter, and unlock the box."],
+        hints: ["Look at the walls behind the big counter.", "There's a yellow FUSES sign on a side wall, level with the lamp.", "Go from the lamp to the yellow sign, and unlock the box."],
       },
       {
         clue: `Both were written by someone on the ceiling. ${sum.clue}`,

@@ -29,7 +29,7 @@ export const play = (drinks: boolean) => (seed: string, spot: number, extra: Ext
       const coffee = floor.cups.filter((c) => c.gone === 0).sort((a, b) => near(a) - near(b))[0];
       // The key is for tall people.
       if (trail.at === 0 && !hasCard) return size < C.cardSize + 0.05 && coffee ? { goal: coffee, avoid, sprint: true, patient: true } : { avoid, sprint: true, patient: true };
-      const spot = trail.at === 1 ? floor.nextStep!()!.spot : trail.look?.spot;
+      const spot = floor.nextStep!()?.spot;
       if (spot && !hasCard) {
         const under = trail.at === 2;
         const beside = under ? { x: spot.x, z: spot.z - 1 } : { x: spot.x - 0.8, z: spot.z };

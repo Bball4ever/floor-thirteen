@@ -11,9 +11,9 @@ import { CardChoice, shuffled } from "../puzzles/card-choice";
 import type { Picture } from "../puzzles/art";
 import { WallSafe } from "../puzzles/locks";
 import { PictureSheet } from "../puzzles/pictures";
-import { OBJECTS } from "../puzzles/riddles";
+import { brief, OBJECTS } from "../puzzles/riddles";
 import { nameOf } from "../puzzles/things";
-import { follow, Trail } from "../puzzles/trail";
+import { follow, PickOne, Trail } from "../puzzles/trail";
 import { beside, fixed, onFar, onRight } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
@@ -191,13 +191,13 @@ const budgetCuts: FloorDef = {
     DESKS.forEach(([x, z], i) => things.cube(i, { x, y: 1.25, z }, 0.6));
     const hiding = pick(riddleRng, HIDES);
     const [px, pz] = DESKS[hiding]!;
-    const riddle = pick(riddleRng, OBJECTS[onDesks[hiding]!]!.filter((line) => line.split(" ").length <= 11));
+    const riddle = pick(riddleRng, brief(OBJECTS[onDesks[hiding]!]!));
     // One on each side of the middle, so it can be read from the front and the back.
     const print = [-1, 1].map((side) =>
       new TextPanel(scope, `print-${side}`, { width, height, size: letters, background: "#f7efd8", frame: "#b8573a", at: { x: px, y, z: pz + side * 0.02 }, facing: side < 0 ? 0 : Math.PI }));
-    const under = { x: px, y, z: pz };
-    // Every desk says the same, so the prompt gives nothing away.
-    const tooBig = DESKS.map(([x, z]): Usable => ({ spot: { x, y: 0.8, z }, label: "Too low to look under", use: () => sound.thud() }));
+    const search = new PickOne(ctx, DESKS.map(([x, z], i) => ({ spot: { x, y, z }, label: `Look under the ${nameOf(onDesks[i]!)}` })), hiding, () => trail.solve(2), "Nothing under there but old gum.");
+    // Every desk says the same to big people, from the front and from the back.
+    const tooBig = DESKS.flatMap(([x, z]) => [-1, 1].map((side): Usable => ({ spot: { x, y: 0.7, z: z + side * 0.5 }, label: "Too low to look under", use: () => sound.thud() })));
 
     const trail: Trail = new Trail([
       {
@@ -214,7 +214,8 @@ const budgetCuts: FloorDef = {
       {
         clue: `Look under me: ${riddle}`, placed: true,
         get note() { return says(0); },
-        look: { spot: under, see: () => trail.solve(2) },
+        get usables() { return search.usables; },
+        get step() { return search.step; },
         hints: ["Every desk has something standing on it. The riddle is one of them.", "Find that desk, and walk under it while you're small.", `Look under the desk with the ${nameOf(onDesks[hiding]!)}.`],
       },
       {
@@ -278,7 +279,6 @@ const budgetCuts: FloorDef = {
       chairs,
       choice,
       print,
-      under,
       get carrying() {
         return hasKey ? ("key" as const) : null;
       },
@@ -304,16 +304,7 @@ const budgetCuts: FloorDef = {
         }
         // Too small for big people to make out.
         const clear = Math.max(0, Math.min(1, (c.print.hidden - player.size) / (c.print.hidden - c.print.clear)));
-        const written = trail.at >= 2;
-        for (const panel of print) panel.fade(written ? clear : 0);
-        if (clear === 1 && trail.at === 2) {
-          const [dx, dz] = [px - player.pos.x, pz - player.pos.z];
-          const away = Math.hypot(dx, dz);
-          if (away < c.print.range && dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw) > away * 0.7) {
-            sound.pickup();
-            trail.solve(2);
-          }
-        }
+        for (const panel of print) panel.fade(trail.at > 2 ? clear : 0);
         for (const chair of chairs) roll(chair, dt);
       },
       onHit() {

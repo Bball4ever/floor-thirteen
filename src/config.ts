@@ -125,6 +125,12 @@ export const CONFIG = {
     switches: 0.42,
     /** Half the thickness of a lamp's foot, which people walk around. */
     lampFoot: 0.16,
+    /** What was under a lampshade rises this far while it is being taken. */
+    found: { rise: 0.3, seconds: 1.4 },
+    /** How directly someone has to face something to be looking at it. 1 is dead on. */
+    facing: 0.8,
+    /** The longest riddle that fits at the top of the screen with a few words before it. */
+    riddleWords: 11,
   },
   /** Hints, for whoever is stuck: what the first, second and third cost, and after how long the offer lights up. */
   frontDesk: { costs: [5, 10, 15], stuckAfter: 40 },
@@ -463,8 +469,8 @@ export const CONFIG = {
     /** Extra time for Budget Cuts, for a key, a tiny door and a desk, on ever smaller legs. */
     timeBonus: 85,
     smallest: 0.25,
-    /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, are clear below `clear`, and can be read from this close. */
-    print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6, range: 2.2 },
+    /** The memos under the desks. They can't be seen by anyone bigger than `hidden`, and are clear below `clear`. */
+    print: { width: 1.3, height: 0.42, y: 0.5, size: 0.17, hidden: 0.75, clear: 0.6 },
     shrinkSeconds: 12,
     /** Smaller than this, the card is too high up. */
     cardSize: 0.5,

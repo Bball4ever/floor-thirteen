@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { Picture } from "./art";
 
 /** "What am I?" Each line is true of one object here, and of no other. */
@@ -7,7 +8,7 @@ export const OBJECTS: Partial<Record<Picture, readonly string[]>> = {
   umbrella: ["I go up when the rain comes down.", "The worse the weather, the more I open up.", "I keep you dry and end up soaked.", "You open me outside and leave me dripping inside."],
   comb: ["I have plenty of teeth and never bite.", "I use my teeth on your head. You thank me.", "I settle every tangle you wake up with.", "Your hair has to get through me before you go out."],
   needle: ["I have one eye and I can't see.", "I pull my long tail through every hole I make.", "I'm thin and sharp, and I hold your clothes together.", "Drop me in a haystack and you'll never find me."],
-  egg: ["You have to break me before you use me.", "I'm a room with no door. Someone hatches a way out.", "White outside, gold inside, and no lid anywhere.", "If I fall, nobody can put me back together."],
+  egg: ["You have to break me before you use me.", "I'm a room with no door. Someone hatches a way out.", "White outside, gold inside, and no lid anywhere.", "All the king's men couldn't put me back together."],
   bottle: ["I have a neck and no head.", "I need my cap on, or I spill everything.", "I offer you a drink and never take a sip.", "Shake me before you open me, and you'll be sorry."],
   chair: ["I have four legs and a back. I've never walked.", "Everyone turns their back on me, then stays a while.", "I'm always standing, so you don't have to.", "Take me away at the right moment and somebody hits the floor."],
   book: ["I have a spine and no bones.", "I'm full of words and never say one.", "Open me and I'll take you far away without moving.", "You're closest to the end of me when my right side is thin."],
@@ -23,4 +24,6 @@ export const OBJECTS: Partial<Record<Picture, readonly string[]>> = {
   teddy: ["I'm always stuffed, and I never eat.", "I know every secret from your bed, and tell nobody.", "I'm a bear with no teeth, made for hugs."],
   moon: ["I get thinner, then rounder, every month. I never eat.", "I borrow all my light and spend it at night.", "The sea follows me around, and I never touch it."],
 };
+/** The ones short enough for the top of the screen. */
+export const brief = (riddles: readonly string[]): string[] => riddles.filter((line) => line.split(" ").length <= CONFIG.fixtures.riddleWords);
 export const OBJECT_NAMES = Object.keys(OBJECTS) as Picture[];

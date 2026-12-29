@@ -61,11 +61,17 @@ export function shift(motions: Motions, { facing }: WallAt, mesh: Mesh, right: n
   motions.move(mesh, [c * right, up, -s * right], [s * lean, 0, c * lean]);
 }
 
-/** A note on the wall, hidden until something is moved. */
-export function hiddenNote(scope: Scope, at: WallAt, width = 0.56, height = 0.56): TextPanel {
-  const note = new TextPanel(scope, "note", { width, height, size: 0.45, background: "#fbf3dc", frame: "#d8cba6", at: beside(at, 0, 0, 0.004), facing: at.facing });
-  note.fade(0);
-  return note;
+/** Several parts that move as one, drawn in one go. */
+export const cluster = (scope: Scope, at: WallAt, parts: readonly (readonly [slab: Slab, color: string, glow?: number])[], name = "fixture"): Mesh =>
+  scope.cluster(name, at, () => parts.forEach(([slab, color, glow]) => fixed(scope, at, slab, color, glow)));
+
+/** A note on the wall that isn't there until something is written on it. */
+export function hiddenNote(scope: Scope, at: WallAt, width = 0.56, height = 0.56): { write(text: string): void } {
+  return {
+    write(text) {
+      new TextPanel(scope, "note", { width, height, size: 0.45, background: "#fbf3dc", frame: "#d8cba6", at: beside(at, 0, 0, 0.004), facing: at.facing }).set(text, INK);
+    },
+  };
 }
 
 const WOOD = "#7a5638";
@@ -91,98 +97,119 @@ const LABELS: Record<Kind, string> = {
 /** Hangs one on a wall. All of it is made of boxes, except the pictures. */
 export function hang(scope: Scope, motions: Motions, kind: Kind, at: WallAt): Fixture {
   const still = (slab: Slab, color: string, glow = 0): void => fixed(scope, at, slab, color, glow);
-  const part = (slab: Slab, color: string, glow = 0): Mesh => loose(scope, at, slab, color, glow);
-  const note = hiddenNote(scope, at);
-  let moving: Mesh;
-  let aside: readonly [number, number, number] = [0.5, -0.06, 0.12];
+  const parts: [Slab, string, number?][] = [];
+  const part = (slab: Slab, color: string, glow = 0): void => void parts.push([slab, color, glow]);
+  /** A picture that goes along with the parts. */
+  let face: Mesh | null = null;
+  let aside: readonly [number, number, number] = [0.68, -0.06, 0.12];
+  /** Where the note is, when it isn't right behind. */
+  let written = at;
   switch (kind) {
-    case "clock": {
-      moving = part([-0.31, 0.31, -0.31, 0.31, 0.01, 0.07], WOOD);
-      const face = new PictureSheet(scope, [{ picture: "clock" }], WOOD).flat(0, beside(at, 0, 0, 0.075), at.facing, 0.58);
-      carry(moving, face, part([-0.12, 0.12, -0.52, -0.31, 0.01, 0.05], WOOD), part([-0.04, 0.04, -0.48, -0.36, 0.05, 0.06], BRASS, 0.2));
+    case "clock":
+      part([-0.31, 0.31, -0.31, 0.31, 0.01, 0.07], WOOD);
+      part([-0.12, 0.12, -0.52, -0.31, 0.01, 0.05], WOOD);
+      part([-0.04, 0.04, -0.48, -0.36, 0.05, 0.06], BRASS, 0.2);
+      face = new PictureSheet(scope, [{ picture: "clock" }], WOOD).flat(0, beside(at, 0, 0, 0.075), at.facing, 0.58);
       break;
-    }
     case "mirror":
-      moving = part([-0.32, 0.32, -0.44, 0.44, 0.01, 0.05], BRASS);
-      carry(moving, part([-0.27, 0.27, -0.39, 0.39, 0.05, 0.055], "#b9d3d6", 0.25), part([-0.17, -0.09, -0.26, 0.3, 0.055, 0.058], "#e4f1f1", 0.4), part([-0.05, -0.01, -0.2, 0.24, 0.055, 0.058], "#e4f1f1", 0.4));
+      part([-0.32, 0.32, -0.44, 0.44, 0.01, 0.05], BRASS);
+      part([-0.27, 0.27, -0.39, 0.39, 0.05, 0.055], "#b9d3d6", 0.25);
+      part([-0.17, -0.09, -0.26, 0.3, 0.055, 0.058], "#e4f1f1", 0.25);
+      part([-0.05, -0.01, -0.2, 0.24, 0.055, 0.058], "#e4f1f1", 0.25);
       break;
-    case "telephone": {
+    case "telephone":
       still([-0.17, 0.17, -0.3, 0.26, 0.01, 0.13], "#2f2a28");
       still([-0.09, 0.09, 0.02, 0.18, 0.13, 0.15], BRASS, 0.15);
       still([-0.04, 0.04, -0.2, -0.1, 0.13, 0.2], "#4a4340");
-      moving = part([-0.28, -0.2, -0.16, 0.22, 0.05, 0.13], "#2f2a28");
-      carry(moving, part([-0.3, -0.18, 0.14, 0.24, 0.04, 0.15], "#4a4340"), part([-0.3, -0.18, -0.18, -0.08, 0.04, 0.15], "#4a4340"));
-      aside = [-0.12, -0.34, 0.3];
+      part([-0.28, -0.2, -0.16, 0.22, 0.05, 0.13], "#2f2a28");
+      part([-0.3, -0.18, 0.14, 0.24, 0.04, 0.15], "#4a4340");
+      part([-0.3, -0.18, -0.18, -0.08, 0.04, 0.15], "#4a4340");
+      aside = [-0.12, -0.12, 0];
+      written = beside(at, 0, -0.62);
       break;
-    }
     case "map":
-      moving = part([-0.42, 0.42, -0.3, 0.3, 0.01, 0.025], "#d8c9a0");
-      carry(moving, part([-0.46, 0.46, 0.3, 0.35, 0.005, 0.05], WOOD), part([-0.46, 0.46, -0.35, -0.3, 0.005, 0.05], WOOD),
-        part([-0.36, -0.12, -0.12, 0.2, 0.025, 0.028], "#7fa36a"), part([0.02, 0.3, -0.02, 0.24, 0.025, 0.028], "#c08f55"), part([-0.08, 0.2, -0.26, -0.1, 0.025, 0.028], "#6f9a94"), part([-0.3, 0.34, -0.035, -0.02, 0.025, 0.03], "#4f7fa0"));
-      aside = [0, 0.62, 0];
+      part([-0.42, 0.42, -0.3, 0.3, 0.01, 0.025], "#d8c9a0");
+      for (const y of [-0.35, 0.3]) part([-0.46, 0.46, y, y + 0.05, 0.005, 0.05], WOOD);
+      part([-0.36, -0.12, -0.12, 0.2, 0.025, 0.028], "#7fa36a");
+      part([0.02, 0.3, -0.02, 0.24, 0.025, 0.028], "#c08f55");
+      part([-0.08, 0.2, -0.26, -0.1, 0.025, 0.028], "#6f9a94");
+      part([-0.3, 0.34, -0.035, -0.02, 0.025, 0.03], "#4f7fa0");
+      aside = [0, 0.66, 0];
       break;
-    case "calendar": {
-      moving = part([-0.24, 0.24, -0.3, 0.3, 0.01, 0.03], "#f7efd8");
-      carry(moving, part([-0.24, 0.24, 0.16, 0.3, 0.03, 0.035], "#b0413a"));
-      for (let i = 0; i < 12; i++) carry(moving, part([-0.19 + (i % 4) * 0.1, -0.12 + (i % 4) * 0.1, -0.22 + Math.floor(i / 4) * 0.12, -0.15 + Math.floor(i / 4) * 0.12, 0.03, 0.034], "#b7a98a"));
+    case "calendar":
+      part([-0.24, 0.24, -0.3, 0.3, 0.01, 0.03], "#f7efd8");
+      part([-0.24, 0.24, 0.16, 0.3, 0.03, 0.035], "#b0413a");
+      for (let i = 0; i < 12; i++) part([-0.19 + (i % 4) * 0.1, -0.12 + (i % 4) * 0.1, -0.22 + Math.floor(i / 4) * 0.12, -0.15 + Math.floor(i / 4) * 0.12, 0.03, 0.034], "#b7a98a");
       break;
-    }
     case "bell":
       still([-0.2, 0.2, 0.3, 0.36, 0.01, 0.16], WOOD);
-      moving = part([-0.12, 0.12, 0.06, 0.26, 0.03, 0.2], BRASS, 0.2);
-      carry(moving, part([-0.16, 0.16, 0.02, 0.07, 0.01, 0.23], BRASS, 0.2), part([-0.015, 0.015, -0.42, 0.02, 0.1, 0.13], "#b0413a"), part([-0.04, 0.04, -0.5, -0.42, 0.08, 0.15], "#b0413a"));
-      aside = [0, 0.32, 0.25];
+      part([-0.12, 0.12, 0.06, 0.26, 0.03, 0.2], BRASS, 0.2);
+      part([-0.16, 0.16, 0.02, 0.07, 0.01, 0.23], BRASS, 0.2);
+      part([-0.015, 0.015, -0.42, 0.02, 0.1, 0.13], "#b0413a");
+      part([-0.04, 0.04, -0.5, -0.42, 0.08, 0.15], "#b0413a");
+      aside = [0, -0.05, 0.12];
+      written = beside(at, 0.56);
       break;
-    case "vent": {
+    case "vent":
       still([-0.36, 0.36, -0.28, 0.28, 0.002, 0.006], "#241f1c");
-      moving = part([-0.36, 0.36, 0.22, 0.28, 0.01, 0.04], "#a9b4b2");
-      carry(moving, part([-0.36, 0.36, -0.28, -0.22, 0.01, 0.04], "#a9b4b2"), part([-0.36, -0.3, -0.22, 0.22, 0.01, 0.04], "#a9b4b2"), part([0.3, 0.36, -0.22, 0.22, 0.01, 0.04], "#a9b4b2"));
-      for (let i = 0; i < 5; i++) carry(moving, part([-0.3, 0.3, -0.19 + i * 0.09, -0.14 + i * 0.09, 0.01, 0.03], "#7f8c8c"));
-      aside = [0, -0.6, 0.08];
+      for (const y of [-0.28, 0.22]) part([-0.36, 0.36, y, y + 0.06, 0.02, 0.04], "#a9b4b2");
+      for (const x of [-0.36, 0.3]) part([x, x + 0.06, -0.22, 0.22, 0.02, 0.04], "#a9b4b2");
+      for (let i = 0; i < 5; i++) part([-0.3, 0.3, -0.19 + i * 0.09, -0.14 + i * 0.09, 0.02, 0.03], "#7f8c8c");
+      aside = [0, -0.62, 0];
+      written = beside(at, 0, 0, 0.008);
       break;
-    }
-    case "fish": {
-      moving = part([-0.42, 0.42, -0.26, 0.26, 0.01, 0.05], WOOD);
-      carry(moving, new PictureSheet(scope, [{ picture: "fish" }], "", null).flat(0, beside(at, 0, 0, 0.07), at.facing, 0.62));
-      aside = [0.1, -0.5, 0.35];
+    case "fish":
+      part([-0.42, 0.42, -0.26, 0.26, 0.01, 0.05], WOOD);
+      face = new PictureSheet(scope, [{ picture: "fish" }], "", null).flat(0, beside(at, 0, 0, 0.07), at.facing, 0.62);
+      aside = [0.1, -0.72, 0.3];
       break;
-    }
     case "barometer":
-      moving = part([-0.1, 0.1, -0.42, 0.42, 0.01, 0.05], WOOD);
-      carry(moving, part([-0.21, 0.21, -0.3, 0.1, 0.01, 0.06], WOOD), part([-0.16, 0.16, -0.25, 0.05, 0.06, 0.065], "#f7efd8", 0.15), part([-0.01, 0.01, -0.11, 0.02, 0.065, 0.075], "#b0413a"), part([-0.02, 0.02, 0.14, 0.36, 0.05, 0.06], "#b0413a"));
+      part([-0.1, 0.1, -0.42, 0.42, 0.01, 0.05], WOOD);
+      part([-0.21, 0.21, -0.3, 0.1, 0.01, 0.06], WOOD);
+      part([-0.16, 0.16, -0.25, 0.05, 0.06, 0.065], "#f7efd8", 0.15);
+      part([-0.01, 0.01, -0.11, 0.02, 0.065, 0.075], "#b0413a");
+      part([-0.02, 0.02, 0.14, 0.36, 0.05, 0.06], "#b0413a");
       break;
     case "coat":
       still([-0.3, 0.3, 0.4, 0.46, 0.01, 0.05], WOOD);
-      moving = part([-0.2, 0.2, -0.5, 0.34, 0.03, 0.15], "#3f5f86");
-      carry(moving, part([-0.28, -0.2, -0.3, 0.3, 0.04, 0.13], "#4d709a"), part([0.2, 0.28, -0.3, 0.3, 0.04, 0.13], "#4d709a"), part([-0.015, 0.015, -0.45, 0.25, 0.15, 0.155], "#e8c25a"));
-      aside = [0.46, 0, 0];
+      part([-0.2, 0.2, -0.5, 0.34, 0.03, 0.15], "#3f5f86");
+      for (const x of [-0.28, 0.2]) part([x, x + 0.08, -0.3, 0.3, 0.04, 0.13], "#4d709a");
+      part([-0.015, 0.015, -0.45, 0.25, 0.15, 0.155], "#e8c25a");
+      aside = [0.62, 0, 0];
       break;
   }
+  const moving = cluster(scope, at, parts);
+  if (face) carry(moving, face);
+  const note = hiddenNote(scope, written);
   return {
     at, spot: beside(at, 0, kind === "bell" ? -0.2 : 0, 0.1), label: LABELS[kind],
     open(text) {
       shift(motions, at, moving, ...aside);
-      note.set(text, INK);
-      note.fade(1);
+      note.write(text);
     },
   };
 }
 
+/** Several framed pictures of the same size, drawn from one sheet. */
+export function hangPictures(scope: Scope, motions: Motions, marks: readonly Mark[], places: readonly WallAt[], frame: string, each: (i: number) => { size?: number; over?: boolean; name?: string }): Fixture[] {
+  const sheet = new PictureSheet(scope, marks, shade(frame, -0.3));
+  return marks.map((_, i) => hangPicture(scope, motions, sheet, i, places[i]!, { frame, ...each(i) }));
+}
+
 /** A framed picture that swings aside. */
-export function hangPicture(scope: Scope, motions: Motions, mark: Mark, at: WallAt, options: { frame?: string; size?: number; /** Hangs the wrong way up. */ over?: boolean; name?: string } = {}): Fixture {
+function hangPicture(scope: Scope, motions: Motions, sheet: PictureSheet, i: number, at: WallAt, options: { frame?: string; size?: number; /** Hangs the wrong way up. */ over?: boolean; name?: string } = {}): Fixture {
   const { frame = BRASS, size = CONFIG.fixtures.picture, over = false } = options;
   const half = size / 2;
   const moving = loose(scope, at, [-half - 0.05, half + 0.05, -half - 0.05, half + 0.05, 0.01, 0.045], frame);
-  const sheet = new PictureSheet(scope, [mark], shade(frame, -0.3)).flat(0, beside(at, 0, 0, 0.05), at.facing, size);
-  if (over) sheet.rotation.z = Math.PI;
-  carry(moving, sheet);
+  const face = sheet.flat(i, beside(at, 0, 0, 0.05), at.facing, size);
+  if (over) face.rotation.z = Math.PI;
+  carry(moving, face);
   const note = hiddenNote(scope, at, size, size);
   return {
     at, spot: beside(at, 0, 0, 0.08), label: options.name ? `Look behind ${options.name}` : "Look behind the picture",
     open(text) {
       shift(motions, at, moving, 0.08, -size - 0.1, 0.12);
-      note.set(text, INK);
-      note.fade(1);
+      note.write(text);
     },
   };
 }
@@ -200,6 +227,7 @@ export interface Lamp {
 function underShade(scope: Scope, at: Vec3, under: Picture | null): Mesh | null {
   if (!under) return null;
   const thing = new PictureSheet(scope, [{ picture: under }], "", null).cube(0, at, 0.2);
+  thing.unfreezeWorldMatrix();
   thing.setEnabled(false);
   return thing;
 }
@@ -230,7 +258,9 @@ function switchable({ on, off }: { on: Mesh; off: Mesh }, motions: Motions, spot
       show();
     },
     open() {
+      // Whatever was under it comes up out of the light, and is theirs.
       thing?.setEnabled(true);
+      if (thing) motions.move(thing, [0, Math.sign(lift[1]) * CONFIG.fixtures.found.rise, 0], [0, Math.PI, 0], CONFIG.fixtures.found.seconds, () => thing.setEnabled(false));
       for (const mesh of [on, off]) motions.move(mesh, lift, [0, 0, 0.25]);
     },
   };

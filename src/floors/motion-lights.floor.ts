@@ -13,7 +13,7 @@ import { Switches } from "../puzzles/locks";
 import { follow, PickOne, Trail } from "../puzzles/trail";
 import { WALL_RIDDLES } from "../puzzles/wall-riddles";
 import { asTime, pickHours, writeSchedule, type Schedule } from "../puzzles/schedule";
-import { beside, fixed, hang, hiddenNote, loose, onFar, onLeft, onNear, onRight, type Kind } from "./fixtures";
+import { beside, cluster, fixed, hang, hiddenNote, onFar, onLeft, onNear, onRight, type Kind } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
@@ -63,7 +63,8 @@ const EYES = [
 ] as const;
 
 const HOMES = [
-  { x: 9, z: 15 },
+  // Clear of everything on the walls.
+  { x: 7, z: 14.8 },
   { x: 9.3, z: 25.3 },
 ];
 
@@ -137,20 +138,17 @@ const motionLights: FloorDef = {
     const switches = new Switches(ctx, motions, ups, {
       at: SWITCHES, lever: "Pull the big lever", wrong: "Nothing. The eyes look disappointed.",
       onSolved: () => {
-        last.set(schedule.notes[2], "#3a2a1c");
-        last.fade(1);
+        last.write(schedule.notes[2]);
         // Time to think, with the lights on.
         sensor.hold(c.lastNoteLight);
         trail.solve(2);
       },
     });
-    const lookouts = ups.flatMap((up, i) => {
-      const at = beside(SWITCHES, (i - ups.length / 2) * CONFIG.fixtures.switches, 0.55);
-      return [-0.07, 0.07].flatMap((dx) => [
-        loose(scope, beside(at, dx), [-0.06, 0.06, -0.09, 0.09, 0.01, 0.03], "#f2e6a0", 1, "lookout"),
-        loose(scope, beside(at, dx, up ? 0.05 : -0.05), [-0.035, 0.035, -0.04, 0.04, 0.03, 0.04], "#17120e", 0, "lookout"),
-      ]);
-    });
+    const lookouts = cluster(scope, SWITCHES, ups.flatMap((up, i) => [-0.07, 0.07].flatMap((dx) => {
+      const [x, y] = [(i - ups.length / 2) * CONFIG.fixtures.switches + dx, 0.55];
+      const look = y + (up ? 0.05 : -0.05);
+      return [[[x - 0.06, x + 0.06, y - 0.09, y + 0.09, 0.01, 0.03], "#f2e6a0", 1], [[x - 0.035, x + 0.035, look - 0.04, look + 0.04, 0.03, 0.04], "#17120e"]] as const;
+    })), "lookout");
 
     const trail: Trail = new Trail([
       {
@@ -202,16 +200,16 @@ const motionLights: FloorDef = {
         const open = watched && ctx.rng() < 0.5;
         for (const mesh of pair) mesh.setEnabled(open);
       }
-      for (const mesh of lookouts) mesh.setEnabled(watched);
+      lookouts.setEnabled(watched);
       board.set(watched ? schedule.notes[0] : " ", "#b8f0a0");
     };
-    for (const mesh of lookouts) mesh.setEnabled(false);
+    lookouts.setEnabled(false);
     /** Long enough in the dark, looking at the board. */
     const copy = (dt: number): void => {
       const { x, z } = ctx.player.pos;
       const [dx, dz] = [BOARD.x - x, BOARD.z - z];
       const away = Math.hypot(dx, dz);
-      const facing = dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw) > away * 0.8;
+      const facing = dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw) > away * CONFIG.fixtures.facing;
       const seen = sensor.dark && z < BOARD.z && away < c.boardRange && facing && !sightBlocked(ctx.player.eye(), { ...BOARD, z: BOARD.z - 0.1 }, scope.world);
       copied = seen ? copied + dt : 0;
       if (copied < c.boardSeconds) return;
@@ -262,6 +260,8 @@ const motionLights: FloorDef = {
           if (stalker.touching() && ctx.hit()) return;
         }
       },
+      // Nobody who has the card needs the lights, and the doors need the dark.
+      onCard: () => sensor.hold(0),
       onHit() {
         sensor.reset();
         for (const { stalker, home } of shapes) stalker.place(home.x, home.z);
