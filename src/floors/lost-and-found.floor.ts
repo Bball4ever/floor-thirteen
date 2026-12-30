@@ -247,7 +247,7 @@ const lostAndFound: FloorDef = {
     });
     const under = CHAIRS.map(({ x, z }) => ({ x, y: 0.3, z: z - 0.46 }));
     const key = treasure(scope, motions, "key", { ...under[seat]!, y: 0.6, z: under[seat]!.z - 0.1 });
-    const chairs = new Hiding(ctx, riddleRng, "chair", under.map((spot, i) => ({ spot, label: `Look under the ${nameOf(left[i]!)}'s chair` })), seat, () => {
+    const chairs = new Hiding(ctx, riddleRng, "chair", under.map((spot, i) => ({ spot, label: `Look under the chair with the ${nameOf(left[i]!)}` })), seat, () => {
       key.find();
       trail.solve(1);
     });
@@ -255,9 +255,13 @@ const lostAndFound: FloorDef = {
     // 3. A cabinet, filed by first letter.
     shape(scope, "counter", CABINET, "#6d7f86");
     const file = Math.floor(riddleRng() * FILES.length);
-    const filed = pick(riddleRng, FILES[file]!.things);
+    // One thing for every drawer, waiting above it to be filed.
+    const waiting = shuffled(riddleRng, FILES.map(({ things }) => pick(riddleRng, things)));
+    const filed = waiting.find((thing) => FILES[file]!.things.includes(thing))!;
+    const toFile = new PictureSheet(scope, waiting.map((picture) => ({ picture })), "#6d7f86");
+    waiting.forEach((_, i) => toFile.flat(i, beside(onNear(4.6, 0, 1.86), (i - 2.5) * 0.5, 0, 0.03), Math.PI, 0.46));
     const fileRiddle = pick(riddleRng, brief(OBJECTS[filed]!));
-    const fileNote = hiddenNote(scope, onNear(4.6, 0, 2.05), 1.5, 0.5);
+    const fileNote = hiddenNote(scope, beside(DRAWERS[file]!, 0, 0, 0.34), 0.62, 0.4);
     const cabinet = new Hiding(ctx, riddleRng, "drawer", drawers(scope, motions, FILES.map(({ name }) => name), DRAWERS, "#8a9ba0"), file, () => {
       fileNote.write(color);
       trail.solve(2);
@@ -310,8 +314,8 @@ const lostAndFound: FloorDef = {
     const pin = carry(loose(scope, pinAt, [-0.045, 0.045, -0.045, 0.045, 0.05, 0.12], "#d8342c", 0.6, "pin"));
     pin.setEnabled(false);
     PLANTS.forEach((at) => plant(scope, at));
-    const letter = treasure(scope, motions, "book", { ...PLANTS[watered]!, y: 1.2 });
-    const pots = new Hiding(ctx, riddleRng, "plant", PLANTS.map(({ x, z }) => ({ spot: { x: x - Math.sign(x) * 0.2, y: 0.8, z }, label: "Look behind the plant" })), watered, () => {
+    const letter = treasure(scope, motions, "book", { x: PLANTS[watered]!.x - Math.sign(PLANTS[watered]!.x) * 0.5, y: 0.75, z: PLANTS[watered]!.z });
+    const pots = new Hiding(ctx, riddleRng, "plant", PLANTS.map(({ x, z }) => ({ spot: { x: x - Math.sign(x) * 0.2, y: 1, z }, label: "Look behind the plant" })), watered, () => {
       letter.find();
       trail.solve(5);
     });
@@ -345,12 +349,12 @@ const lostAndFound: FloorDef = {
       link(chairs, {
         where: "Six chairs stand along the side walls. Look under the one whose seat is taken by the riddle's answer.",
         clue: `Under a chair: ${seatRiddle}`,
-        hints: ["Every chair has something sitting on it.", "The riddle is about one of those things.", `Look under the ${nameOf(left[seat]!)}'s chair.`],
+        hints: ["Every chair has something sitting on it.", "The riddle is about one of those things.", `Look under the chair with the ${nameOf(left[seat]!)}.`],
       }),
       link(cabinet, {
-        where: "The gray cabinet on the wall right of the elevator. Solve the riddle, then open the drawer with its first letter.",
+        where: "The gray cabinet, right of the elevator. The riddle is one of the six things above it. Open the drawer with its first letter.",
         clue: `Filed by letter: ${fileRiddle}`, note: "The little key fits the gray cabinet.",
-        hints: ["The key is for the gray cabinet, beside the elevator.", "Solve the riddle. Which letter does the answer start with?", `It's a ${filed}. Open drawer ${FILES[file]!.name}.`],
+        hints: ["The key is for the gray cabinet, beside the elevator.", "Solve the riddle. Which letter does the answer start with?", `The answer is ${filed}. Open drawer ${FILES[file]!.name}.`],
       }),
       link(shades, {
         where: "Four lamps at the far end. Watch them blink for a moment. Look under the one that's out of step.",
@@ -397,7 +401,7 @@ const lostAndFound: FloorDef = {
         sound.creak();
       },
       hidden: { chairs, cabinet, shades, pots, frames, order: hooks },
-      seen: { seat: left[seat]!, filed, file: FILES[file]!.name, hung, log, framed, answer: framed[answer]!, watered },
+      seen: { seat: left[seat]!, waiting, filed, file: FILES[file]!.name, hung, log, framed, answer: framed[answer]!, watered },
       lamps,
       update(dt: number) {
         motions.update(dt);
