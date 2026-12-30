@@ -6,6 +6,7 @@ import { Librarian } from "../entities/librarian";
 import { shuffled } from "../puzzles/card-choice";
 import { GlassCase } from "../puzzles/case";
 import { Motions } from "../core/motions";
+import { describeOrder } from "../puzzles/lineup";
 import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
 import { nameOfTale, TALES, type Tale } from "../puzzles/tales";
 import { beside, onFar, wallLamp } from "./fixtures";
@@ -52,7 +53,7 @@ const SECRET_Z = 18;
 const LECTERNS = [[-6, 9], [0, 9], [6, 9], [-5.5, 15], [0, 15], [5.5, 15]] as const;
 /** Where the lost things are lying, on little tables. */
 const TABLES = [[-8.9, 2.6], [5.8, 3.6], [9.3, 7.4], [-9.3, 11], [2.4, 16.8], [9.4, 16.7]] as const;
-/** Reading lamps along the back wall, each with a story under it. They come on once the back is open. */
+/** Reading lamps along the back wall, one for each of four stories. They come on once the back is open, but nobody labeled them. */
 const LAMPS = [-7, -3, 3, 7].map((x) => onFar(x, 27, 1.75));
 
 /** Books with something missing. The same number are asked about at the end. */
@@ -199,15 +200,22 @@ const quietPlease: FloorDef = {
     // The end of the story. One of four lamps has the key to the case under its shade.
     const told = shuffled(riddleRng, tales).slice(0, LAMPS.length);
     const lit = Math.floor(riddleRng() * told.length);
+    const shelving = describeOrder(riddleRng, told, {
+      middle: (a) => `${a.short} is not at an end.`,
+      end: (a) => `${a.short} is at one end.`,
+      before: (a, b) => `${a.short} is somewhere left of ${b.short}.`,
+      beside: (a, b) => `${a.short} is right beside ${b.short}.`,
+      apart: (a, b) => `${a.short} is not beside ${b.short}.`,
+    });
     const lamps = LAMPS.map((at, i) => {
-      new TextPanel(scope, "lamp-title", { width: 1.3, height: 0.42, size: 0.36, background: "#f2ead2", at: beside(at, 0, -0.5, 0.02), facing: at.facing }).set(told[i]!.title, "#3a2a1c");
+      new TextPanel(scope, "lamp-title", { width: 0.42, height: 0.42, size: 0.7, background: "#f2ead2", at: beside(at, 0, -0.5, 0.02), facing: at.facing }).set(String(i + 1), "#3a2a1c");
       return wallLamp(scope, motions, at, { lit: false, under: i === lit ? "key" : undefined });
     });
-    const shades = new PickOne(ctx, lamps.map(({ spot }, i) => ({ spot, label: `Look under the lamp of ${nameOfTale(told[i]!)}` })), lit, () => {
+    const shades = new PickOne(ctx, lamps.map(({ spot }, i) => ({ spot, label: `Look under lamp ${i + 1}` })), lit, () => {
       lamps[lit]!.open();
       lock.unlock();
       trail.solve(TORN + 1);
-    }, "Only a bulb. That story ended differently.", () => (bookNoise += c.wrongStory));
+    }, "Only a bulb. That lamp belongs to another story.", () => (bookNoise += c.wrongStory));
     const push: Usable = {
       spot: { x: -8.8, y: 1.3, z: front - 0.15 },
       label: "Push the bookcase",
@@ -243,11 +251,12 @@ const quietPlease: FloorDef = {
         hints: ["Every dial asks about one story. Its back cover knows the number.", `The first dial is ${asked[0]!.count.many}.`, `The dials are ${asked.map(({ count }) => count.many).join(", ")}. Then push the bookcase.`],
       },
       {
-        where: "The back wall. Each lamp has a story's name. Look under the one that ends this way.",
+        where: "The back wall. Which story ends this way? Your notes say which lamp is whose. Look under that one.",
         clue: `\u201c${told[lit]!.ending}\u201d Look under that story's lamp.`, placed: true,
+        note: `Four lamps, from left to right:\n${shelving.map(({ text }) => text).join("\n")}`,
         get usables() { return shades.usables; },
         get step() { return shades.step; },
-        hints: ["Four lamps came on along the back wall. Each belongs to a story.", "That's how one of those four stories ends.", `Look under the lamp of ${nameOfTale(told[lit]!)}.`],
+        hints: [`That is how ${told[lit]!.short} ends.`, `From the left: ${told.map(({ short }) => short).join(", ")}.`, `Look under lamp ${lit + 1}.`],
       },
       {
         where: "The glass case is open. Walk, or run only on the rugs.",
@@ -298,6 +307,7 @@ const quietPlease: FloorDef = {
       gates: secret.map(({ box }) => box),
       lock,
       told,
+      shelving,
       get opened() {
         return opened;
       },

@@ -54,7 +54,8 @@ describe.each(HUNTED)("room to think on $name", (floor) => {
     }
     expect(trail.at).toBe(at);
     standAt(h, trail.step!.spot);
-    h.run(CONFIG.breather.patience - 0.5);
+    // The store's staff wait longer for anyone adding up prices.
+    h.run((floor === store ? CONFIG.breather.long : CONFIG.breather.patience) - 0.5);
     expect(h.pops).toEqual([]);
     h.run(1);
     expect(h.hud().line).not.toBe("");

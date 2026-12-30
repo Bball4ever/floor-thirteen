@@ -19,27 +19,29 @@ import type { FloorDef } from "./types";
 
 const TILE = 1.5;
 const COLS = 8;
-const ROWS = 12;
+const ROWS = 16;
 const NEAR = 3;
 const FAR = NEAR + ROWS * TILE;
 const LEFT = (-COLS / 2) * TILE;
 /** Rows with only two tiles, so each crossing uses one of them up. */
-const CHOKES = [3, 7, 10];
+const CHOKES = [3, 7, 11];
 
 type Spot = readonly [row: number, col: number];
 
 /** What to sink. Everything in `sink` fits the riddle, and nothing in `keep` does. */
 export const PILES: readonly { riddle: string; sink: readonly Picture[]; keep: readonly Picture[] }[] = [
   { riddle: "Everyone with a heartbeat gets a swim. Nobody else.", sink: ["crab", "frog", "fish", "giraffe", "ostrich"], keep: ["chair", "teddy", "bone", "balloon", "shoe"] },
-  { riddle: "The sky fell down. Drop it a little further.", sink: ["moon", "star", "bolt"], keep: ["eye", "coin", "candle", "hat", "fish"] },
   { riddle: "The game is over. Let the pieces fall.", sink: ["king", "queen", "rook", "bishop", "knight", "pawn"], keep: ["coin", "book", "clock", "hat", "key"] },
   { riddle: "Keep whatever goes on a head or a nose. Sink the other clothes.", sink: ["shoe", "scarf", "tie", "slipper"], keep: ["hat", "glasses", "comb", "needle", "umbrella"] },
   { riddle: "The work is done. Drop your tools.", sink: ["hammer", "saw", "scissors", "ladder"], keep: ["teddy", "egg", "coin", "book", "balloon"] },
-  { riddle: "Careful, sharp. Let go of anything that cuts or pokes.", sink: ["needle", "scissors", "saw"], keep: ["shoe", "egg", "hammer", "ladder", "balloon"] },
   { riddle: "This floor likes the dark. Sink every light.", sink: ["candle", "star", "bolt", "moon"], keep: ["eye", "clock", "hat", "glasses", "mug"] },
-  { riddle: "The kitchen is closed. Sink the food, and leave the dishes.", sink: ["apple", "egg", "beans"], keep: ["key", "mug", "bottle", "basket", "candle"] },
+  { riddle: "The kitchen is closed. Sink the food, and leave the dishes.", sink: ["apple", "egg", "beans", "gingerbread"], keep: ["key", "mug", "bottle", "basket", "candle"] },
   { riddle: "Sink whatever has legs and is alive.", sink: ["crab", "frog", "giraffe", "ostrich"], keep: ["fish", "chair", "teddy", "ladder", "heart"] },
-  { riddle: "Sink only what you could open and close again.", sink: ["book", "umbrella", "scissors"], keep: ["egg", "apple", "hammer", "brick", "coin"] },
+  { riddle: "Sink whatever would shatter if you dropped it.", sink: ["egg", "mug", "bottle", "glasses"], keep: ["scarf", "blanket", "shoe", "basket", "coin"] },
+  { riddle: "Sky or sea, let it go. Everything else stays dry.", sink: ["moon", "star", "fish", "crab"], keep: ["chair", "teddy", "shoe", "key", "hammer"] },
+  { riddle: "Sink whatever wears feathers, spots, scales or a shell of its own.", sink: ["ostrich", "giraffe", "fish", "crab"], keep: ["scarf", "balloon", "chair", "key", "hammer"] },
+  { riddle: "Two boxes, one for wood and one for thread. Sink what's in both.", sink: ["hammer", "saw", "needle", "scissors"], keep: ["egg", "moon", "candle", "mug", "heart"] },
+  { riddle: "Sink only what you could open and close again.", sink: ["book", "umbrella", "scissors", "bottle"], keep: ["egg", "apple", "hammer", "brick", "coin"] },
 ];
 
 export interface Layout {
@@ -139,7 +141,7 @@ const wetFloor: FloorDef = {
     const bounds = { minX: LEFT, maxX: -LEFT, maxZ: FAR + 4 };
     buildShell(scope, bounds, 3.6, { floor: "#cfc4a8", wall: "#7fb3b5", ceiling: "#e8e2d0", accent: "#3a8fb7", ground: "tiles" }, { from: NEAR, to: FAR, depth: c.depth });
     // Flags like the ones over a swimming pool, so you know when to turn around.
-    for (const z of [5, 11, 17]) garland(scope, [bounds.minX, z], [bounds.maxX, z], 3.4, ["#3a8fb7", "#fff8e6", "#d4553f", "#fff8e6"], 24);
+    for (const z of [5, 11, 17, 23]) garland(scope, [bounds.minX, z], [bounds.maxX, z], 3.4, ["#3a8fb7", "#fff8e6", "#d4553f", "#fff8e6"], 24);
     scope.box("deep", { minX: LEFT, maxX: -LEFT, minY: -c.depth - 0.2, maxY: -c.depth, minZ: NEAR, maxZ: FAR }, "#10151a");
 
     const tiles: Tile[] = [];
@@ -181,7 +183,7 @@ const wetFloor: FloorDef = {
     const lock = new GlassCase(ctx);
     hangPosters(scope, bounds, "#3a8fb7", [
       { wall: "right", along: 1.5, text: "Pool closed.\nThere was never\na pool." },
-      { wall: "left", along: 23, text: "Dry in here.\nHow embarrassing." },
+      { wall: "left", along: 29, text: "Dry in here.\nHow embarrassing." },
     ]);
     const motions = new Motions();
 
@@ -273,13 +275,13 @@ const wetFloor: FloorDef = {
         hints: ["The mirror hangs on the left wall. Read what's written in the steam.", "Mirrors turn numbers around. Which one comes first?", `Open locker ${numbers[0]}.`],
       },
       {
-        where: "Three pictures on the floor tiles fit the riddle. Step on each, then move on before the tile drops under you.",
-        clue: pile.riddle, note: `In the locker: ${pile.riddle}\nThree pictures. Step on them, and let them go down.`,
+        where: "Four pictures on the tiles fit the riddle. Plan a way past all four that leaves another way home. Tiles drop.",
+        clue: pile.riddle, note: `In the locker: ${pile.riddle}\nFour pictures. Step on them, and let them go down.`,
         // Three tiles do it, not one press.
         look: { spot: { x: 0, y: 0, z: NEAR }, see: () => open() },
         get hints() {
-          const [a, b, c] = shownPictures.map(nameOf);
-          return ["Step on whatever fits all of it, and let it go down.", `One of them is the ${a}.`, `Sink the ${a}, the ${b} and the ${c}.`];
+          const [a, b, c, d] = shownPictures.map(nameOf);
+          return ["Step on whatever fits all of it, and let it go down.", `Two of them are the ${a} and the ${b}.`, `Sink the ${a}, the ${b}, the ${c} and the ${d}.`];
         },
       },
       {

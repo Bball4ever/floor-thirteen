@@ -28,7 +28,7 @@ describe("the poem in Nobody Here", () => {
     const poems = new Set<string>();
     for (let i = 0; i < 80; i++) {
       const { h, floor } = start(`wish-${i}`);
-      expect(floor.notebook).toEqual({ title: "The poem", heading: POEM, lines: [], enough: false });
+      expect(floor.notebook).toEqual({ title: "The poem, line 1 of 3", heading: "", lines: [POEM[0]], enough: false });
       const words: string[] = [];
       for (let blank = 0; blank < 3; blank++) {
         const said = READ.filter(([hint]) => hint.test(floor.clue!)).map(([, word]) => word);
@@ -36,7 +36,7 @@ describe("the poem in Nobody Here", () => {
         // It's on the board for that blank, and it goes into the poem.
         expect(floor.usables!.map(({ label }) => label)).toContain(`Choose \u201c${said[0]}\u201d`);
         floor.nextStep!()!.use();
-        expect(floor.notebook!.heading).toContain(said[0]!.toUpperCase());
+        expect(floor.notebook!.lines[blank]).toContain(said[0]!.toUpperCase());
         words.push(said[0]!);
       }
       expect(floor.notebook!.enough).toBe(true);
@@ -57,9 +57,9 @@ describe("the poem in Nobody Here", () => {
     const riddles = BLANKS.flatMap((blank) => Object.entries(blank).flatMap(([word, { riddles }]) => riddles.map((riddle) => [word, riddle] as const)));
     expect(new Set(riddles.map(([, riddle]) => riddle)).size).toBe(20);
     for (const [word, riddle] of riddles) expect(riddle.toLowerCase()).not.toContain(word);
-    for (const line of [...riddles.map(([, riddle]) => riddle), ...POEM.split("\n")]) expect(line.split(" ").length, line).toBeLessThan(15);
+    for (const line of [...riddles.map(([, riddle]) => riddle), ...POEM]) expect(line.split(" ").length, line).toBeLessThan(15);
     for (const thing of LOST) {
-      expect(POEM).not.toMatch(new RegExp(`\\b${thing}\\b`));
+      expect(POEM.join()).not.toMatch(new RegExp(`\\b${thing}\\b`));
       expect(fillings(thing).length, thing).toBeGreaterThan(0);
     }
   });

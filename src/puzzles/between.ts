@@ -1,6 +1,7 @@
 import { pick, type Rng } from "../core/rng";
 import type { Picture } from "./art";
 import { shuffled } from "./card-choice";
+import { describeOrder, type Fact } from "./lineup";
 import { nameOf } from "./things";
 
 /** Rows of lit windows, from the top, and from left to right. */
@@ -63,62 +64,25 @@ export function makeWindows(rng: Rng, size: number): Windows {
 
 const SLEEPERS: readonly Picture[] = ["hat", "umbrella", "teddy", "mug", "book", "candle", "shoe", "clock"];
 
-interface Fact {
-  readonly text: string;
-  holds(at: (guest: Picture) => number): boolean;
-}
-
 export interface Beds {
   /** Who belongs in each bed, from left to right. */
   readonly order: readonly Picture[];
-  readonly facts: readonly Fact[];
+  readonly facts: readonly Fact<Picture>[];
 }
-
-const permutations = <T>(items: readonly T[]): T[][] =>
-  items.length < 2 ? [[...items]] : items.flatMap((item, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]));
-
-/** Every order of these guests that fits what was written down. */
-export const ordersThatFit = (guests: readonly Picture[], facts: readonly Fact[]): Picture[][] =>
-  permutations(guests).filter((order) => facts.every((fact) => fact.holds((guest) => order.indexOf(guest))));
 
 /** Who slept where, with just enough written down to be sure, and nothing to spare. */
 export function makeBeds(rng: Rng, many: number): Beds {
   const order = shuffled(rng, SLEEPERS).slice(0, many);
-  const last = many - 1;
   const said = (picture: Picture): string => `the ${nameOf(picture)}`;
-  const facts: Fact[] = [];
-  for (const a of order) {
-    facts.push(
-      { text: `An end bed was too drafty for ${said(a)}.`, holds: (at) => at(a) > 0 && at(a) < last },
-      { text: `Nobody slept on one side of ${said(a)}.`, holds: (at) => at(a) === 0 || at(a) === last },
-    );
-    for (const b of order) {
-      if (a === b) continue;
-      facts.push({ text: `Somewhere to the left of ${said(b)} slept ${said(a)}.`, holds: (at) => at(a) < at(b) });
-      // The rest say the same thing both ways around.
-      if (a > b) continue;
-      facts.push(
-        { text: `All night, ${said(a)} heard ${said(b)} snore in the next bed.`, holds: (at) => Math.abs(at(a) - at(b)) === 1 },
-        { text: `One guest slept between ${said(a)} and ${said(b)}.`, holds: (at) => Math.abs(at(a) - at(b)) === 2 },
-        { text: `The bed next to ${said(a)} was never going to suit ${said(b)}.`, holds: (at) => Math.abs(at(a) - at(b)) !== 1 },
-      );
-    }
-  }
-  const at = (guest: Picture): number => order.indexOf(guest);
-  let kept: Fact[] = [];
-  let left = permutations(order);
-  for (const fact of shuffled(rng, facts.filter((one) => one.holds(at)))) {
-    if (left.length === 1) break;
-    const fewer = left.filter((one) => fact.holds((guest) => one.indexOf(guest)));
-    if (fewer.length === left.length) continue;
-    [kept, left] = [[...kept, fact], fewer];
-  }
-  // Anything the others already say goes.
-  for (const fact of [...kept]) {
-    const without = kept.filter((one) => one !== fact);
-    if (ordersThatFit(order, without).length === 1) kept = without;
-  }
-  return { order, facts: kept };
+  const facts = describeOrder(rng, order, {
+    middle: (a) => `An end bed was too drafty for ${said(a)}.`,
+    end: (a) => `Nobody slept on one side of ${said(a)}.`,
+    before: (a, b) => `Somewhere to the left of ${said(b)} slept ${said(a)}.`,
+    beside: (a, b) => `All night, ${said(a)} heard ${said(b)} snore in the next bed.`,
+    oneBetween: (a, b) => `One guest slept between ${said(a)} and ${said(b)}.`,
+    apart: (a, b) => `The bed next to ${said(a)} was never going to suit ${said(b)}.`,
+  });
+  return { order, facts };
 }
 
 /** Things the last guest wrote, by how they begin. */
