@@ -84,7 +84,7 @@ describe("locks on walls", () => {
 
 it("solving a later part first counts for everything before it", () => {
   const trail = new Trail([
-    { clue: "a", hints: [] }, { clue: "b", note: "one", hints: [] }, { clue: "c", note: "two", hints: [] }, { clue: "d", note: "three", hints: [] },
+    { where: "There.", clue: "a", hints: [] }, { where: "There.", clue: "b", note: "one", hints: [] }, { where: "There.", clue: "c", note: "two", hints: [] }, { where: "There.", clue: "d", note: "three", hints: [] },
   ]);
   trail.solve(1);
   expect(trail.clue).toBe("c");

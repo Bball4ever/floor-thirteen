@@ -33,6 +33,9 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
         // One line on the screen, whoever's screen it is.
         expect(room.clue!.length, room.clue).toBeLessThanOrEqual(80);
         expect(room.clue).not.toMatch(/undefined|NaN|\n/);
+        // Where to go is always said outright, in a line or two.
+        expect(words(trail.where), trail.where).toBeLessThanOrEqual(24);
+        expect(trail.where).not.toMatch(/undefined|NaN|\n/);
         expect(clues.has(room.clue!), room.clue).toBe(false);
         clues.add(room.clue!);
         // Everything it says goes in the notebook, once, and stays there.

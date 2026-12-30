@@ -206,17 +206,20 @@ const budgetCuts: FloorDef = {
 
     const trail: Trail = new Trail([
       {
+        where: "The first wall ahead, left side. The key hangs up high, by the MANAGERS ONLY sign. Grab it before you shrink.",
         clue: "A key hangs up high, for important people. Are you still important?",
         usables: [key], step: key,
         hints: ["It's on the first wall, to the left, near the ceiling.", "You're shrinking. Small people can't reach it. Coffee helps.", "Stand under the sign that says MANAGERS ONLY, at full size."],
       },
       {
+        where: "Middle room, right wall. Find the tiny door by the floor, and open it while you're small.",
         clue: "It's a tiny key, for a tiny door, down where nobody important looks.",
         note: "A tiny key, for a door in the baseboard.",
         usables: [tinyDoor], step: tinyDoor,
         hints: ["The door is in the middle room, down by the floor.", "It's in the right wall. You have to be small to use it.", "Middle room, right wall, by the floor. Let yourself shrink first."],
       },
       {
+        where: "Something standing on a desk is talking. Find it, get small, and walk under its desk to look.",
         clue: `Look under me: ${riddle}`, placed: true,
         get note() { return says(0); },
         get usables() { return search.usables; },
@@ -224,6 +227,7 @@ const budgetCuts: FloorDef = {
         hints: ["Every desk has something standing on it. The riddle is one of them.", "Find that desk, and walk under it while you're small.", `Look under the desk with the ${nameOf(onDesks[hiding]!)}.`],
       },
       {
+        where: "Work out Part 1 in your notes, then Part 2. Get big again. The right card is in the last room.",
         clue: "Work it out. The answer is over a card.",
         get note() { return says(1); },
         get hints() { return ["Part 1 gives you a number. Part 2 changes it.", "Work out how many people Part 1 leaves. Then do Part 2.", `The answer is ${choice.item}.`]; },

@@ -47,7 +47,7 @@ These are starting numbers. Keep them in one config file so they're easy to tune
 ### Difficulty
 | Mode | What it changes |
 |---|---|
-| Easy | 30 more seconds on every floor, and hints for sale |
+| Easy | No clock on the first two floors, 30 more seconds on the rest, and hints. Without a clock, hints are free |
 | Normal | No hints. The tables above. |
 | Hard | 10 fewer seconds on every floor, hits cost 10 seconds instead of 5, and losing sends you back a floor |
 
@@ -342,7 +342,7 @@ Rules for all of it:
 | Wet Floor | Five valves, to turn in an order the clue names, like smallest water first. The mirror by the door fogs up, and shows a locker's number the wrong way around. In the locker is the riddle about what to sink. Sink all three, and get home. |
 | Nobody Here | The poem hangs on the wall with three words missing. The first riddle is by the elevator. Each blank is a board with its words on it, and the right one brings the next riddle and points across the room. Then bring Nobody what the poem is about. |
 | Copycat | By the elevator, where the copy never comes, four pictures and their copies. One was copied wrong. Then one side is always a riddle about two things that belong together, and the other is always two whose names are spelled alike: the same first letter, last letter or length. |
-| The Long Hallway | The first guest's line is at the top. Behind each gate, something on the wall has the next guest's line: a telephone, a bell and a coat. The first two each give a digit of a room number, and the last digit is how many legs one of the guests has. In the last room, the key with that number opens the case. |
+| The Long Hallway | The first guest's line is at the top. Behind each gate, something on the wall has the next guest's line: a telephone, a bell and a barometer. The first two each give a digit of a room number, and the last digit is how many legs one of the guests has. In the last room, the key with that number opens the case. |
 | Department Store | Five sale signs by the elevator: the one with the most money off has a note behind it. The cash register wants the price of two of those things together. Its key fits the mirror. Each gives one note about the window. Dress it, then ring the bell. |
 | Chess Club | Five portraits of the club's players, each saying who they beat. The champion is the one nobody beat. Behind that portrait is the first move. Each right square gives the next page. The last symbol is on one of the cups, and the key to the case is inside. |
 | Perfectly Normal Office | The riddle about the key is at the top at once. Room 2: a riddle says whose portrait hides the first hour, the candle warms up the second on the cold page, and a riddle about the opposite wall leads to the third. All three hours are still needed for the clock. Room 3: one wall shelf at a time, each with its riddle once the one before is right, and one last question about all three, answered at the right shelf. |
@@ -357,6 +357,18 @@ Rules for all of it:
     - An open hatch keeps the three keepsakes it asked for. What is left on the shelf at the end is what the roof wants.
     - The flashlight and the screwdriver each uncover a shortcut on the machine: the first keepsake, and the number of turns. It can be solved without them.
     - Department Store and Nobody Here: solving a clue gives a 12 second break, and nobody hunts someone at the next wall puzzle for up to 25 seconds. Then they start again, so nowhere is safe forever. There is no break on the way home, and the enemies are as fast and clever as before.
+54. (done) **Kinder where it was hard, livelier where it was dull:** Zane's answers, first part.
+    - **Nobody:** while you look toward its footprints with nothing in the way, it charges straight at you, a bit faster. Otherwise it sneaks around to come up from behind. Meeting it halfway makes guessing quicker, so the clock there is 22 seconds shorter. (Zane's change: it used to circle even when seen.)
+    - **Upside Down:** falling onto spikes was the hard part, so there is more warning and more safe floor. The spikes stay.
+    - **Quiet Please:** less walking back and forth. Running on the rugs makes no noise, and the notebook keeps every back cover you have read.
+    - **Easy:** no clock on the first two floors. Enemies stay.
+    - **Every clue says where to go and what to do there.** All of them are read again, on every floor. Riddles stay riddles, but the place is plain.
+    - No coat pockets anymore, and nothing lies in boxes on the ground.
+55. **Lost and Found, the long way around:** eight steps that end in the one right card. Things are hidden behind pictures, under lamps, under chairs, behind plants, on desks and in drawers. Most of those places are empty, and the clue always says which one. Checking an empty one costs nothing. Fewer puzzles that are only about adding.
+56. **The roof, the best escape room in the building:** no enemies and no clock. At least twelve steps, with many kinds of puzzles. The three keepsakes no hatch used are where it begins, asked for with riddles about the things themselves, and their floors and numbers matter in the steps after.
+57. **Floor 13's big puzzle, and the last guest:** one chain through the whole building with a trick from earlier floors at every keycard. Mannequins + Quiet Please is gone, and Copycat + Quiet Please takes its place. On some floors the last guest leaves a puzzle half finished. Finish all of them to meet them on the roof.
+
+Later, to think about together: a kitchen and a theater. (Zane: fix the others first.)
 
 If unsure: clearer, kinder, and more to do.
 
@@ -489,3 +501,4 @@ Used unless Zane says otherwise.
 - **Step 51, Department Store, Chess Club, Perfectly Normal Office and Quiet Please:** sale signs, a till and a mirror before the window; portraits that say who they beat, and a prize cup; an office where every answer names the next thing on a wall; and torn pages that end under a reading lamp. No floor has anything to dig through anymore.
 - **Step 52, Every floor its own place:** four keys on the lobby wall in place of the suitcases, a quiet tune for every floor, and decorations that belong there: pool flags, chandeliers, club banners, lost balloons, and a birthday party for Nobody.
 - **Step 53, Everything gets used, and room to think:** the roof machine wants the keepsakes no hatch had a use for, asked for in riddles. The flashlight and screwdriver help there, too. In the Department Store and Nobody Here, whoever hunts you takes a break after every clue, and gives you a while at the next wall puzzle.
+- **Step 54, Kinder where it was hard, livelier where it was dull:** Nobody charges once you see its footprints, Upside Down has more safe floor and it lights up before every flip, the library has rugs to run on and a notebook that remembers, Easy starts with two floors without a clock, and every clue now says where to go in plain words.

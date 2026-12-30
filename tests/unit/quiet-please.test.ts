@@ -20,6 +20,30 @@ describe("Quiet Please", () => {
     expect(h.hud().meter).toEqual({ label: "Noise", value: floor.noise });
   });
 
+  it("lets anyone run on the rugs without a sound, but not beside them", () => {
+    const { h, floor } = start();
+    for (const { aside, from, to } of C.rugs) {
+      h.player.place(aside - 0.3, 0, (from + to) / 2, -Math.PI / 2);
+      h.run(0.25, { forward: 1, sprint: true });
+      expect(floor.noise).toBe(0);
+    }
+    h.player.place(8, 0, 5.2, -Math.PI / 2);
+    h.run(0.25, { forward: 1, sprint: true });
+    expect(floor.noise).toBeGreaterThan(0);
+  });
+
+  it("keeps the back covers you have read once the bookcase asks about them", () => {
+    const { h, floor } = start();
+    for (const { x, z } of floor.books) {
+      h.player.place(x, 0, z - 1, 0);
+      h.run(1 / 60);
+    }
+    floor.trail!.solve(2);
+    h.player.place(-6, 0, 16.9, 0);
+    const lines = h.game.instance.notebook!.lines.join();
+    for (const { summary } of floor.asked) expect(lines).toContain(summary);
+  });
+
   it("counts each pile once, and hides the meter on other floors", () => {
     const { h, floor } = start();
     const { box } = floor.piles[0]!;

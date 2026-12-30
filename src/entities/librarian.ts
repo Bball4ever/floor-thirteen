@@ -12,7 +12,7 @@ export class Librarian {
   private quietFor = 0;
 
   /** `desks` are where she may come from. She picks one far from the player. */
-  constructor(private readonly ctx: FloorContext, bounds: FloorInstance["bounds"], private readonly desks: readonly { x: number; z: number }[]) {
+  constructor(private readonly ctx: FloorContext, bounds: FloorInstance["bounds"], private readonly desks: readonly { x: number; z: number }[], /** Where running makes no sound. */ private readonly soft: (x: number, z: number) => boolean = () => false) {
     const mesh = buildFigure(ctx.scope, "librarian", "#2f2a35", { eyes: "#e8b04a" });
     mesh.scaling.setAll(1.12);
     this.stalker = new Stalker(ctx, bounds, mesh, CONFIG.library);
@@ -24,7 +24,7 @@ export class Librarian {
     const { player, sound } = this.ctx;
     const c = CONFIG.library;
     let made = extra;
-    if (player.sprinting) made += dt / c.sprintFills;
+    if (player.sprinting && !this.soft(player.pos.x, player.pos.z)) made += dt / c.sprintFills;
     if (player.jumped) made += c.jump;
     this.quietFor = made > 0 ? 0 : this.quietFor + dt;
     const before = this.noise;

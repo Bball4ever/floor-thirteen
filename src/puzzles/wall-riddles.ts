@@ -11,5 +11,4 @@ export const WALL_RIDDLES: Record<Kind, readonly string[]> = {
   vent: ["I breathe all day for the whole building.", "I'm full of holes, and all I hold is a draft."],
   fish: ["I'm a long way from water, and I never blink.", "I was caught once. Now I only hang around."],
   barometer: ["I know about the storm before you do.", "I feel the pressure, and I tell you if it'll rain."],
-  coat: ["I have two sleeves and no arms of my own.", "I wait on a hook all day to keep you warm."],
 };

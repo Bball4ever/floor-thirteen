@@ -6,6 +6,7 @@ import { Stalker } from "../entities/stalker";
 import { GlassCase } from "../puzzles/case";
 import { Motions } from "../core/motions";
 import { TextPanel } from "../core/text-panel";
+import { canSee } from "../core/view";
 import { shuffled } from "../puzzles/card-choice";
 import { BLANKS, fillIn, lyingAround, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
@@ -33,7 +34,7 @@ const CARD_STANDS = [[-6.5, 24.8], [-2.5, 24.8], [2.5, 24.8], [6.5, 24.8]] as co
 /** Where it waits, and where it goes after catching someone. */
 const LAIR = { x: 0, z: 21 };
 /** Where else it can turn up after a break, when someone stands close to its lair. */
-const MIDDLE = { x: 0, z: 10 };
+const ELSEWHERE = [{ x: 0, z: 10 }, { x: -8.5, z: 5.5 }, { x: 8.5, z: 10.5 }];
 
 /** The poem, by the elevator, and a board of words for each blank. The first is where Nobody comes, and the others have room to get away. */
 const POEM_AT = onNear(-4.6, 0, 1.6);
@@ -129,12 +130,14 @@ const nobodyHere: FloorDef = {
     const WHERE = ["beside the elevator, to the right of the doors", "on the right wall, halfway in", "on the left wall, past the middle"];
     const trail: Trail = new Trail([
       ...boards.map(({ pickWord }, i): Link => ({
+        where: `Go to the board with the lit lamp, ${WHERE[i]!}. Choose the word the riddle is about.`,
         clue: poem.riddles[i]!, placed: i > 0, calm: CONFIG.breather.reach,
         get usables() { return pickWord.usables; },
         get step() { return pickWord.step; },
         hints: [`It's one word, and it goes in blank ${i + 1} of the poem.`, `Look for the lamp that's lit ${i ? WHERE[i]! : "beside the elevator"}.`, `The word is ${poem.words[i]}.`],
       })),
       {
+        where: "The desks. Pick the one thing that fits the whole poem, then stand still and let Nobody reach you.",
         clue: "Bring Nobody what the poem is about. In person.",
         get usables() { return things.usables; },
         get step() { return things.carrying === wish ? null : things.find(wish).usable; },
@@ -144,10 +147,12 @@ const nobodyHere: FloorDef = {
           return ["Read the whole poem again, now that it has its words.", "Six things lie around on desks. Only one fits all three words.", `It misses the ${nameOf(wish)}. Bring it over.`];
         },
       },
-      { clue: "Nobody feels better now.", hints: ["You won't be followed anymore.", "Something has just come unlocked, too.", "Take the card from its stand, and go home."] },
+      { where: "The glass case is open. Nothing will follow you home.", clue: "Nobody feels better now.", hints: ["You won't be followed anymore.", "Something has just come unlocked, too.", "Take the card from its stand, and go home."] },
     ]);
     const breather = new Breather(ctx, trail, "The footsteps stop. For now.", "Nobody is getting impatient.");
     let rested = false;
+    /** Seconds left before it goes back to sneaking. */
+    let spotted = 0;
     const instance = {
       bounds,
       height: 3,
@@ -172,13 +177,20 @@ const nobodyHere: FloorDef = {
         // It comes back from far enough away for its footprints to show first.
         if (rested && !rests) {
           const { x, z } = ctx.player.pos;
-          const { x: farX, z: farZ } = [LAIR, MIDDLE].sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))[0]!;
+          const { x: farX, z: farZ } = [LAIR, ...ELSEWHERE].sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))[0]!;
           nobody.place(farX, farZ);
+          spotted = 0;
           prints.clear();
         }
         rested = rests;
         if (rests || lock.open || !ctx.canBeHit()) return;
         // No sound and no shadow. Only the footprints ever give it away.
+        // Look toward them and it charges. Look away and it sneaks around behind you again.
+        const { x, z } = nobody;
+        const feet = { minX: x - c.halfWidth, maxX: x + c.halfWidth, minY: 0, maxY: c.feet, minZ: z - c.halfWidth, maxZ: z + c.halfWidth };
+        const seen = Math.hypot(x - ctx.player.pos.x, z - ctx.player.pos.z) < c.seen.within && canSee(ctx.player, feet, ctx.aspect(), scope.world);
+        spotted = seen ? c.seen.lingers : spotted - dt;
+        nobody.charge = spotted > 0 ? c.seen.speed : 0;
         nobody.chase(dt);
         prints.walk(nobody.x, nobody.z);
         if (!nobody.touching()) return;
@@ -189,6 +201,7 @@ const nobodyHere: FloorDef = {
         // The wrong thing goes back where it was.
         things.letGo();
         breather.again();
+        spotted = 0;
         nobody.place(LAIR.x, LAIR.z);
         prints.clear();
       },

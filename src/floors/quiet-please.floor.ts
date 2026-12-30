@@ -80,6 +80,13 @@ const quietPlease: FloorDef = {
     const bounds = { minX: -10, maxX: 10, maxZ: 27 };
     buildShell(scope, bounds, 3.6, { floor: "#6b3f35", wall: "#7d8f6d", ceiling: "#e2d6b8", accent: "#3f7d5a", ground: "carpet" });
     for (const z of [9, 15]) for (const x of [-3, 3]) chandelier(scope, { x, z }, 3.6, "#3f7d5a", "#f4e3a0", 0.6);
+    for (const { aside, from, to } of c.rugs) {
+      const rug = (inset: number, top: number, color: string): void =>
+        void scope.box("rug", { minX: -aside + inset, maxX: aside - inset, minY: 0, maxY: top, minZ: from + inset, maxZ: to - inset }, color, { solid: false });
+      rug(0, 0.012, "#d9b05a");
+      rug(0.12, 0.016, "#2f5d48");
+      rug(0.3, 0.02, "#3f7d5a");
+    }
     const piles: { box: Box; stack: Mesh[]; down: boolean; since: number }[] = [];
     for (const { z, open, gap } of ROWS) {
       const from = open === "left" ? bounds.minX + WIDE : bounds.minX;
@@ -115,8 +122,8 @@ const quietPlease: FloorDef = {
     const motions = new Motions();
     hangPosters(scope, bounds, "#3f7d5a", [
       { wall: "left", along: 9, text: "Overdue books\nwill be found.\nSo will guests." },
-      { wall: "right", along: 1.2, text: "Now reading:\nyou." },
-      { wall: "right", along: 22.8, text: "Mysteries are\nshelved somewhere.\nNot here." },
+      { wall: "right", along: 1.2, text: "Running?\nOnly on\nthe rugs." },
+      { wall: "right", along: 22.8, text: "Our rugs are thick.\nThey swallow\nevery step." },
     ]);
     const wrong = (): void => {
       ctx.mistake();
@@ -220,6 +227,7 @@ const quietPlease: FloorDef = {
     };
     const trail: Trail = new Trail([
       ...torn.map((tale, i): Link => ({
+        where: "Six books stand open on their own, in the next two rows. Pull out the one this page is from.",
         clue: `Torn page ${i + 1}: \u201c${tale.quote}\u201d`, placed: i > 0,
         note: i ? undefined : "Six storybooks lie open: three past the first shelves, three past the second. This page fell out of one.",
         get usables() { return pages[i]!.usables; },
@@ -227,18 +235,21 @@ const quietPlease: FloorDef = {
         hints: ["Somebody says it in one of these six stories. Pull out that book.", "Walk up to a book to read its back cover.", `It's from ${nameOfTale(tale)}.`],
       })),
       {
+        where: "The shut bookcase at the back. Each dial asks about one book. Then push the bookcase on the left.",
         clue: "The last bookcase wants three numbers. The other books know.",
         get usables() { return [...dials.map(({ usable }) => usable), push]; },
         get step() { return dials.find(({ value, many }) => value !== many)?.usable ?? push; },
         hints: ["Every dial asks about one story. Its back cover knows the number.", `The first dial is ${asked[0]!.count.many}.`, `The dials are ${asked.map(({ count }) => count.many).join(", ")}. Then push the bookcase.`],
       },
       {
+        where: "The back wall. Each lamp has a story's name. Look under the one that ends this way.",
         clue: `\u201c${told[lit]!.ending}\u201d Look under that story's lamp.`, placed: true,
         get usables() { return shades.usables; },
         get step() { return shades.step; },
         hints: ["Four lamps came on along the back wall. Each belongs to a story.", "That's how one of those four stories ends.", `Look under the lamp of ${nameOfTale(told[lit]!)}.`],
       },
       {
+        where: "The glass case is open. Walk, or run only on the rugs.",
         clue: "The end. Return your card at the front desk.",
         hints: ["Loud things bring the librarian. Running is loud.", "Watch the noise meter, and walk when it fills.", "Both ways through the last bookcase stay open."],
       },
@@ -246,7 +257,7 @@ const quietPlease: FloorDef = {
 
     // After everything solid is in place, because she learns her way around once.
     const desks: { x: number; z: number }[] = [...DESKS];
-    const librarian = new Librarian(ctx, bounds, desks);
+    const librarian = new Librarian(ctx, bounds, desks, (x, z) => c.rugs.some(({ aside, from, to }) => Math.abs(x) < aside && z > from && z < to));
     // The secret doors come last, so she has learned the way through them, too.
     const secret = SECRET.map(({ minX, maxX, slide }) => {
       const box: Box = { minX, maxX, minY: 0, maxY: 2.5, minZ: SECRET_Z - 0.3, maxZ: SECRET_Z + 0.3 };
@@ -325,13 +336,17 @@ const quietPlease: FloorDef = {
       },
     });
     state.onHit();
+    const read = new Set<Tale>();
     // The notebook also has the back cover of whatever book is in front of you.
     return Object.defineProperty(state, "notebook", {
       get() {
         const { x, z } = player.pos;
         const near = books.map((book) => ({ book, away: Math.hypot(book.x - x, book.z - z) })).sort((a, b) => a.away - b.away)[0]!;
+        if (near.away < c.readRange) read.add(near.book.tale);
+        // Whatever the dials ask about is kept, so nobody has to walk back to a book they have read.
+        const kept = trail.at === TORN ? asked.filter((tale) => read.has(tale) && (near.away >= c.readRange || tale !== near.book.tale)).map((tale) => `${nameOfTale(tale)}. ${tale.summary}`) : [];
         const heading = near.away < c.readRange ? `${nameOfTale(near.book.tale)}. ${near.book.tale.summary}` : opened ? "" : "Walk up to a book to read its back cover.";
-        return { ...trail.notebook, heading };
+        return { ...trail.notebook, lines: kept.length ? kept : trail.notebook.lines, heading };
       },
     });
   },

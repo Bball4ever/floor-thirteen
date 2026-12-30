@@ -8,6 +8,21 @@ import { makeGame } from "./harness";
 
 const HUNTED = [store, nobodyHere];
 
+it("Easy has no clock on its first two floors, and hits still send you back", () => {
+  const h = makeGame([store, nobodyHere, store], { seed: "calm", difficulty: "easy" });
+  h.open();
+  expect(h.hud().time).toBe("");
+  h.run(CONFIG.floor.safeStart + 0.1);
+  const { left } = h.game.timer;
+  h.player.place(0, 0, 8, 0);
+  expect(h.game.hit()).toBe(true);
+  expect([h.game.timer.left, h.pops, h.player.pos.z < 0]).toEqual([left, [], true]);
+  h.game.cleared = 2;
+  (h.game as unknown as { board(): void }).board();
+  h.open();
+  expect(h.hud().time).not.toBe("");
+});
+
 describe.each(HUNTED)("room to think on $name", (floor) => {
   /** Stands right in front of whatever comes next. */
   const start = () => {

@@ -223,18 +223,21 @@ const chessClub: FloorDef = {
     const offered = (): readonly Usable[] => (puzzle.step < hops ? claims.filter((_, i) => i !== walk[puzzle.step]!.from && standsOn(squares[i]!)) : []);
     const trail: Trail = new Trail([
       {
+        where: "The wall left of the elevator. Each portrait lists who they beat. Look behind the one on nobody's list.",
         clue: "Behind you: five portraits. Look behind the one nobody ever beat.",
         get usables() { return champion.usables; },
         get step() { return champion.step; },
         hints: ["They hang behind you, beside the elevator. Each says who they beat.", "Cross out everybody who is on somebody's list.", `Nobody ever beat the ${members[games.champion]!}.`],
       },
       ...walk.map(({ kind, from, to }, i): Link => ({
+        where: "The board. Stand on the symbol that piece could move to, and claim it.",
         clue: `From the ${symbols[from]!}, go like a ${kind}: ${BRIEFLY[kind]}.`, note: page(i),
         get usables() { return offered(); },
         get step() { return puzzle.step === i ? claims[to]! : null; },
         hints: ["Only one other symbol can be reached that way. Stand there and claim it.", "The rulebook on the table by the elevator shows how every piece moves.", `Go stand on the ${symbols[to]!}, and claim it.`],
       })),
       {
+        where: "The shelf of cups at the far end of the room.",
         clue: "You win! Your prize is in the cup with your last symbol.", placed: true,
         note: `Your last move ended on the ${final}.`,
         get usables() { return cups.usables; },
@@ -242,6 +245,7 @@ const chessClub: FloorDef = {
         hints: ["Six cups stand on a shelf at the far end of the room.", `You ended on the ${final}.`, `Look in the ${final} cup.`],
       },
       {
+        where: "The glass case is open. Keep off the red squares.",
         clue: "Good game. Take your card.",
         hints: ["The pieces only move when you do.", "Watch the red square. That's where the next piece lands.", "Never stop on red, and go home the way that's clear."],
       },

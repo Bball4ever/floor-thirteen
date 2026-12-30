@@ -35,6 +35,8 @@ describe("difficulty", () => {
     const cost = { easy: 5, normal: 5, hard: 10 }[difficulty];
     const h = makeGame([testRoom], { difficulty });
     h.open();
+    // Easy starts with floors that have no clock.
+    h.game.cleared = CONFIG.difficulty[difficulty].calmFloors;
     h.game.takeCard();
     h.player.place(0, 0, 3, 0);
     h.run(CONFIG.floor.safeStart + 0.1);
@@ -53,6 +55,7 @@ describe("difficulty", () => {
       for (const floor of FLOORS) {
         const h = makeGame([floor], { difficulty });
         h.open();
+        h.game.cleared = CONFIG.difficulty[difficulty].calmFloors;
         h.run(CONFIG.floor.safeStart + 0.1);
         while (!h.game.hasCard) h.game.takeCard();
         h.player.pos.z = Math.max(h.player.pos.z, 1);

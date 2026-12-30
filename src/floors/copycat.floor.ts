@@ -157,6 +157,7 @@ const copycat: FloorDef = {
       const which = `${i ? "Right" : "Left"} side: ${riddle}`;
       const [one, other] = buttons.map(({ picture }) => nameOf(picture));
       return {
+        where: `Past the first wall, ${i ? "right" : "left"} side. Find both pictures in the riddle. Step on one, then wait on the other for your copy.`,
         clue: which, note: i ? which : `Find the two that belong together. Both buttons down at once.\n${which}`,
         look: { spot: { x: buttons[1]!.x, y: 0.04, z: buttons[1]!.z }, see: () => finish(i) },
         hints: [hint, "Press both at once. Somebody walks wherever you walked, five seconds later.", `Stand on the ${one}, then on the ${other}, and wait there.`],
@@ -164,6 +165,7 @@ const copycat: FloorDef = {
     };
     const trail: Trail = new Trail([
       {
+        where: "The paintings on both walls. Compare each pair, and look behind the copy that's different.",
         clue: "Originals on the left, copies on the right. One was copied wrong.",
         get usables() { return spotted.usables; },
         get step() { return spotted.step; },
@@ -172,6 +174,7 @@ const copycat: FloorDef = {
       sideLink(0),
       sideLink(1),
       {
+        where: "Past the narrow gap. Take the card, step aside until your copy has come through, then go back.",
         clue: "Take the card. Somebody is still on the way in.",
         hints: ["Your copy walks exactly where you walked.", "Two people don't fit in the narrow way.", "Let it come through first, step aside, then go."],
       },

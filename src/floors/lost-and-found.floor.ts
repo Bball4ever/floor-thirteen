@@ -213,18 +213,21 @@ const lostAndFound: FloorDef = {
 
     const trail: Trail = new Trail([
       {
+        where: "The claims counter on the left. Turn the dials to the two numbers, then ring the bell.",
         clue: `Your number? First: ${COUNTS[digits[0] - 1]}. Then: ${COUNTS[digits[1] - 1]}.`,
         get usables() { return dials.usables; },
         get step() { return dials.step; },
         hints: ["It's a number with two digits. The counter is on the left.", "Count each thing. Turn the dials to those numbers, then ring.", `The number is ${digits.join("")}.`],
       },
       {
+        where: "The hooks on the right wall. One of the things there is talking about itself.",
         clue: `On a hook: ${riddle}`, note: color, placed: true,
         get usables() { return hooks.usables; },
         get step() { return hooks.step; },
         hints: ["Five lost things hang on the right wall. The riddle is one of them.", "Read it again, and picture each one saying it.", `Check the ${nameOf(hung[tagged]!)}.`],
       },
       {
+        where: "Count that picture on the far wall. Then find the one card with that color, shape and stripes.",
         clue: `Color, shape, and one stripe for every ${counted} on the far wall.`, note: symbol,
         hints: ["You know the color and the shape. The far wall knows the stripes.", `Count the pictures high on the far wall. Each ${counted} is one stripe.`, `A ${COLORS[real.color]!.name} card with a ${SYMBOLS[real.symbol]}. Stripes: ${real.stripes}.`],
       },

@@ -27,13 +27,13 @@ export const LAYOUT = [
   ".......",
   ".......",
   "..C.C..",
-  "CC.CC.C",
-  "CC.CC.C",
-  "CC.CC.C",
+  "C..CC.C",
+  "C..C..C",
+  "C..C..C",
   "FFFFFFF",
   "FFFFFFF",
   ".C...C.",
-  "F..C..F",
+  "F.....F",
   "..F.F..",
   ".C...C.",
   "F..F..F",
@@ -143,6 +143,8 @@ const upsideDown: FloorDef = {
     scope.copies(cone, "#c9502f", spikes, 0.15);
     const pad = CreateCylinder("pads", { diameter: 1.7, height: 0.02, tessellation: 24 }, scope.scene);
     scope.copies(pad, "#e9d9a8", pads, 0.1);
+    // The safe places light up whenever the room is about to turn over.
+    const [resting, glowing] = [pad.material, scope.material("#ffe28a", 1)];
 
     const barrier: Box = { minX: bounds.minX, maxX: bounds.maxX, minY: 0, ...BARRIER };
     shape(scope, "counter", barrier, "#8a4b2a");
@@ -197,23 +199,27 @@ const upsideDown: FloorDef = {
     };
     const trail: Trail = new Trail([
       {
+        where: "The walls on both sides of the elevator. One picture hangs upside down. Look behind it.",
         clue: "Five pictures by the elevator. One hangs like nobody else.",
         get usables() { return pickOdd.usables; }, get step() { return pickOdd.step; },
         hints: ["Compare the tops and bottoms.", "One is the wrong way up, compared to the other four.", `It's the ${nameOf(shown[odd]!)}.`],
       },
       {
+        where: "A lamp stands on the ceiling, past the big counter. Walk to it when the room is upside down.",
         clue: "A lamp just came on. You'll have to stand where it stands.",
         get note() { return `Behind the ${nameOf(shown[odd]!)}, seen from the floor: ${written(0)}`; },
         placed: true, usables: [lift], step: lift,
         hints: ["The lamp isn't standing on the floor.", "It stands on the ceiling. Wait for the flip, then walk over to it.", "It's past the big wall, near the middle. Look under its shade."],
       },
       {
+        where: "The yellow FUSES sign on the side wall, level with the lamp.",
         clue: "The key says FUSES. The box is on a wall, past the counter.",
         note: "Under the lampshade: a key that says FUSES.",
         usables: [box.usable], step: box.usable,
         hints: ["Look at the walls behind the big counter.", "There's a yellow FUSES sign on a side wall, level with the lamp.", "Go from the lamp to the yellow sign, and unlock the box."],
       },
       {
+        where: `Turn both numbers in your notes upside down. Then ${sum.plainly}. Take the card with that number.`,
         clue: `Both were written by someone on the ceiling. ${sum.clue}`,
         get note() { return `In the fuse box, seen from the floor: ${written(1)}`; },
         get hints() {
@@ -246,6 +252,7 @@ const upsideDown: FloorDef = {
         choice.update(dt);
         motions.update(dt);
         flip.update(dt);
+        pad.material = flip.left <= CONFIG.gravityFlip.warning ? glowing : resting;
         const body = player.box();
         if (hazards.some((hazard) => overlaps(body, hazard))) ctx.hit();
       },

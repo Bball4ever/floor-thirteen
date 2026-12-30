@@ -91,9 +91,10 @@ describe("Nobody Here", () => {
     expect(floor.prints.prints.some(({ mesh }) => mesh.isEnabled())).toBe(false);
   });
 
-  it("comes up from behind, whichever way you look", () => {
-    let behind = 0;
-    let all = 0;
+  it("sneaks up from behind on anyone who looks away, and charges from the front once seen", () => {
+    /** From behind, and all of them, for people who never saw it and people who did. */
+    const unseen = [0, 0];
+    const met = [0, 0];
     const { h: room } = start();
     // Anywhere with open floor all around. Beside a wall there may be no way behind you.
     const open = [-6, -3, 0, 3, 6].flatMap((x) => [6, 9, 12, 15].map((z) => [x, z] as const))
@@ -105,17 +106,49 @@ describe("Nobody Here", () => {
         h.game.timer.frozen = true;
         h.player.place(x, 0, z, yaw);
         let last = { x: 0, z: 0 };
+        let charged = false;
         for (let i = 0; i < 60 * 30 && !h.pops.length; i++) {
           last = { x: floor.nobody.x, z: floor.nobody.z };
+          charged = floor.nobody.charge > 0;
           h.run(1 / 60);
         }
         expect(h.pops).toEqual(["-5"]);
-        all++;
-        behind += Number((last.x - x) * Math.sin(yaw) + (last.z - z) * Math.cos(yaw) < 0);
+        const count = charged ? met : unseen;
+        count[1]!++;
+        count[0]! += Number((last.x - x) * Math.sin(yaw) + (last.z - z) * Math.cos(yaw) < 0);
       }
     }
-    expect(behind / all).toBeGreaterThanOrEqual(0.8);
+    expect(unseen[1]).toBeGreaterThan(5);
+    expect(unseen[0]! / unseen[1]!).toBeGreaterThanOrEqual(0.8);
+    expect(met[0]).toBe(0);
   }, 30_000);
+
+  it("charges at anyone who looks its way, faster than it sneaks, and stops soon after they look away", () => {
+    for (const [x, z] of [[0, 16], [2, 16], [-2, 16], [0, 17.5]] as const) {
+      const { h, floor } = start();
+      h.game.timer.frozen = true;
+      h.run(CONFIG.floor.safeStart);
+      h.player.place(x, 0, z, 0);
+      h.run(0.5);
+      expect(floor.nobody.charge).toBe(C.seen.speed);
+      let last = { ...floor.nobody };
+      for (let i = 0; i < 60 * 5 && !h.pops.length; i++) {
+        last = { ...floor.nobody };
+        h.run(1 / 60);
+      }
+      expect(h.pops).toEqual(["-5"]);
+      expect(last.z).toBeGreaterThan(z);
+    }
+    const { h, floor } = start();
+    h.run(CONFIG.floor.safeStart);
+    h.player.place(0, 0, 12.5, 0);
+    h.run(0.2);
+    expect(floor.nobody.charge).toBeGreaterThan(0);
+    h.player.place(0, 0, 9, Math.PI);
+    h.run(C.seen.lingers + 0.1);
+    expect(floor.nobody.charge).toBe(0);
+    expect(C.seen.speed).toBeLessThan(CONFIG.player.walkSpeed);
+  });
 
   it("lets anyone who already knows bring the right thing, without a single word found", () => {
     const { h, floor } = start();

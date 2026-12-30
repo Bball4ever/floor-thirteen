@@ -73,7 +73,7 @@ type Room = FloorInstance & {
 /** Who would say what, in the frames. */
 const STAFF: [RegExp, string][] = [[/sideways/, "crab"], [/neck/, "giraffe"], [/tongue/, "frog"], [/bird/, "ostrich"], [/fins/, "fish"], [/stuffed/, "teddy bear"]];
 /** Where a person would look, from the words of each riddle. */
-const HIDES: [RegExp, string][] = [[/walks all over/, "rug"], [/breathe/, "air vent"], [/shade/, "lamp"], [/exactly the same/, "copier"], [/arms/, "coat rack"]];
+const HIDES: [RegExp, string][] = [[/walks all over/, "rug"], [/breathe/, "air vent"], [/shade/, "lamp"], [/exactly the same/, "copier"], [/arms/, "armchair"]];
 
 function enter(seed = "test") {
   const h = makeGame([office], { seed });

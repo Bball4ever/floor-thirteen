@@ -53,7 +53,7 @@ const CARD_SPOTS = [
 const BOARD = onFar(0.25, 8.35, 1.75);
 /** What the guard left on the walls of the middle room. */
 const BELONGINGS = [onLeft(-10, 10), onLeft(-10, 14.4), onRight(10, 10.2), onRight(10, 14.6), onFar(-3, 15.85)];
-const KEPT: readonly Kind[] = ["clock", "mirror", "telephone", "map", "calendar", "coat", "barometer"];
+const KEPT: readonly Kind[] = ["clock", "mirror", "telephone", "map", "calendar", "fish", "barometer"];
 /** Four switches in the last room, on the back of the wall you came through. */
 const SWITCHES = onNear(5.6, 16.15, 1.4);
 
@@ -156,11 +156,13 @@ const motionLights: FloorDef = {
 
     const trail: Trail = new Trail([
       {
+        where: "The big board straight ahead. Stand still in front of it until the lights go out, then read it.",
         clue: "The guard's board looks blank. Take a break and look again.",
         look: { spot: BOARD, see: () => trail.solve(0) },
         hints: ["The board is straight ahead. The guard wrote on it in glowing chalk.", "Stand still until the lights go out, and look at the board.", "Stop in front of the board for a few seconds."],
       },
       {
+        where: "The next room. Stand still beside a door to open it. The riddle is something on the walls there.",
         clue: `Look here next: ${riddle}`, placed: true,
         get note() { return schedule.notes[0]; },
         get usables() { return search.usables; },
@@ -168,6 +170,7 @@ const motionLights: FloorDef = {
         hints: ["It's one of the things on the walls of the next room.", "Doors here open for people who wait beside them.", `Next room. ${kept[left]!.label}.`],
       },
       {
+        where: "Back of the second wall. Stand still until it's dark. Set each switch the way the eyes look, then pull the lever.",
         clue: "Four switches in the last room. Set each the way you're looked at.",
         get note() { return schedule.notes[1]; },
         get usables() { return switches.usables; },
@@ -175,6 +178,7 @@ const motionLights: FloorDef = {
         hints: ["The switches are on the back of the second wall. Something watches over them.", "Stop there until it's dark. Eyes looking up mean up, down mean down.", `From the left: ${ups.map((up) => (up ? "up" : "down")).join(", ")}. Then pull the lever.`],
       },
       {
+        where: "The last room. Follow your three notes in order to work out when the lights went out. Take that card.",
         clue: "Work out when the lights went out. Take that card.",
         get note() { return schedule.notes[2]; },
         get hints() { return ["In order: the guard starts, the guard falls asleep, the lights go out.", `The guard fell asleep at ${schedule.asleep}:00.`, `The lights went out at ${asTime(choice.item)}.`]; },
