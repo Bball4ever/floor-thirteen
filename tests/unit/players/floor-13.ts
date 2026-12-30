@@ -9,6 +9,7 @@ import type { Padlock } from "../../../src/puzzles/padlock";
 import type { Shutter } from "../../../src/entities/shutters";
 import type { Stalker } from "../../../src/entities/stalker";
 import floor13 from "../../../src/floors/floor-13.floor";
+import type { Finale } from "../../../src/floors/finale";
 import type { FloorInstance } from "../../../src/floors/types";
 import { makeRng } from "../../../src/core/rng";
 import { drive, type Plan } from "../drive";
@@ -17,7 +18,7 @@ import { mayMisread } from "../reading";
 type Pair = { name: string; rules: { line: string }[] };
 export type Instance = FloorInstance & {
   crowd: Mannequins; copy: Copycat; sensor: MotionSensor; shapes: Stalker[]; doors: Shutter[];
-  padlock: Padlock; librarian: Librarian; shrinking: Shrinking; pairs: Pair[]; stage: number; now: Pair | undefined; wait: number;
+  padlock: Padlock; finale: Finale; librarian: Librarian; shrinking: Shrinking; pairs: Pair[]; stage: number; now: Pair | undefined; wait: number;
 };
 const WALLS = [12.6, 26.2];
 
@@ -51,14 +52,15 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
       const eye = player.eye();
       const visible = (at: { x: number; y: number; z: number }): boolean =>
         Math.hypot(at.x - x, at.z - z) < sees && !sightBlocked(eye, { x: at.x, y: at.y + 0.15, z: at.z }, h.world);
-      for (const card of game.cards) if (visible(card.spot)) seen.add(card);
-      for (const spot of floor.cardSpots) if (visible(spot)) checked.add(spot);
+      const open = (spot: { x: number; y: number; z: number }): boolean => !floor.finale.shut(spot);
+      for (const card of game.cards) if (open(card.spot) && visible(card.spot)) seen.add(card);
+      for (const spot of floor.cardSpots) if (open(spot) && visible(spot)) checked.add(spot);
       const away = (at: { x: number; z: number }): number => Math.hypot(at.x - x, at.z - z);
       const found = game.cards.filter((card) => !card.taken && seen.has(card)).sort((a, b) => away(a.spot) - away(b.spot))[0];
       // The harness looks at the first card left, so put the one it is going for first.
       if (found) game.cards.sort((a, b) => Number(b === found) - Number(a === found));
-      const unseen = [...floor.cardSpots].filter((spot) => !checked.has(spot)).sort((a, b) => away(a) - away(b))[0];
-      // While everything is locked, only the right tool and the padlock matter.
+      const unseen = [...floor.cardSpots].filter((spot) => open(spot) && !checked.has(spot)).sort((a, b) => away(a) - away(b))[0];
+      // The next puzzle comes first, and there is no card out in the open until it is solved.
       const step = floor.nextStep!()?.spot;
       const target = game.hasCard ? { x: 0, z: 0.25 } : (step ?? found?.spot ?? unseen ?? game.cardSpot);
 
@@ -69,7 +71,9 @@ export const play = ({ sprint, minds, sees }: Style) => (seed: string, seconds: 
       // Sticks with the cup it chose. Two that are equally close would otherwise keep it walking back and forth.
       if (!drinks || cup?.gone) cup = undefined;
       if (drinks) cup ??= floor.shrinking.cups.filter((one) => one.gone === 0).sort((a, b) => away(a) - away(b))[0];
-      if (cup && away(cup) < 14) return { goal: cup, avoid, sprint };
+      // Not worth the walk after all. Another one may be back by now.
+      if (cup && away(cup) >= 14) cup = undefined;
+      if (cup) return { goal: cup, avoid, sprint };
 
       const wall = WALLS.filter((at) => (z < at) !== (target.z < at)).sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0];
       if (wall !== undefined && floor.doors.some((door) => !door.open)) {

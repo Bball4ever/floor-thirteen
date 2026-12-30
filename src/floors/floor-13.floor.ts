@@ -16,6 +16,8 @@ import mannequinRule from "../rules/mannequins.rule";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import type { Picture } from "../puzzles/art";
 import { Padlock } from "../puzzles/padlock";
+import { Breather, Trail } from "../puzzles/trail";
+import { Finale } from "./finale";
 import { nameOf } from "../puzzles/things";
 import { OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { buildShell } from "./kit";
@@ -51,9 +53,6 @@ const CARD_AREAS = [
   [[-13.5, 31], [-12, 38.5], [13, 38.5], [1, 38.7]],
 ] as const;
 
-/** Where one third of the building ends and the next begins. */
-const THIRDS = [12.6, 26.2] as const;
-
 /** The ways through the walls. They shut while the lights are listening. */
 const GAPS = [
   { x: -11, z: 12.6, halfWidth: 1.5 }, { x: 10.5, z: 12.6, halfWidth: 1.5 },
@@ -70,7 +69,7 @@ const CUPS = [
 
 /** Rules that make each other worse. Each visit gets some of these, never the same one twice. */
 const PAIRS = [
-  ["staff", "quiet"],
+  ["copy", "quiet"],
   ["staff", "shrinking"],
   ["staff", "copy"],
   ["copy", "lights"],
@@ -157,19 +156,24 @@ const floor13: FloorDef = {
     const pictures = shuffled(riddleRng, OBJECT_NAMES.filter((name) => !TOOLS.includes(name)));
     const choices = groups.map((spots) => new CardChoice(scope, "#ff7a3c", spots, pictures.splice(0, spots.length), (picture) => ({ picture })));
     const riddles = choices.map(({ items }) => items.map((picture) => pick(riddleRng, OBJECTS[picture]!)));
-    const taken = groups.map(() => false);
-    /** Which riddle to show: the one for where they are, or else the first one left. */
-    const asking = (): number => {
-      const here = THIRDS.filter((z) => player.pos.z > z).length;
-      return taken[here] ? taken.indexOf(false) : here;
-    };
 
     shape(scope, "stand", { minX: PADLOCK.x - 0.3, maxX: PADLOCK.x + 0.3, minY: 0, maxY: 1, minZ: PADLOCK.z - 0.3, maxZ: PADLOCK.z + 0.3 }, "#8a5a3c");
     const tools = shuffled(riddleRng, TOOLS).map((picture, i) => {
       const [x, z, top] = TABLES[i]!;
       return { picture, home: { x, y: top + 0.25, z } };
     });
+    const finale = new Finale(ctx, groups, choices, riddles);
     const padlock = new Padlock(ctx, riddleRng, "#ff7a3c", { ...PADLOCK, y: 1.2 }, tools, cardSpots, () => announce());
+
+    /** What to do while everything is locked. */
+    const locked = new Trail([{
+      clue: padlock.clue, where: "The padlock in the middle of the building. Five things lie on the tables. Bring it the one its riddle is about.",
+      get usables() { return padlock.usables; }, get step() { return padlock.step; },
+      hints: ["The padlock wants a tool. They lie on the desks and tables.", "Its riddle is about one of the five.", `It wants the ${nameOf(padlock.wish)}.`],
+    }]);
+    const breather = new Breather(ctx, finale.trail, () => finale.news, "That's enough standing around, says the building.", c.breath);
+    /** Nobody hunts anyone right now. */
+    let resting = false;
 
     const shutters = new Shutters(ctx, GAPS, HEIGHT);
     shutters.openAll();
@@ -198,7 +202,10 @@ const floor13: FloorDef = {
       staff: {
         line: mannequinRule.line,
         start: () => crowd.appear(),
-        update: (dt) => crowd.update(dt),
+        update(dt) {
+          crowd.resting = resting;
+          crowd.update(dt);
+        },
         stop: () => crowd.vanish(),
         onHit: () => crowd.sendHome(),
       },
@@ -208,21 +215,31 @@ const floor13: FloorDef = {
           copy.delay = state.now?.rules.includes(rules.lights) ? CONFIG.copycat.delay : c.copyDelay;
           copy.reset();
         },
-        update: (dt) => copy.update(dt),
+        update(dt) {
+          // It loses the trail while it waits, and starts over.
+          if (resting) copy.reset();
+          else copy.update(dt);
+        },
         stop: () => copy.reset(),
         onHit: () => copy.reset(),
       },
       quiet: {
         line: "Say my name and you break me.",
         start: () => librarian.reset(),
-        update: (dt) => librarian.update(dt),
+        update(dt) {
+          librarian.resting = resting;
+          librarian.update(dt);
+        },
         stop: () => librarian.reset(),
         onHit: () => librarian.reset(),
       },
       shrinking: {
         line: "It's not that your problems are getting bigger.",
         start: () => shrinking.reset(),
-        update: (dt) => shrinking.update(dt),
+        update(dt) {
+          if (resting) shrinking.grow(dt);
+          else shrinking.update(dt);
+        },
         stop: () => shrinking.stop(),
         onHit: () => shrinking.reset(),
       },
@@ -236,7 +253,7 @@ const floor13: FloorDef = {
         update(dt) {
           sensor.update(dt);
           shutters.listen(sensor);
-          if (!ctx.canBeHit()) return;
+          if (resting || !ctx.canBeHit()) return;
           for (const shape of shapes) {
             if (sensor.dark) shape.chase(dt);
             shape.warn();
@@ -270,24 +287,26 @@ const floor13: FloorDef = {
       cardGroups: groups,
       doors: shutters.all,
       choices,
+      finale,
+      get trail() {
+        return padlock.shut ? locked : finale.trail;
+      },
       get clue() {
-        if (padlock.shut) return padlock.clue;
-        const area = asking();
-        return riddles[area]?.[choices[area]!.answer];
+        return ctx.hasCard() ? undefined : state.trail.clue;
       },
       get hints() {
-        if (padlock.shut) return ["The padlock wants a tool. There are some on the desks.", `It wants the ${nameOf(padlock.wish)}.`];
-        const area = asking();
-        const choice = choices[area];
-        return choice ? [`Part ${area + 1}: the riddle is about a picture over one of the cards.`, `It's the ${nameOf(choice.item)}.`] : [];
+        return state.trail.hints;
+      },
+      get notebook() {
+        return finale.trail.notebook;
       },
       cardPlaced(spot: Vec3) {
         const area = groups.findIndex((spots) => spots.includes(spot));
         choices[area]!.place(spot);
-        taken[area] = false;
+        finale.taken(area, false);
       },
       cardMoved(spot: Vec3, gone: boolean) {
-        taken[groups.findIndex((spots) => spots.includes(spot))] = gone;
+        finale.taken(groups.findIndex((spots) => spots.includes(spot)), gone);
       },
       get decoys() {
         return choices.flatMap((choice) => choice.decoys);
@@ -310,19 +329,21 @@ const floor13: FloorDef = {
       wait: 0,
       padlock,
       get usables() {
-        return padlock.usables;
+        return state.trail.usables;
       },
-      nextStep: () => padlock.step,
+      nextStep: () => (ctx.hasCard() ? null : state.trail.step),
       get carrying() {
         return padlock.things.carrying;
       },
-      outOfReach() {
+      outOfReach(spot?: Vec3) {
         // Between two pairs, everything waits. Or a quick grab would skip the pair that is about to begin.
         if (!state.now && state.wait > 0) return "Not yet";
-        return padlock.shut ? "Locked" : shrinking.outOfReach();
+        return padlock.shut || finale.shut(spot) ? "Locked" : shrinking.outOfReach();
       },
       update(dt: number) {
         for (const choice of choices) choice.update(dt);
+        finale.update(dt);
+        resting = !padlock.shut && breather.update(dt);
         if (!state.now) {
           state.wait -= dt;
           if (state.wait > 0) ctx.alert(0.55 + 0.45 * Math.cos(state.wait * Math.PI * 2));
@@ -349,6 +370,7 @@ const floor13: FloorDef = {
         announce();
       },
       onHit() {
+        breather.again();
         for (const rule of state.now?.rules ?? []) rule.onHit();
       },
     };

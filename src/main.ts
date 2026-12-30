@@ -16,7 +16,7 @@ import { newSeed } from "./core/rng";
 import { FLOORS } from "./floors";
 import { LOBBY, NIGHT_LOBBY } from "./floors/lobby";
 import type { Portraits } from "./floors/portraits";
-import { TOTALS } from "./puzzles/story";
+import { guestComes, TOTALS } from "./puzzles/story";
 import { NIGHT_ROOF, ROOF } from "./floors/roof";
 import { RULES } from "./rules";
 import { FRESH, PERKS, ProgressStore, type PerkId } from "./game/perks";
@@ -101,7 +101,7 @@ const game = new Game({
     runs.clear();
     shell.show({
       ...(game.instance.farewell ?? game.floor.farewell!),
-      details: [...runDetails(), ["The manager", whoWasIt()], ["The last guest", game.metGuest ? game.guest[0] + game.guest.slice(1).toLowerCase() : "Still up there"], ["Found", whatWasFound()], ...(gifts.length ? [["Free next run", perkNames(gifts)] as [string, string]] : [])],
+      details: [...runDetails(), ["The manager", whoWasIt()], ["The last guest", guestComes(game.metGuest, game.finds) ? game.guest[0] + game.guest.slice(1).toLowerCase() : "Still up there"], ["Found", whatWasFound()], ...(gifts.length ? [["Free next run", perkNames(gifts)] as [string, string]] : [])],
       button: "Go again",
       action: () => startRun(),
       toTitle: "yes",
@@ -120,8 +120,8 @@ function whoWasIt(): string {
 
 /** Everything hidden, and how much of it this run turned up. */
 function whatWasFound(): string {
-  const { ink, panel, safe, cat } = game.finds;
-  return `Pages ${ink} of ${TOTALS.ink}, panels ${panel} of ${TOTALS.panel}, safes ${safe} of ${TOTALS.safe}, cat ${cat} of ${TOTALS.cat}`;
+  const { ink, panel, safe, cat, half } = game.finds;
+  return `Pages ${ink} of ${TOTALS.ink}, panels ${panel} of ${TOTALS.panel}, safes ${safe} of ${TOTALS.safe}, cat ${cat} of ${TOTALS.cat}, half-done puzzles ${half} of ${TOTALS.half}`;
 }
 
 function runDetails(): [string, string][] {

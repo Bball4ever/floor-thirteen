@@ -81,7 +81,7 @@ export interface FloorInstance {
   /** False over a hole. Left out when the whole floor is solid ground. */
   ground?(x: number, z: number): boolean;
   /** Why the card can't be taken right now, as a short prompt, or an empty string. */
-  outOfReach?(): string;
+  outOfReach?(spot?: Vec3): string;
   /** Things to look at and press the same key for as a keycard: books, dials, buttons. */
   usables?: readonly Usable[];
   /** The next right thing to press, or nothing when that part is done. Tests use it to prove a floor can be solved. */

@@ -9,7 +9,8 @@ import { WALL_RIDDLES } from "../../src/puzzles/wall-riddles";
 import { goOn } from "./follow";
 import { makeGame, turnTo } from "./harness";
 
-const TRAILS = FLOORS.filter((floor) => makeGame([floor]).game.instance.trail);
+/** The last floor has three keycards in its trail, so its own file tests all of this. */
+const TRAILS = FLOORS.filter((floor) => !floor.final && makeGame([floor]).game.instance.trail);
 const words = (text: string): number => text.split(/\s+/).length;
 
 describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in %s", (_name, floor) => {
@@ -137,9 +138,8 @@ it("fills the notebook on screen only while out on the floor", () => {
 });
 
 it("is how every floor works", () => {
-  const without = FLOORS.filter((floor) => !floor.debugOnly && !TRAILS.includes(floor)).map(({ id }) => id);
-  // It has a hunt of its own, all through the building.
-  expect(without).toEqual(["floor-13"]);
+  const without = FLOORS.filter((floor) => !floor.debugOnly && !makeGame([floor]).game.instance.trail).map(({ id }) => id);
+  expect(without).toEqual([]);
 });
 
 it("has riddles for things on walls that fit after a word or two, and no two alike", () => {

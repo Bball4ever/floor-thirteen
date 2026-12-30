@@ -1,4 +1,5 @@
 import type { Picture } from "./art";
+import { HALVES } from "./halves";
 
 /** What the last guest wrote in lemon juice, in order, however many pages of it anyone finds. */
 export const INK: readonly string[] = [
@@ -24,6 +25,16 @@ export const STASH: readonly { readonly picture: Picture; readonly line: string 
   { picture: "teddy", line: "A bear holding a sign: thank you for looking." },
 ];
 
+/** What is written under each puzzle the last guest left half done, once somebody finishes it. */
+export const THANKS: readonly string[] = [
+  "In tiny letters: I knew somebody would finish it. Three more.",
+  "In tiny letters: two more. I got bored, or I got chased.",
+  "In tiny letters: one more. I can almost see the roof.",
+  "In tiny letters: that's all of them. Meet me on the roof.",
+];
+/** Where they were left. More than anyone needs, so missing one is fine. */
+const HALF_DONE: readonly number[] = [3, 4, 5, 6, 8, 10];
+
 /** Everything hidden like this in one run. */
 export const HIDDEN = INK.length + STASH.length;
 
@@ -44,15 +55,18 @@ export const CAT: readonly string[] = [
   "The cat will see you on the roof.",
 ];
 
-export type Hiding = "ink" | "panel" | "safe" | "cat";
+export type Hiding = "ink" | "panel" | "safe" | "cat" | "half";
 export type Finds = Readonly<Record<Hiding, number>>;
 
 /** How many of each there are in a whole run. */
-export const TOTALS: Finds = { ink: INK.length, panel: STASH.length, safe: 13, cat: CAT.length };
+export const TOTALS: Finds = { ink: INK.length, panel: STASH.length, safe: 13, cat: CAT.length, half: HALVES };
+
+/** Will the last guest be on the roof? Either they were found, or all their puzzles are finished. */
+export const guestComes = (metGuest: boolean, finds: Finds): boolean => metGuest || finds.half >= TOTALS.half;
 
 /** What is hidden on the nth floor of a run, counting from 1. Each kind starts once its tool can be had. */
 export function hidingOn(floor: number): Hiding[] {
   const within = (first: number, many: number): boolean => floor >= first && floor < first + many;
   // Every floor has a safe and a cat. Nobody needs a tool for either.
-  return [...(within(4, INK.length) ? (["ink"] as const) : []), ...(within(7, STASH.length) ? (["panel"] as const) : []), ...(floor >= 1 ? (["safe", "cat"] as const) : [])];
+  return [...(within(4, INK.length) ? (["ink"] as const) : []), ...(within(7, STASH.length) ? (["panel"] as const) : []), ...(floor >= 1 ? (["safe", "cat"] as const) : []), ...(HALF_DONE.includes(floor) ? (["half"] as const) : [])];
 }

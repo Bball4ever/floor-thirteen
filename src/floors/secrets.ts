@@ -10,9 +10,11 @@ import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
 import { shuffled } from "../puzzles/card-choice";
+import type { Mark } from "../puzzles/art";
 import { PictureSheet } from "../puzzles/pictures";
 import { makeTeaser, type Teaser } from "../puzzles/teasers";
-import { CAT, INK, STASH, type Finds, type Hiding } from "../puzzles/story";
+import { makeHalf, type Half } from "../puzzles/halves";
+import { CAT, INK, STASH, THANKS, type Finds, type Hiding } from "../puzzles/story";
 import { sitCat } from "./cat";
 import { ELEVATOR_FRONT } from "./kit";
 import type { FloorInstance, Usable } from "./types";
@@ -125,32 +127,76 @@ export interface SecretParts {
   readonly rng: Rng;
   readonly sound: GameSound;
   say(text: string): void;
+  /** A wrong answer. */
+  mistake(): void;
   onFound(kind: Hiding): void;
 }
 
-/** What is on the walls for the curious: a page in lemon juice, a loose panel, a safe, or the cat. */
+/** What is on the walls for the curious: a page in lemon juice, a loose panel, a safe, the cat, or a puzzle only half done. */
 export class Secrets {
   readonly all: readonly { readonly kind: Hiding; readonly usables: readonly Usable[]; readonly spot: WallSpot }[];
   /** The question on this floor's safe. */
   teaser: Teaser | null = null;
+  /** What the last guest left half done here. */
+  half: Half | null = null;
+  private readonly tried = new Set<Usable>();
   private readonly done = new Set<Hiding>();
 
   constructor(parts: SecretParts, kinds: readonly Hiding[], spots: readonly WallSpot[]) {
     this.all = kinds.slice(0, spots.length).map((kind, i) => {
       const spot = spots[i]!;
       const touch = { x: spot.x - Math.sin(spot.facing) * 0.05, y: spot.y, z: spot.z - Math.cos(spot.facing) * 0.05 };
-      return { kind, spot, usables: kind === "safe" ? this.vault(parts, spot, touch) : kind === "cat" ? [this.cat(parts, spot)] : [kind === "ink" ? this.page(parts, spot, touch) : this.panel(parts, spot, touch)] };
+      return { kind, spot, usables: kind === "safe" ? this.vault(parts, spot, touch) : kind === "cat" ? [this.cat(parts, spot)] : kind === "half" ? this.unfinished(parts, spot, touch) : [kind === "ink" ? this.page(parts, spot, touch) : this.panel(parts, spot, touch)] };
     });
   }
 
   get usables(): readonly Usable[] {
-    return this.all.filter(({ kind }) => !this.done.has(kind)).flatMap(({ usables }) => usables);
+    return this.all.filter(({ kind }) => !this.done.has(kind)).flatMap(({ usables }) => usables).filter((usable) => !this.tried.has(usable));
   }
 
-  /** Where the safe is and what it asks, until it has been answered. */
-  get safe(): { spot: Vec3; question: string } | null {
-    const vault = this.done.has("safe") ? undefined : this.all.find(({ kind }) => kind === "safe");
-    return vault && this.teaser ? { spot: vault.spot, question: this.teaser.question } : null;
+  /** Everything on the walls here that asks something, until it has been answered. */
+  get questions(): readonly { spot: Vec3; title: string; question: string }[] {
+    return this.all.filter(({ kind }) => !this.done.has(kind)).flatMap(({ kind, spot }) =>
+      kind === "safe" && this.teaser ? [{ spot, title: "A safe. It allows one guess.", question: this.teaser.question }]
+        : kind === "half" && this.half ? [{ spot, title: "The last guest never finished this.", question: this.half.question }] : []);
+  }
+
+  /** A paper with a puzzle on it, and four pieces under it. */
+  private unfinished(parts: SecretParts, at: WallSpot, touch: Vec3): Usable[] {
+    const { scope, sound } = parts;
+    const half = (this.half = makeHalf(parts.rng, parts.found.half));
+    const [c, s] = [Math.cos(at.facing), Math.sin(at.facing)];
+    const beside = (along: number, up: number, out = 0): Vec3 => ({ x: touch.x + c * along - s * out, y: at.y + up, z: touch.z - s * along - c * out });
+    const paper = new TextPanel(scope, "half-done", { width: 0.58, height: 0.38, size: half.text.includes("\n") ? 0.26 : 0.34, background: "#fbf6e6", frame: "#d8cba6", at: beside(0, 0.09), facing: at.facing });
+    paper.set(half.text || " ", "#3a2a1c");
+    const marks: Mark[] = half.row.length ? [...half.row.map((picture) => ({ picture })), { text: "?" }] : [];
+    const row = marks.length ? new PictureSheet(scope, marks, "", null) : null;
+    const drawn = marks.map((_, i) => row!.flat(i, beside((i - 2.5) * 0.09, 0.09, 0.01), at.facing, 0.085));
+    const pieces = new PictureSheet(scope, half.choices.map(({ mark }) => mark), "#4d7fa8");
+    const usables: Usable[] = half.choices.map(({ name }, i) => {
+      const spot = beside((i - 1.5) * 0.145, -0.2);
+      const piece = pieces.flat(i, spot, at.facing, 0.13);
+      piece.name = "half-piece";
+      return {
+        spot, label: `Finish it with ${name}`,
+        use: () => {
+          if (this.done.has("half") || this.tried.has(usables[i]!)) return;
+          if (i !== half.right) {
+            this.tried.add(usables[i]!);
+            piece.setEnabled(false);
+            sound.thud();
+            parts.mistake();
+            return parts.say("It doesn't fit. The last guest tried that one, too.");
+          }
+          this.done.add("half");
+          for (const mesh of drawn) mesh.setEnabled(false);
+          paper.set("THANK\nYOU", "#a8742a");
+          parts.say(THANKS[parts.found.half]!);
+          parts.onFound("half");
+        },
+      };
+    });
+    return usables;
   }
 
   private vault(parts: SecretParts, at: WallSpot, touch: Vec3): Usable[] {

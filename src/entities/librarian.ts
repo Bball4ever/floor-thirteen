@@ -8,6 +8,8 @@ export class Librarian {
   /** 0 is silent. At 1 she comes, and she only gives up at 0. */
   noise = 0;
   chasing = false;
+  /** On a break: she stays where she is, and touches nobody. The noise still dies down. */
+  resting = false;
   readonly stalker: Stalker;
   private quietFor = 0;
 
@@ -39,7 +41,7 @@ export class Librarian {
       this.leave();
       return;
     }
-    if (!this.ctx.canBeHit()) return;
+    if (this.resting || !this.ctx.canBeHit()) return;
     this.stalker.chase(dt);
     this.stalker.warn();
     if (this.stalker.touching()) this.ctx.hit();
