@@ -55,6 +55,13 @@ const HOMES = [
   { x: 6, z: 13.4 },
 ];
 
+/** Where they wait once somebody has the card: all three on the ways through the middle, or walking home backward is safe. */
+const POSTS = [
+  { x: 2, z: 6 },
+  { x: -2, z: 6 },
+  { x: 0, z: 13.5 },
+];
+
 /** The dummies in the window, from left to right. They stay on their plinths. */
 const DUMMIES = [0.6, 3.2, 5.8].map((x) => ({ x, z: 27.3 }));
 const PLINTH = 0.3;
@@ -313,7 +320,7 @@ const departmentStore: FloorDef = {
         mannequins.resting = breather.update(dt);
         mannequins.update(dt);
         // Whoever waited by the bell until they all came close finds them ahead again, on the way out.
-        if (ctx.hasCard() && !leaving) mannequins.sendHome(true);
+        if (ctx.hasCard() && !leaving) mannequins.sendHome(true, POSTS);
         leaving = ctx.hasCard();
       },
       onHit() {
