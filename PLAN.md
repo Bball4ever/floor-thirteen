@@ -145,7 +145,7 @@ When gravity flips, enemies flip too.
 
 - **Locked:** a padlock in the middle of the building keeps every stand shut. Its riddle says which of the five things on the tables opens it. (Zane's idea: the escape room, with anything but the mannequins.)
 - Nothing ever turns upside down. (Zane's change: gravity used to be in three of the pairs.) There are never any spikes. Losing a keycard doesn't bring an old pair back.
-- **Ending:** the doors open on the roof, in the sun, with portraits of everyone who works there. Name the manager, or walk past. You leave by hot air balloon. (Zane's change: it used to be the lobby. Now that is where a run starts.)
+- **Ending:** the doors open on the roof, in the sun, with portraits of everyone who works there. Name the manager, or walk past. The gate opens after an escape room of twelve parts, with no enemies and no clock. You leave by hot air balloon. (Zane's change: it used to be the lobby. Now that is where a run starts.)
 - **Ending from the second win on:** the same roof at night. Mannequins line the way and turn to face you whenever you look away. They never hurt you. Where the balloon was is another elevator, and you got the job.
 
 ## Perks
@@ -365,7 +365,7 @@ Rules for all of it:
     - **Every clue says where to go and what to do there.** All of them are read again, on every floor. Riddles stay riddles, but the place is plain.
     - No coat pockets anymore, and nothing lies in boxes on the ground.
 55. (done) **Lost and Found, the long way around:** eight steps that end in the one right card. Things are hidden behind pictures, under lamps, under chairs, behind plants, on desks and in drawers. Most of those places are empty, and the clue always says which one. Checking an empty one costs nothing. Fewer puzzles that are only about adding.
-56. **The roof, the best escape room in the building:** no enemies and no clock. At least twelve steps, with many kinds of puzzles. The three keepsakes no hatch used are where it begins, asked for with riddles about the things themselves, and their floors and numbers matter in the steps after.
+56. (done) **The roof, the best escape room in the building:** no enemies and no clock. At least twelve steps, with many kinds of puzzles. The three keepsakes no hatch used are where it begins, asked for with riddles about the things themselves, and their floors and numbers matter in the steps after.
 57. **Floor 13's big puzzle, and the last guest:** one chain through the whole building with a trick from earlier floors at every keycard. Mannequins + Quiet Please is gone, and Copycat + Quiet Please takes its place. On some floors the last guest leaves a puzzle half finished. Finish all of them to meet them on the roof.
 
 Later, to think about together: a kitchen and a theater. (Zane: fix the others first.)
@@ -503,3 +503,4 @@ Used unless Zane says otherwise.
 - **Step 53, Everything gets used, and room to think:** the roof machine wants the keepsakes no hatch had a use for, asked for in riddles. The flashlight and screwdriver help there, too. In the Department Store and Nobody Here, whoever hunts you takes a break after every clue, and gives you a while at the next wall puzzle.
 - **Step 54, Kinder where it was hard, livelier where it was dull:** Nobody charges once you see its footprints, Upside Down has more safe floor and it lights up before every flip, the library has rugs to run on and a notebook that remembers, Easy starts with two floors without a clock, and every clue now says where to go in plain words.
 - **Step 55, Lost and Found, the long way around:** eight steps now: a claim number, the right chair, a drawer filed by letter, a lamp that can't keep time, a logbook to put in order, a map with a pin, a pair of pictures, and then the search for the one card. 27 places to look, 5 with something in them, and empty ones cost nothing.
+- **Step 56, The roof, the best escape room in the building:** twelve locks and no clock: the machine and its three riddles, a telescope set by floor numbers, windows that are really switches, bells that teach a song, a pigeon with a letter, a compass, a sundial, a chart that turns pictures into letters, tiles to cross, scales, a word on the gate, and the crank.
