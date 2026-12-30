@@ -109,6 +109,7 @@ const departmentStore: FloorDef = {
   allows: [],
   // The hardest floor, so it waits for the end and gets more time than its neighbors.
   earliest: 11,
+  stage: 3,
   timeBonus: CONFIG.mannequins.timeBonus,
   build(ctx) {
     const { scope, riddleRng, sound } = ctx;

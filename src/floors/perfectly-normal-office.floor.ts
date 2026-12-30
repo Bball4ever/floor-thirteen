@@ -97,6 +97,8 @@ const office: FloorDef = {
   /** Three cheerful notes. They are never quite the same distance apart. */
   air: { beat: 0.55, beats: 16, voice: "box", notes: [[0, 12, 1], [1, 16, 1], [2, 19, 2], [7, 12, 1], [8.5, 16, 1], [10, 19, 2]] },
   allows: [],
+  stage: 2,
+  mistakeCost: CONFIG.office.mistakeCost,
   timeBonus: CONFIG.office.timeBonus,
   build(ctx) {
     const { scope, player, rng, riddleRng, sound } = ctx;

@@ -163,6 +163,7 @@ describe("Lost and Found", () => {
   it("lets you take exactly the card you look at, real or fake, with the same prompt", () => {
     const { h, floor } = start();
     h.game.timer.frozen = true;
+    h.game.timer.give(5000);
     for (const card of floor.decoys as Card[]) {
       faceCard(h, card);
       h.run(1 / 60);
@@ -174,7 +175,9 @@ describe("Lost and Found", () => {
       expect(h.game.hasCard).toBe(false);
       h.run(CONFIG.keycard.fakeWait);
     }
-    expect(h.pops.every((pop) => pop === "-5")).toBe(true);
+    // Every wrong one costs more, up to a point.
+    expect(h.pops.slice(0, 4)).toEqual(["-10", "-20", "-30", "-30"]);
+    expect(h.pops.slice(3).every((pop) => pop === "-30")).toBe(true);
     expect(h.pops.length).toBe(59);
     faceCard(h, floor.cards.find((card) => !floor.decoys!.includes(card))!);
     h.run(1 / 60, {}, true);
@@ -208,7 +211,7 @@ describe("Lost and Found", () => {
     const { h, floor } = start();
     faceCard(h, floor.decoys![0] as Card);
     h.run(CONFIG.keycard.fakeWait - 0.1, {}, true);
-    expect(h.pops).toEqual(["-5"]);
+    expect(h.pops).toEqual(["-10"]);
   });
 
   it("leaves room to stand in front of every card", () => {

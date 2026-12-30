@@ -103,11 +103,11 @@ describe.each(Object.keys(SOLVERS))("the riddle on %s", (id) => {
     };
     const [first, second] = h.game.instance.decoys!;
     grab(first!.spot);
-    expect(h.pops).toEqual(["-5"]);
+    expect(h.pops).toEqual([`-${(h.game.floor.fakeCosts ?? CONFIG.keycard.fakeCosts)[0]}`]);
     expect(first!.taken).toBe(true);
     // Straight to another one: too soon.
     grab(second!.spot);
-    expect(h.pops).toEqual(["-5"]);
+    expect(h.pops).toEqual([`-${(h.game.floor.fakeCosts ?? CONFIG.keycard.fakeCosts)[0]}`]);
     expect(h.hud().prompt).toContain("Wrong card");
     h.run(CONFIG.keycard.fakeWait);
     grab(h.game.cardSpot);

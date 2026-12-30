@@ -35,6 +35,7 @@ export function riddleFor({ floor, rules }: Pick<Stop, "floor" | "rules">): stri
 
 /**
  * The whole run, decided up front from its seed. No floor repeats, and each has only its own rule.
+ * It gets harder on the way up: each third of the run draws from the floors meant for it, in any order.
  * A floor with `earliest` waits until then, unless so few floors exist that nothing else is left.
  */
 export function planRun(seed: string, floors: readonly FloorDef[], mode: Mode = CONFIG.difficulty.normal): Stop[] {
@@ -44,8 +45,10 @@ export function planRun(seed: string, floors: readonly FloorDef[], mode: Mode = 
   const stops: Stop[] = [];
   while (left.length && stops.length < CONFIG.run.floors) {
     const position = stops.length + 1;
+    const third = Math.ceil((position * 3) / CONFIG.run.floors);
     const allowed = left.filter((floor) => (floor.earliest ?? 1) <= position);
-    const floor = pick(rng, allowed.length ? allowed : left);
+    const fitting = allowed.filter((floor) => (floor.stage ?? third) === third);
+    const floor = pick(rng, [fitting, allowed, left].find((some) => some.length)!);
     left.splice(left.indexOf(floor), 1);
     stops.push({ floor, seconds: secondsAt(position, floor, [], mode), rules: [] });
   }

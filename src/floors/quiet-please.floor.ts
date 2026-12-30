@@ -73,6 +73,7 @@ const quietPlease: FloorDef = {
   /** Almost nothing. It is a library. */
   air: { beat: 1.1, beats: 12, voice: "pad", notes: [[0, -5, 5], [6, -9, 5]] },
   allows: ["copycat", "bad-lights"],
+  stage: 1,
   timeBonus: CONFIG.library.timeBonus,
   build(ctx) {
     const { scope, player, rng, riddleRng, sound } = ctx;

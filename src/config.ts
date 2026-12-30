@@ -60,17 +60,17 @@ export const CONFIG = {
     },
     normal: {
       name: "Normal",
-      effect: "No hints. Lose a floor, and you try that floor again.",
+      effect: "No hints. Lose a floor, and you go back one.",
       calmFloors: 0,
       extraSeconds: 0,
       hints: false,
-      floorsBack: 0,
+      floorsBack: 1,
       hitCost: 5,
     },
     /** Every floor was measured with this much less time, and a careful player can still clear them all. */
     hard: {
       name: "Hard",
-      effect: "10 fewer seconds, hits cost double, and losing sends you back a floor.",
+      effect: "No hints, 10 fewer seconds, hits cost double. Lose a floor, and you go back one.",
       calmFloors: 0,
       extraSeconds: -10,
       hints: false,
@@ -104,6 +104,12 @@ export const CONFIG = {
     aimDegrees: 25,
     /** After grabbing a fake, this long until the next grab. Long enough that guessing is slower than thinking. */
     fakeWait: 3,
+    /** Seconds lost for the first wrong card on a floor, then the second, and so on. Trying them all has to be slower than solving. */
+    fakeCosts: [10, 20, 30],
+    /** Where all of the cards stand close together at the end. */
+    strictCosts: [20, 30, 40],
+    /** On Floor 13, where the clock is long and every card sits at the end of a puzzle. */
+    finalCosts: [5],
     /** Half the size of a card lying among others, for telling which one is being looked at. */
     face: { halfWidth: 0.2, halfHeight: 0.135 },
   },
@@ -176,6 +182,8 @@ export const CONFIG = {
     lineSlack: 0.35,
   },
   office: {
+    /** Nothing hurts here, so there is no excuse. */
+    mistakeCost: 15,
     /** An escape room needs time: 280 seconds or more, even at the end of a run on Hard. */
     timeBonus: 245,
     /** How many of each thing there can be to count. */

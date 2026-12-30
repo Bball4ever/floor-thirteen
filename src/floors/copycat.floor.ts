@@ -68,6 +68,7 @@ const copycat: FloorDef = {
   /** One phrase, and then the same one again, late. */
   air: { beat: 0.5, beats: 20, voice: "box", notes: [[0, 7, 1], [1, 10, 1], [2, 12, 1], [3, 15, 2], [10, 7, 1], [11, 10, 1], [12, 12, 1], [13, 15, 2]] },
   allows: ["mannequins", "gravity-flip", "bad-lights"],
+  stage: 3,
   timeBonus: CONFIG.copycat.timeBonus,
   build(ctx) {
     const { scope, player, sound, riddleRng } = ctx;

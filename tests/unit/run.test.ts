@@ -1,5 +1,6 @@
 import { CONFIG } from "../../src/config";
 import { describe, expect, it } from "vitest";
+import { FLOORS } from "../../src/floors";
 import store from "../../src/floors/department-store.floor";
 import testRoom from "../../src/floors/test-room.floor";
 import type { FloorDef } from "../../src/floors/types";
@@ -49,6 +50,15 @@ describe("run order", () => {
     expect(planRun("x", twelve).find((stop) => stop.floor === store)!.seconds).toBe(60 + CONFIG.mannequins.timeBonus);
     const generous = twelve.map((floor) => ({ ...floor, timeBonus: 10 }));
     expect(planRun("x", generous)[11]!.seconds).toBe(70);
+  });
+
+  it("gets harder on the way up: every third of a run is made of the floors meant for it", () => {
+    for (const seed of seeds) {
+      const stages = planRun(seed, FLOORS).filter(({ floor }) => !floor.final).map(({ floor }) => floor.stage);
+      expect(stages).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
+    }
+    const firsts = new Set(seeds.map((seed) => planRun(seed, FLOORS)[0]!.floor.id));
+    expect(firsts.size).toBe(4);
   });
 
   it("works with only a few floors finished", () => {

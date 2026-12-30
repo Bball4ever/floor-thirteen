@@ -67,7 +67,7 @@ describe("difficulty", () => {
     }
   });
 
-  it.each([["easy", 2], ["normal", 2], ["hard", 1]] as const)("%s: losing the third floor picks up at floor index %i", (difficulty, back) => {
+  it.each([["easy", 2], ["normal", 1], ["hard", 1]] as const)("%s: losing the third floor picks up at floor index %i", (difficulty, back) => {
     const h = makeGame([1, 2, 3, 4].map((i) => ({ ...testRoom, id: `room-${i}`, number: 90 + i })), { difficulty });
     const order = h.game.run.map((stop) => stop.floor.id);
     for (let i = 0; i < 2; i++) {
@@ -81,9 +81,9 @@ describe("difficulty", () => {
       h.run(CONFIG.elevator.doorSeconds + 0.5);
       expect(h.game.phase).toBe("lost");
       // Closing the page there is no way around it.
-      expect(h.game.saved.cleared).toBe(difficulty === "hard" ? back - i : back);
+      expect(h.game.saved.cleared).toBe(difficulty === "easy" ? back : back - i);
       h.game.retry();
-      expect(h.game.cleared).toBe(difficulty === "hard" ? back - i : back);
+      expect(h.game.cleared).toBe(difficulty === "easy" ? back : back - i);
       expect(h.game.floor.id).toBe(order[h.game.cleared]);
       expect(h.game.timer.left).toBe(h.game.run[h.game.cleared]!.seconds);
     }

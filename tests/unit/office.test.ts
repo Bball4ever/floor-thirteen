@@ -177,11 +177,11 @@ it("charges for every wrong try, and keeps the doors shut", () => {
   expect(h.pops).toEqual([]);
   const right = h.game.instance.nextStep!()!.label;
   press(floor.usables!.find(({ label }) => /^Look (under|behind|in) the/.test(label) && label !== right)!.label);
-  expect(h.pops).toEqual(["-5"]);
+  expect(h.pops).toEqual(["-15"]);
   press(right);
   press("Unlock the drawer");
   press("Put the fuse in");
-  expect(h.pops).toEqual(["-5", "-5"]);
+  expect(h.pops).toEqual(["-15", "-15"]);
   expect(h.hud().carrying).toBe("fuse");
   expect(floor.doors[0]!.open).toBe(false);
   h.player.place(0, 0, 7, 0);

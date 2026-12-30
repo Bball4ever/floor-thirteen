@@ -160,7 +160,7 @@ export class RoofEscape {
       { spot: lamp.spot, label: "Look under the lamp shade", open: () => lamp.open() },
       { spot: { x: 4, y: 0.6, z: 7.68 }, label: "Look in the vent" },
       { spot: { x: 2.52, y: 1.1, z: 8.5 }, label: "Look behind the tank" },
-      { spot: { x: -2.1, y: 1.25, z: 1.45 }, label: "Look inside the dish" },
+      { spot: { x: -2.1, y: 1.25, z: 1.45 }, label: "Look inside the satellite dish" },
     ], target, () => solve(7));
 
     // 9. Tiles to cross, with one of the right kind in every row.
@@ -286,7 +286,7 @@ export class RoofEscape {
       }),
       lock(searched, {
         clue: "A message in pictures. The chart knows how to read.",
-        where: "The chart on the right turns pictures into letters. The bottom row spells something that's up here. Go search it.",
+        where: "The chart on the right turns pictures into letters. The bottom row spells something up here. Go search it. (A dish is a satellite dish.)",
         hints: ["Find each picture of the bottom row in the chart.", "It's four letters, and it's something up here on the roof.", `It says ${word}.`],
       }),
       {
