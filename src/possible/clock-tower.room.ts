@@ -105,7 +105,18 @@ export default possibleRoom({
   look: { floor: "#6d5842", wall: "#a89476", ceiling: "#cbbd9f", trim: "#7d5f3c", wood: "#5f4630", ground: "planks" },
   many: 3, deep: 7, finish: "Right on time. Take the card, before it's late.", locked: "Locked. It's not time yet.",
   rooms(ctx, middle, end) {
-    const { riddleRng } = ctx;
+    const { scope, riddleRng } = ctx;
+    // Gears as big as doors, on the walls nobody needs.
+    const gear = (at: WallAt, size: number, color: string): void => {
+      for (const [w, h] of [[1, 0.42], [0.42, 1], [0.78, 0.78]] as const) fixed(scope, at, [-w * size, w * size, -h * size, h * size, 0, 0.05], color, 0.08);
+      fixed(scope, at, [-0.3 * size, 0.3 * size, -0.3 * size, 0.3 * size, 0.05, 0.08], "#5f4630");
+      fixed(scope, at, [-0.1 * size, 0.1 * size, -0.1 * size, 0.1 * size, 0.08, 0.12], "#e8c860", 0.3);
+    };
+    gear(onRight(HALF, middle(2) - 1.6, 1.4), 1, "#b98a4a");
+    gear(onRight(HALF, middle(2) + 0.35, 1.95), 0.7, "#8f8a7c");
+    gear(onRight(HALF, middle(2) + 1.9, 1.3), 0.85, "#a8713e");
+    gear(onLeft(-HALF, middle(2) - 1, 1.6), 0.95, "#a8713e");
+    gear(onLeft(-HALF, middle(2) + 0.9, 1.2), 0.75, "#b98a4a");
     const levers = chamber(leverRoom(ctx, middle(0)), {
       title: "Four clocks", clue: "Every clock here should strike noon. No lever minds its own business.",
       heading: "Written on the machine:", lines: ["Each pull moves its clocks a quarter turn.", "Under each lever are four dots, one for each clock.", "A full dot moves. An empty one doesn't."], after: "Twelve, twelve, twelve, twelve. The wall drops, right on time.",

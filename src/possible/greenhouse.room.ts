@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import { onLeft, onRight, type WallAt } from "../floors/fixtures";
 import { wallText } from "../floors/chambers";
+import { garland } from "../floors/decor";
 import { plant } from "../floors/furniture";
 import { shape } from "../floors/shapes";
 import { pick } from "../core/rng";
@@ -8,7 +9,7 @@ import { FROG_RULES, frogBoard, PIPE_RULES, pipeBoard } from "../puzzles/boards"
 import { shuffled } from "../puzzles/card-choice";
 import { Order } from "../puzzles/locks";
 import { HIDDEN } from "../puzzles/truths";
-import { boardRoom, chamber, HALF, possibleRoom } from "./parts";
+import { boardRoom, chamber, HALF, HEIGHT, possibleRoom } from "./parts";
 
 const PAINT: Readonly<Record<string, string>> = { pink: "#ef9ab8", gold: "#e0b23c", green: "#4f9a52", orange: "#e8833a", white: "#fdfaf2", brown: "#7a4a2c", black: "#2a2624", plum: "#7d3f78" };
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -42,8 +43,10 @@ export default possibleRoom({
       scope.round({ x: -4.72, z, minY: 1, maxY: 1.2, low: 0.02, high: 0.02 }, "#4f8a4a");
       scope.round({ x: -4.72, z, minY: 1.2, maxY: 1.42, low: 0.07, high: 0.2 }, PAINT[color]!, 0.25);
     });
-    plant(scope, { x: 3.9, z: end - 1 });
-    plant(scope, { x: -3.9, z: end - 1 });
+    // They have been here longer than the building.
+    for (const [x, z] of [[3.9, end - 1], [2.6, end - 0.7], [-3.9, end - 0.6], [4.4, middle(2) + 0.4], [4.4, middle(2) - 1.6], [2.2, 0.7], [-4.4, 0.8]] as const) plant(scope, { x, z });
+    garland(scope, [-HALF, middle(2) - 1], [HALF, middle(2) - 1], HEIGHT - 0.1, ["#6fae6a", "#4f9a52", "#8fc27a"], 30);
+    garland(scope, [-HALF, 1.2], [HALF, 1.2], HEIGHT - 0.1, ["#6fae6a", "#4f9a52", "#8fc27a"], 30);
     let watered = false;
     const order = new Order(ctx, colors.map((color) => bench.indexOf(color)), {
       places, label: (i) => `Water the ${bench[i]} one`, lamp: [0.75, 0], wrong: "They all droop. Start again, on a Monday.",

@@ -1,7 +1,7 @@
 import { CONFIG } from "../config";
 import { pick, makeRng } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
-import { beside, fixed, onLeft } from "../floors/fixtures";
+import { beside, fixed, onFar, onLeft } from "../floors/fixtures";
 import type { Picture } from "../puzzles/art";
 import { SHIRT_RULES, shirtBoard } from "../puzzles/boards";
 import { shuffled } from "../puzzles/card-choice";
@@ -25,6 +25,16 @@ export default possibleRoom({
   rooms(ctx, middle, end) {
     const { scope, riddleRng } = ctx;
     const { shirts, ropes: { size, many } } = CONFIG.possible;
+    // Six machines. None of them has given anything back yet.
+    for (const x of [-4.3, -3.2, -2.1, 2.1, 3.2, 4.3]) {
+      scope.box("washer", { minX: x - 0.5, maxX: x + 0.5, minY: 0, maxY: 1.05, minZ: end - 0.8, maxZ: end }, "#eef2f2");
+      const face = onFar(x, end - 0.8, 0.5);
+      fixed(scope, face, [-0.3, 0.3, -0.3, 0.3, 0, 0.02], "#9fb0b0");
+      fixed(scope, face, [-0.23, 0.23, -0.23, 0.23, 0.02, 0.03], "#2c3a45", 0.05);
+      fixed(scope, face, [-0.12, 0.02, 0.04, 0.16, 0.03, 0.035], "#5f8fd0", 0.3);
+      fixed(scope, face, [-0.4, -0.1, 0.38, 0.48, 0, 0.015], "#59a7a0", 0.2);
+      fixed(scope, face, [0.28, 0.4, 0.37, 0.49, 0, 0.03], "#d9b05a", 0.3);
+    }
     const word = pick(riddleRng, WASHES);
     // Every sock has a twin somewhere, except the ones that spell something.
     const others = shuffled(riddleRng, [..."ABCDEFGHIKLMNOPRSTUW"].filter((letter) => !word.includes(letter))).slice(0, (HOOKS.length * 3 - word.length) / 2);

@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import { pick } from "../core/rng";
+import { chandelier } from "../floors/decor";
 import { onLeft } from "../floors/fixtures";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
@@ -8,7 +9,7 @@ import { describeOrder } from "../puzzles/lineup";
 import { nameOf } from "../puzzles/things";
 import { WallGrid } from "../puzzles/wall-grid";
 import { makeWheels, WordLock } from "../puzzles/word-lock";
-import { chamber, HALF, overCard, possibleRoom, rowRoom, wordRoom } from "./parts";
+import { chamber, HALF, HEIGHT, overCard, possibleRoom, rowRoom, wordRoom } from "./parts";
 
 /** One for however many spotlights it takes. */
 export const SHOWS: Readonly<Record<number, readonly string[]>> = {
@@ -28,10 +29,16 @@ export default possibleRoom({
     const facts = describeOrder(riddleRng, order, {
       end: (a) => `The aisle was right beside ${said(a)}.`,
       before: (a, b) => `To see ${said(b)}, ${said(a)} had to look to the right.`,
-      beside: (a, b) => `Whispering, all evening, between ${said(a)} and ${said(b)}, side by side.`,
+      beside: (a, b) => `The ${nameOf(a)} and ${said(b)} whispered all evening, side by side.`,
       oneBetween: (a, b) => `One seat came between ${said(a)} and ${said(b)}.`,
       apart: (a, b) => `After last time, ${said(a)} won't sit next to ${said(b)}.`,
     });
+    // Curtains on both sides of the poster, and a light over every room.
+    for (const x of [-4.1, 4.1]) for (let i = 0; i < 6; i++) {
+      scope.detail({ minX: x - 0.9 + i * 0.3, maxX: x - 0.62 + i * 0.3, minY: 0.05, maxY: HEIGHT - 0.05, minZ: end - (i % 2 ? 0.16 : 0.24), maxZ: end }, i % 2 ? "#8f2f2a" : "#b0413a", 0.08);
+    }
+    scope.detail({ minX: -HALF, maxX: HALF, minY: HEIGHT - 0.32, maxY: HEIGHT, minZ: end - 0.3, maxZ: end }, "#d9a441", 0.15);
+    for (const room of [0, 1, 2]) chandelier(scope, { x: 0, z: middle(room) - 1.7 }, HEIGHT, "#d9a441", "#ffe6a8", 0.4);
     const seats = rowRoom(ctx, middle(0), order, facts, {
       title: "The front row", clue: "Everybody has a ticket. Nobody has the right seat.", heading: "Facing the seats, from left to right:", after: "Everyone is seated. The curtain goes down, wall and all.",
     }, {

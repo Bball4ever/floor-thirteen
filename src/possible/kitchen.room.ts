@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import { pick } from "../core/rng";
+import { fixed, onRight } from "../floors/fixtures";
 import { DISH_RULES, dishBoard } from "../puzzles/boards";
 import { describeOrder } from "../puzzles/lineup";
 import { nameOf } from "../puzzles/things";
@@ -21,10 +22,21 @@ export default possibleRoom({
     const said = (picture: (typeof order)[number]): string => `the ${nameOf(picture)}`;
     const facts = describeOrder(riddleRng, order, {
       before: (a, b) => `On the scale, ${said(b)} went down and ${said(a)} went up.`,
-      middle: (a) => `One thing was lighter than ${said(a)}, at least, and one heavier.`,
-      beside: (a, b) => `Nothing weighs less than one of ${said(a)} and ${said(b)}, and more than the other.`,
+      middle: (a) => `The ${nameOf(a)} is neither the lightest nor the heaviest.`,
+      beside: (a, b) => `The ${nameOf(a)} and ${said(b)} weigh almost the same. Nothing fits in between.`,
       oneBetween: (a, b) => `Exactly one thing's weight is between ${said(a)} and ${said(b)}.`,
     });
+    // Pans over the stoves, a cold cupboard, and one sausage nobody has claimed.
+    for (let i = 0; i < 6; i++) {
+      const at = onRight(HALF, middle(0) + (i - 2.5) * 0.8, 2.3);
+      fixed(scope, at, [-0.02, 0.02, -0.05, 0.3, 0, 0.05], "#5c4a3a");
+      fixed(scope, at, [-0.2, 0.2, -0.4, -0.05, 0.01, 0.09], i % 2 ? "#b0713e" : "#4a4f52", 0.1);
+    }
+    for (const x of [-3.6, 3.6]) {
+      scope.box("fridge", { minX: x - 0.7, maxX: x + 0.7, minY: 0, maxY: 2.1, minZ: end - 0.8, maxZ: end }, "#dfe6e6");
+      scope.detail({ minX: x + 0.45, maxX: x + 0.52, minY: 0.9, maxY: 1.6, minZ: end - 0.86, maxZ: end - 0.8 }, "#8f9a9a", 0.1);
+      scope.detail({ minX: x - 0.7, maxX: x + 0.7, minY: 0.74, maxY: 0.77, minZ: end - 0.81, maxZ: end - 0.8 }, "#8f9a9a");
+    }
     const scales = rowRoom(ctx, middle(0), order, facts, {
       title: "The scale", clue: "Things keep falling in the soup. Line them up, lightest first.",
       heading: "Nothing here weighs what it should. Left is lightest:", after: "Everything is in order. The wall goes to wash its hands.",

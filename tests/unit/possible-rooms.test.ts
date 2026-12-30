@@ -185,7 +185,7 @@ describe.each(POSSIBLE.map((room) => [room.name, room] as const))("%s", (name, r
     };
     solve(h, say);
     lines.push(h.game.instance.clue!);
-    for (const line of lines) expect(line.split(" ").length, line).toBeLessThanOrEqual(name === "Kitchen" ? 16 : 14);
+    for (const line of lines) expect(line.split(" ").length, line).toBeLessThan(15);
   });
 
   it("can be left at any time, counts for nothing, and leaves nothing behind", () => {

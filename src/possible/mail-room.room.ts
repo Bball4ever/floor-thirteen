@@ -1,7 +1,7 @@
 import { CONFIG } from "../config";
 import { pick } from "../core/rng";
 import { wallText } from "../floors/chambers";
-import { onLeft, onRight } from "../floors/fixtures";
+import { fixed, onLeft, onRight } from "../floors/fixtures";
 import type { FloorContext } from "../floors/types";
 import { nextTo, windingPath } from "../puzzles/paths";
 import { shiftWord } from "../puzzles/truths";
@@ -72,7 +72,18 @@ export default possibleRoom({
   look: { floor: "#8f8a7c", wall: "#c3bda6", ceiling: "#e4dfd0", trim: "#4f86b8", wood: "#6e5a44", ground: "tiles" },
   many: 3, deep: 7, finish: "Signed, sealed. The card is addressed to you.", locked: "Locked. It needs one word on the envelope.",
   rooms(ctx, middle, end) {
-    const { riddleRng } = ctx;
+    const { scope, riddleRng } = ctx;
+    // A wall of little doors, and sacks of mail that never went anywhere.
+    for (let i = 0; i < 30; i++) {
+      const at = onRight(HALF, middle(2) + ((i % 10) - 4.5) * 0.44, 2.2 - Math.floor(i / 10) * 0.42);
+      fixed(scope, at, [-0.2, 0.2, -0.19, 0.19, 0, 0.03], i % 3 ? "#7f8f9c" : "#5f7486");
+      fixed(scope, at, [-0.05, 0.05, -0.05, -0.02, 0.03, 0.045], "#d9b05a", 0.3);
+    }
+    for (const [x, z, size] of [[-4.2, end - 0.8, 1], [-3.3, end - 0.6, 0.8], [3.4, end - 0.7, 0.9], [4.3, 1, 1], [3.4, 0.8, 0.7]] as const) {
+      scope.solid({ minX: x - 0.4 * size, maxX: x + 0.4 * size, minY: 0, maxY: size, minZ: z - 0.4 * size, maxZ: z + 0.4 * size });
+      scope.round({ x, z, minY: 0, maxY: 0.75 * size, low: 0.42 * size, high: 0.36 * size }, "#cbb58a");
+      scope.round({ x, z, minY: 0.75 * size, maxY: 0.95 * size, low: 0.12 * size, high: 0.22 * size }, "#b89f70");
+    }
     const slots = [0, 1, 2, 3, 4].map((i) => onLeft(-HALF, middle(0) + (i - 2) * 1.3, 1.6));
     const signs = new Signs(ctx, slots, {
       honest: () => 1, place: "slot", thing: "The letter", verb: "Open", color: "#4f86b8",

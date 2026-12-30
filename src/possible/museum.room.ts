@@ -2,7 +2,7 @@ import { CONFIG } from "../config";
 import { pick } from "../core/rng";
 import { Armor } from "../entities/armor";
 import { wallText } from "../floors/chambers";
-import { onLeft } from "../floors/fixtures";
+import { beside, fixed, onLeft, onRight } from "../floors/fixtures";
 import type { FloorContext } from "../floors/types";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
@@ -77,7 +77,18 @@ export default possibleRoom({
   look: { floor: "#5b5148", wall: "#6d6a78", ceiling: "#b9b4a8", trim: "#c9a24a", wood: "#5a4030", ground: "tiles" },
   many: 3, deep: 9, finish: "The night guard nods. Take the card, and mind the armor.", locked: "Locked. The armor already spelled it out.",
   rooms(ctx, middle, end) {
-    const { riddleRng } = ctx;
+    const { scope, riddleRng } = ctx;
+    // Flat against the walls, so the armor always has room to walk.
+    const shown: readonly Picture[] = ["queen", "giraffe", "moon", "ostrich", "king", "fish", "crab", "eye", "rower", "candle", "chair", "bishop"];
+    const gallery = new PictureSheet(scope, shown.map((picture) => ({ picture })), "#c9a24a");
+    shown.forEach((_, i) => {
+      const z = 2 + Math.floor(i / 2) * 4.4;
+      const at = i % 2 ? onRight(HALF, z, 1.75) : onLeft(-HALF, z, 1.75);
+      if (z > middle(1) + 4.5 && !(i % 2)) return;
+      fixed(scope, at, [-0.55, 0.55, -0.55, 0.55, 0, 0.03], "#8a6a2c");
+      gallery.flat(i, beside(at, 0, 0, 0.04), at.facing, 0.98);
+      fixed(scope, at, [-0.22, 0.22, -0.78, -0.66, 0, 0.02], "#d9b05a", 0.2);
+    });
     const word = pick(riddleRng, WORDS);
     const order = spell(riddleRng, word);
     const side = riddleRng() < 0.5 ? -1 : 1;

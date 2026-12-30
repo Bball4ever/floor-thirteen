@@ -1,7 +1,7 @@
 import { CONFIG } from "../config";
 import { Mime, type Spot } from "../entities/mime";
 import type { Box } from "../core/physics";
-import { garland } from "../floors/decor";
+import { balloon, garland } from "../floors/decor";
 import { onLeft } from "../floors/fixtures";
 import type { FloorContext } from "../floors/types";
 import { chamber, HALF, HEIGHT, possibleRoom, type Words } from "./parts";
@@ -63,6 +63,8 @@ export default possibleRoom({
   rooms(ctx, middle, end) {
     const { scope, riddleRng } = ctx;
     for (const z of [2, 6.5, 11, 15.5, 20, 24.5]) garland(scope, [-HALF, z], [HALF, z], HEIGHT - 0.15, STRIPES);
+    // Up against the ceiling, out of everybody's way.
+    [[-4.2, 3], [4.1, 7.5], [-4, 12], [4.3, 16.5], [-3.9, end - 1], [4.2, end - 3]].forEach(([x, z], i) => balloon(scope, { x: x!, z: z! }, HEIGHT, STRIPES[i % 4]!));
     const some = (least: number, most: number): number => least + riddleRng() * (most - least);
     const x = some(-2.6, 2.6);
     // It stands off to one side, so it has to be walked into a wall once.
