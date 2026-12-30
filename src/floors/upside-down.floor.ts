@@ -3,7 +3,7 @@ import { TextPanel } from "../core/text-panel";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CONFIG } from "../config";
 import { overlaps, type Box, type Vec3 } from "../core/physics";
-import { pick, type Rng } from "../core/rng";
+import type { Rng } from "../core/rng";
 import { GravityFlip } from "../entities/gravity-flip";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import { Motions } from "../core/motions";
@@ -58,34 +58,21 @@ const TWINS = [
 /** The same number, read by someone on the ceiling. */
 export const turned = (text: string): string => [...text].reverse().map((digit) => ({ "6": "9", "9": "6" })[digit] ?? digit).join("");
 
-/** What to do with the two numbers. */
-export const SUMS = {
-  add: { of: (a: number, b: number) => a + b, clue: "Add up what they meant.", plainly: "add them" },
-  take: { of: (a: number, b: number) => Math.abs(a - b), clue: "Take the smaller from the bigger.", plainly: "take the smaller one from the bigger one" },
-} as const;
-export type SumKind = keyof typeof SUMS;
-
-export interface Sum {
-  /** What gets added, or taken away, the way it reads after turning. */
+export interface Code {
+  /** The first and the second half, the way whoever wrote them saw them. */
   readonly parts: readonly [string, string];
-  readonly total: number;
 }
+export const codeOf = ({ parts }: Code): string => parts.join("");
 
 /**
- * Five sums. Four come from the same two pairs, so forgetting to turn one number, or both, always
- * leads to a card that is really there. Turning only the answer never does.
+ * Five codes from the same two pairs, so forgetting to turn one half, or both, always leads to a card
+ * that is really there. So does putting the right halves in the wrong order.
  */
-export function pickSums(rng: Rng, kind: SumKind): Sum[] {
-  const { of } = SUMS[kind];
-  const add = (a: string, b: string): Sum => ({ parts: [a, b], total: of(Number(a), Number(b)) });
-  for (;;) {
-    const [a, b, c] = shuffled(rng, TWINS);
-    const sums = [add(a![0], b![0]), add(a![0], b![1]), add(a![1], b![0]), add(a![1], b![1]), add(pick(rng, c!), pick(rng, b!))];
-    const totals = sums.map(({ total }) => total);
-    // Only some digits are still numbers the other way up.
-    const muddled = sums.map(({ parts }) => String(of(Number(turned(parts[0])), Number(turned(parts[1]))))).filter((text) => /^[01689]+$/.test(text)).map((text) => Number(turned(text)));
-    if (new Set(totals).size === 5 && !totals.includes(0) && !muddled.some((total) => totals.includes(total))) return shuffled(rng, sums);
-  }
+export function pickCodes(rng: Rng): Code[] {
+  const [a, b] = shuffled(rng, TWINS);
+  const [first, second] = [shuffled(rng, a!), shuffled(rng, b!)] as [string[], string[]];
+  const codes = first.flatMap((one) => second.map((two): Code => ({ parts: [one, two] })));
+  return shuffled(rng, [...codes, { parts: [second[0]!, first[0]!] }]);
 }
 
 /** Five pictures by the elevator, where both sides are safe. All of them have an obvious top. */
@@ -159,9 +146,7 @@ const upsideDown: FloorDef = {
       return { x, y: HEIGHT / 2, z };
     });
 
-    const kind = pick(riddleRng, Object.keys(SUMS) as SumKind[]);
-    const sum = SUMS[kind];
-    const choice = new CardChoice(scope, "#e07b39", cardSpots, pickSums(riddleRng, kind), ({ total }) => ({ text: String(total) }), CONFIG.gravityFlip.numberAbove);
+    const choice = new CardChoice(scope, "#e07b39", cardSpots, pickCodes(riddleRng), (code) => ({ text: codeOf(code) }), CONFIG.gravityFlip.numberAbove);
 
     const motions = new Motions();
     const shown = shuffled(riddleRng, PORTRAITS).slice(0, WALL.length);
@@ -209,7 +194,7 @@ const upsideDown: FloorDef = {
       {
         where: "A lamp stands on the ceiling, past the big counter. Walk to it when the room is upside down.",
         clue: "A lamp just came on. You'll have to stand where it stands.",
-        get note() { return `Behind the ${nameOf(shown[odd]!)}, seen from the floor: ${written(0)}`; },
+        get note() { return `Behind the ${nameOf(shown[odd]!)}, the first half: ${written(0)}`; },
         placed: true, usables: [lift], step: lift,
         hints: ["The lamp isn't standing on the floor.", "It stands on the ceiling. Wait for the flip, then walk over to it.", "It's past the big wall, near the middle. Look under its shade."],
       },
@@ -221,12 +206,12 @@ const upsideDown: FloorDef = {
         hints: ["Look at the walls behind the big counter.", "There's a yellow FUSES sign on a side wall, level with the lamp.", "Go from the lamp to the yellow sign, and unlock the box."],
       },
       {
-        where: `Turn both numbers in your notes upside down. Then ${sum.plainly}. Take the card with that number.`,
-        clue: `Both were written by someone on the ceiling. ${sum.clue}`,
-        get note() { return `In the fuse box, seen from the floor: ${written(1)}`; },
+        where: `Turn each half in your notes upside down. Put the first half first, and take the card with that number.`,
+        clue: "Two halves of a card, both written by someone on the ceiling.",
+        get note() { return `In the fuse box, the second half: ${written(1)}`; },
         get hints() {
           const [a, b] = choice.item.parts;
-          return ["Whoever wrote these was standing on the ceiling. How did they look to them?", `Turn each number upside down. Then ${sum.plainly}.`, `Turned over, they are ${a} and ${b}. The card says ${choice.item.total}.`];
+          return ["Whoever wrote these was standing on the ceiling. How did they look to them?", `Turn each half upside down by itself. Then read them in order.`, `Turned over, they are ${a} and ${b}. The card says ${codeOf(choice.item)}.`];
         },
       },
     ]);
@@ -236,7 +221,6 @@ const upsideDown: FloorDef = {
       height: HEIGHT,
       cardSpots,
       choice,
-      kind,
       get carrying() {
         return hasKey ? ("key" as const) : null;
       },

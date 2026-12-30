@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
-import upsideDown, { LAYOUT } from "../../src/floors/upside-down.floor";
+import { makeRng } from "../../src/core/rng";
+import upsideDown, { codeOf, LAYOUT, pickCodes, turned } from "../../src/floors/upside-down.floor";
 import { sweepSpots } from "./drive";
 import { makeGame } from "./harness";
 import { G, type Instance, play } from "./players/upside-down";
@@ -78,4 +79,20 @@ describe("Upside Down", () => {
     expect(careful.unhurt).toBeGreaterThanOrEqual(0.5);
     expect(careless.unhurt).toBeLessThanOrEqual(0.2);
   }, 60_000);
+});
+
+describe("the code in Upside Down", () => {
+  it("has a card waiting for everyone who turns only one half, neither, or puts them in the wrong order", () => {
+    for (let i = 0; i < 200; i++) {
+      const codes = pickCodes(makeRng(`codes-${i}`));
+      const all = codes.map(codeOf);
+      expect(new Set(all).size).toBe(5);
+      for (const { parts: [a, b] } of codes) {
+        expect(turned(turned(a))).toBe(a);
+        const halfway = [turned(a) + b, a + turned(b), turned(a) + turned(b), b + a];
+        expect(halfway).not.toContain(a + b);
+        expect(halfway.filter((code) => all.includes(code)).length).toBeGreaterThan(0);
+      }
+    }
+  });
 });

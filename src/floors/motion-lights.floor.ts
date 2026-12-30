@@ -2,7 +2,7 @@ import { camera } from "./decor";
 import { CONFIG } from "../config";
 import { Motions } from "../core/motions";
 import type { Paint } from "../core/paint";
-import { sightBlocked, type Vec3 } from "../core/physics";
+import type { Vec3 } from "../core/physics";
 import { pick } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { buildFigure } from "../entities/figure";
@@ -10,11 +10,10 @@ import { MotionSensor } from "../entities/motion-sensor";
 import { Shutters } from "../entities/shutters";
 import { Stalker } from "../entities/stalker";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
-import { Switches } from "../puzzles/locks";
+import { Bulbs, describeRow, drawRow, pickRows } from "../puzzles/bulbs";
 import { follow, PickOne, Trail } from "../puzzles/trail";
 import { WALL_RIDDLES } from "../puzzles/wall-riddles";
-import { asTime, pickHours, writeSchedule, type Schedule } from "../puzzles/schedule";
-import { beside, cluster, fixed, hang, hiddenNote, onFar, onLeft, onNear, onRight, type Kind } from "./fixtures";
+import { beside, hang, hiddenNote, onFar, onLeft, onNear, onRight, type Kind } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
@@ -49,14 +48,11 @@ const CARD_SPOTS = [
   [7.5, 18.5],
 ] as const;
 
-/** Straight ahead as the doors open. It looks blank until the lights go out. */
-const BOARD = onFar(0.25, 8.35, 1.75);
+/** Straight ahead as the doors open, and on the back of the second wall. Under the warm lamps, the lights never go out and nothing comes. */
+const BOOTHS = [onFar(0.25, 8.35, 1.5), onNear(5.6, 16.15, 1.5)] as const;
 /** What the guard left on the walls of the middle room. */
 const BELONGINGS = [onLeft(-10, 10), onLeft(-10, 14.4), onRight(10, 10.2), onRight(10, 14.6), onFar(-3, 15.85)];
 const KEPT: readonly Kind[] = ["clock", "mirror", "telephone", "map", "calendar", "fish", "barometer"];
-/** Four switches in the last room, on the back of the wall you came through. */
-const SWITCHES = onNear(5.6, 16.15, 1.4);
-
 /** Out of reach, just under the ceiling. */
 const EYES = [
   [-9.93, 2.6, 4], [9.93, 2.5, 3], [-2, 2.65, 8.32], [2, 2.5, 8.32], [-9.93, 2.6, 13.5], [9.93, 2.6, 14], [-2.5, 2.6, 15.82], [5, 2.5, 15.82],
@@ -115,15 +111,21 @@ const motionLights: FloorDef = {
       return { x, y: 1.3, z };
     });
 
-    const choice = new CardChoice(scope, "#e5c44c", cardSpots, pickHours(riddleRng, CARD_SPOTS.length), (hour) => ({ text: asTime(hour) }));
+    const choice = new CardChoice(scope, "#e5c44c", cardSpots, pickRows(riddleRng, CARD_SPOTS.length), (row) => ({ text: drawRow(row) }));
     const sensor = new MotionSensor(ctx);
-    let schedule!: Schedule;
+    /** Three things the guard knew about the right card. */
+    let notes: readonly string[] = [];
     const motions = new Motions();
 
-    // Chalk that only shows in the dark.
-    fixed(scope, BOARD, [-1.35, 1.35, -0.6, 0.6, 0, 0.02], "#5f4630");
-    const board = new TextPanel(scope, "guard-board", { width: 2.5, height: 1.05, size: 0.26, background: "#1d2a24", at: beside(BOARD, 0, 0, 0.03), facing: BOARD.facing });
-    let copied = 0;
+    // Two warm places where nobody has to hurry.
+    for (const [i, booth] of BOOTHS.entries()) {
+      const out = i ? 1 : -1;
+      const { x, z } = booth;
+      const r = c.booth;
+      scope.box("booth", { minX: x - r, maxX: x + r, minY: 0, maxY: 0.015, minZ: Math.min(z, z + out * r), maxZ: Math.max(z, z + out * r) }, "#f0b45a", { solid: false, glow: 0.35 });
+      new TextPanel(scope, "booth-sign", { width: 1.9, height: 0.26, size: 0.6, background: "#f7e3a8", at: beside(booth, 0, 0.78, 0.03), facing: booth.facing }).set("GUARD'S LAMP. SAFE HERE.", "#3a2a1c");
+    }
+    const written = BOOTHS.map((booth) => hiddenNote(scope, beside(booth, -1.75), 0.9, 0.5));
 
     // Something of the guard's on every wall of the middle room.
     const kinds = shuffled(riddleRng, KEPT).slice(0, BELONGINGS.length);
@@ -131,59 +133,48 @@ const motionLights: FloorDef = {
     const kept = kinds.map((kind, i) => hang(scope, motions, kind, BELONGINGS[i]!));
     const riddle = pick(riddleRng, WALL_RIDDLES[kinds[left]!]);
     const search = new PickOne(ctx, kept, left, () => {
-      kept[left]!.open(schedule.notes[1]);
+      kept[left]!.open(notes[1]!);
       sound.ding();
       trail.solve(1);
     }, "The guard left nothing there but fingerprints.");
 
-    // A pair of eyes over every switch. In the dark they open, and look where the switch should be.
-    let ups: boolean[];
-    do ups = Array.from({ length: c.switches }, () => riddleRng() < 0.5);
-    while (!ups.includes(true) || !ups.includes(false));
-    const last = hiddenNote(scope, beside(SWITCHES, -1.75), 0.9, 0.62);
-    const switches = new Switches(ctx, motions, ups, {
-      at: SWITCHES, lever: "Pull the big lever", wrong: "Nothing. The eyes look disappointed.",
+    const [first, second] = [[5, 1, 2], [3, 2, 2]].map(([columns, rows, presses], i) => new Bulbs(ctx, {
+      at: BOOTHS[i]!, columns: columns!, rows: rows!, presses: presses!,
       onSolved: () => {
-        last.write(schedule.notes[2]);
-        // Time to think, with the lights on.
-        sensor.hold(c.lastNoteLight);
-        trail.solve(2);
+        written[i]!.write(notes[i * 2]!);
+        trail.solve(i * 2);
       },
-    });
-    const lookouts = cluster(scope, SWITCHES, ups.flatMap((up, i) => [-0.07, 0.07].flatMap((dx) => {
-      const [x, y] = [(i - ups.length / 2) * CONFIG.fixtures.switches + dx, 0.55];
-      const look = y + (up ? 0.05 : -0.05);
-      return [[[x - 0.06, x + 0.06, y - 0.09, y + 0.09, 0.01, 0.03], "#f2e6a0", 1], [[x - 0.035, x + 0.035, look - 0.04, look + 0.04, 0.03, 0.04], "#17120e"]] as const;
-    })), "lookout");
+    })) as [Bulbs, Bulbs];
 
     const trail: Trail = new Trail([
       {
-        where: "The big board straight ahead. Stand still in front of it until the lights go out, then read it.",
-        clue: "The guard's board looks blank. Take a break and look again.",
-        look: { spot: BOARD, see: () => trail.solve(0) },
-        hints: ["The board is straight ahead. The guard wrote on it in glowing chalk.", "Stand still until the lights go out, and look at the board.", "Stop in front of the board for a few seconds."],
+        where: "Straight ahead, on the glowing floor. Nothing can hurt you there. Press bulbs until all five are lit.",
+        clue: "Every bulb wakes its neighbors, or puts them to sleep. Light all five.",
+        get usables() { return first.usables; },
+        get step() { return first.step; },
+        hints: ["Pressing a bulb switches it, and the ones right beside it.", "Two presses are enough. Look for groups of three that are dark.", "Work from the left. To light a bulb, press the one after it."],
       },
       {
         where: "The next room. Stand still beside a door to open it. The riddle is something on the walls there.",
         clue: `Look here next: ${riddle}`, placed: true,
-        get note() { return schedule.notes[0]; },
+        get note() { return `The right card: ${notes[0]}`; },
         get usables() { return search.usables; },
         get step() { return search.step; },
         hints: ["It's one of the things on the walls of the next room.", "Doors here open for people who wait beside them.", `Next room. ${kept[left]!.label}.`],
       },
       {
-        where: "Back of the second wall. Stand still until it's dark. Set each switch the way the eyes look, then pull the lever.",
-        clue: "Four switches in the last room. Set each the way you're looked at.",
-        get note() { return schedule.notes[1]; },
-        get usables() { return switches.usables; },
-        get step() { return switches.step; },
-        hints: ["The switches are on the back of the second wall. Something watches over them.", "Stop there until it's dark. Eyes looking up mean up, down mean down.", `From the left: ${ups.map((up) => (up ? "up" : "down")).join(", ")}. Then pull the lever.`],
+        where: "The last room, on the back of the second wall. Stand on the glowing floor and light all six bulbs.",
+        clue: "Six more bulbs, and neighbors on every side. Light them all.",
+        get note() { return notes[1]; },
+        get usables() { return second.usables; },
+        get step() { return second.step; },
+        hints: ["Bulbs above, below and beside the one you press switch, too.", "Two presses are enough. Which two would leave this pattern?", "Fix the top row by pressing below it. Then try the corners."],
       },
       {
-        where: "The last room. Follow your three notes in order to work out when the lights went out. Take that card.",
-        clue: "Work out when the lights went out. Take that card.",
-        get note() { return schedule.notes[2]; },
-        get hints() { return ["In order: the guard starts, the guard falls asleep, the lights go out.", `The guard fell asleep at ${schedule.asleep}:00.`, `The lights went out at ${asTime(choice.item)}.`]; },
+        where: "The last room. Every card has four lamps over it. ● is on and ○ is off. Take the one your notes fit.",
+        clue: "Three notes, one row of lamps. Take the card they all agree on.",
+        get note() { return notes[2]; },
+        get hints() { return ["Go through your notes one by one, and rule cards out.", `Only one row fits: ${notes[0]} ${notes[1]}`, `The right card says ${drawRow(choice.item)}.`]; },
       },
     ]);
 
@@ -210,21 +201,11 @@ const motionLights: FloorDef = {
         const open = watched && ctx.rng() < 0.5;
         for (const mesh of pair) mesh.setEnabled(open);
       }
-      lookouts.setEnabled(watched);
-      board.set(watched ? schedule.notes[0] : " ", "#b8f0a0");
     };
-    lookouts.setEnabled(false);
-    /** Long enough in the dark, looking at the board. */
-    const copy = (dt: number): void => {
+    /** Under one of the guard's lamps. */
+    const sheltered = (): boolean => {
       const { x, z } = ctx.player.pos;
-      const [dx, dz] = [BOARD.x - x, BOARD.z - z];
-      const away = Math.hypot(dx, dz);
-      const facing = dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw) > away * CONFIG.fixtures.facing;
-      const seen = sensor.dark && z < BOARD.z && away < c.boardRange && facing && !sightBlocked(ctx.player.eye(), { ...BOARD, z: BOARD.z - 0.1 }, scope.world);
-      copied = seen ? copied + dt : 0;
-      if (copied < c.boardSeconds) return;
-      sound.pickup();
-      trail.solve(0);
+      return BOOTHS.some((booth, i) => Math.abs(x - booth.x) < c.booth && (i ? z - booth.z : booth.z - z) > 0 && Math.abs(z - booth.z) < c.booth);
     };
     return follow(trail, {
       bounds,
@@ -234,14 +215,14 @@ const motionLights: FloorDef = {
       gates: doors.map((door) => door.box),
       doors,
       choice,
-      lookouts: ups,
-      get schedule() {
-        return schedule;
+      bulbs: [first, second],
+      booths: BOOTHS,
+      get notes() {
+        return notes;
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);
-        schedule = writeSchedule(riddleRng, choice.item, choice.items);
-        board.set(" ", "#b8f0a0");
+        notes = describeRow(riddleRng, choice.item, choice.items);
       },
       get decoys() {
         return choice.decoys;
@@ -256,13 +237,14 @@ const motionLights: FloorDef = {
       update(dt: number) {
         choice.update(dt);
         motions.update(dt);
+        const safe = sheltered();
+        if (safe) sensor.hold(c.boothLight);
         sensor.update(dt);
         watch();
-        if (trail.at === 0) copy(dt);
         shutters.listen(sensor);
         shutters.slide(dt);
 
-        if (!ctx.canBeHit()) return;
+        if (safe || !ctx.canBeHit()) return;
         // They only walk in the dark, but walking into one hurts either way.
         for (const { stalker } of shapes) {
           if (sensor.dark) stalker.chase(dt);

@@ -5,16 +5,16 @@ import { Motions } from "../core/motions";
 import type { Paint } from "../core/paint";
 import { NavGrid, type Field } from "../core/nav";
 import { overlaps, sightBlocked, type Box, type Vec3 } from "../core/physics";
-import { pick, type Rng } from "../core/rng";
+import { pick } from "../core/rng";
 import { TextPanel } from "../core/text-panel";
 import { Shrinking } from "../entities/shrinking";
 import { CardChoice, shuffled } from "../puzzles/card-choice";
 import type { Picture } from "../puzzles/art";
 import { WallSafe } from "../puzzles/locks";
 import { PictureSheet } from "../puzzles/pictures";
-import { brief, OBJECTS } from "../puzzles/riddles";
+import { brief, OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { nameOf } from "../puzzles/things";
-import { follow, PickOne, Trail } from "../puzzles/trail";
+import { Breather, follow, PickOne, Trail } from "../puzzles/trail";
 import { beside, fixed, onFar, onLeft, onRight } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
@@ -55,23 +55,6 @@ const DOOR = onRight(10, 10.6, 0.33);
 const HIDES = [2, 3, 4] as const;
 /** What stands on the desks, so that each can be told from the others by anyone of any size. */
 const ON_DESKS: readonly Picture[] = ["clock", "candle", "umbrella", "comb", "egg", "bottle", "book", "shoe", "balloon", "hat", "glasses", "teddy", "scissors", "hammer"];
-
-/** A short sum that comes out at `n`, in two parts. Neither says anything useful without the other. */
-export function finePrint(n: number, rng: Rng): [string, string] {
-  const some = (least: number, most: number): number => least + Math.floor(rng() * (most - least + 1));
-  const [few, more] = [some(1, Math.min(3, n - 1)), some(2, 4)];
-  const [before, then] = pick(rng, [
-    [n + more, `Then ${more} of them quit.`],
-    [n - few, few === 1 ? "Then we hired 1 more." : `Then we hired ${few} more.`],
-    [n * 2, "Then we let half of them go."],
-  ] as const);
-  const first = [
-    `We had ${before + more} people. ${more} never came back from lunch.`,
-    `Our staff of ${before * 2} was cut in half.`,
-    ...[3, 4, 5].filter((teams) => before % teams === 0 && before > teams).map((teams) => `We had ${teams} teams, with ${before / teams} people in each.`),
-  ];
-  return [`Part 1: ${pick(rng, first)}`, `Part 2: ${then}`];
-}
 
 interface Chair {
   x: number;
@@ -151,11 +134,14 @@ const budgetCuts: FloorDef = {
 
     const shrinking = new Shrinking(ctx, CUPS);
 
-    const choice = new CardChoice(scope, "#b8573a", cardSpots, shuffled(riddleRng, [2, 3, 4, 5, 6, 7, 8, 9]).slice(0, cardSpots.length), (count) => ({ text: String(count) }));
-    const sums = choice.items.map((count) => finePrint(count, riddleRng));
+    // A picture over every card, and none of them stands on a desk.
+    const onDesks = shuffled(riddleRng, ON_DESKS).slice(0, DESKS.length);
+    const overCards = shuffled(riddleRng, OBJECT_NAMES.filter((picture) => !onDesks.includes(picture) && brief(OBJECTS[picture]!).length)).slice(0, cardSpots.length);
+    const choice = new CardChoice(scope, "#b8573a", cardSpots, overCards, (picture) => ({ picture }));
+    /** Under the right desk: what hangs over the right card. */
+    let memo = "";
     const { width, height, y, size: letters } = c.print;
     const motions = new Motions();
-    const says = (i: number): string => sums[choice.answer]![i]!;
 
     // The key, on a hook only tall people reach.
     fixed(scope, KEY, [-0.32, 0.32, -0.3, 0.3, 0, 0.02], "#5f3d26");
@@ -181,8 +167,8 @@ const budgetCuts: FloorDef = {
       label: "the tiny door", color: "#8a5a3c", key: () => hasKey,
       onOpen: () => {
         hasKey = false;
-        hatch.write(says(0));
-        print.forEach((panel) => panel.set(says(1), "#3a2a1c"));
+        hatch.write(riddle);
+        print.forEach((panel) => panel.set(memo, "#3a2a1c"));
         trail.solve(1);
       },
     });
@@ -193,7 +179,6 @@ const budgetCuts: FloorDef = {
     };
 
     // Something different on every desk, high enough to see from down there.
-    const onDesks = shuffled(riddleRng, ON_DESKS).slice(0, DESKS.length);
     const things = new PictureSheet(scope, onDesks.map((picture) => ({ picture })), "#b8573a");
     DESKS.forEach(([x, z], i) => things.cube(i, { x, y: 1.25, z }, 0.6));
     const hiding = pick(riddleRng, HIDES);
@@ -210,32 +195,34 @@ const budgetCuts: FloorDef = {
       {
         where: "The first wall ahead, left side. The key hangs up high, by the MANAGERS ONLY sign. Grab it before you shrink.",
         clue: "A key hangs up high, for important people. Are you still important?",
-        usables: [key], step: key,
+        usables: [key], step: key, calm: CONFIG.breather.reach,
         hints: ["It's on the first wall, to the left, near the ceiling.", "You're shrinking. Small people can't reach it. Coffee helps.", "Stand under the sign that says MANAGERS ONLY, at full size."],
       },
       {
         where: "Middle room, right wall. Find the tiny door by the floor, and open it while you're small.",
         clue: "It's a tiny key, for a tiny door, down where nobody important looks.",
         note: "A tiny key, for a door in the baseboard.",
-        usables: [tinyDoor], step: tinyDoor,
+        usables: [tinyDoor], step: tinyDoor, calm: CONFIG.breather.reach,
         hints: ["The door is in the middle room, down by the floor.", "It's in the right wall. You have to be small to use it.", "Middle room, right wall, by the floor. Let yourself shrink first."],
       },
       {
         where: "Something standing on a desk is talking. Find it, get small, and walk under its desk to look.",
-        clue: `Look under me: ${riddle}`, placed: true,
-        get note() { return says(0); },
+        clue: `Look under me: ${riddle}`, placed: true, calm: CONFIG.breather.reach,
+        note: "Behind the tiny door: a memo about something on a desk.",
         get usables() { return search.usables; },
         get step() { return search.step; },
         hints: ["Every desk has something standing on it. The riddle is one of them.", "Find that desk, and walk under it while you're small.", `Look under the desk with the ${nameOf(onDesks[hiding]!)}.`],
       },
       {
-        where: "Work out Part 1 in your notes, then Part 2. Get big again. The right card is in the last room.",
-        clue: "Work it out. The answer is over a card.",
-        get note() { return says(1); },
-        get hints() { return ["Part 1 gives you a number. Part 2 changes it.", "Work out how many people Part 1 leaves. Then do Part 2.", `The answer is ${choice.item}.`]; },
+        where: "Get big again with coffee. A picture hangs over every card in the last room. Take the one the memo is about.",
+        get clue() { return `\u201c${memo}\u201d Take my card.`; },
+        get note() { return `Under the desk: \u201c${memo}\u201d`; },
+        get hints() { return ["The memo describes one of the pictures in the last room.", "What could say that about itself? Look at all five.", `Take the card under the ${nameOf(choice.item)}.`]; },
       },
     ]);
 
+    const breather = new Breather(ctx, trail, "The chairs stop rolling. Coffee break.", "The chairs are done waiting.");
+    let resting = false;
     const nav = new NavGrid(bounds, scope.world.solids, CHAIR_HALF, (x, z) => Math.hypot(x, z) >= c.doorRadius);
     const chairs: Chair[] = CHAIRS.map((home) => {
       const mesh = scope.box("chair", { minX: -0.3, maxX: 0.3, minY: 0.46, maxY: 0.56, minZ: -0.3, maxZ: 0.3 }, "#2f3a44", { solid: false, moves: true });
@@ -257,7 +244,7 @@ const budgetCuts: FloorDef = {
       if (chair.untilPlan <= 0) {
         chair.untilPlan = c.replanSeconds;
         chair.hunting =
-          small && away < c.chairSees && Math.hypot(pos.x, pos.z) > c.doorRadius && ctx.canBeHit() &&
+          !resting && small && away < c.chairSees && Math.hypot(pos.x, pos.z) > c.doorRadius && ctx.canBeHit() &&
           !sightBlocked(eye, { x: pos.x, y: pos.y + player.height * 0.7, z: pos.z }, scope.world);
         if (chair.hunting) nav.fieldTo(pos.x, pos.z, chair.field);
         else {
@@ -279,7 +266,7 @@ const budgetCuts: FloorDef = {
       }
       chair.mesh.position.set(chair.x, 0.51, chair.z);
       if (small && away < c.earshot) ctx.warn((1 - away / c.earshot) * (chair.hunting ? 1 : 0.5), Math.sin(Math.atan2(chair.x - pos.x, chair.z - pos.z) - player.yaw));
-      if (small && chair.huntedFor >= c.fairWarning && overlaps(player.box(), bodyAt(chair.x, chair.z))) ctx.hit();
+      if (!resting && small && chair.huntedFor >= c.fairWarning && overlaps(player.box(), bodyAt(chair.x, chair.z))) ctx.hit();
     };
 
     let said = 0;
@@ -295,6 +282,7 @@ const budgetCuts: FloorDef = {
       },
       cardPlaced(spot: Vec3) {
         choice.place(spot);
+        memo = pick(riddleRng, brief(OBJECTS[choice.item]!));
         for (const panel of print) panel.fade(0);
       },
       get decoys() {
@@ -316,9 +304,11 @@ const budgetCuts: FloorDef = {
         // Too small for big people to make out.
         const clear = Math.max(0, Math.min(1, (c.print.hidden - player.size) / (c.print.hidden - c.print.clear)));
         for (const panel of print) panel.fade(trail.at > 2 ? clear : 0);
+        resting = breather.update(dt);
         for (const chair of chairs) roll(chair, dt);
       },
       onHit() {
+        breather.again();
         shrinking.reset();
         for (const chair of chairs) Object.assign(chair, { x: chair.home[0], z: chair.home[1], hunting: false, huntedFor: 0, untilPlan: 0 });
       },

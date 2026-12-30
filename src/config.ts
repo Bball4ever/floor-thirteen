@@ -197,15 +197,14 @@ export const CONFIG = {
     /** Chairs closer than this never turn. */
     chairDistance: 1.5,
   },
+  /** Bulbs that switch their neighbors: how far apart they are, and half their size. */
+  bulbs: { apart: 0.44, half: 0.17 },
   motionLights: {
-    /** Extra time, for three clues that make you stand in the dark, behind doors that make you wait. */
+    /** Extra time, for two sets of bulbs and two clues, behind doors that make you wait. */
     timeBonus: 95,
-    /** How close to the guard's board, and how long in the dark in front of it, counts as having read it. */
-    boardRange: 9,
-    boardSeconds: 1,
-    switches: 4,
-    /** Seconds the lights stay on after the last note, so nobody has to think in the dark. */
-    lastNoteLight: 20,
+    /** How far the glowing floor in front of the guard's lamps reaches, and how long the lights stay on after leaving it. */
+    booth: 2,
+    boothLight: 0.3,
     stackedBonus: 20,
     /** You count as moving if you are this far from where you were `window` seconds ago. */
     distance: 0.8,
