@@ -37,6 +37,34 @@ describe("the Master key", () => {
     expect(h.game.hasCard).toBe(false);
   });
 
+  it("never costs time, even after somebody has gone wrong", () => {
+    for (const id of ["wet-floor", "lost-and-found"]) {
+      const h = makeGame(floors.filter((floor) => floor.id === id), { seed: "wrong" });
+      h.open();
+      h.game.timer.frozen = true;
+      const { trail } = h.game.instance;
+      for (let at = 0; at < trail!.links.length - 1; at++) {
+        const [right, other] = [trail!.step, trail!.usables.find((one) => one !== trail!.step)];
+        // Lockers and the like say no right away, so only what comes in an order counts here.
+        if (right && other && trail!.usables.length === trail!.usables.filter((one) => one.label === other.label || one.label.split(" ")[0] === other.label.split(" ")[0]).length) other.use();
+        h.pops.length = 0;
+        h.game.masterKey = 3;
+        press(h, { master: true });
+        expect(trail!.at, id).toBe(at + 1);
+        expect(h.pops).toEqual([]);
+      }
+    }
+  });
+
+  it("leaves nothing half done on Wet Floor", () => {
+    const h = makeGame(floors.filter((floor) => floor.id === "wet-floor"), { seed: "sunk" });
+    h.open();
+    h.game.masterKey = 3;
+    for (let i = 0; i < 3; i++) press(h, { master: true });
+    const { tiles } = h.game.instance as unknown as { tiles: { mark?: { done: boolean; mesh: { isEnabled(): boolean } } }[] };
+    for (const { mark } of tiles) if (mark) expect([mark.done, mark.mesh.isEnabled()]).toEqual([true, false]);
+  });
+
   it("does nothing without one, or on the last floor", () => {
     const h = makeGame(FLOORS.filter(({ final }) => final));
     h.open();
@@ -147,6 +175,23 @@ describe("the lessons in the lobby", () => {
     next();
     h.run(read + 0.1);
     expect(lessons.at).toBe(5);
+    next();
+    // The puzzles in here are only for fun, so nobody has to do one to hear the rest.
+    h.run(read * 2 + 0.1);
+    expect(lessons.at).toBe(6);
+    next();
+    h.run(read + 0.1);
+    next();
+    h.run(read + 0.1);
+    next();
+    expect(h.hud().notebook!.title).toContain("Checking in");
+    h.run(read * 3);
+    expect(lessons.at).toBe(8);
+  });
+
+  it("name the keys the player really uses", () => {
+    const { lessons } = arrive();
+    expect(lessons.notebook!.lines).toContain("Walk with W, A, S and D.");
   });
 
   it("never hold anyone up, and are over for anyone who has left before", () => {

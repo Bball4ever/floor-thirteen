@@ -33,6 +33,14 @@ describe("changing keys", () => {
     for (const code of ["KeyF", "Tab", "Digit1", "Enter", "Numpad4", "ArrowUp"]) expect(canUseKey(code), code).toBe(true);
   });
 
+  it("keeps every key of someone who saved before there was a Master key", () => {
+    const { master, ...old } = { ...defaults().keys, jump: "KeyG" };
+    expect(master).toBe("KeyG");
+    const { keys } = parse(JSON.stringify({ keys: old }));
+    expect(keys.jump).toBe("KeyG");
+    expect(new Set(Object.values(keys)).size).toBe(Object.keys(ACTIONS).length);
+  });
+
   it("starts with Esc for pause and no keys for looking around", () => {
     expect(defaults().keys.pause).toBe("Escape");
     expect(Object.keys(ACTIONS).filter((name) => name.startsWith("look"))).toEqual([]);

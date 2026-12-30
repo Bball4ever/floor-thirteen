@@ -339,11 +339,6 @@ export class LobbyPuzzles {
     return null;
   }
 
-  /** Somebody has found something to read. */
-  get read(): boolean {
-    return this.bell.read || this.keys.read || this.clock.read || this.gifts.length > 0;
-  }
-
   get gifts(): PerkId[] {
     const { bell, keys, clock, coffee } = this;
     return ([[bell, "thick-skin"], [keys, "good-shoes"], [clock, "door-stop"], [coffee, "coffee"]] as const).filter(([puzzle]) => puzzle.solved).map(([, perk]) => perk);

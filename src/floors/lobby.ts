@@ -7,7 +7,7 @@ import { BELL, BOOK, CHAIRS, LobbyPuzzles, PLANTS } from "./lobby-puzzles";
 import { Lessons } from "./lobby-lessons";
 import { shade, shape } from "./shapes";
 import { DAY, hangSky, NIGHT, type Look } from "./sky";
-import type { FloorDef, FloorInstance } from "./types";
+import type { FloorDef, FloorInstance, Usable } from "./types";
 
 const HEIGHT = 4;
 const DOOR = 1.4;
@@ -97,7 +97,24 @@ function lobby(id: string, look: Look, signs: readonly string[]): FloorDef {
       const bounds = buildLobby(ctx.scope, look, signs);
       const puzzles = new LobbyPuzzles(ctx);
       // Anyone who has already left once knows how it goes.
-      const lessons = look === DAY ? new Lessons(ctx, () => puzzles.read, () => puzzles.gifts.length > 0) : null;
+      // Pressing anything at all is what one of the lessons is waiting for.
+      let used = false;
+      const seen = new Map<Usable, Usable>();
+      const noticed = (usable: Usable): Usable => {
+        const known = seen.get(usable) ?? {
+          spot: usable.spot,
+          get label() {
+            return usable.label;
+          },
+          use() {
+            used = true;
+            usable.use();
+          },
+        };
+        seen.set(usable, known);
+        return known;
+      };
+      const lessons = look === DAY ? new Lessons(ctx, () => used, () => puzzles.gifts.length > 0) : null;
       let had = false;
       return {
         bounds,
@@ -112,7 +129,7 @@ function lobby(id: string, look: Look, signs: readonly string[]): FloorDef {
           had = ctx.hasCard();
         },
         get usables() {
-          return puzzles.usables;
+          return puzzles.usables.map(noticed);
         },
         get notebook() {
           return puzzles.notebook ?? lessons?.notebook ?? null;

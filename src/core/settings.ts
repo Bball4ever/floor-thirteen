@@ -32,7 +32,7 @@ export interface Settings {
 
 const NAMES = Object.keys(ACTIONS) as Action[];
 /** Actions that older saves don't have. */
-const ADDED_LATER: readonly Action[] = ["skip", "help"];
+const ADDED_LATER: readonly Action[] = ["skip", "help", "master"];
 /** Keys to try when an action's usual one is taken. */
 const SPARES = ["KeyR", "KeyF", "KeyG", "KeyT", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyY", "KeyH", "KeyN", "KeyM"];
 const STORAGE_KEY = "floor-thirteen/settings";

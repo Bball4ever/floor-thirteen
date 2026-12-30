@@ -7,6 +7,7 @@ import { sightBlocked, type Vec3, type World } from "../core/physics";
 import type { Intent, Player } from "../core/player";
 import { makeRng, pick, type Rng } from "../core/rng";
 import { Scope } from "../core/scope";
+import { ACTIONS, keyLabel, type Keys } from "../core/settings";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
 import { hidingOn, TOTALS, type Finds, type Hiding } from "../puzzles/story";
 import { findWallSpots, Secrets } from "../floors/secrets";
@@ -96,6 +97,8 @@ export interface GameParts {
   lobby?: () => FloorDef;
   /** Width of the view divided by its height. */
   aspect: () => number;
+  /** What the player has set the keys to. */
+  keys?: () => Keys;
   onLost?: (floor: FloorDef) => void;
   onWon?: () => void;
   /** A floor was really cleared, not skipped or jumped to. */
@@ -177,6 +180,8 @@ export class Game {
   metGuest = false;
   /** What is left of the Master key, this run. */
   masterKey = 0;
+  /** The Master key is at work, and it never costs time. */
+  private unlocking = false;
   /** Seconds left to press the same key again and really leave. */
   private leaving = 0;
   /** The lights to work on in the elevator, on some rides. */
@@ -366,7 +371,7 @@ export class Game {
 
   /** Somewhere that was only for fun, so nobody has to finish it, or walk back first. */
   private get canLeave(): boolean {
-    return this.phase === "floor" && this.detour && !this.hasCard;
+    return this.phase === "floor" && this.detour;
   }
 
   private skip(): void {
@@ -393,7 +398,10 @@ export class Game {
   /** Solves whatever part of the puzzle comes next. */
   useMasterKey(): void {
     if (this.masterKey <= 0 || this.phase !== "floor") return;
-    if (!this.canUnlock || !this.instance.trail!.unlock(this.parts.player)) return this.announce("The Master key turns, and finds nothing to open here.");
+    this.unlocking = this.canUnlock;
+    const opened = this.unlocking && this.instance.trail!.unlock(this.parts.player);
+    this.unlocking = false;
+    if (!opened) return this.announce("The Master key turns, and finds nothing to open here.");
     this.masterKey--;
     this.parts.sound.ding();
     this.announce(this.masterKey ? `The Master key did that one for you. It has ${this.masterKey} left.` : "The Master key did that one, and broke. It had a good run.");
@@ -482,7 +490,8 @@ export class Game {
   }
 
   mistake(cost = this.floor.mistakeCost ?? CONFIG.floor.mistakeCost): void {
-    if (this.phase !== "floor") return;
+    // The Master key may have to undo what somebody else began.
+    if (this.phase !== "floor" || this.unlocking) return;
     this.charge(cost);
     this.parts.sound.mistake();
   }
@@ -824,6 +833,7 @@ export class Game {
       tools: this.cabin,
       riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
+      key: (action) => keyLabel(this.parts.keys?.()[action] ?? ACTIONS[action].key),
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
@@ -860,7 +870,8 @@ export class Game {
     this.lift?.dispose();
     this.lift = null;
     const which = (CONFIG.lift.rides as readonly number[]).indexOf(this.cleared);
-    if (which < 0 || this.inLobby || this.detour || this.jumped || this.floor.peaceful) return;
+    // Without a clock there is nothing to win.
+    if (which < 0 || this.clockless || this.inLobby || this.detour || this.jumped || this.floor.peaceful) return;
     this.lift = new LiftLights(new Scope(this.parts.scene, this.parts.world), {
       ding: () => this.parts.sound.ding(),
       // The elevator waits a little for anyone who is busy.
@@ -869,7 +880,6 @@ export class Game {
         if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
       },
     }, makeRng(`${this.seed}/${this.cleared}/lift${again}`), which, () => {
-      if (this.clockless) return this.announce("All nine. There's no clock here to add to, but well done.");
       this.timer.give(CONFIG.lift.seconds);
       this.parts.hud.pop(`+${CONFIG.lift.seconds}`);
       this.announce("All nine. The elevator is impressed, and gives you more time.");

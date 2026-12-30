@@ -172,9 +172,9 @@ function nameRoom(ctx: FloorContext, end: number, { lines, wheels }: NameLock, h
   }));
   const right = (i: number): boolean => wheels[i]![turned[i]!] === guest[i];
   return {
-    clue: "Unsigned, it says. Start again, and only at the start of things.",
+    clue: "Nobody signed the letter. Start again, and only at the start of things.",
     notebook: {
-      title: "The last room", heading: "A letter in five pages. Two were left on the pillow:",
+      title: "The last room", heading: "A letter in five pages, not signed. Two were on the pillow:",
       lines: [...lines.flatMap((line, i) => (hung.includes(i) ? [] : [`Page ${i + 1}: ${line}`])), "The others never made it this far. You walked past them."],
       enough: false,
     },

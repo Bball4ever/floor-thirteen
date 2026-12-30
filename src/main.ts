@@ -63,6 +63,7 @@ const game = new Game({
   floors: FLOORS,
   rules: RULES,
   aspect: () => engine.getAspectRatio(camera),
+  keys: () => settings.value.keys,
   onLost: (floor) =>
     shell.show({
       title: "The doors closed",

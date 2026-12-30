@@ -14,7 +14,7 @@ export class LiftLights {
 
   constructor(private readonly scope: Scope, sound: Pick<GameSound, "tick" | "ding">, rng: Rng, which: number, onSolved: () => void) {
     const at = onRight(ELEVATOR_FRONT.halfWidth, -2.28, 1.38);
-    this.bulbs = new Bulbs({ scope, sound, riddleRng: rng }, { at, columns: 3, rows: 3, scale: 0.55, presses: CONFIG.lift.presses[which]!, onSolved });
+    this.bulbs = new Bulbs({ scope, sound, riddleRng: rng }, { at, columns: CONFIG.lift.size, rows: CONFIG.lift.size, scale: CONFIG.lift.scale, presses: CONFIG.lift.presses[which]!, onSolved });
     new TextPanel(scope, "lift-lights", { width: 0.84, height: 0.2, size: 0.36, background: "#f3e7cd", at: beside(at, 0, 0.55, 0.01), facing: at.facing }).set(`Light all nine: +${CONFIG.lift.seconds} seconds\nEach one changes its neighbors.`, "#3a2a1c");
     scope.finishDetails();
   }

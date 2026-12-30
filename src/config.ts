@@ -411,7 +411,7 @@ export const CONFIG = {
   /** Leaving a place without a clock takes the same key twice, this close together. */
   leaveSeconds: 4,
   /** Nine lights in the elevator, on every third ride: which rides, how many presses from done they start, and the time they are worth. */
-  lift: { rides: [1, 4, 7, 10], presses: [3, 4, 5, 6], seconds: 20 },
+  lift: { size: 3, scale: 0.55, rides: [1, 4, 7, 10], presses: [3, 4, 5, 6], seconds: 20 },
   /** Things the last guest hid on the walls of later floors. */
   secrets: {
     /** How far in they may be if there is room, and how far apart the places tried are. */
@@ -438,8 +438,8 @@ export const CONFIG = {
     safesForGift: 5,
   },
   lobby: {
-    /** The lessons: meters to walk, seconds to run, and how long each one stays, at least and to be read. */
-    lessons: { walk: 3, run: 0.8, least: 1.5, read: 11 },
+    /** The lessons: meters to walk, seconds to run, how long each one stays, at least and to be read, the most anyone walks in one go, and what counts as a jump. */
+    lessons: { walk: 3, run: 0.8, least: 1.5, read: 11, step: 1, jump: 0.3 },
     /** How far the front door is from the elevator, and where a run starts. */
     exit: 12,
     start: 10.4,

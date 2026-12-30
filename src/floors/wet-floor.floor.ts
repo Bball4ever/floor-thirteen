@@ -292,6 +292,11 @@ const wetFloor: FloorDef = {
     ]);
     const open = (): void => {
       lock.unlock();
+      for (const { mark } of tiles) {
+        if (!mark) continue;
+        mark.done = true;
+        mark.mesh.setEnabled(false);
+      }
       trail.solve(2);
     };
 
@@ -333,8 +338,9 @@ const wetFloor: FloorDef = {
                 ctx.say("That one wanted to stay.");
               } else if (left() > 0) sound.flip();
               else if (!lock.open) {
+                // This one still goes down with its tile.
                 open();
-                for (const other of tiles) if (other !== tile) other.mark?.mesh.setEnabled(false);
+                mark.mesh.setEnabled(true);
               }
             }
           }
