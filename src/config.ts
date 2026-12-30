@@ -434,8 +434,8 @@ export const CONFIG = {
     edge: 12,
     balloon: 15.2,
     exit: 14.9,
-    /** How many keepsakes the machine wants, and from which wrong try on it holds on to the right ones. */
-    wants: 4,
+    /** How many of the keepsakes the elevator had no use for the machine wants, and from which wrong try on it holds on to the right ones. */
+    wants: 3,
     patience: 3,
     /** Standing this close to a portrait and looking at it opens the notebook at the pages about the manager. */
     near: 2.6,
@@ -504,6 +504,8 @@ export const CONFIG = {
     earshot: 7,
     replanSeconds: 0.25,
   },
+  /** Seconds hunters stay away after a clue is solved, and how close to the next wall puzzle they leave you alone, for how long. It runs out, so nowhere is safe forever. */
+  breather: { seconds: 12, reach: 2.2, patience: 25 },
   /** Nobody Here. */
   nobody: {
     /** From one word on a board to the next. */

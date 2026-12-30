@@ -306,7 +306,7 @@ Zane's idea: stop being separate escape rooms and become one connected hotel, an
 Rules for all of it: every puzzle has one answer, and tests prove it. Whatever is needed to finish a run can always be found again. Puzzles off the main path are optional, and pay for themselves.
 
 42. **From the lobby to the roof (done):** a run starts in the lobby, which replaces the practice floor. No clock there. Four optional puzzles, each earning a perk for this run. A run ends on the roof. The manager's portraits move there.
-43. **The big lock (done):** every floor gives you a keepsake, kept on a shelf in the elevator. On the roof, a machine wants some of them back, described only by the floors they came from.
+43. **The big lock (done):** every floor gives you a keepsake, kept on a shelf in the elevator. On the roof, a machine wants some of them back. (Changed in step 53.)
 44. **The elevator is a puzzle (done):** a keypad and three hatches. The codes are on the backs of the keepsakes, and each hatch has its own rule for the order. The elevator waits while you work.
 45. **Tools you keep (done):** a flashlight and a screwdriver from the hatches. The backs of later keepsakes need them, and so do hidden ink and loose panels on later floors.
 46. **The floor between (done):** the last hatch holds a button for a floor that isn't on the list. Four rooms, each opening the next one, with no clock and nobody there.
@@ -352,6 +352,11 @@ Rules for all of it:
 50. (done) **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
 51. (done) **The four big ones:** Department Store, Chess Club, Perfectly Normal Office and Quiet Please. The old clue hunt is deleted.
 52. (done) **Every floor its own place:** the lobby's suitcases become keys on the wall, every floor gets its own decorations and its own sound, and one last pass over time, notes and signs.
+53. (done) **Everything gets used, and room to think:** Zane's changes after playing.
+    - The machine on the roof wants the three keepsakes the elevator's hatches never use. It asks for each with a riddle about the thing itself, so there is nothing to remember. (Zane's change: this replaces the clues in step 43 about which floor each came from.)
+    - An open hatch keeps the three keepsakes it asked for. What is left on the shelf at the end is what the roof wants.
+    - The flashlight and the screwdriver each uncover a shortcut on the machine: the first keepsake, and the number of turns. It can be solved without them.
+    - Department Store and Nobody Here: solving a clue gives a 12 second break, and nobody hunts someone at the next wall puzzle for up to 25 seconds. Then they start again, so nowhere is safe forever. There is no break on the way home, and the enemies are as fast and clever as before.
 
 If unsure: clearer, kinder, and more to do.
 
@@ -483,3 +488,4 @@ Used unless Zane says otherwise.
 - **Step 50, Wet Floor, Nobody Here, Copycat and The Long Hallway:** pipes that steam up a mirror that remembers a locker, a poem that fills up word by word, paintings the copy got wrong, and a hallway where the telephone rings behind the first gate.
 - **Step 51, Department Store, Chess Club, Perfectly Normal Office and Quiet Please:** sale signs, a till and a mirror before the window; portraits that say who they beat, and a prize cup; an office where every answer names the next thing on a wall; and torn pages that end under a reading lamp. No floor has anything to dig through anymore.
 - **Step 52, Every floor its own place:** four keys on the lobby wall in place of the suitcases, a quiet tune for every floor, and decorations that belong there: pool flags, chandeliers, club banners, lost balloons, and a birthday party for Nobody.
+- **Step 53, Everything gets used, and room to think:** the roof machine wants the keepsakes no hatch had a use for, asked for in riddles. The flashlight and screwdriver help there, too. In the Department Store and Nobody Here, whoever hunts you takes a break after every clue, and gives you a while at the next wall puzzle.

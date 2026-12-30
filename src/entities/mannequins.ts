@@ -59,6 +59,9 @@ export class Mannequins {
   private untilReplan = 0;
   /** They are in a hurry: a little faster, and quicker to notice you looked away. */
   hurry = false;
+  /** On a break: they wander home while nobody looks, and hunt nobody. */
+  resting = false;
+  private rested = false;
   /** False while they are off the floor. */
   here = true;
 
@@ -228,8 +231,12 @@ export class Mannequins {
     const c = CONFIG.mannequins;
     const aspect = this.ctx.aspect();
     if (this.direction !== this.ctx.pull.direction) this.flip();
-    const playerIsSafe = player.pos.z <= 0 || Math.hypot(player.pos.x, player.pos.z) < c.doorRadius;
+    const playerIsSafe = this.resting || player.pos.z <= 0 || Math.hypot(player.pos.x, player.pos.z) < c.doorRadius;
     for (const one of this.all) one.unseen = canSee(player, one.box, aspect, scope.world) ? 0 : one.unseen + dt;
+
+    // After a break they notice all over again that you looked away, so there is always a warning first.
+    if (this.rested && !this.resting) for (const one of this.all) one.unseen = 0;
+    this.rested = this.resting;
 
     // Near the doorway they lose interest and drift home, so they never crowd the elevator.
     if (playerIsSafe) {

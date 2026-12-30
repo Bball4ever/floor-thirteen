@@ -100,7 +100,7 @@ const longHallway: FloorDef = {
   name: "The Long Hallway",
   riddle: "It's not how far you go.\nIt's how you go.",
   accent: "#8c3f4f",
-  keepsake: { picture: "ladder", memories: ["From where the way I walked mattered more than where.", "From where going forward was often a waste of time.", "From where the end stayed the same distance away."] },
+  keepsake: { picture: "ladder" },
   /** A piano in some room you will never pass. */
   air: { beat: 0.9, beats: 12, voice: "pad", notes: [[0, 3, 3], [0, 7, 3], [3, 2, 3], [3, 5, 3], [6, 0, 3], [6, 3, 3], [9, 2, 3], [9, -2, 3]] },
   allows: ["mannequins", "bad-lights"],

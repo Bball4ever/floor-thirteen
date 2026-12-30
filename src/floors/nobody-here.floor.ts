@@ -9,7 +9,7 @@ import { TextPanel } from "../core/text-panel";
 import { shuffled } from "../puzzles/card-choice";
 import { BLANKS, fillIn, lyingAround, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
-import { follow, PickOne, Trail, type Link } from "../puzzles/trail";
+import { Breather, follow, PickOne, Trail, type Link } from "../puzzles/trail";
 import { beside, fixed, onLeft, onNear, onRight, wallLamp } from "./fixtures";
 import { buildRope, buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
@@ -32,6 +32,8 @@ const DESKS = [[-9.3, 6.2], [9.3, 6.2], [-4.8, 13], [4.8, 13], [-9.3, 21], [9.3,
 const CARD_STANDS = [[-6.5, 24.8], [-2.5, 24.8], [2.5, 24.8], [6.5, 24.8]] as const;
 /** Where it waits, and where it goes after catching someone. */
 const LAIR = { x: 0, z: 21 };
+/** Where else it can turn up after a break, when someone stands close to its lair. */
+const MIDDLE = { x: 0, z: 10 };
 
 /** The poem, by the elevator, and a board of words for each blank. The first is where Nobody comes, and the others have room to get away. */
 const POEM_AT = onNear(-4.6, 0, 1.6);
@@ -43,7 +45,7 @@ const nobodyHere: FloorDef = {
   name: "Nobody Here",
   riddle: "Nobody is here. Nobody is very upset.",
   accent: "#d9713c",
-  keepsake: { picture: "glasses", memories: ["From where the footprints came with no feet.", "From where I was chased by someone I never saw.", "From where I had company, according to the floor."] },
+  keepsake: { picture: "glasses" },
   /** A party song with nobody singing. */
   air: { beat: 0.75, beats: 16, voice: "pad", notes: [[0, 0, 1.5], [1.5, 0, 0.5], [2, 2, 2], [4, 0, 2], [6, 5, 2], [8, 4, 5]] },
   allows: ["copycat", "bad-lights"],
@@ -127,7 +129,7 @@ const nobodyHere: FloorDef = {
     const WHERE = ["beside the elevator, to the right of the doors", "on the right wall, halfway in", "on the left wall, past the middle"];
     const trail: Trail = new Trail([
       ...boards.map(({ pickWord }, i): Link => ({
-        clue: poem.riddles[i]!, placed: i > 0,
+        clue: poem.riddles[i]!, placed: i > 0, calm: CONFIG.breather.reach,
         get usables() { return pickWord.usables; },
         get step() { return pickWord.step; },
         hints: [`It's one word, and it goes in blank ${i + 1} of the poem.`, `Look for the lamp that's lit ${i ? WHERE[i]! : "beside the elevator"}.`, `The word is ${poem.words[i]}.`],
@@ -144,6 +146,8 @@ const nobodyHere: FloorDef = {
       },
       { clue: "Nobody feels better now.", hints: ["You won't be followed anymore.", "Something has just come unlocked, too.", "Take the card from its stand, and go home."] },
     ]);
+    const breather = new Breather(ctx, trail, "The footsteps stop. For now.", "Nobody is getting impatient.");
+    let rested = false;
     const instance = {
       bounds,
       height: 3,
@@ -164,7 +168,16 @@ const nobodyHere: FloorDef = {
         rope.update(dt);
         motions.update(dt);
         prints.update(dt);
-        if (lock.open || !ctx.canBeHit()) return;
+        const rests = breather.update(dt);
+        // It comes back from far enough away for its footprints to show first.
+        if (rested && !rests) {
+          const { x, z } = ctx.player.pos;
+          const { x: farX, z: farZ } = [LAIR, MIDDLE].sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))[0]!;
+          nobody.place(farX, farZ);
+          prints.clear();
+        }
+        rested = rests;
+        if (rests || lock.open || !ctx.canBeHit()) return;
         // No sound and no shadow. Only the footprints ever give it away.
         nobody.chase(dt);
         prints.walk(nobody.x, nobody.z);
@@ -175,6 +188,7 @@ const nobodyHere: FloorDef = {
       onHit() {
         // The wrong thing goes back where it was.
         things.letGo();
+        breather.again();
         nobody.place(LAIR.x, LAIR.z);
         prints.clear();
       },

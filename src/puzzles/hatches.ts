@@ -41,3 +41,10 @@ export function makeHatches(rng: Rng, keepsakes: readonly Keepsake[]): Hatch[] {
   }
   return hatches;
 }
+
+/** Everything the hatches have no use for. The machine on the roof does. */
+export function spareKeepsakes(keepsakes: readonly Keepsake[], hatches: readonly Hatch[]): readonly Keepsake[] {
+  const wanted = new Set(hatches.flatMap(({ from }) => from));
+  const spare = keepsakes.filter((_, i) => !wanted.has(i));
+  return spare.length ? spare : keepsakes;
+}

@@ -92,7 +92,7 @@ const office: FloorDef = {
   name: "Perfectly Normal Office",
   riddle: "Nothing is wrong here.\nExcept, maybe, your answers.",
   accent: "#d9a441",
-  keepsake: { picture: "clock", memories: ["From where nothing chased me, which was worse.", "From where I did an honest day's work to get out.", "From where everything was fine. It said so."] },
+  keepsake: { picture: "clock" },
   /** Three cheerful notes. They are never quite the same distance apart. */
   air: { beat: 0.55, beats: 16, voice: "box", notes: [[0, 12, 1], [1, 16, 1], [2, 19, 2], [7, 12, 1], [8.5, 16, 1], [10, 19, 2]] },
   allows: [],

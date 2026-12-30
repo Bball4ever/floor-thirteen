@@ -27,8 +27,8 @@ export interface FloorDef {
   accent: string;
   /** What it sounds like here, very quietly. */
   air?: Air;
-  /** What a guest takes home from here, and what they remember about it: true of this floor and no other, without saying its name or rule. */
-  keepsake?: { readonly picture: Picture; readonly memories: readonly string[] };
+  /** What a guest takes home from here. */
+  keepsake?: { readonly picture: Picture };
   /** What the elevator calls it, if not its place in the run. */
   sign?: string;
   /** Never part of a run once a real floor exists. */
@@ -146,8 +146,12 @@ export interface FloorContext {
   readonly metGuest: boolean;
   /** Hidden things found this run. */
   readonly finds: Finds;
-  /** One from every floor of the run, in order. */
-  readonly keepsakes: readonly Keepsake[];
+  /** The keepsakes still on the shelf in the elevator. */
+  readonly kept: readonly Keepsake[];
+  /** The ones no hatch in the elevator has a use for. */
+  readonly spare: readonly Keepsake[];
+  /** What was behind the hatches. */
+  readonly tools: { readonly flashlight: boolean; readonly screwdriver: boolean };
   /** Build everything through this and it is cleaned up for you. */
   readonly scope: Scope;
   readonly player: Player;

@@ -126,7 +126,7 @@ const wetFloor: FloorDef = {
   name: "Wet Floor",
   riddle: "You'll never take the same step twice.",
   accent: "#3a8fb7",
-  keepsake: { picture: "bottle", memories: ["From where I could never go back the way I came.", "From where the ground had had enough of me.", "From where every step was the last one there."] },
+  keepsake: { picture: "bottle" },
   /** Drips, each a little further away. */
   air: { beat: 0.5, beats: 20, voice: "drop", notes: [[0, 24, 1], [2.5, 19, 1], [6, 26, 1], [7, 21, 1], [11.5, 24, 1], [13, 28, 1], [17, 19, 1]] },
   allows: ["bad-lights"],

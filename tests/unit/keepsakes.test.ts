@@ -1,34 +1,56 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { makeRng } from "../../src/core/rng";
+import { TextPanel } from "../../src/core/text-panel";
 import { FLOORS } from "../../src/floors";
 import { LOBBY } from "../../src/floors/lobby";
 import type { Machine } from "../../src/floors/machine";
 import { NIGHT_ROOF, ROOF } from "../../src/floors/roof";
 import type { FloorInstance, Usable } from "../../src/floors/types";
-import { makeKeepsakes, makeOrder } from "../../src/puzzles/keepsakes";
+import { makeHatches, spareKeepsakes } from "../../src/puzzles/hatches";
+import { makeKeepsakes, makeOrder, riddlesFor } from "../../src/puzzles/keepsakes";
 import { makeGame, turnTo } from "./harness";
 
 const words = (text: string): number => text.split(/\s+/).length;
 const real = FLOORS.filter(({ debugOnly, final }) => !debugOnly && !final);
 
+/** Everything written on a panel while this runs. */
+function drawn(run: () => void): string[] {
+  const set = vi.spyOn(TextPanel.prototype, "set");
+  run();
+  const texts = set.mock.calls.map(([text]) => String(text));
+  set.mockRestore();
+  return texts;
+}
+
 describe("keepsakes", () => {
-  it("come one from every floor, all different, with short memories that never name the floor", () => {
+  it("come one from every floor, all different, with short riddles about the thing itself", () => {
     expect(new Set(real.map(({ keepsake }) => keepsake!.picture)).size).toBe(real.length);
-    const said = real.flatMap(({ keepsake }) => keepsake!.memories);
+    const said = real.flatMap(({ keepsake }) => riddlesFor(keepsake!.picture));
     expect(new Set(said).size).toBe(said.length);
-    for (const { name, keepsake } of real) {
-      expect(keepsake!.memories.length).toBeGreaterThan(2);
-      for (const memory of keepsake!.memories) {
-        expect(words(memory), memory).toBeLessThan(15);
-        expect(memory.toLowerCase()).not.toContain(name.toLowerCase());
-        expect(memory.toLowerCase()).not.toContain(keepsake!.picture);
+    for (const { keepsake } of real) {
+      expect(riddlesFor(keepsake!.picture).length).toBeGreaterThan(2);
+      for (const riddle of riddlesFor(keepsake!.picture)) {
+        expect(words(riddle), riddle).toBeLessThan(15);
+        expect(riddle.toLowerCase()).not.toMatch(new RegExp(`\\b${keepsake!.picture}\\b`));
       }
     }
   });
 
-  it("the machine wants four different ones, and its verse adds up to the turns", () => {
+  it("every one of them has exactly one use: a hatch, or the machine on the roof", () => {
+    for (let i = 0; i < 100; i++) {
+      const keepsakes = makeKeepsakes(makeRng(`k-${i}`), real);
+      const hatches = makeHatches(makeRng(`h-${i}`), keepsakes);
+      const spare = spareKeepsakes(keepsakes, hatches);
+      const { wanted } = makeOrder(makeRng(`o-${i}`), spare, CONFIG.roof.wants);
+      const used = [...hatches.flatMap(({ from }) => from.map((n) => keepsakes[n]!)), ...wanted];
+      expect(used.length).toBe(keepsakes.length);
+      expect(new Set(used).size).toBe(keepsakes.length);
+    }
+  });
+
+  it("the machine wants three different ones, and its verse adds up to the turns", () => {
     for (let i = 0; i < 300; i++) {
       const keepsakes = makeKeepsakes(makeRng(`k-${i}`), real);
       for (const { number } of keepsakes) expect(number >= 2 && number <= 8).toBe(true);
@@ -141,8 +163,8 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the machine on t
       expect(h.hud().line).toContain("None of them were");
       expect(things()).toBe(h.game.keepsakes.length);
     }
-    // One right and three wrong. By now it keeps the right one.
-    const mixed = [machine.order.wanted[0]!, machine.order.wanted[2]!, machine.order.wanted[3]!, machine.order.wanted[1]!];
+    // One right and two wrong. By now it keeps the right one.
+    const mixed = [machine.order.wanted[0]!, machine.order.wanted[2]!, machine.order.wanted[1]!];
     mixed.forEach((one, i) => {
       use(`Pick up the ${one.name}`);
       machine.usables.filter(({ label }) => label.startsWith("Put the"))[i]!.use();
@@ -150,6 +172,34 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the machine on t
     h.run(1 / 60);
     expect(h.hud().line).toContain("One of them was");
     expect(machine.step!.label).toBe(`Pick up the ${machine.order.wanted[1]!.name}`);
+  });
+
+  it("only has the leftovers on the tables once every hatch is open", () => {
+    const h = makeGame(FLOORS, { seed: "full", ending });
+    h.game.cleared = h.game.run.length;
+    h.game.cabin.restore(3);
+    (h.game as unknown as { board(): void }).board();
+    h.open();
+    const { machine } = h.game.instance as FloorInstance & { machine: Machine };
+    const lying = machine.usables.filter(({ label }) => label.startsWith("Pick up")).map(({ label }) => label);
+    expect(lying.sort()).toEqual(machine.order.wanted.map(({ name }) => `Pick up the ${name}`).sort());
+    // The flashlight and the screwdriver are worth something here, too, and what they show is true.
+    const texts = drawn(() => {
+      machine.usables.find(({ label }) => label.startsWith("Shine"))!.use();
+      machine.usables.find(({ label }) => label.startsWith("Unscrew"))!.use();
+    });
+    expect(texts).toEqual([`LEFT:\nTHE ${machine.order.wanted[0]!.name.toUpperCase()}`, `CRANK:\n${machine.order.turns} TURNS`]);
+    expect(machine.usables.length).toBe(CONFIG.roof.wants);
+  });
+
+  it("keeps its shortcuts from anyone without the tools", () => {
+    const { h, machine } = arrive();
+    const before = machine.usables.length;
+    for (const name of ["blank label", "side plate"]) {
+      machine.usables.find(({ label }) => label === `Look at the ${name}`)!.use();
+      expect(words(h.hud().line)).toBeLessThan(15);
+    }
+    expect(machine.usables.length).toBe(before);
   });
 
   it("lays every keepsake where it can be reached", () => {

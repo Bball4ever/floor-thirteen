@@ -80,7 +80,7 @@ const motionLights: FloorDef = {
   name: "Motion Lights",
   riddle: "Rest, and you'll be in the dark.",
   accent: "#e5c44c",
-  keepsake: { picture: "candle", memories: ["From where stopping to think was a bright idea's end.", "From where the building only noticed me in motion.", "From where a sleeping guard never saw the lights go out."] },
+  keepsake: { picture: "candle" },
   /** The hum of something waiting to be switched on. */
   air: { beat: 1, beats: 8, voice: "buzz", notes: [[0, -12, 5], [4, -12.3, 5]] },
   allows: ["mannequins", "copycat"],

@@ -18,9 +18,9 @@ const HATCH = { z: -0.62, apart: 0.5, wide: 0.42, low: 0.98, high: 1.28 };
 
 /** What was behind each hatch. */
 const FOUND = [
-  { mark: { picture: "candle" }, line: "A flashlight. Some blank things aren't blank." },
-  { mark: { picture: "key" }, line: "A screwdriver. The building won't miss it." },
-  { mark: { text: "9½" }, line: "A button marked 9½. Nobody mentioned a 9½." },
+  { mark: { picture: "candle" }, line: "A flashlight. Some blank things aren't blank. The hatch kept your three keepsakes." },
+  { mark: { picture: "key" }, line: "A screwdriver. The building won't miss it. The hatch kept three more." },
+  { mark: { text: "9½" }, line: "A button marked 9½. Nobody mentioned a 9½. The hatch kept three more." },
 ] as const;
 
 /** Where a keepsake stands on the shelves at the back of the elevator. */
@@ -104,7 +104,17 @@ export class Cabin {
   /** Puts out what the first few floors left behind. */
   show(count: number): void {
     this.count = count;
-    this.shelf.forEach((mesh, i) => mesh.setEnabled(i < count));
+    this.shelf.forEach((mesh, i) => mesh.setEnabled(this.has(i)));
+  }
+
+  /** On the shelf now. An open hatch keeps the ones it asked for. */
+  private has(i: number): boolean {
+    return i < this.count && !this.parts.hatches.slice(0, this.opened).some(({ from }) => from.includes(i));
+  }
+
+  /** Everything still on the shelf. */
+  get kept(): readonly Keepsake[] {
+    return this.parts.keepsakes.filter((_, i) => this.has(i));
   }
 
   /** Goes back to how a saved run left it. */
@@ -127,6 +137,10 @@ export class Cabin {
     return this.opened > 2;
   }
 
+  get hatches(): readonly Hatch[] {
+    return this.parts.hatches;
+  }
+
   get next(): Hatch | null {
     return this.parts.hatches[this.opened] ?? null;
   }
@@ -134,7 +148,7 @@ export class Cabin {
   get usables(): readonly Usable[] {
     const offer = this.button ? this.parts.offer() : "";
     const button: Usable[] = offer ? [{ spot: this.halfway, label: offer, use: () => this.parts.onButton() }] : [];
-    return [...this.backs.slice(0, this.count), ...(this.next ? this.keys : []), ...button];
+    return [...this.backs.filter((_, i) => this.has(i)), ...(this.next ? this.keys : []), ...button];
   }
 
   private turnOver(i: number): void {
@@ -158,7 +172,10 @@ export class Cabin {
     if (this.typed.length === CODE_LENGTH) {
       const right = this.typed.every((one, i) => one === next.code[i]);
       this.typed = [];
-      if (right) {
+      if (next.from.some((i) => i >= this.count)) {
+        sound.thud();
+        say("The keypad waits. It wants a keepsake you don't have yet.");
+      } else if (right) {
         say(FOUND[this.opened]!.line);
         this.opened++;
         this.parts.onOpened();
@@ -172,6 +189,7 @@ export class Cabin {
   }
 
   private refresh(): void {
+    this.show(this.count);
     this.screen?.set(this.next ? Array.from({ length: CODE_LENGTH }, (_, i) => this.typed[i] ?? "_").join(" ") : "OPEN", "#ffc861");
     this.doors.forEach((door, i) => door.setEnabled(i >= this.opened));
     this.lights.forEach(({ red, green }, i) => {
