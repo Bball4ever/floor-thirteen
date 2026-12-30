@@ -88,6 +88,8 @@ describe("Lost and Found", () => {
       const until = (at: number): void => {
         while (floor.trail!.at < at) floor.nextStep!()!.use();
       };
+      // One thing for every drawer.
+      expect(FILES.map(({ things }) => seen.waiting.filter((thing) => things.includes(thing as never)).length)).toEqual(FILES.map(() => 1));
       const letter = seen.filed[0]!.toUpperCase();
       const fits = FILES.filter(({ name }) => letter >= name[0]! && letter <= name[2]!);
       expect(fits.map(({ name }) => name)).toEqual([seen.file]);
