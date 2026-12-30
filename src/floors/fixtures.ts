@@ -1,4 +1,4 @@
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CONFIG } from "../config";
 import type { Motions } from "../core/motions";
@@ -219,13 +219,14 @@ export interface Lamp {
 /** Something small that was hidden. Once it is found it comes up to whoever found it, and is theirs. */
 export function treasure(scope: Scope, motions: Motions, picture: Picture, at: Vec3, up: 1 | -1 = 1): { find(): void } {
   const { size, rise, seconds } = CONFIG.fixtures.found;
-  const thing = new PictureSheet(scope, [{ picture }], "", null).cube(0, at, size);
-  thing.unfreezeWorldMatrix();
+  // One flat picture that always faces whoever found it.
+  const thing = new PictureSheet(scope, [{ picture }], "", null).flat(0, at, 0, size);
+  thing.billboardMode = Mesh.BILLBOARDMODE_Y;
   thing.setEnabled(false);
   return {
     find() {
       thing.setEnabled(true);
-      motions.move(thing, [0, up * rise, 0], [0, Math.PI, 0], seconds, () => thing.setEnabled(false));
+      motions.move(thing, [0, up * rise, 0], [0, 0, 0], seconds, () => thing.setEnabled(false));
     },
   };
 }
