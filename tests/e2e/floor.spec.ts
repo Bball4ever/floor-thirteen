@@ -52,17 +52,19 @@ test("timer and riddle stay visible and clear of the middle of the screen", asyn
     await page.setViewportSize(size);
     // Three lines is the most a riddle can ever take.
     const longest = "The most dangerous word here is \"hey.\"\nMaintenance knows about the lights. Maintenance is scared.\nSomeone here really admires your footsteps.";
-    const bottom = await page.evaluate((text) => {
+    const box = await page.evaluate((text) => {
       const riddle = document.getElementById("riddle")!;
       const before = riddle.textContent;
       // The largest size the settings menu allows.
-      riddle.style.setProperty("--size", "1.5");
+      document.getElementById("read")!.style.setProperty("--size", "1.5");
       riddle.textContent = text;
       const box = riddle.getBoundingClientRect();
       riddle.textContent = before;
-      return box.bottom;
+      return { right: box.right, bottom: box.bottom };
     }, longest);
-    expect(bottom).toBeLessThan(size.height * 0.45);
+    // It sits in the top left corner now, so it stays to the side of the middle, however long it gets.
+    expect(box.right).toBeLessThan(size.width * 0.42);
+    expect(box.bottom).toBeLessThan(size.height * 0.8);
     for (const id of ["#timer", "#riddle", "#card"]) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   }
 });
