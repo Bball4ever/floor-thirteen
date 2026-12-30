@@ -215,11 +215,12 @@ export class Mannequins {
     one.mesh.rotation.set(0, yaw, up ? 0 : Math.PI);
   }
 
-  /** Straight back to where they started. Used after a hit, while the screen is dark. `unseen` leaves whoever is in view where they are. */
-  sendHome(unseen = false): void {
-    for (const one of this.all) {
+  /** Straight back to where they started. Used after a hit, while the screen is dark. `unseen` leaves whoever is in view where they are, and `posts` are other places to wait, just this once. */
+  sendHome(unseen = false, posts?: readonly Spot[]): void {
+    for (const [i, one] of this.all.entries()) {
       if (unseen && one.unseen === 0) continue;
-      this.place(one, one.home.x, one.home.z, one.mesh.rotation.y);
+      const { x, z } = posts?.[i] ?? one.home;
+      this.place(one, x, z, one.mesh.rotation.y);
       one.unseen = 0;
       // Arms down again. Nobody is close behind you now.
       if (one.pose === 0) this.strike(one, 1);
