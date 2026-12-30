@@ -477,8 +477,10 @@ export const CONFIG = {
     edge: 0.5,
   },
   lostAndFound: {
-    /** Extra time for a number, a hook and one card out of sixty. */
-    timeBonus: 45,
+    /** Extra time for eight steps and one card out of sixty. */
+    timeBonus: 230,
+    /** Seconds from one blink of the lamps to the next. */
+    blink: 1.8,
     cards: 60,
   },
   budget: {

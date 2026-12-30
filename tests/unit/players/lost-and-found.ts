@@ -1,11 +1,15 @@
 import lostAndFound from "../../../src/floors/lost-and-found.floor";
+import type { Lamp } from "../../../src/floors/fixtures";
+import type { Hiding } from "../../../src/floors/hiding";
+import type { Picture } from "../../../src/puzzles/art";
+import type { Order } from "../../../src/puzzles/locks";
 import type { Decoy, FloorInstance } from "../../../src/floors/types";
 import { secondsAt } from "../../../src/game/run";
 import { drive, type Extra, type Plan } from "../drive";
 import { makeGame, turnTo } from "../harness";
 
 export interface Card extends Decoy { side: number; color: number; symbol: number; stripes: number }
-export type Instance = FloorInstance & { cards: Card[]; tables: { x: number; z: number }[]; wall: string[] };
+export type Instance = FloorInstance & { cards: Card[]; tables: { x: number; z: number }[]; wall: string[]; lamps: Lamp[]; hidden: Record<"chairs" | "cabinet" | "shades" | "pots" | "frames", Hiding> & { order: Order }; seen: { file: string; filed: string; waiting: string[]; hung: Picture[]; log: string; framed: Picture[]; answer: Picture } };
 export const SECONDS = secondsAt(12, lostAndFound);
 
 export function start(seed = "test") {

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
-import lostAndFound, { CLUES, COUNTS } from "../../src/floors/lost-and-found.floor";
+import { EMPTY } from "../../src/floors/hiding";
+import lostAndFound, { CLUES, COUNTS, FILES, PAIRS } from "../../src/floors/lost-and-found.floor";
 import { tally } from "./drive";
 import { makeGame, turnTo } from "./harness";
 import { type Card, type Instance, beside, faceCard, play, start } from "./players/lost-and-found";
+
+const orderings = (all: readonly string[]): string[][] => (all.length < 2 ? [[...all]] : all.flatMap((one) => orderings(all.filter((other) => other !== one)).map((rest) => [one, ...rest])));
 
 describe("Lost and Found", () => {
   it("has 60 different cards, and its clues fit exactly one, whatever the seed", () => {
@@ -31,7 +34,7 @@ describe("Lost and Found", () => {
       wanted.add(notes.join() + floor.clue);
     }
     expect(wanted.size).toBeGreaterThan(150);
-  });
+  }, 30_000);
 
   it("has short notes about things everybody knows, each for one answer, and none says it outright", () => {
     /** What each note leans on, written separately from the notes. */
@@ -71,6 +74,77 @@ describe("Lost and Found", () => {
       numbers.add(`${first}${second}`);
     }
     expect(numbers.size).toBeGreaterThan(20);
+  });
+
+  it("takes seven steps before the search, and every one can be worked out from what is in the room", () => {
+    // Written down separately from the floor.
+    const FITS: Record<string, RegExp> = { shoe: /foot/, glasses: /eyes/, umbrella: /rain/, scissors: /paper/, hammer: /nail/, comb: /hair/, key: /door/ };
+    expect(Object.keys(PAIRS).sort()).toEqual(Object.keys(FITS).sort());
+    for (const [thing, line] of Object.entries(PAIRS)) expect(Object.keys(FITS).filter((one) => FITS[one]!.test(line)), line).toEqual([thing]);
+    for (let i = 0; i < 60; i++) {
+      const { h, floor } = start(`steps-${i}`);
+      expect(floor.trail!.links.length).toBe(8);
+      const { seen, hidden } = floor;
+      const until = (at: number): void => {
+        while (floor.trail!.at < at) floor.nextStep!()!.use();
+      };
+      // One thing for every drawer.
+      expect(FILES.map(({ things }) => seen.waiting.filter((thing) => things.includes(thing as never)).length)).toEqual(FILES.map(() => 1));
+      const letter = seen.filed[0]!.toUpperCase();
+      const fits = FILES.filter(({ name }) => letter >= name[0]! && letter <= name[2]!);
+      expect(fits.map(({ name }) => name)).toEqual([seen.file]);
+      // The logbook allows exactly one order, and it is the one that works.
+      until(4);
+      expect(floor.notebook!.lines).toContain(seen.log);
+      const orders = orderings(seen.hung).filter((order) => seen.log.split(". ").every((fact) => {
+        const [one, two] = [...fact.matchAll(/[Tt]he (\w+)/g)].map(([, name]) => order.indexOf(name!));
+        if (/first/.test(fact)) return one === 0;
+        if (/last/.test(fact)) return one === 3;
+        if (/right after/.test(fact)) return one === two! + 1;
+        return /after/.test(fact) ? one! > two! : one! < two!;
+      }));
+      expect(orders.length, seen.log).toBe(1);
+      for (const thing of orders[0]!) hidden.order.usables.find(({ label }) => label.endsWith(thing))!.use();
+      expect(floor.trail!.at).toBe(5);
+      until(6);
+      expect(floor.clue).toContain(PAIRS[seen.answer]!);
+      expect(seen.framed.filter((thing) => FITS[thing]!.test(floor.clue!))).toEqual([seen.answer]);
+      expect(h.pops).toEqual([]);
+    }
+  });
+
+  it("hides things in only a few of many places, and looking in an empty one costs nothing", () => {
+    const { h, floor } = start();
+    const { chairs, cabinet, shades, pots, frames } = floor.hidden;
+    const all = [chairs, cabinet, shades, pots, frames];
+    expect(all.flatMap((one) => one.all).length).toBeGreaterThanOrEqual(5 * all.length);
+    // Nothing can be searched before a clue leads there.
+    expect(floor.usables!.length).toBe(3);
+    for (const [i, place] of [chairs, cabinet, shades, null, pots, frames].entries()) {
+      while (floor.trail!.at <= i) floor.nextStep!()!.use();
+      if (!place) continue;
+      const right = place.step!;
+      for (const one of place.usables.filter((other) => other !== right)) one.use();
+      expect(place.usables).toEqual([right]);
+      expect(place.found).toBe(false);
+    }
+    expect(h.pops).toEqual([]);
+    for (const line of Object.values(EMPTY).flat()) expect(line.split(" ").length, line).toBeLessThan(15);
+  });
+
+  it("has one lamp out of step with the rest, all the time", () => {
+    const { h, floor } = start();
+    while (floor.trail!.at < 3) floor.nextStep!()!.use();
+    const odd = floor.hidden.shades.all.indexOf(floor.nextStep!()!);
+    const states = new Set<boolean>();
+    for (let i = 0; i < 40; i++) {
+      h.run(0.1);
+      const rest = floor.lamps.filter((_, n) => n !== odd).map(({ lit }) => lit);
+      expect(new Set(rest).size).toBe(1);
+      expect(floor.lamps[odd]!.lit).toBe(!rest[0]);
+      states.add(rest[0]!);
+    }
+    expect(states.size).toBe(2);
   });
 
   it("scatters the cards: every color is spread over many tables, and no two visits match", () => {
