@@ -10,6 +10,7 @@ import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
 import { shuffled } from "../puzzles/card-choice";
+import type { Mark } from "../puzzles/art";
 import { PictureSheet } from "../puzzles/pictures";
 import { makeTeaser, type Teaser } from "../puzzles/teasers";
 import { makeHalf, type Half } from "../puzzles/halves";
@@ -168,9 +169,9 @@ export class Secrets {
     const beside = (along: number, up: number, out = 0): Vec3 => ({ x: touch.x + c * along - s * out, y: at.y + up, z: touch.z - s * along - c * out });
     const paper = new TextPanel(scope, "half-done", { width: 0.58, height: 0.38, size: half.text.includes("\n") ? 0.26 : 0.34, background: "#fbf6e6", frame: "#d8cba6", at: beside(0, 0.09), facing: at.facing });
     paper.set(half.text || " ", "#3a2a1c");
-    const row = half.row.length ? new PictureSheet(scope, half.row.map((picture) => ({ picture })), "", null) : null;
-    const drawn = half.row.map((_, i) => row!.flat(i, beside((i - 2.5) * 0.09, 0.09, 0.01), at.facing, 0.085));
-    if (row) paper.set("                    ?", "#3a2a1c");
+    const marks: Mark[] = half.row.length ? [...half.row.map((picture) => ({ picture })), { text: "?" }] : [];
+    const row = marks.length ? new PictureSheet(scope, marks, "", null) : null;
+    const drawn = marks.map((_, i) => row!.flat(i, beside((i - 2.5) * 0.09, 0.09, 0.01), at.facing, 0.085));
     const pieces = new PictureSheet(scope, half.choices.map(({ mark }) => mark), "#4d7fa8");
     const usables: Usable[] = half.choices.map(({ name }, i) => {
       const spot = beside((i - 1.5) * 0.145, -0.2);
