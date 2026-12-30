@@ -217,7 +217,8 @@ export class Hud implements HudPort {
   apply(settings: Settings): void {
     this.keys = { interact: keyLabel(settings.keys.interact), skip: keyLabel(settings.keys.skip), "": "" };
     this.helpKey = keyLabel(settings.keys.help);
-    this.riddle.style.setProperty("--size", String(settings.riddleSize));
+    // Bigger writing gets a wider corner, so there is still room for notes under it.
+    byId("read").style.setProperty("--size", String(settings.riddleSize));
     byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));
   }
 
