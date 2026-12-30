@@ -89,8 +89,10 @@ describe("the code in Upside Down", () => {
       expect(new Set(all).size).toBe(5);
       for (const { parts: [a, b] } of codes) {
         expect(turned(turned(a))).toBe(a);
-        const halfway = [turned(a) + b, a + turned(b), turned(a) + turned(b), b + a];
+        const halfway = [turned(a) + b, a + turned(b)];
         expect(halfway).not.toContain(a + b);
+        // From the ceiling, a whole card is upside down. It must never look like another one.
+        expect(all).not.toContain(turned(a + b));
         expect(halfway.filter((code) => all.includes(code)).length).toBeGreaterThan(0);
       }
     }
