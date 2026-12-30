@@ -4,22 +4,25 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
-import { pick } from "../core/rng";
+import { Motions } from "../core/motions";
+import { pick, type Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
 import { shuffled } from "../puzzles/card-choice";
 import { TextPanel } from "../core/text-panel";
 import type { Picture } from "../puzzles/art";
-import { Dials } from "../puzzles/locks";
+import { Dials, Order } from "../puzzles/locks";
 import { PictureSheet } from "../puzzles/pictures";
 import { brief, OBJECTS } from "../puzzles/riddles";
 import { nameOf } from "../puzzles/things";
-import { follow, PickOne, Trail } from "../puzzles/trail";
-import { beside, fixed, hiddenNote, onFar, onLeft, onRight } from "./fixtures";
+import { follow, type Link, Trail } from "../puzzles/trail";
+import { beside, carry, fixed, hangPictures, hiddenNote, loose, onFar, onLeft, onNear, onRight, standLamp, treasure } from "./fixtures";
+import { armchair, plant } from "./furniture";
+import { drawers, Hiding } from "./hiding";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
-import type { Decoy, FloorDef } from "./types";
+import type { Decoy, FloorDef, Usable } from "./types";
 
 /** The name is printed on every card, so nobody has to tell the colors apart. */
 const COLORS = [
@@ -65,9 +68,52 @@ export const COUNTS = [
 
 /** The claims counter, on the left as you come in, and the board above it. */
 const COUNTER = onLeft(-8, 2.6);
-/** Five hooks with something lost on each. */
-const HOOKS = [1.4, 2.75, 4.1, 5.45, 6.8].map((z) => onRight(8, z));
-const HUNG: readonly Picture[] = ["umbrella", "hat", "glasses", "teddy", "scissors", "book", "shoe", "clock", "key"];
+/** What people leave on chairs. */
+const LEFT: readonly Picture[] = ["umbrella", "hat", "glasses", "teddy", "scissors", "book", "shoe", "clock"];
+/** Between the tables, along both walls. */
+const CHAIRS = [7.65, 11.95, 16.25].flatMap((z) => [{ x: -7.45, z }, { x: 7.45, z }]);
+/** Beside the tables, along both walls. In the words of the map. */
+const PLANTS = [5.2, 14.1, 21.3].flatMap((z) => [{ x: -7.55, z }, { x: 7.55, z }]);
+const LAMPS = [-5.4, -1.8, 1.8, 5.4].map((x) => ({ x, z: 21.1 }));
+/** Everything is filed by its first letter. */
+export const FILES: readonly { readonly name: string; readonly things: readonly Picture[] }[] = [
+  { name: "A-C", things: ["book", "comb", "clock", "coin", "candle", "bottle", "balloon"] },
+  { name: "D-G", things: ["egg"] },
+  { name: "H-K", things: ["hammer", "hat"] },
+  { name: "L-O", things: ["ladder", "needle"] },
+  { name: "P-S", things: ["scissors", "shoe"] },
+  { name: "T-Z", things: ["umbrella"] },
+];
+/** The cabinet, on the wall right of the elevator for someone walking out of it. Seen from the room, the first drawer is top left. */
+const CABINET = { minX: 3.5, maxX: 5.7, minY: 0, maxY: 1.5, minZ: 0, maxZ: 0.5 };
+const DRAWERS = [1.2, 0.72].flatMap((y) => [5.3, 4.6, 3.9].map((x) => onNear(x, CABINET.maxZ, y)));
+/** Four hooks with something lost on each. */
+const ARRIVALS: readonly Picture[] = ["mug", "basket", "bottle", "candle", "balloon", "coin"];
+const HOOKS = [1.1, 2.1, 3.1, 4.1].map((z) => onRight(8, z));
+/** Pictures along the left wall. */
+const FRAMES = [6.4, 9.2, 10.4, 13.1, 18.4].map((z) => onLeft(-8, z, 1.75));
+/** One thing is to another as what is to a third? Each has one answer here. */
+export const PAIRS: Partial<Record<Picture, string>> = {
+  shoe: "Hat is to head, as what is to foot?",
+  glasses: "Glove is to hand, as what is to eyes?",
+  umbrella: "Coat is to snow, as what is to rain?",
+  scissors: "Saw is to wood, as what is to paper?",
+  hammer: "Screwdriver is to screw, as what is to nail?",
+  comb: "Toothbrush is to teeth, as what is to hair?",
+  key: "Password is to computer, as what is to door?",
+};
+/** The map, on the wall left of the elevator, and how small it is. */
+const MAP = { at: onNear(-4.7, 0, 1.55), scale: 0.078 };
+
+/** What the logbook says about four things that came in, from first to last. Only one order fits. */
+export function logbook(rng: Rng, [a, b, c, d]: readonly [string, string, string, string]): string {
+  return pick(rng, [
+    `The ${a} came in first. The ${d} came in right after the ${c}. The ${b} came in before the ${c}.`,
+    `The ${d} came in last. The ${b} came in right after the ${a}. The ${c} came in after the ${b}.`,
+    `The ${c} came in after the ${b}. The ${d} came in after the ${c}. The ${a} came in before the ${b}.`,
+  ]);
+}
+
 /** What nobody ever comes back for, high on the far wall: one of the first, two of the next, three of the last. */
 const LEFT_BEHIND: readonly Picture[] = ["tie", "saw", "scarf", "fish", "crab"];
 
@@ -175,7 +221,8 @@ const lostAndFound: FloorDef = {
     const color = pick(riddleRng, CLUES.color[COLORS[real.color]!.name]);
     const symbol = pick(riddleRng, CLUES.symbol[SYMBOLS[real.symbol]!]);
 
-    // The counter, with a number to dial and a board that answers.
+    const motions = new Motions();
+    // 1. The counter, with a number to dial and a board that answers.
     shape(scope, "counter", { minX: -8, maxX: -7.5, minY: 0, maxY: 0.95, minZ: 1.2, maxZ: 4 }, "#8a5a3c");
     const board = new TextPanel(scope, "claims", { width: 2.4, height: 0.62, size: 0.26, background: "#22303a", frame: "#d9b05a", at: beside(COUNTER, 0, 0.92, 0.03), facing: COUNTER.facing });
     board.set("CLAIMS\nWhat's your number?", "#ffd27a");
@@ -183,34 +230,110 @@ const lostAndFound: FloorDef = {
     const dials = new Dials(ctx, digits, {
       at: COUNTER, labels: ["FIRST", "SECOND"], button: "Ring for service", wrong: "Nobody by that number has lost anything.",
       onSolved: () => {
-        board.set(`NOW SERVING ${digits.join("")}\n${color}`, "#ffd27a");
+        board.set(`NOW SERVING ${digits.join("")}\nPlease check the chairs.`, "#ffd27a");
         trail.solve(0);
       },
     });
 
-    // Five lost things, and one of them has the rest of the claim pinned to it.
-    const hung = shuffled(riddleRng, HUNG).slice(0, HOOKS.length);
-    const tagged = Math.floor(riddleRng() * hung.length);
-    const riddle = pick(riddleRng, brief(OBJECTS[hung[tagged]!]!));
+    // 2. Something was left on every chair, and there is a key under one.
+    const left = shuffled(riddleRng, LEFT).slice(0, CHAIRS.length);
+    const seat = Math.floor(riddleRng() * left.length);
+    const seatRiddle = pick(riddleRng, brief(OBJECTS[left[seat]!]!));
+    const seated = new PictureSheet(scope, left.map((picture) => ({ picture })), "", null);
+    CHAIRS.forEach(({ x, z }, i) => {
+      armchair(scope, { x, z });
+      const thing = seated.flat(i, { x, y: 0.72, z: z - 0.05 }, 0, 0.5);
+      thing.billboardMode = Mesh.BILLBOARDMODE_Y;
+    });
+    const under = CHAIRS.map(({ x, z }) => ({ x, y: 0.3, z: z - 0.46 }));
+    const key = treasure(scope, motions, "key", { ...under[seat]!, y: 0.6, z: under[seat]!.z - 0.1 });
+    const chairs = new Hiding(ctx, riddleRng, "chair", under.map((spot, i) => ({ spot, label: `Look under the ${nameOf(left[i]!)}'s chair` })), seat, () => {
+      key.find();
+      trail.solve(1);
+    });
+
+    // 3. A cabinet, filed by first letter.
+    shape(scope, "counter", CABINET, "#6d7f86");
+    const file = Math.floor(riddleRng() * FILES.length);
+    const filed = pick(riddleRng, FILES[file]!.things);
+    const fileRiddle = pick(riddleRng, brief(OBJECTS[filed]!));
+    const fileNote = hiddenNote(scope, onNear(4.6, 0, 2.05), 1.5, 0.5);
+    const cabinet = new Hiding(ctx, riddleRng, "drawer", drawers(scope, motions, FILES.map(({ name }) => name), DRAWERS, "#8a9ba0"), file, () => {
+      fileNote.write(color);
+      trail.solve(2);
+    });
+
+    // 4. Four lamps blink, and one of them can't keep time.
+    const offbeat = Math.floor(riddleRng() * LAMPS.length);
+    const lamps = LAMPS.map((at, i) => standLamp(scope, motions, at, { under: i === offbeat ? "book" : undefined }));
+    const shades = new Hiding(ctx, riddleRng, "lamp", lamps.map((lamp) => ({ spot: lamp.spot, label: "Look under the lamp shade", open: () => lamp.open() })), offbeat, () => {
+      for (const lamp of lamps) lamp.light(true);
+      trail.solve(3);
+    });
+
+    // 5. Four things on hooks, rung in the way the logbook says they came.
+    const hung = shuffled(riddleRng, ARRIVALS).slice(0, HOOKS.length);
+    const arrived = shuffled(riddleRng, hung.map((_, i) => i));
+    const log = logbook(riddleRng, arrived.map((i) => nameOf(hung[i]!)) as [string, string, string, string]);
     const things = new PictureSheet(scope, hung.map((picture) => ({ picture })), "#8a5a3c");
-    const tags = HOOKS.map((at, i) => {
+    HOOKS.forEach((at, i) => {
       fixed(scope, at, [-0.03, 0.03, 0.36, 0.44, 0, 0.12], "#d9b05a", 0.2);
       things.flat(i, beside(at, 0, 0, 0.05), at.facing, 0.66);
-      return hiddenNote(scope, beside(at, 0, -0.62, 0.02), 0.62, 0.42);
     });
-    const leftBehind = shuffled(riddleRng, LEFT_BEHIND).slice(0, STRIPES.length);
-    const hooks = new PickOne(ctx, HOOKS.map((at, i) => ({ spot: beside(at, 0, 0, 0.1), label: `Check the ${nameOf(hung[i]!)}` })), tagged, () => {
-      tags[tagged]!.write(symbol);
-      sound.ding();
-      trail.solve(1);
-    }, "No tag on that one. It isn't even yours.");
+    const tag = hiddenNote(scope, { ...HOOKS[1]!, z: 2.6, y: HOOKS[1]!.y - 0.68 }, 1.9, 0.42);
+    const hooks = new Order(ctx, arrived, {
+      places: HOOKS, label: (i) => `Check in the ${nameOf(hung[i]!)}`, wrong: "That's not what the logbook says.", lamp: [0.52, 0],
+      onSolved: () => {
+        tag.write(symbol);
+        trail.solve(4);
+      },
+    });
 
-    // How many of each hang on the far wall. The clue names the one there are as many of as stripes.
+    // 6. A map of the room. One pin.
+    const watered = Math.floor(riddleRng() * PLANTS.length);
+    const { at: mapAt, scale } = MAP;
+    /** Where a place in the room is on the map, from the middle of the map: the elevator is at the bottom. */
+    const onMap = (x: number, z: number): [number, number] => [x * scale, (z - bounds.maxZ / 2) * scale];
+    const mark = (x: number, z: number, wide: number, deep: number, paint: string, out = 0.03): void => {
+      const [right, up] = onMap(x, z);
+      // Its right is the right of someone walking out of the elevator, so it reads like the room does.
+      fixed(scope, beside(mapAt, right, up), [-wide * scale, wide * scale, -deep * scale, deep * scale, out - 0.01, out], paint, 0.15);
+    };
+    fixed(scope, mapAt, [-0.72, 0.72, -0.95, 0.95, 0.002, 0.012], "#7a5638");
+    mark(0, 11, 8, 11, "#f0e6c8", 0.018);
+    for (const { x, z } of tables) mark(x, z, TABLE.halfWidth, TABLE.halfDepth, "#8a6a48");
+    for (const { x, z } of CHAIRS) mark(x, z, 0.45, 0.4, "#5b868a");
+    for (const { x, z } of PLANTS) mark(x, z, 0.42, 0.42, "#3f8a4a");
+    mark(-7.6, 2.6, 0.35, 1.4, "#8a5a3c");
+    new TextPanel(scope, "map-door", { width: 0.42, height: 0.1, size: 0.6, background: "#22303a", at: beside(mapAt, 0, -0.83, 0.02), facing: mapAt.facing }).set("ELEVATOR", "#ffd27a");
+    const pinAt = beside(mapAt, ...onMap(PLANTS[watered]!.x, PLANTS[watered]!.z));
+    const pin = carry(loose(scope, pinAt, [-0.045, 0.045, -0.045, 0.045, 0.05, 0.12], "#d8342c", 0.6, "pin"));
+    pin.setEnabled(false);
+    PLANTS.forEach((at) => plant(scope, at));
+    const letter = treasure(scope, motions, "book", { ...PLANTS[watered]!, y: 1.2 });
+    const pots = new Hiding(ctx, riddleRng, "plant", PLANTS.map(({ x, z }) => ({ spot: { x: x - Math.sign(x) * 0.2, y: 0.8, z }, label: "Look behind the plant" })), watered, () => {
+      letter.find();
+      trail.solve(5);
+    });
+
+    // 7. Five pictures, and a riddle about pairs.
+    const framed = shuffled(riddleRng, Object.keys(PAIRS) as Picture[]).slice(0, FRAMES.length);
+    const answer = Math.floor(riddleRng() * framed.length);
+    const pictures = hangPictures(scope, motions, framed.map((picture) => ({ picture })), FRAMES, "#4d7fa8", (i) => ({ name: `the ${nameOf(framed[i]!)}` }));
+    const leftBehind = shuffled(riddleRng, LEFT_BEHIND).slice(0, STRIPES.length);
+    // The clue names the one there are as many of as stripes.
     const counted = leftBehind[real.stripes - 1]!;
+    const frames = new Hiding(ctx, riddleRng, "picture", pictures.map(({ spot, label, open }, i) => ({ spot, label, open: () => open(i === answer ? `Stripes?\nCount every\n${counted}.` : "Nothing\nhere.") })), answer, () => trail.solve(6));
+
+    // 8. How many of each hang on the far wall.
     const wall = shuffled(riddleRng, STRIPES.flatMap((count, i) => Array.from({ length: count }, () => i)));
     const sheet = new PictureSheet(scope, leftBehind.map((picture) => ({ picture })), "#4d7fa8");
     wall.forEach((kind, i) => sheet.flat(kind, beside(onFar((i - 2.5) * 2.1, bounds.maxZ, 2.35), 0, 0, 0.03), 0, 1.15));
 
+    const press = (of: { readonly usables: readonly Usable[]; readonly step: Usable | null }) => ({
+      placed: true, get usables() { return of.usables; }, get step() { return of.step; },
+    });
+    const link = (of: Parameters<typeof press>[0], words: Pick<Link, "clue" | "where" | "hints" | "note">): Link => Object.defineProperties(press(of), Object.getOwnPropertyDescriptors(words)) as unknown as Link;
     const trail: Trail = new Trail([
       {
         where: "The claims counter on the left. Turn the dials to the two numbers, then ring the bell.",
@@ -219,20 +342,44 @@ const lostAndFound: FloorDef = {
         get step() { return dials.step; },
         hints: ["It's a number with two digits. The counter is on the left.", "Count each thing. Turn the dials to those numbers, then ring.", `The number is ${digits.join("")}.`],
       },
-      {
-        where: "The hooks on the right wall. One of the things there is talking about itself.",
-        clue: `On a hook: ${riddle}`, note: color, placed: true,
-        get usables() { return hooks.usables; },
-        get step() { return hooks.step; },
-        hints: ["Five lost things hang on the right wall. The riddle is one of them.", "Read it again, and picture each one saying it.", `Check the ${nameOf(hung[tagged]!)}.`],
-      },
+      link(chairs, {
+        where: "Six chairs stand along the side walls. Look under the one whose seat is taken by the riddle's answer.",
+        clue: `Under a chair: ${seatRiddle}`,
+        hints: ["Every chair has something sitting on it.", "The riddle is about one of those things.", `Look under the ${nameOf(left[seat]!)}'s chair.`],
+      }),
+      link(cabinet, {
+        where: "The gray cabinet on the wall right of the elevator. Solve the riddle, then open the drawer with its first letter.",
+        clue: `Filed by letter: ${fileRiddle}`, note: "The little key fits the gray cabinet.",
+        hints: ["The key is for the gray cabinet, beside the elevator.", "Solve the riddle. Which letter does the answer start with?", `It's a ${filed}. Open drawer ${FILES[file]!.name}.`],
+      }),
+      link(shades, {
+        where: "Four lamps at the far end. Watch them blink for a moment. Look under the one that's out of step.",
+        clue: "Four lamps are dancing. One of them can't keep time.", note: color,
+        hints: ["The lamps stand at the far end of the room.", "Three go on and off together. One does the opposite.", `From the left, it's lamp number ${offbeat + 1}.`],
+      }),
+      link(hooks, {
+        where: "The four hooks on the right wall. Your notes say when each thing came in. Check them in, first to last.",
+        clue: "Nobody checked these in. Do it in the order they came.", note: log,
+        hints: ["The logbook page is in your notes. The hooks are on the right.", "Work out which came first, then second, third and last.", `First the ${nameOf(hung[arrived[0]!]!)}, ${arrived.slice(1).map((i) => nameOf(hung[i]!)).join(", ")}.`],
+      }),
+      link(pots, {
+        where: "The map on the wall left of the elevator. The red pin is on a plant. Go look behind that plant.",
+        clue: "There's a pin in the map now. Somebody has been gardening.", note: symbol,
+        hints: ["The map hangs beside the elevator. It has a red pin now.", "The elevator is at the bottom of the map. Green means plants.", `${["Near the elevator", "Halfway down the room", "At the far end"][Math.floor(watered / 2)]}, on the ${watered % 2 ? "right" : "left"}.`],
+      }),
+      link(frames, {
+        where: "The pictures along the left wall. Look behind the one that finishes the sentence.",
+        clue: `${PAIRS[framed[answer]!]!} Look behind it.`,
+        hints: ["Five pictures hang along the left wall.", "The two pairs go together in the same way.", `Look behind the ${nameOf(framed[answer]!)}.`],
+      }),
       {
         where: "Count that picture on the far wall. Then find the one card with that color, shape and stripes.",
-        clue: `Color, shape, and one stripe for every ${counted} on the far wall.`, note: symbol,
+        clue: `Color, shape, and one stripe for every ${counted} on the far wall.`,
         hints: ["You know the color and the shape. The far wall knows the stripes.", `Count the pictures high on the far wall. Each ${counted} is one stripe.`, `A ${COLORS[real.color]!.name} card with a ${SYMBOLS[real.symbol]}. Stripes: ${real.stripes}.`],
       },
     ]);
 
+    let time = 0;
     const decoys = cards.filter((card) => card !== real);
     return follow(trail, {
       bounds,
@@ -249,7 +396,18 @@ const lostAndFound: FloorDef = {
         (decoy as Card).mesh.setEnabled(false);
         sound.creak();
       },
-      update() {
+      hidden: { chairs, cabinet, shades, pots, frames, order: hooks },
+      seen: { seat: left[seat]!, filed, file: FILES[file]!.name, hung, log, framed, answer: framed[answer]!, watered },
+      lamps,
+      update(dt: number) {
+        motions.update(dt);
+        time += dt;
+        if (trail.at === 3) {
+          const on = time % CONFIG.lostAndFound.blink < CONFIG.lostAndFound.blink / 2;
+          lamps.forEach((lamp, i) => lamp.light(on === (i !== offbeat)));
+        }
+        // The pin is only there once somebody has said so.
+        if (trail.at === 5) pin.setEnabled(true);
         real.mesh.setEnabled(!ctx.hasCard());
       },
     });
