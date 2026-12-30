@@ -48,7 +48,7 @@ export const AS_MANY: Readonly<Record<string, readonly string[]>> = {
   9: ["squares in tic-tac-toe", "lives of a cat, they say"],
 };
 
-/** Eight room numbers. The first is right, and each of the others gets one thing wrong. */
+/** Eight room numbers. The first is right, and each of the others gets something wrong. */
 export function pickRooms(rng: Rng, last: number): string[] {
   const [a, b, c] = shuffled(rng, [1, 3, 5, 6, 7, 8, 9]) as [number, number, number];
   const other = 6 - last;

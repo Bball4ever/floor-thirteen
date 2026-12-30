@@ -65,14 +65,15 @@ export interface Code {
 export const codeOf = ({ parts }: Code): string => parts.join("");
 
 /**
- * Five codes from the same two pairs, so forgetting to turn one half, or both, always leads to a card
- * that is really there. So does putting the right halves in the wrong order.
+ * Five codes that share their halves, so forgetting to turn one always leads to a card that is really there.
+ * None of them reads as another one to someone on the ceiling, who sees a whole card upside down.
  */
 export function pickCodes(rng: Rng): Code[] {
-  const [a, b] = shuffled(rng, TWINS);
+  const [a, b, c] = shuffled(rng, TWINS);
   const [first, second] = [shuffled(rng, a!), shuffled(rng, b!)] as [string[], string[]];
-  const codes = first.flatMap((one) => second.map((two): Code => ({ parts: [one, two] })));
-  return shuffled(rng, [...codes, { parts: [second[0]!, first[0]!] }]);
+  const other = shuffled(rng, c!)[0]!;
+  const parts: [string, string][] = [[first[0]!, second[0]!], [first[0]!, second[1]!], [first[1]!, second[0]!], [other, second[0]!], [other, second[1]!]];
+  return shuffled(rng, parts.map((both): Code => ({ parts: both })));
 }
 
 /** Five pictures by the elevator, where both sides are safe. All of them have an obvious top. */
