@@ -7,6 +7,7 @@ import { sitCat } from "./cat";
 import type { Scope } from "../core/scope";
 import { buildShell, ELEVATOR_FRONT } from "./kit";
 import { buildWayBack, Staff } from "./night-shift";
+import { RoofEscape } from "./escape";
 import { Machine } from "./machine";
 import { Portraits } from "./portraits";
 import { shade } from "./shapes";
@@ -114,26 +115,40 @@ export function sayGoodbye({ guest, metGuest, finds }: Pick<FloorContext, "guest
 }
 
 /** The machine that keeps the gate shut, and everyone who works here, watching from the sides. Naming the right one is optional. */
-function addPuzzles(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"]>, roof: FloorInstance): FloorInstance {
+function addPuzzles(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"]>, roof: FloorInstance, night = false): FloorInstance {
   const portraits = new Portraits(ctx, ctx.mystery);
   const machine = new Machine(ctx);
+  // With nothing to feed it, the gate is open, and there is nothing to escape from.
+  const escape = machine.open ? null : new RoofEscape(ctx, machine, night);
+  const writing = (): boolean => !!escape && !machine.open && (escape.busy || !portraits.faced);
   return {
     ...roof,
     portraits,
     machine,
+    escape,
+    get trail() {
+      return writing() ? escape!.trail : undefined;
+    },
+    get clue() {
+      return machine.open ? undefined : escape?.trail.clue;
+    },
+    get hints() {
+      return machine.open ? undefined : escape?.trail.hints;
+    },
     update(dt: number) {
       roof.update(dt);
       machine.update(dt);
+      escape?.update(dt);
     },
-    nextStep: () => machine.step,
+    nextStep: () => (machine.open ? null : (escape?.trail.step ?? null)),
     get carrying() {
       return machine.carrying;
     },
     get usables() {
-      return [...machine.usables, ...portraits.left];
+      return [...machine.usables, ...(escape?.usables ?? []), ...portraits.left];
     },
     get notebook() {
-      return portraits.faced || machine.open ? portraits.notebook : machine.notebook;
+      return writing() ? escape!.notebook : portraits.notebook;
     },
     get gifts() {
       return portraits.firstTry ? (["door-stop"] as const) : [];
@@ -179,6 +194,6 @@ export const NIGHT_ROOF: FloorDef = {
     const lift = CONFIG.roof.edge + CONFIG.nightShift.walk;
     buildWayBack(ctx.scope, lift, { halfWidth: bounds.maxX, hedge: NIGHT.sky });
     const staff = new Staff(ctx);
-    return addPuzzles(ctx, NIGHT_ROOF.farewell!, { bounds, height: HEIGHT, cardSpots: [], exit: lift + CONFIG.nightShift.stepIn, update: () => staff.update(), staff } as FloorInstance);
+    return addPuzzles(ctx, NIGHT_ROOF.farewell!, { bounds, height: HEIGHT, cardSpots: [], exit: lift + CONFIG.nightShift.stepIn, update: () => staff.update(), staff } as FloorInstance, true);
   },
 };

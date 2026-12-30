@@ -39,25 +39,14 @@ export function makeKeepsakes(rng: Rng, floors: readonly FloorDef[]): Keepsake[]
 export interface Order {
   /** What the machine wants, from left to right. */
   readonly wanted: readonly Keepsake[];
-  /** What it says about the crank, once it has them. */
-  readonly verse: readonly string[];
-  readonly turns: number;
+  /** Whose numbers the telescope is set to, in this order. */
+  readonly dialed: readonly Keepsake[];
+  /** Whose number is how often to turn the crank. */
+  readonly crank: Keepsake | null;
 }
 
-const PLACES = ["first", "second", "third", "fourth"] as const;
-
-/** What the machine on the roof wants back, and how far to crank it with the numbers on their backs. */
+/** What the machine on the roof wants back, and what the numbers on their backs are for. */
 export function makeOrder(rng: Rng, keepsakes: readonly Keepsake[], most: number): Order {
   const wanted = shuffled(rng, keepsakes).slice(0, most);
-  if (wanted.length < 3) return { wanted, verse: ["Turn once for each: the number on the first."], turns: wanted[0]?.number ?? 0 };
-  const at = shuffled(rng, wanted.map((_, i) => i));
-  const [a, b, c] = at as [number, number, number];
-  const sum = wanted[a]!.number + wanted[b]!.number;
-  // Two numbers of at least 2 are not always more than the third.
-  const less = sum - wanted[c]!.number >= 2;
-  return {
-    wanted,
-    verse: [`Turn once for each: the ${PLACES[a]} and the ${PLACES[b]}.`, less ? `Then take away the ${PLACES[c]}.` : `Then add the ${PLACES[c]}.`],
-    turns: less ? sum - wanted[c]!.number : sum + wanted[c]!.number,
-  };
+  return { wanted, dialed: shuffled(rng, wanted), crank: wanted.length ? pick(rng, wanted) : null };
 }

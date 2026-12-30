@@ -5,7 +5,7 @@ import { TextPanel } from "../core/text-panel";
 import { makeOrder, type Order } from "../puzzles/keepsakes";
 import { Things } from "../puzzles/things";
 import { shape } from "./shapes";
-import type { FloorContext, Notebook, Usable } from "./types";
+import type { FloorContext, Usable } from "./types";
 
 /** The middle of the machine's front, and how far apart its trays are. */
 const AT = { x: -4, z: 6.3 };
@@ -17,6 +17,7 @@ export class Machine {
   open: boolean;
   /** It has everything it asked for. */
   fed = false;
+  readonly crankTurns: number;
   tries = 0;
   readonly order: Order;
   private readonly things: Things;
@@ -24,7 +25,9 @@ export class Machine {
   private readonly handle: Mesh;
   private readonly crank: Usable;
   private readonly extras: readonly { readonly read: boolean; readonly usable: Usable }[];
-  private readonly gate: { box: Box; meshes: readonly Mesh[] };
+  private readonly gate: { box: Box; meshes: Mesh[] };
+  /** The crank does nothing until everything else up here is solved. */
+  ready = false;
   private turns = 0;
   private quiet = 0;
   private slid = 0;
@@ -36,6 +39,7 @@ export class Machine {
     const { edge, wants } = CONFIG.roof;
     this.order = makeOrder(riddleRng, spare, wants);
     this.open = !this.order.wanted.length;
+    this.crankTurns = this.order.crank?.number ?? 0;
 
     // Everything you brought, laid out on both sides of the way off.
     const homes = keepsakes.map((_, i) => ({ x: (i % 2 ? 1 : -1) * (TABLE.from + Math.floor(i / 2) * TABLE.apart), y: TABLE.y, z: TABLE.z }));
@@ -79,7 +83,7 @@ export class Machine {
     this.extras = first
       ? [
           this.extra(-0.75, "blank label", "Shine a light on the blank label", () => ctx.tools.flashlight, "It's blank. It smells a little of lemon.", `LEFT:\nTHE ${first.name.toUpperCase()}`, true),
-          this.extra(0.45, "side plate", "Unscrew the side plate", () => ctx.tools.screwdriver, "Four screws. Fingers won't do it.", `CRANK:\n${this.order.turns} TURNS`, false),
+          this.extra(0.45, "side plate", "Unscrew the side plate", () => ctx.tools.screwdriver, "Four screws. Fingers won't do it.", `CRANK:\n${this.crankTurns} TURNS`, false),
         ]
       : [];
 
@@ -127,7 +131,7 @@ export class Machine {
   get usables(): readonly Usable[] {
     if (this.open) return [];
     const extras = this.extras.filter(({ read }) => !read).map(({ usable }) => usable);
-    return [...(this.fed ? [this.crank] : this.things.usables), ...extras];
+    return [...(this.fed ? (this.ready ? [this.crank] : []) : this.things.usables), ...extras];
   }
 
   get carrying() {
@@ -162,7 +166,7 @@ export class Machine {
     if (!this.turns) return;
     this.quiet += dt;
     if (this.quiet < CONFIG.lobby.bellWait) return;
-    if (this.turns === this.order.turns) {
+    if (this.turns === this.crankTurns) {
       this.open = true;
       scope.world.solids.delete(this.gate.box);
       sound.slide();
@@ -177,14 +181,14 @@ export class Machine {
   /** The next right thing to press. */
   get step(): Usable | null {
     if (this.open) return null;
-    return this.fed ? this.crank : this.things.stepToward(this.order.wanted.map(({ picture }) => picture));
+    // After the last turn it takes a moment.
+    if (this.fed) return this.ready && this.turns !== this.crankTurns ? this.crank : null;
+    return this.things.stepToward(this.order.wanted.map(({ picture }) => picture));
   }
 
-  /** What it says. You take it along, to choose from the tables. */
-  get notebook(): Notebook | null {
-    if (this.open) return null;
-    return this.fed
-      ? { title: "The machine hums.", heading: "", lines: this.order.verse, enough: false }
-      : { title: "The gate wants three keepsakes.", heading: "Ones the elevator had no use for. From left to right:", lines: this.order.wanted.map(({ riddle }) => riddle), enough: false };
+  /** Something hung on the gate goes up with it. */
+  hang(meshes: readonly Mesh[]): void {
+    this.gate.meshes.push(...meshes);
+    for (const mesh of meshes) mesh.unfreezeWorldMatrix();
   }
 }

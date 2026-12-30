@@ -39,7 +39,7 @@ export class Dials implements Lock {
   private readonly dials: readonly Usable[];
   private readonly button: Usable;
 
-  constructor(ctx: FloorContext, private readonly answers: readonly number[], options: Answered & { labels?: readonly string[]; button: string }) {
+  constructor(ctx: FloorContext, private readonly answers: readonly number[], options: Answered & { labels?: readonly string[]; button: string; /** What each dial can show, in place of the digits. */ faces?: readonly (readonly string[])[] }) {
     const { scope, sound } = ctx;
     const { at } = options;
     const apart = CONFIG.fixtures.dials;
@@ -54,8 +54,9 @@ export class Dials implements Lock {
       return {
         spot: beside(here, 0, 0, 0.08), label: "Turn the dial",
         use: () => {
-          this.values[i] = ((this.values[i] ?? -1) + 1) % 10;
-          digit.set(String(this.values[i]), LIT);
+          const faces = options.faces?.[i];
+          const now = (this.values[i] = ((this.values[i] ?? -1) + 1) % (faces?.length ?? 10));
+          digit.set(faces?.[now] ?? String(now), LIT);
           sound.creak();
         },
       };

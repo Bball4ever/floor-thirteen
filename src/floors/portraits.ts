@@ -57,7 +57,11 @@ export class Portraits {
   /** The player stands by one, looking at it. */
   get faced(): boolean {
     const { pos, yaw } = this.ctx.player;
-    return PLACES.some(([side, z]) => Math.hypot(side * WALL - pos.x, z - pos.z) < CONFIG.roof.near && Math.sin(yaw) * side > 0.6);
+    return PLACES.some(([side, z]) => {
+      const [dx, dz] = [side * WALL - pos.x, z - pos.z];
+      const far = Math.hypot(dx, dz);
+      return far < CONFIG.roof.near && Math.sin(yaw) * dx + Math.cos(yaw) * dz > far * CONFIG.roof.facing;
+    });
   }
 
   /** Everyone who could still be it. */

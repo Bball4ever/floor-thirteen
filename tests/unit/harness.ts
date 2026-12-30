@@ -8,6 +8,7 @@ import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
 import { World } from "../../src/core/physics";
 import { IDLE, Player, type Intent } from "../../src/core/player";
+import type { RoofEscape } from "../../src/floors/escape";
 import type { Machine } from "../../src/floors/machine";
 import type { FloorDef } from "../../src/floors/types";
 import type { StackedRule } from "../../src/rules/types";
@@ -122,13 +123,15 @@ export function walkForCard(h: Harness, onDone: () => void = () => {}): boolean 
   return game.cleared === cleared + 1;
 }
 
-/** Works the machine on the roof, without walking there. */
+/** Solves everything on the roof, without walking there. */
 export function openGate(h: Harness): void {
-  const { machine } = h.game.instance as unknown as { machine: Machine };
-  while (!machine.fed && !machine.open) {
-    machine.step!.use();
+  const { machine, escape } = h.game.instance as unknown as { machine: Machine; escape: RoofEscape };
+  for (let i = 0; !machine.open; i++) {
+    if (i > 2000) throw new Error(`Stuck on the roof at "${escape.trail.clue}"`);
+    const { step, look } = escape.trail;
+    if (step) step.use();
+    else look?.see();
     h.run(1 / 60);
   }
-  for (let i = 0; i < machine.order.turns; i++) machine.step!.use();
-  h.run(CONFIG.lobby.bellWait + 1.1);
+  h.run(1.1);
 }
