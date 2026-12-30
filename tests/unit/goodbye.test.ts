@@ -4,7 +4,7 @@ import { NIGHT_ROOF, ROOF, sayGoodbye } from "../../src/floors/roof";
 import { PLAQUES } from "../../src/game/game";
 import { CAT, TOTALS, type Finds } from "../../src/puzzles/story";
 
-const NONE: Finds = { ink: 0, panel: 0, safe: 0, cat: 0 };
+const NONE: Finds = { ink: 0, panel: 0, safe: 0, cat: 0, half: 0 };
 const words = (text: string): number => text.split(/\s+/).length;
 const by = (floor: typeof ROOF, metGuest: boolean, finds: Partial<Finds> = {}, named = false) =>
   sayGoodbye({ guest: "NORMA", metGuest, finds: { ...NONE, ...finds } }, floor.farewell!, named);
@@ -28,6 +28,13 @@ it("only the whole story gets the best ending", () => {
     expect(by(floor, true, all).title).toBe("Nobody left behind");
     expect(by(floor, false, all).title).toBe(floor.farewell!.title);
     expect(by(floor, true, { ...all, ink: TOTALS.ink - 1 }).title).not.toBe("Nobody left behind");
+  }
+});
+
+it("finishing every half-done puzzle brings the last guest along, met or not", () => {
+  for (const floor of [ROOF, NIGHT_ROOF]) {
+    expect(by(floor, false, { half: TOTALS.half })).toEqual(by(floor, true));
+    expect(by(floor, false, { half: TOTALS.half - 1 })).toEqual(floor.farewell);
   }
 });
 

@@ -39,7 +39,7 @@ export const CONFIG = {
     /** Floors to clear in a full run. */
     floors: 12,
     /** Starting time on Floor 13. */
-    finalSeconds: 190,
+    finalSeconds: 430,
     /** Starting time by place in the run. */
     tiers: [
       { upTo: 4, seconds: 90 },
@@ -380,6 +380,10 @@ export const CONFIG = {
     copyDelay: 3,
     mannequins: 9,
     shapes: 3,
+    /** A short break from everything after each puzzle, in seconds. */
+    breath: 5,
+    /** Footprints: how far apart, and how far from the plant they stop. */
+    prints: { stride: 0.55, stops: 0.55 },
   },
   /** The ending from the second win on. */
   nightShift: {
@@ -414,6 +418,7 @@ export const CONFIG = {
     panel: 12,
     safe: 15,
     cat: 5,
+    half: 10,
     /** Where the cat sits: right on the floor. */
     catHeight: 0.33,
     /** This many open safes earn a Door Stop. */
@@ -453,6 +458,8 @@ export const CONFIG = {
     facing: 0.88,
     /** This close to the next part of the escape room, the notebook stays on that. */
     busy: 1.5,
+    /** Where the last guest waits, for whoever finished all their puzzles. */
+    greeter: { x: 1.75, z: 1.4 },
     /** Pet the cat this often in a run, and it comes along. */
     catComes: 6,
     /** How long the last look lasts, and how fast the balloon rises. */

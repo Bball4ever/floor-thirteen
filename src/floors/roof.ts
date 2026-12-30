@@ -2,7 +2,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { CONFIG } from "../config";
 import { buildFigure, FIGURE_LIFT } from "../entities/figure";
-import { TOTALS } from "../puzzles/story";
+import { guestComes, TOTALS } from "../puzzles/story";
 import { sitCat } from "./cat";
 import type { Scope } from "../core/scope";
 import { buildShell, ELEVATOR_FRONT } from "./kit";
@@ -12,7 +12,7 @@ import { Machine } from "./machine";
 import { Portraits } from "./portraits";
 import { shade } from "./shapes";
 import { DAY, hangSky, NIGHT, type Look } from "./sky";
-import type { FloorContext, FloorDef, FloorInstance } from "./types";
+import type { FloorContext, FloorDef, FloorInstance, Usable } from "./types";
 
 /** How high the sky goes. */
 const HEIGHT = 9;
@@ -80,7 +80,7 @@ function buildBalloon({ scope, metGuest, finds }: FloorContext): { rise(y: numbe
     parts.push(ball);
   }
   // Whoever sewed it has been waiting for somebody to finish the list.
-  if (metGuest) {
+  if (guestComes(metGuest, finds)) {
     const guest = buildFigure(scope, "last-guest", "#4d7fa8", { eyes: "#fff6e0" });
     guest.position.set(0.55, FIGURE_LIFT, z + 0.45);
     guest.rotation.y = Math.PI;
@@ -103,15 +103,65 @@ function buildBalloon({ scope, metGuest, finds }: FloorContext): { rise(y: numbe
 /** The end screen, for everything this run found out. The night shift has a goodbye of its own. */
 export function sayGoodbye({ guest, metGuest, finds }: Pick<FloorContext, "guest" | "metGuest" | "finds">, plain: NonNullable<FloorDef["farewell"]>, named: boolean): NonNullable<FloorDef["farewell"]> {
   const name = guest[0] + guest.slice(1).toLowerCase();
-  const whole = metGuest && finds.ink === TOTALS.ink && finds.panel === TOTALS.panel;
+  const met = guestComes(metGuest, finds);
+  const whole = met && finds.ink === TOTALS.ink && finds.panel === TOTALS.panel;
   const night = plain === NIGHT_ROOF.farewell;
   const extra = [
     ...(whole ? [night ? `${name} hands you the whole story, and the staff take the night off.` : `${name}, you and forty hotel sheets. The building gets very small.`]
-      : metGuest ? [night ? `${name} saved you a seat in the staff room.` : `${name} unties the rope. It was made for two.`] : []),
+      : met ? [night ? `${name} saved you a seat in the staff room.` : `${name} unties the rope. It was made for two.`] : []),
     ...(named ? ["The manager waves."] : []),
     ...(finds.cat >= CONFIG.roof.catComes ? ["The cat came too."] : []),
   ];
-  return { title: whole ? "Nobody left behind" : metGuest && !night ? "Two guests checked out" : plain.title, text: [plain.text, ...extra].join(" ") };
+  return { title: whole ? "Nobody left behind" : met && !night ? "Two guests checked out" : plain.title, text: [plain.text, ...extra].join(" ") };
+}
+
+/** The last guest, in person, for whoever finished all their puzzles. Always happy to give a nudge. */
+class Greeter {
+  private readonly mesh: Mesh;
+  private met = false;
+  private open = false;
+  private gone = false;
+  private readonly hello: Usable;
+
+  constructor(private readonly ctx: FloorContext, nudge: () => string | undefined) {
+    const { scope } = ctx;
+    const { x, z } = CONFIG.roof.greeter;
+    this.mesh = buildFigure(scope, "greeter", "#4d7fa8", { eyes: "#fff6e0" });
+    this.mesh.position.set(x, FIGURE_LIFT, z);
+    const self = this;
+    const name = ctx.guest[0] + ctx.guest.slice(1).toLowerCase();
+    this.hello = {
+      spot: { x, y: 1.35, z },
+      get label() {
+        return self.met ? `Ask ${name} for a nudge` : "Say hello to the last guest";
+      },
+      use: () => {
+        const line = this.met ? nudge() : undefined;
+        this.met = true;
+        ctx.say(line ?? `${name}. You finished my puzzles. Let's finish one more, together.`);
+      },
+    };
+    this.waiting(false);
+  }
+
+  /** By day they get into the balloon once the gate is open. */
+  private waiting(open: boolean): void {
+    const seat = this.ctx.scope.scene.getMeshByName("last-guest");
+    seat?.setEnabled(open);
+    this.open = open;
+    this.gone = open && !!seat;
+    this.mesh.setEnabled(!this.gone);
+  }
+
+  get usables(): readonly Usable[] {
+    return this.gone ? [] : [this.hello];
+  }
+
+  update(open: boolean): void {
+    const { x, z } = this.ctx.player.pos;
+    this.mesh.rotation.y = Math.atan2(x - this.mesh.position.x, z - this.mesh.position.z);
+    if (open !== this.open) this.waiting(open);
+  }
 }
 
 /** The machine that keeps the gate shut, and everyone who works here, watching from the sides. Naming the right one is optional. */
@@ -120,6 +170,7 @@ function addPuzzles(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"
   const machine = new Machine(ctx);
   // With nothing to feed it, the gate is open, and there is nothing to escape from.
   const escape = machine.open ? null : new RoofEscape(ctx, machine, night);
+  const greeter = ctx.finds.half >= TOTALS.half ? new Greeter(ctx, () => (machine.open ? undefined : escape?.trail.hints[0])) : null;
   const writing = (): boolean => !!escape && !machine.open && (escape.busy || !portraits.faced);
   return {
     ...roof,
@@ -139,13 +190,14 @@ function addPuzzles(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"
       roof.update(dt);
       machine.update(dt);
       escape?.update(dt);
+      greeter?.update(machine.open);
     },
     nextStep: () => (machine.open ? null : (escape?.trail.step ?? null)),
     get carrying() {
       return machine.carrying;
     },
     get usables() {
-      return [...machine.usables, ...(escape?.usables ?? []), ...portraits.left];
+      return [...machine.usables, ...(escape?.usables ?? []), ...(greeter?.usables ?? []), ...portraits.left];
     },
     get notebook() {
       return writing() ? escape!.notebook : portraits.notebook;

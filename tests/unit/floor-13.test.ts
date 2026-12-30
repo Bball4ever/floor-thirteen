@@ -5,7 +5,12 @@ import { FLOORS } from "../../src/floors";
 import floor13 from "../../src/floors/floor-13.floor";
 import { ROOF } from "../../src/floors/roof";
 import testRoom from "../../src/floors/test-room.floor";
+import { NavGrid } from "../../src/core/nav";
 import { overlaps } from "../../src/core/physics";
+import { makeRng } from "../../src/core/rng";
+import { makeOdd, makeSeats, makeSizes, MIRRORED, SIZES } from "../../src/puzzles/finale";
+import { KINDS } from "../../src/puzzles/roof";
+import { nameOf } from "../../src/puzzles/things";
 import { planRun } from "../../src/game/run";
 import { OBJECT_NAMES, OBJECTS } from "../../src/puzzles/riddles";
 import type { CardChoice } from "../../src/puzzles/card-choice";
@@ -24,8 +29,18 @@ function start(seed = "test", sound = SILENT) {
   return { h, floor: h.game.instance as unknown as Instance };
 }
 
+/** Works everything out up to this part, the right way. Picks up the keycards on the way there. */
+function solveTo(h: ReturnType<typeof makeGame>, floor: Instance, part: number): void {
+  const { trail } = floor.finale;
+  for (let i = 0; trail.at < part; i++) {
+    if (i > 200) throw new Error("stuck");
+    if (trail.step) trail.step.use();
+    else h.game.takeCard(h.game.cards.find((card) => floor.cardGroups![Math.floor(trail.at / 3)]!.includes(card.spot)));
+  }
+}
+
 const LOCKED = ["locked+quiet", "locked+shrinking", "locked+copy", "locked+lights"];
-const PAIRS = ["staff+quiet", "staff+shrinking", "staff+copy", "copy+lights", ...LOCKED];
+const PAIRS = ["copy+quiet", "staff+shrinking", "staff+copy", "copy+lights", ...LOCKED];
 /** Pairs in the order this seed gives them. They are settled before the doors open, so there is no need to ride there. */
 const order = (seed: string): string[] => (makeGame([floor13], { seed }).game.instance as unknown as Instance).pairs.map((pair) => pair.name);
 /** Three calm seconds, and the step in which the next pair begins. */
@@ -45,12 +60,12 @@ function during(name: string, sound = SILENT) {
 }
 
 describe("Floor 13's place in a run", () => {
-  it("is always last, after 12 other floors, with 190 seconds and no stacked rules", () => {
+  it("is always last, after 12 other floors, with 430 seconds and no stacked rules", () => {
     for (let i = 0; i < 50; i++) {
       const run = planRun(`last-${i}`, FLOORS);
       expect(run.length).toBe(13);
       expect(run.findIndex((stop) => stop.floor.final)).toBe(12);
-      expect(run[12]).toMatchObject({ seconds: 190, rules: [] });
+      expect(run[12]).toMatchObject({ seconds: 430, rules: [] });
     }
   });
 
@@ -116,9 +131,8 @@ describe("Floor 13's riddles", () => {
       expect(stands.length).toBe(11);
       expect(new Set(stands.map(({ picture }) => picture)).size).toBe(11);
       expect(floor.decoys!.length).toBe(8);
-      [5, 20, 35].forEach((z, area) => {
-        h.player.place(0, 0, z, 0);
-        const [answer, ...others] = answers(floor.clue!);
+      [2, 5, 8].forEach((at, area) => {
+        const [answer, ...others] = answers(floor.finale.trail.links[at]!.clue);
         expect(others).toEqual([]);
         const stand = stands.find(({ picture }) => picture === answer)!;
         expect(stand.choice).toBe(floor.choices[area]);
@@ -127,36 +141,160 @@ describe("Floor 13's riddles", () => {
     }
   }, 20_000);
 
-  it("ask about a card that is still out there, wherever you go and whatever you drop", () => {
+  it("ask about a card that is still out there, even one you dropped", () => {
     const { h, floor } = start();
-    const asks = (z: number): string => {
-      // The padlock's own riddle goes first, so have it solved.
-      floor.padlock.remove();
-      h.player.place(0, 0, z, 0);
-      return floor.clue!;
-    };
-    const [first, second, third] = [5, 20, 35].map(asks);
-    expect(new Set([first, second, third]).size).toBe(3);
-    h.game.takeCard(h.game.cards[1]);
-    expect([5, 20, 35].map(asks)).toEqual([first, first, third]);
+    floor.padlock.remove();
+    const riddle = (part: number): string => floor.finale.trail.links[part * 3 + 2]!.clue;
+    solveTo(h, floor, 2);
+    expect(floor.clue).toBe(riddle(0));
     h.game.takeCard(h.game.cards[0]);
-    expect([5, 20, 35].map(asks)).toEqual([third, third, third]);
+    expect(floor.finale.trail.at).toBe(3);
+    // Halfway through the next part, a hit takes the card back. The stands stay open, and so does everything solved.
+    solveTo(h, floor, 4);
     h.run(CONFIG.floor.safeStart + 0.1);
     h.player.place(0, 0, 5, 0);
     expect(h.game.hit()).toBe(true);
-    expect([5, 20, 35].map(asks)).toEqual([first, first, third]);
-    while (!h.game.hasCard) h.game.takeCard();
-    expect(floor.clue).toBeUndefined();
+    expect(floor.finale.trail.at).toBe(4);
+    expect(floor.outOfReach!(h.game.cards[0]!.spot)).not.toBe("Locked");
+    // The puzzle goes on without it, and only comes back to it at the end.
+    solveTo(h, floor, 8);
+    h.game.takeCard(h.game.cards[2]);
+    expect([h.game.hasCard, floor.clue]).toEqual([false, riddle(0)]);
+    h.game.takeCard(h.game.cards[0]);
+    expect([floor.clue, floor.nextStep!()]).toEqual([undefined, null]);
   });
 
   it("cost 5 seconds for a fake, and never a real card", () => {
     const { h, floor } = start();
+    solveTo(h, floor, 2);
+    h.run(0.05);
+    floor.padlock.remove();
     const fake = floor.decoys![0]!;
     h.player.place(fake.spot.x, 0, fake.spot.z - 1.1, 0);
     turnTo(h.player, fake.spot.x, fake.spot.y, fake.spot.z);
     h.run(1 / 60, {}, true);
     expect(h.pops).toEqual(["-5"]);
     expect(h.game.cards.some((card) => card.taken)).toBe(false);
+  });
+});
+
+describe("Floor 13's long puzzle", () => {
+  const words = (text: string): number => text.split(/\s+/).length;
+
+  it("goes through the whole building: two puzzles and a keycard in each part, each one leading to the next", () => {
+    const stories = new Set<string>();
+    for (let i = 0; i < 25; i++) {
+      const h = makeGame([floor13], { seed: `chain-${i}` });
+      const floor = h.game.instance as unknown as Instance;
+      const { trail } = floor.finale;
+      expect(trail.links.length).toBe(9);
+      const clues = new Set<string>();
+      for (let at = 0; at < 9; at++) {
+        solveTo(h, floor, at);
+        expect(trail.at).toBe(at);
+        expect(floor.clue).toBe(trail.clue);
+        for (const text of [trail.clue, trail.where, ...trail.hints, ...floor.notebook!.lines]) expect(text).not.toMatch(/undefined|NaN|\n/);
+        // The keycard riddles are the old ones, and may be a little longer.
+        expect(words(trail.clue), trail.clue).toBeLessThan(15);
+        expect(trail.clue.length, trail.clue).toBeLessThanOrEqual(80);
+        expect(words(trail.where), trail.where).toBeLessThanOrEqual(24);
+        expect(trail.hints.length).toBe(3);
+        for (const hint of trail.hints) expect(words(hint), hint).toBeLessThan(15);
+        // Nothing later can be pressed early.
+        expect(floor.usables).toEqual(trail.links[at]!.usables ?? []);
+        clues.add(trail.clue);
+        // This part's stands open when its second puzzle is solved.
+        floor.cardGroups!.forEach((spots, part) => {
+          for (const spot of spots) expect(floor.finale.shut(spot), `part ${part} at ${at}`).toBe(at < part * 3 + 2);
+        });
+      }
+      expect(clues.size).toBe(9);
+      expect(h.pops).toEqual([]);
+      stories.add([...clues].join());
+    }
+    expect(stories.size).toBe(25);
+  }, 30_000);
+
+  it("can be reached and pressed, all of it, right or wrong", () => {
+    for (let i = 0; i < 6; i++) {
+      const { h, floor } = start(`reach-${i}`);
+      floor.update = () => {};
+      const grid = new NavGrid(floor.bounds, h.world.solids, CONFIG.player.halfWidth + 0.02);
+      const field = grid.fieldTo(0, 0.7);
+      for (const at of [0, 1, 3, 4, 6, 7]) {
+        solveTo(h, floor, at);
+        for (const usable of floor.usables!) {
+          const { x, y, z } = usable.spot;
+          let ok = false;
+          for (const far of [0.7, 1, 1.3]) for (let turn = 0; turn < 16 && !ok; turn++) {
+            const [sx, sz] = [x + Math.sin((turn / 8) * Math.PI) * far, z + Math.cos((turn / 8) * Math.PI) * far];
+            if (sz < 0.4 || sz > 39.6 || Math.abs(sx) > 14.6 || field[grid.cell(sx, sz)]! < 0) continue;
+            h.player.place(sx, 0, sz, 0);
+            turnTo(h.player, x, y, z);
+            ok = h.game.canUse(usable);
+          }
+          expect(ok, `${usable.label} at ${JSON.stringify(usable.spot)}`).toBe(true);
+        }
+      }
+    }
+  }, 30_000);
+
+  it("asks only what has one answer", () => {
+    for (let i = 0; i < 300; i++) {
+      const rng = makeRng(`finale-${i}`);
+      const sizes = makeSizes(rng);
+      expect(sizes.length).toBe(4);
+      const rows = sizes.map((one) => SIZES.findIndex((row) => row.includes(one)));
+      expect(rows).toEqual([...rows].sort());
+      expect(new Set(rows).size).toBe(4);
+      const { name, pictures, odd } = makeOdd(rng);
+      const kind = KINDS.find((one) => one.name === name)!;
+      expect(pictures.map((one) => kind.things.includes(one))).toEqual(pictures.map((_, at) => at !== odd));
+      const seats = makeSeats(rng);
+      expect(new Set(seats.pictures).size).toBe(5);
+      const [, a, b, not] = seats.clue.match(/between the (.+) and the (.+), not next to the (.+)\./)!;
+      const at = (name: string): number => seats.pictures.findIndex((one) => nameOf(one) === name);
+      const fits = [0, 1, 2, 3, 4].filter((one) => one > Math.min(at(a!), at(b!)) && one < Math.max(at(a!), at(b!)) && Math.abs(one - at(not!)) > 1);
+      expect(fits).toEqual([seats.right]);
+      for (const one of seats.pictures) expect(OBJECT_NAMES).not.toContain(one);
+    }
+    for (const { note, answer, drawers } of MIRRORED) {
+      expect([...note].reverse().join("")).toBe(answer);
+      expect(drawers.filter((one) => one === answer).length).toBe(1);
+      for (const one of drawers) expect([...one].sort()).toEqual([...answer].sort());
+    }
+  });
+
+  it("gives everyone room to think at the next puzzle, for a while, and never anywhere else", () => {
+    const { h, floor } = during("copy+lights");
+    const { spot } = floor.finale.trail.links[0]!.usables![1]!;
+    const wait = (z: number, seconds: number): void => {
+      h.player.place(spot.x, 0, z, 0);
+      for (const shape of floor.shapes) shape.place(spot.x + 6, 8);
+      h.run(seconds, {}, false, 30);
+    };
+    h.run(CONFIG.floor.safeStart);
+    wait(spot.z - 1.2, CONFIG.breather.patience - 1);
+    expect(h.pops).toEqual([]);
+    wait(spot.z - 1.2, 12);
+    expect(h.pops.length).toBeGreaterThan(0);
+  });
+
+  it("leads the way with footprints that nobody can see until they matter", () => {
+    const { h, floor } = start("prints");
+    floor.padlock.remove();
+    const prints = () => h.scene.meshes.filter((mesh) => mesh.name === "prints" && mesh.isEnabled());
+    h.run(0.1);
+    expect(prints()).toEqual([]);
+    solveTo(h, floor, 4);
+    h.run(0.1);
+    expect(prints().length).toBeGreaterThan(0);
+    const { usables } = floor.finale.trail.links[4]!;
+    const right = floor.finale.trail.step!;
+    // They end closer to the right plant than to any other.
+    const { boundingBox } = prints()[0]!.getBoundingInfo();
+    const near = (x: number, z: number): number => Math.hypot(Math.max(boundingBox.minimumWorld.x - x, 0, x - boundingBox.maximumWorld.x), Math.max(boundingBox.minimumWorld.z - z, 0, z - boundingBox.maximumWorld.z));
+    for (const other of usables!) if (other !== right) expect(near(right.spot.x, right.spot.z)).toBeLessThan(near(other.spot.x, other.spot.z));
   });
 });
 
@@ -195,7 +333,7 @@ describe("Floor 13's padlock", () => {
       h.run(1 / 60, {}, true);
     }
     expect(padlock.shut).toBe(false);
-    expect(floor.nextStep!()).toBeNull();
+    expect(floor.nextStep!()).toBe(floor.finale.trail.step);
     h.run(1 / 60);
     expect(h.hud().carrying).toBeNull();
     // Open for good, even after a hit.
@@ -203,6 +341,10 @@ describe("Floor 13's padlock", () => {
     h.player.place(0, 0, 10, 0);
     h.game.hit();
     expect(floor.outOfReach!()).toBe("");
+    // The glass is another matter.
+    expect(floor.outOfReach!(h.game.cardSpot)).toBe("Locked");
+    solveTo(h, floor, 2);
+    h.game.cardSpot = h.game.cards[0]!.spot;
     hold(h, h.game.cardSpot);
     h.run(1 / 60, {}, true);
     expect(h.game.cards.filter((card) => card.taken).length).toBe(1);
@@ -262,7 +404,7 @@ describe("Floor 13's padlock", () => {
     expect([things.held, things.all[0]!.at]).toEqual([null, things.all[0]!.home]);
     things.take(things.all[1]!);
     h.game.takeCard();
-    expect([floor.carrying, floor.usables, floor.padlock.shut]).toEqual([null, [], false]);
+    expect([floor.carrying, floor.padlock.usables, floor.padlock.shut]).toEqual([null, [], false]);
   });
 
   it("can be reached with both feet on the floor from every side people come from", () => {
@@ -456,10 +598,9 @@ describe("each pair on Floor 13 really does something", () => {
   });
 
   it("sprinting brings the Librarian, and she leaves with the pair", () => {
-    const { h, floor } = during("staff+quiet");
+    const { h, floor } = during("copy+quiet");
     h.run(CONFIG.floor.safeStart);
-    floor.crowd.vanish();
-    floor.crowd.update = () => {};
+    floor.copy.update = () => {};
     floor.librarian.noise = 0.99;
     h.run(0.2, { forward: 1, sprint: true });
     expect(floor.librarian.chasing).toBe(true);
@@ -538,7 +679,7 @@ describe("each pair on Floor 13 really does something", () => {
   });
 
   it("mannequins go home after a hit", () => {
-    const { h, floor } = during("staff+quiet");
+    const { h, floor } = during("staff+shrinking");
     h.run(CONFIG.floor.safeStart);
     const homes = floor.crowd.all.map((one) => one.home);
     h.player.place(0, 0, 10, Math.PI);

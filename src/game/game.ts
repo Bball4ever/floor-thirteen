@@ -8,7 +8,7 @@ import type { Intent, Player } from "../core/player";
 import { makeRng, pick, type Rng } from "../core/rng";
 import { Scope } from "../core/scope";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
-import { hidingOn, type Finds, type Hiding } from "../puzzles/story";
+import { hidingOn, TOTALS, type Finds, type Hiding } from "../puzzles/story";
 import { findWallSpots, Secrets } from "../floors/secrets";
 import { BETWEEN } from "../floors/between";
 import { makeGuest } from "../puzzles/between";
@@ -454,7 +454,7 @@ export class Game {
   /** True if pressing E now would take the real card. */
   canTakeCard(): boolean {
     const target = this.aimedAt();
-    return this.cards.some((card) => card === target) && !this.instance.outOfReach?.();
+    return this.cards.some((card) => card === target) && !this.instance.outOfReach?.(target!.spot);
   }
 
   /** True if pressing E now would use this. */
@@ -519,14 +519,14 @@ export class Game {
     const target = this.aimedAt();
     if (!target) return this.canSkip() ? { prompt: SKIP_PROMPT, promptKey: "skip" } : { prompt: "", promptKey: "" };
     if ("use" in target) return { prompt: target.label, promptKey: "interact" };
-    const not = this.instance.outOfReach?.() || (this.grabWait > 0 ? WAIT_PROMPT : "");
+    const not = this.instance.outOfReach?.(target.spot) || (this.grabWait > 0 ? WAIT_PROMPT : "");
     return not ? { prompt: not, promptKey: "" } : { prompt: TAKE_PROMPT, promptKey: "interact" };
   }
 
   private interact(): void {
     const target = this.aimedAt();
     if (target && "use" in target) return target.use();
-    if (!target || this.grabWait > 0 || this.instance.outOfReach?.()) return;
+    if (!target || this.grabWait > 0 || this.instance.outOfReach?.(target.spot)) return;
     const card = this.cards.find((one) => one === target);
     if (card) this.takeCard(card);
     else {
@@ -802,14 +802,14 @@ export class Game {
   /** How many of each kind of hidden thing this run has found. */
   get finds(): Finds {
     const count = (kind: Hiding): number => [...this.found].filter((one) => one.startsWith(kind)).length;
-    return { ink: count("ink"), panel: count("panel"), safe: count("safe"), cat: count("cat") };
+    return { ink: count("ink"), panel: count("panel"), safe: count("safe"), cat: count("cat"), half: count("half") };
   }
 
-  /** The question on a safe, for whoever stands in front of it and looks. */
+  /** The question on a safe or an unfinished puzzle, for whoever stands in front of it and looks. */
   private safeInView(): Notebook | null {
-    const safe = this.phase === "floor" ? this.secrets?.safe : null;
-    if (!safe || this.aimAt(safe.spot, false) < Math.cos((CONFIG.secrets.readDegrees * Math.PI) / 180)) return null;
-    return { title: "A safe. It allows one guess.", heading: "", lines: [safe.question], enough: false };
+    const least = Math.cos((CONFIG.secrets.readDegrees * Math.PI) / 180);
+    const ahead = this.phase === "floor" ? this.secrets?.questions.find(({ spot }) => this.aimAt(spot, false) >= least) : undefined;
+    return ahead ? { title: ahead.title, heading: "", lines: [ahead.question], enough: false } : null;
   }
 
   /** Puts what the last guest hid on this floor's walls. */
@@ -817,7 +817,8 @@ export class Game {
     this.secrets = null;
     if (this.inLobby || this.detour || this.floor.peaceful || this.jumped) return;
     const at = this.cleared + 1;
-    const kinds = hidingOn(at).filter((kind) => !this.found.has(`${kind}-${at}`));
+    // Four half-done puzzles are all there are, on whichever floors they get finished.
+    const kinds = hidingOn(at).filter((kind) => !this.found.has(`${kind}-${at}`) && (kind !== "half" || this.finds.half < TOTALS.half));
     if (!kinds.length) return;
     const spots = findWallSpots(scope, this.instance, scope.scene.meshes.filter((mesh) => !before.has(mesh)), rng, kinds.map((kind) => (kind === "cat" ? CONFIG.secrets.catHeight : CONFIG.secrets.height)));
     const onFound = (kind: Hiding): void => {
@@ -834,7 +835,7 @@ export class Game {
       }
       this.remember();
     };
-    this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, rng, sound: this.parts.sound, say: (text) => this.announce(text), onFound }, kinds, spots);
+    this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, rng, sound: this.parts.sound, say: (text) => this.announce(text), mistake: () => this.mistake(), onFound }, kinds, spots);
   }
 
   /** One page for every floor behind you, to read on the way up. */

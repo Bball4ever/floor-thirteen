@@ -96,7 +96,7 @@ export class Breather {
   private patience: number = CONFIG.breather.patience;
   private seen: number;
 
-  constructor(private readonly ctx: FloorContext, private readonly trail: Trail, /** Said as a break begins. */ private readonly begins: string, /** Said when standing around has lasted too long. */ private readonly ends: string) {
+  constructor(private readonly ctx: FloorContext, private readonly trail: Trail, /** Said as a break begins. */ private readonly begins: string, /** Said when standing around has lasted too long. */ private readonly ends: string, private readonly breaks: number = CONFIG.breather.seconds) {
     this.seen = trail.at;
   }
 
@@ -111,7 +111,7 @@ export class Breather {
     if (trail.at > this.seen) {
       this.seen = trail.at;
       this.patience = CONFIG.breather.patience;
-      this.left = trail.done ? 0 : CONFIG.breather.seconds;
+      this.left = trail.done ? 0 : this.breaks;
       if (this.left) ctx.say(this.begins);
     }
     if (this.left > 0) {
