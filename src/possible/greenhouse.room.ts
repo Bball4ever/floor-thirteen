@@ -44,7 +44,7 @@ export default possibleRoom({
       scope.round({ x: -4.72, z, minY: 1.2, maxY: 1.42, low: 0.07, high: 0.2 }, PAINT[color]!, 0.25);
     });
     // They have been here longer than the building.
-    for (const [x, z] of [[3.9, end - 1], [2.6, end - 0.7], [-3.9, end - 0.6], [4.4, middle(2) + 0.4], [4.4, middle(2) - 1.6], [2.2, 0.7], [-4.4, 0.8]] as const) plant(scope, { x, z });
+    for (const [x, z] of [[3.9, end - 1], [2.6, end - 0.7], [-3.9, end - 0.6], [4.4, middle(2) + 0.4], [4.4, middle(2) - 1.6], [-3.4, 0.7], [-4.4, 0.8]] as const) plant(scope, { x, z });
     garland(scope, [-HALF, middle(2) - 1], [HALF, middle(2) - 1], HEIGHT - 0.1, ["#6fae6a", "#4f9a52", "#8fc27a"], 30);
     garland(scope, [-HALF, 1.2], [HALF, 1.2], HEIGHT - 0.1, ["#6fae6a", "#4f9a52", "#8fc27a"], 30);
     let watered = false;
