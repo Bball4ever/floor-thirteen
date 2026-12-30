@@ -417,6 +417,10 @@ function drawMoves(p: Pen, kind: Kind): void {
 }
 
 function drawPipe(p: Pen, sides: number): void {
+  // Up to the very edge, and never into the picture beside it.
+  p.beginPath();
+  p.rect(-9.5, -9.5, 119, 119);
+  p.clip();
   for (const [width, color] of [[34, INK], [22, "#5f7f92"]] as const) {
     p.strokeStyle = color;
     p.lineWidth = width;

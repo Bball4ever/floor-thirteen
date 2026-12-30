@@ -28,7 +28,7 @@ export default possibleRoom({
     const said = (picture: Picture): string => `the ${nameOf(picture)}`;
     const facts = describeOrder(riddleRng, order, {
       end: (a) => `The aisle was right beside ${said(a)}.`,
-      before: (a, b) => `To see ${said(b)}, ${said(a)} had to look to the right.`,
+      before: (a, b) => `From where you stand, ${said(a)} sat somewhere left of ${said(b)}.`,
       beside: (a, b) => `The ${nameOf(a)} and ${said(b)} whispered all evening, side by side.`,
       oneBetween: (a, b) => `One seat came between ${said(a)} and ${said(b)}.`,
       apart: (a, b) => `After last time, ${said(a)} won't sit next to ${said(b)}.`,

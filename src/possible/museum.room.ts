@@ -30,9 +30,16 @@ function plates(ctx: FloorContext, middle: number, deep: number, spots: readonly
   const yard = { minX: -HALF, maxX: HALF, minZ: middle - deep / 2 + 0.2, maxZ: middle + deep / 2 - 0.2 };
   // Never right by the elevator, where people arrive.
   const armor = new Armor(ctx, middle < deep ? { ...yard, minZ: 2.2 } : yard, { x: 0, z: middle + deep / 2 - 1.4 });
+  // Once a plate is down, it says which one it was.
+  const numbers = pictures.length > 1 ? new PictureSheet(scope, pictures.map((_, i) => ({ text: `${i + 1}` })), "#8a6a2c", "#8fd08a") : null;
+  const counted = numbers ? spots.map(({ x, z }, i) => {
+    const mesh = numbers.lying(i, { x: x + half + 0.4, y: 0.03, z }, 0.42);
+    mesh.setEnabled(false);
+    return mesh;
+  }) : [];
   let pressed = 0;
   let on = -1;
-  const show = (): void => lit.forEach((frame, i) => frame.setEnabled(i < pressed));
+  const show = (): void => [lit, counted].forEach((all) => all.forEach((mesh, i) => mesh.setEnabled(i < pressed)));
   const over = (x: number, z: number): number => spots.findIndex((spot) => Math.abs(spot.x - x) < half && Math.abs(spot.z - z) < half);
   let light = -1;
   return {
@@ -97,6 +104,9 @@ export default possibleRoom({
       lines: ["The armor walks straight at whoever it sees.", "It doesn't look where it steps. You could."], after: "The armor sits down for a moment. So does the wall.",
     });
     const said = (picture: Picture): string => `the ${nameOf(picture)}`;
+    // Every picture is named at least once, so nobody has to guess what it is.
+    const named = [...order].map(nameOf).sort();
+    const stops = `Four stops: the ${named.slice(0, 3).join(", the ")} and the ${named[3]}.`;
     const facts = describeOrder(riddleRng, order, {
       end: (a) => `The tour either starts or ends at ${said(a)}.`,
       before: (a, b) => `See ${said(a)} sometime before ${said(b)}.`,
@@ -106,13 +116,13 @@ export default possibleRoom({
     const corners = shuffled(riddleRng, [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x: x * 2.7, z: middle(1) + z * 2.1 }))));
     const tour = plates(ctx, middle(1), 9, corners, order, {
       title: "The tour", clue: "The armor missed the tour. Show it around, in the right order.", heading: "The tour goes like this:",
-      lines: facts.map(({ text }) => text), after: "The tour is over. The armor would like to buy a postcard.",
+      lines: [stops, ...facts.map(({ text }) => text)], after: "The tour is over. The armor would like to buy a postcard.",
     });
     wallText(ctx, onLeft(-HALF, middle(2), 1.6), "OUR FOUNDER\nnever wrote anything down.\nHe only remembered\nhow things began.", 2.4, 1.3, 0.14);
     const lock = new WordLock(ctx, overCard(end), word, makeWheels(riddleRng, word, "ABDEHIKMNORSTU", CONFIG.possible.letters));
     const plaque = wordRoom(lock, {
       title: "The empty plaque", clue: "Four stops, one word. Remember how each one begins.", heading: "Everything on the tour was in order.",
-      lines: ["The plates are still behind you, and the armor is resting."], after: `${word[0]}${word.slice(1).toLowerCase()}. The founder would be proud, if he remembered.`,
+      lines: [stops, "The plates behind you are still down, each with its number."], after: `${word[0]}${word.slice(1).toLowerCase()}. The founder would be proud, if he remembered.`,
     });
     return [first, tour, plaque];
   },

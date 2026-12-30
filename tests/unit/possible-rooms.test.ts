@@ -211,6 +211,43 @@ describe.each(POSSIBLE.map((room) => [room.name, room] as const))("%s", (name, r
   });
 });
 
+describe("behind the walls", () => {
+  it.each(POSSIBLE.map((room) => [room.name, room] as const))("nothing in the %s is drawn before its wall goes down, and all of it after", (_, room) => {
+    const h = visit(room, "walls");
+    h.open();
+    h.run(1 / 60);
+    const { rooms } = roomsOf(h);
+    const drawn = (): number => h.scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.isVisible).length;
+    const ahead = (): number => h.scene.meshes.filter((mesh) => !mesh.isVisible && mesh.name !== "guest").length;
+    expect(ahead()).toBeGreaterThan(0);
+    // No heavier than the floors of the real game.
+    expect(drawn()).toBeLessThan(175);
+    for (const one of rooms.slice(0, -1)) {
+      Object.defineProperty(one, "done", { get: () => true });
+      h.run(1 / 60);
+    }
+    expect(ahead()).toBe(0);
+  });
+});
+
+describe("on paper", () => {
+  it("names every stop of the tour, so nobody has to guess what a picture is", () => {
+    for (let i = 0; i < 20; i++) {
+      const [, tour, plaque] = roomsOf(visit(POSSIBLE.find((room) => room.name === "Museum at Night")!, `stops-${i}`)).rooms;
+      const stops = tour!.notebook.lines[0]!;
+      expect(stops.match(/the /g)!.length).toBe(4);
+      expect(plaque!.notebook.lines).toContain(stops);
+      for (const line of tour!.notebook.lines.slice(1)) for (const [, name] of line.matchAll(/the (\w+)(?=[.,]| and| sometime)/g)) if (name !== "other") expect(stops).toContain(name);
+    }
+  });
+
+  it("lets the debug menu go to a real floor in the middle of a visit", () => {
+    const h = visit(POSSIBLE[0]!, "jump");
+    h.game.jumpTo("wet-floor");
+    expect(h.game.floor.id).toBe("wet-floor");
+  });
+});
+
 describe("what hunts you in there", () => {
   it.each(["Museum at Night", "Carnival"])("puts you back by the elevator in the %s, and takes nothing", (name) => {
     const h = visit(POSSIBLE.find((room) => room.name === name)!, "caught");

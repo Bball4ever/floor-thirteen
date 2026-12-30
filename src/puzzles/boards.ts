@@ -18,6 +18,8 @@ export interface Board {
   /** Follows every rule, however it was worked out. */
   fits(values: readonly number[]): boolean;
   readonly label: string;
+  /** A line down the middle, and one across. */
+  readonly quarters?: boolean;
 }
 
 const RED = "#b3202a";
@@ -84,7 +86,7 @@ const mates = (size: number, box: boolean): number[][] => {
 };
 
 const DISHES: readonly Picture[] = ["mug", "bowl", "bottle", "egg"];
-export const DISH_RULES = ["Four dishes, four of each.", "Never two the same in a row, or in a column.", "Never two the same in a corner of four squares."] as const;
+export const DISH_RULES = ["Four dishes, four of each.", "Never two the same in a row, or in a column.", "The gold lines make four corners. Each corner has all four dishes."] as const;
 
 /** Four dishes on a shelf of four by four: one of each in every row, column and corner. */
 export function dishBoard(rng: Rng, spare = 0): Board {
@@ -97,7 +99,7 @@ export function dishBoard(rng: Rng, spare = 0): Board {
   const given = fewest(rng, answer, (cells) => waysToFill(cells, values, ok).length === 1, spare);
   const pictures = (color: string, glow = 0.15): Face[] => DISHES.map((picture) => ({ color, glow, mark: { picture } }));
   return {
-    columns: size, rows: size, answer, start: given.map((one) => one ?? 0), label: "Put another dish here",
+    columns: size, rows: size, answer, start: given.map((one) => one ?? 0), label: "Put another dish here", quarters: true,
     faces: [{ color: "#5c4a3a" }, ...pictures("#f4ecdc"), ...pictures(RED, 0.3), ...pictures("#c9b28c")],
     can: (i) => given[i] === null,
     turn: (value) => (value + 1) % (size + 1),

@@ -410,17 +410,21 @@ export const CONFIG = {
   between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, beds: 5, sink: 1.6 },
   /** Rooms Zane is trying out: how wide a square on a board is, letters to a wheel, seats, pipes across, frogs, clocks, and notes about the time. */
   possible: {
+    /** How often a walk or a rope is stirred, for every square. */
+    stir: 12,
     cell: 0.36, letters: 7, seats: 6, pipes: 5, pond: { size: 6, plants: 6 }, clocks: 4, timeNotes: 4,
     /** Shirts across, and ropes: squares across and how many. */
     shirts: 6, ropes: { size: 5, many: 4 },
-    /** The route: tiles across and along, how many are missing, how wide, and how much of each one counts. */
-    route: { columns: 6, rows: 4, missing: 4, tile: 0.95, counts: 0.72 },
+    /** The route: tiles across and along, how many are missing, how wide, how much of that the tile fills on each side, and how much of each one counts. */
+    route: { columns: 6, rows: 4, missing: 4, tile: 0.95, share: 0.46, counts: 0.72 },
     /** Signs to read each time, and how many times. */
     signs: [3, 4, 5],
-    /** The suit of armor: how fast it walks, how close is too close, and how wide the plates in the floor are. */
-    armor: { speed: 1.9, reach: 0.75, plate: 1.1, wide: 0.35 },
-    /** The mime: how close is too close, how wide the marks are, and how long to stand on them. */
-    mime: { reach: 0.75, mark: 1, stand: 0.6, wide: 0.3 },
+    /** The suit of armor: how fast it walks, how close is too close, how wide the plates in the floor are, how far off it can be felt, and how long its steps are. */
+    armor: { speed: 1.9, reach: 0.75, plate: 1.1, wide: 0.35, near: 4, stride: 0.8 },
+    /** The mime: how close is too close, how wide the marks are, how long to stand on them, how far off it can be felt, the farthest anyone walks at once, and how far from the back wall it waits. */
+    mime: { reach: 0.75, mark: 1, stand: 0.6, wide: 0.3, near: 2.5, leap: 1, back: 1.2 },
+    /** The mime's two rooms: how far to the side it starts, where the marks lie before and after the line, and how far to the side they can be. */
+    acts: { aside: 2.4, first: { you: 1.7, mime: 2.1, side: 2.6 }, second: { you: 1.9, mime: 0.9, side: 0.6, apart: 1.1 } },
   },
   /** What the last guest gives to anyone who learns their name: how many puzzle steps it solves. */
   masterKey: { uses: 3 },

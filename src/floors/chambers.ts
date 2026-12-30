@@ -35,7 +35,8 @@ export interface Chambers {
   readonly locked: string;
 }
 
-const THICK = 0.2;
+/** How thick the walls between them are. */
+export const THICK = 0.2;
 
 /** Several rooms in a row, each hiding the next, and the keycard behind the last puzzle. */
 export function buildChambers(ctx: FloorContext, { bounds, height, deep, color, paint, rooms, cardSpots, finish, locked }: Chambers) {

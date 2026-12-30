@@ -9,16 +9,17 @@ import { makeWheels, WordLock } from "../puzzles/word-lock";
 import { chamber, HALF, overCard, possibleRoom, wordRoom } from "./parts";
 import { Signs } from "./signs";
 
-const WORDS = ["STAMP", "PAPER", "WRITE", "CHAIN", "PLANE", "EMAIL"] as const;
+/** No letter so late that it would run past Z. */
+const WORDS = ["STAMP", "PAPER", "PRINT", "CHAIN", "PLANE", "EMAIL"] as const;
 
 /** Tiles to walk over, every one of them once. */
 function route(ctx: FloorContext, z: number) {
   const { scope, sound, player } = ctx;
-  const { columns, rows, missing, tile, counts } = CONFIG.possible.route;
+  const { columns, rows, missing, tile, share, counts } = CONFIG.possible.route;
   // A walk that has to exist, with its last few steps left out of the floor.
   const path = windingPath(ctx.riddleRng, columns, rows).slice(0, columns * rows - missing);
   const center = (i: number) => ({ x: ((i % columns) - (columns - 1) / 2) * tile, z: z + (Math.floor(i / columns) - (rows - 1) / 2) * tile });
-  const half = tile * 0.46;
+  const half = tile * share;
   const tiles = new Map(path.map((i) => {
     const at = center(i);
     const make = (color: string, glow: number) => scope.box("tile", { minX: at.x - half, maxX: at.x + half, minY: 0, maxY: 0.02, minZ: at.z - half, maxZ: at.z + half }, color, { solid: false, glow });

@@ -1,6 +1,7 @@
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { CONFIG } from "../config";
 import { makeRng } from "../core/rng";
-import { buildChambers, wallText, type Chamber } from "../floors/chambers";
+import { buildChambers, THICK, wallText, type Chamber } from "../floors/chambers";
 import { onFar, onLeft, onNear, onRight, type WallAt } from "../floors/fixtures";
 import { buildShell } from "../floors/kit";
 import { shape } from "../floors/shapes";
@@ -58,7 +59,7 @@ export function chamber(puzzle: Puzzle, { clue, title, heading, lines, after }: 
 export function hangBoard(ctx: FloorContext, at: WallAt, board: Board, cell: number, solved = false): Puzzle {
   const values = [...(solved ? board.answer : board.start)];
   const grid = new WallGrid(ctx, {
-    at, cell, columns: board.columns, rows: board.rows, faces: board.faces, start: board.look(values),
+    at, cell, columns: board.columns, rows: board.rows, faces: board.faces, start: board.look(values), ...(board.quarters ? { quarters: true } : {}),
     press: solved ? undefined : {
       can: (i) => board.can(i),
       label: () => board.label,
@@ -184,10 +185,31 @@ export function possibleRoom(plan: Plan): FloorDef {
       const end = bounds.maxZ;
       shape(scope, "counter", { minX: -0.55, maxX: 0.55, minY: 0, maxY: 0.95, minZ: end - 0.6, maxZ: end }, look.wood);
       const rooms = plan.rooms(ctx, (room) => (room + 0.5) * deep, end);
-      return buildChambers(ctx, {
+      const chambers = buildChambers(ctx, {
         bounds, height: HEIGHT, deep, color: look.wall, paint: { pattern: "wallpaper", accent: look.trim, height: HEIGHT }, rooms,
         cardSpots: [{ x: 0, y: 1.12, z: end - 0.35 }], finish: plan.finish, locked: plan.locked,
       });
+      // Nothing behind a wall that is still up has to be drawn.
+      let hidden: { mesh: AbstractMesh; room: number }[] | null = null;
+      const show = (): void => {
+        hidden ??= scope.scene.meshes.flatMap((mesh) => {
+          mesh.computeWorldMatrix(true);
+          const room = Math.min(many - 1, Math.floor((mesh.getBoundingInfo().boundingBox.minimumWorld.z - THICK) / deep));
+          return mesh.isVisible && room > 0 ? [{ mesh, room }] : [];
+        });
+        for (const { mesh, room } of hidden) mesh.isVisible = room <= chambers.at;
+        if (chambers.at >= many - 1) hidden = [];
+      };
+      let at = -1;
+      // Not a copy: most of it changes as the rooms are done.
+      const update = chambers.update;
+      chambers.update = (dt) => {
+        update(dt);
+        if (at === chambers.at) return;
+        at = chambers.at;
+        show();
+      };
+      return chambers;
     },
   };
 }

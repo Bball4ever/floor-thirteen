@@ -229,6 +229,8 @@ export class Shell {
     }
     this.starting = false;
     if ((!locked && this.lockWorked) || document.hidden) {
+      // Still on the list of rooms, where the same button tries again. The big one is for the real game.
+      if (!this.rooms.element.hidden) return this.rooms.open("The mouse got away. Pick a room once more.");
       // The next click has to do what this one was for, whichever button it was.
       this.action = action;
       // This page has the button that tries again, wherever the first try came from.

@@ -48,14 +48,14 @@ export class Mime {
     const { player } = this.ctx;
     const { x, z } = player.pos;
     const { minX, maxX, minZ, maxZ } = this.yard;
-    const { reach, wide } = CONFIG.possible.mime;
+    const { reach, wide, near, leap } = CONFIG.possible.mime;
     if (this.resting || x < minX || x > maxX || z < minZ || z > maxZ) return void (this.last = null);
     const last = this.last;
     this.last = { x, z };
     if (last) {
       const [dx, dz] = [x - last.x, z - last.z];
       // Being put somewhere isn't walking.
-      if (Math.hypot(dx, dz) < 1) this.at = mimic(this.at, dx, -dz, this.yard, this.blocks, wide);
+      if (Math.hypot(dx, dz) < leap) this.at = mimic(this.at, dx, -dz, this.yard, this.blocks, wide);
     } else {
       // It takes its place whenever somebody comes in, so there is no trick to where.
       this.at = { x: Math.max(minX + wide, Math.min(maxX - wide, x + this.start.lead)), z: this.start.z };
@@ -63,7 +63,7 @@ export class Mime {
     this.mesh.position.set(this.at.x, FIGURE_LIFT, this.at.z);
     this.mesh.rotation.y = Math.PI - player.yaw;
     const far = Math.hypot(this.at.x - x, this.at.z - z);
-    this.ctx.warn(Math.max(0, 1 - far / 2.5), Math.sin(Math.atan2(this.at.x - x, this.at.z - z) - player.yaw));
+    this.ctx.warn(Math.max(0, 1 - far / near), Math.sin(Math.atan2(this.at.x - x, this.at.z - z) - player.yaw));
     if (far < reach) this.ctx.hit();
   }
 }

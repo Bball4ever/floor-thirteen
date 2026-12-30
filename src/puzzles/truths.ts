@@ -54,7 +54,7 @@ export const HIDDEN: Readonly<Record<string, readonly string[]>> = {
   pink: ["Never step in kindling after dark.", "Nobody should jump in kindly."],
   gold: ["The big old leaves go first.", "Nobody loves my big old fern."],
   green: ["Every morning, the fog re-enters.", "The fog re-enters through the roof."],
-  orange: ["Mind the wet floor, Angela.", "One more door, Angela, then lunch."],
+  orange: ["Mind the wet floor, Angela.", "One last door, Angela, then lunch."],
   white: ["Now hit each pot, very gently.", "Dig a hole, now, hit every root."],
   brown: ["Please scrub row nine again.", "The shrub, row nine, is humming."],
   black: ["Even the crab lacks a hat.", "One more crab lacks company."],

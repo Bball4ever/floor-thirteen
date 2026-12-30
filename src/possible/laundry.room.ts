@@ -1,10 +1,10 @@
 import { CONFIG } from "../config";
 import { pick, makeRng } from "../core/rng";
-import { TextPanel } from "../core/text-panel";
 import { beside, fixed, onFar, onLeft } from "../floors/fixtures";
 import type { Picture } from "../puzzles/art";
 import { SHIRT_RULES, shirtBoard } from "../puzzles/boards";
 import { shuffled } from "../puzzles/card-choice";
+import { PictureSheet } from "../puzzles/pictures";
 import { makeRopes } from "../puzzles/paths";
 import { ROPE_RULES, Ropes } from "../puzzles/ropes";
 import { makeWheels, WordLock } from "../puzzles/word-lock";
@@ -42,11 +42,14 @@ export default possibleRoom({
     const twins = shuffled(riddleRng, [...others, ...others]);
     const colors = new Map(shuffled(riddleRng, [...others, ...word]).map((letter, i) => [letter, COLORS[i % COLORS.length]!]));
     const socks = Array.from({ length: HOOKS.length * 3 }, (_, i) => (lonely.includes(i) ? word[lonely.indexOf(i)]! : twins.pop()!));
+    const letters = [...colors.keys()];
+    const sheet = new PictureSheet(scope, letters.map((text) => ({ text })), "", null);
     socks.forEach((letter, i) => {
       const at = onLeft(-HALF, middle(Math.floor(i / HOOKS.length)) + HOOKS[i % HOOKS.length]!, 1.75);
       const color = colors.get(letter)!;
       fixed(scope, at, [-0.03, 0.03, 0.3, 0.4, 0, 0.06], "#b98a5a");
-      new TextPanel(scope, "sock", { width: 0.36, height: 0.56, size: 0.55, background: color, at: beside(at, 0, 0.04, 0.03), facing: at.facing }).set(letter, "#fffaf0");
+      fixed(scope, at, [-0.18, 0.18, -0.24, 0.32, 0.01, 0.04], color, 0.6);
+      sheet.flat(letters.indexOf(letter), beside(at, 0, 0.04, 0.05), at.facing, 0.5);
       fixed(scope, at, [-0.18, 0.3, -0.4, -0.24, 0.01, 0.04], color, 0.6);
     });
     const washing = boardRoom(ctx, middle(0), (rng) => shirtBoard(rng, shirts), (rng) => shirtBoard(rng, 4), SHIRT_RULES, {

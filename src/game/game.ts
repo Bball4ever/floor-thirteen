@@ -446,6 +446,7 @@ export class Game {
     const refused = rules.find((rule) => !floor.allows.includes(rule.id));
     if (refused) throw new Error(`${floor.name} doesn't allow ${refused.name}`);
     this.inLobby = this.detour = false;
+    this.visiting = null;
     this.run.splice(this.cleared, this.jumped ? 1 : 0, { floor, seconds: secondsAt(this.cleared + 1, floor, rules, this.mode), rules });
     this.jumped = this.altered = true;
     this.board();

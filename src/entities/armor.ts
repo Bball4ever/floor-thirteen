@@ -38,17 +38,17 @@ export class Armor {
 
   update(dt: number): void {
     const { player, sound } = this.ctx;
-    const { speed, reach, wide } = CONFIG.possible.armor;
+    const { speed, reach, wide, near, stride } = CONFIG.possible.armor;
     const { x, z } = player.pos;
     const { minX, maxX, minZ, maxZ } = this.yard;
     if (this.resting || x < minX || x > maxX || z < minZ || z > maxZ) return;
     const [dx, dz] = [x - this.x, z - this.z];
     const far = Math.hypot(dx, dz);
-    this.ctx.warn(Math.max(0, 1 - far / 4), Math.sin(Math.atan2(dx, dz) + Math.PI - player.yaw));
+    this.ctx.warn(Math.max(0, 1 - far / near), Math.sin(Math.atan2(dx, dz) + Math.PI - player.yaw));
     if (far < reach) return void this.ctx.hit();
     const step = Math.min(far, speed * dt);
     // Metal feet, one after the other.
-    if (Math.floor((this.walked + step) / 0.8) > Math.floor(this.walked / 0.8)) sound.crack();
+    if (Math.floor((this.walked + step) / stride) > Math.floor(this.walked / stride)) sound.crack();
     this.walked += step;
     this.x = Math.max(minX + wide, Math.min(maxX - wide, this.x + (dx / far) * step));
     this.z = Math.max(minZ + wide, Math.min(maxZ - wide, this.z + (dz / far) * step));

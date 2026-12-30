@@ -12,7 +12,7 @@ const STRIPES = ["#d8605a", "#fffaf0", "#e0a93c", "#59a7a0"];
 /** You on one side of a line, the mime on the other, and a mark for each. */
 function act(ctx: FloorContext, middle: number, deep: number, marks: { readonly you: Spot; readonly mime: Spot }, stall: Box | null, lead: number, says: Words) {
   const { scope, sound, player } = ctx;
-  const { mark, stand } = CONFIG.possible.mime;
+  const { mark, stand, back } = CONFIG.possible.mime;
   if (stall) scope.box("stall", stall, "#c9705a");
   scope.detail({ minX: -HALF, maxX: HALF, minY: 0, maxY: 0.012, minZ: middle - 0.04, maxZ: middle + 0.04 }, "#fffaf0", 0.4);
   const ring = ({ x, z }: Spot, color: string) => {
@@ -26,7 +26,7 @@ function act(ctx: FloorContext, middle: number, deep: number, marks: { readonly 
   // Gold for you, white for the mime.
   const [mine, its] = [ring(marks.you, "#e8b04a"), ring(marks.mime, "#f4efe6")];
   const yard = { minX: -HALF, maxX: HALF, minZ: middle - deep / 2 + 0.2, maxZ: middle + deep / 2 - 0.2 };
-  const mime = new Mime(ctx, middle < deep ? { ...yard, minZ: 1.6 } : yard, stall ? [stall] : [], { z: middle + deep / 2 - 1.2, lead });
+  const mime = new Mime(ctx, middle < deep ? { ...yard, minZ: 1.6 } : yard, stall ? [stall] : [], { z: middle + deep / 2 - back, lead });
   const on = (at: Spot, spot: Spot): boolean => Math.abs(at.x - spot.x) < mark / 2 && Math.abs(at.z - spot.z) < mark / 2;
   let held = 0;
   let done = false;
@@ -66,18 +66,19 @@ export default possibleRoom({
     // Up against the ceiling, out of everybody's way.
     [[-4.2, 3], [4.1, 7.5], [-4, 12], [4.3, 16.5], [-3.9, end - 1], [4.2, end - 3]].forEach(([x, z], i) => balloon(scope, { x: x!, z: z! }, HEIGHT, STRIPES[i % 4]!));
     const some = (least: number, most: number): number => least + riddleRng() * (most - least);
-    const x = some(-2.6, 2.6);
+    const { aside: far, first: one, second: two } = CONFIG.possible.acts;
+    const x = some(-one.side, one.side);
     // It stands off to one side, so it has to be walked into a wall once.
-    const aside = riddleRng() < 0.5 ? -2.4 : 2.4;
-    const first = act(ctx, middle(0), 9, { you: { x, z: middle(0) - 1.7 }, mime: { x, z: middle(0) + 2.1 } }, null, aside, {
+    const aside = riddleRng() < 0.5 ? -far : far;
+    const first = act(ctx, middle(0), 9, { you: { x, z: middle(0) - one.you }, mime: { x, z: middle(0) + one.mime } }, null, aside, {
       title: "The mime", clue: "It does whatever you do, until something stops it.", heading: "Two marks. The gold one is yours.",
       lines: ["Stand on yours while the mime stands on the white one.", "It can't walk through walls either.", "Don't bump into it. It hates that."], after: "The mime bows. The wall does, too, all the way down.",
     });
     const way = riddleRng() < 0.5 ? -1 : 1;
     const z = middle(1);
     const stall = { minX: way * 1.6 - 0.6, maxX: way * 1.6 + 0.6, minY: 0, maxY: 1.1, minZ: z + 1.4, maxZ: z + 2.6 };
-    const from = some(-0.6, 0.6);
-    const second = act(ctx, z, 9, { you: { x: from + way * 1.1, z: z - 1.9 }, mime: { x: from - way * 1.1, z: z + 0.9 } }, stall, 0, {
+    const from = some(-two.side, two.side);
+    const second = act(ctx, z, 9, { you: { x: from + way * two.apart, z: z - two.you }, mime: { x: from - way * two.apart, z: z + two.mime } }, stall, 0, {
       title: "The encore", clue: "These marks don't line up. The mime will have to be held up.", heading: "The gold one is still yours.",
       lines: ["When something is in its way, only you keep moving.", "The walls work. So does the stall."], after: "Applause from nobody. The mime wipes away a drawn tear.",
     });

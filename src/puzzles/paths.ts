@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { Rng } from "../core/rng";
 
 /** A walk over every square of a board, once each, that never looks the same twice. Squares are counted row by row. */
@@ -8,7 +9,7 @@ export function windingPath(rng: Rng, columns: number, rows: number): number[] {
     const row = Math.floor(i / columns);
     return row * columns + (row % 2 ? columns - 1 - (i % columns) : i % columns);
   });
-  for (let i = 0; i < many * 12; i++) {
+  for (let i = 0; i < many * CONFIG.possible.stir; i++) {
     if (rng() < 0.5) path.reverse();
     const near = nextTo(columns, rows, path[0]!).filter((at) => at !== path[1]);
     const hook = path.indexOf(near[Math.floor(rng() * near.length)]!);
