@@ -38,9 +38,10 @@ export class LampBoard {
   readonly usables: readonly Usable[];
   private readonly grid: WallGrid;
 
-  constructor(ctx: FloorContext, options: { readonly half: number; readonly z: number; readonly size: number; readonly share: number; readonly cell: number }) {
+  constructor(ctx: FloorContext, options: { readonly half: number; readonly z: number; readonly size: number; readonly share: number; readonly cell: number; /** Leaves out boards with the wrong number of lamps. */ fits?(many: number): boolean }) {
     const { half, z, size, share, cell } = options;
-    this.puzzle = makeLamps(ctx.riddleRng, size, share);
+    do this.puzzle = makeLamps(ctx.riddleRng, size, share);
+    while (options.fits && !options.fits(this.puzzle.lamps.filter(Boolean).length));
     this.lamps = this.puzzle.walls.map(() => false);
     const board = (at: WallAt, puzzle: LampPuzzle, lamps: readonly boolean[], wide: number, press?: ConstructorParameters<typeof WallGrid>[1]["press"]): WallGrid => {
       const lit = litBy(puzzle, lamps);

@@ -416,7 +416,36 @@ function drawMoves(p: Pen, kind: Kind): void {
   box(p, INK, 43, 43, 14, 14);
 }
 
-export type Mark = { picture: Picture } | { moves: Kind } | { text: string };
+function drawPipe(p: Pen, sides: number): void {
+  for (const [width, color] of [[34, INK], [22, "#5f7f92"]] as const) {
+    p.strokeStyle = color;
+    p.lineWidth = width;
+    p.beginPath();
+    [[50, -8], [108, 50], [50, 108], [-8, 50]].forEach(([x, y], side) => {
+      if (!(sides & (1 << side))) return;
+      p.moveTo(50, 50);
+      p.lineTo(x!, y!);
+    });
+    p.stroke();
+  }
+}
+
+function drawHands(p: Pen, [short, long]: readonly [number, number]): void {
+  oval(p, "#fffaf0", 50, 50, 46);
+  for (let i = 0; i < 12; i++) {
+    const [x, y] = [Math.sin((i * Math.PI) / 6), -Math.cos((i * Math.PI) / 6)];
+    box(p, INK, 50 + x * 38 - 2, 50 + y * 38 - 2, 4, 4);
+  }
+  for (const [at, far, width] of [[short, 20, 8], [long, 33, 4]] as const) {
+    p.lineWidth = width;
+    p.beginPath();
+    p.moveTo(50, 50);
+    p.lineTo(50 + Math.sin((at * Math.PI) / 6) * far, 50 - Math.cos((at * Math.PI) / 6) * far);
+    p.stroke();
+  }
+}
+
+export type Mark = { picture: Picture } | { moves: Kind } | { text: string } | /** A pipe, by its ends: 1 up, 2 right, 4 down, 8 left. */ { sides: number } | /** A clock, and which numbers its hands point at. */ { hands: readonly [short: number, long: number] };
 
 /** Draws a mark into a square. */
 export function drawMark(pen: Pen, mark: Mark, x: number, y: number, size: number): void {
@@ -428,6 +457,8 @@ export function drawMark(pen: Pen, mark: Mark, x: number, y: number, size: numbe
   pen.lineJoin = pen.lineCap = "round";
   if ("picture" in mark) DRAW[mark.picture](pen);
   else if ("moves" in mark) drawMoves(pen, mark.moves);
+  else if ("sides" in mark) drawPipe(pen, mark.sides);
+  else if ("hands" in mark) drawHands(pen, mark.hands);
   else {
     pen.fillStyle = INK;
     const size = Math.min(74, 125 / mark.text.length);

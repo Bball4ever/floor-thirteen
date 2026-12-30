@@ -3,6 +3,7 @@ import { keyLabel, type SettingsStore } from "../core/settings";
 import { PERKS, type ProgressStore } from "../game/perks";
 import { DifficultyPicker } from "./difficulty-picker";
 import { PerksMenu } from "./perks-menu";
+import { RoomsMenu, type RoomList } from "./rooms-menu";
 import { SettingsMenu } from "./settings-menu";
 
 /** One page of the overlay. */
@@ -50,6 +51,8 @@ export class Shell {
   private readonly settings: SettingsMenu;
   private readonly perks: PerksMenu;
   private readonly perksButton = byId("perks-button");
+  private readonly rooms: RoomsMenu;
+  private readonly roomsButton = byId("rooms-button");
   private readonly freshButton = byId("fresh-button");
   private readonly difficulty = byId("difficulty");
   /** The title is showing, or was before the settings opened. */
@@ -65,6 +68,7 @@ export class Shell {
     private readonly newRun: () => void,
     private readonly unfinished: () => Unfinished | null,
     onErase: () => void,
+    rooms: RoomList,
   ) {
     this.settings = new SettingsMenu(store, onErase, () => {
       this.main.hidden = false;
@@ -77,7 +81,14 @@ export class Shell {
       this.perksButton.focus();
     });
     new DifficultyPicker(this.difficulty, progress);
-    this.overlay.append(this.settings.element, this.perks.element);
+    this.rooms = new RoomsMenu(rooms, (action) => void this.start(action), () => {
+      this.main.hidden = false;
+      this.roomsButton.focus();
+    });
+    this.overlay.append(this.settings.element, this.perks.element, this.rooms.element);
+    this.roomsButton.addEventListener("click", () => {
+      if (!this.starting) this.showRooms();
+    });
     this.perksButton.addEventListener("click", () => {
       if (this.starting) return;
       this.main.hidden = true;
@@ -153,6 +164,17 @@ export class Shell {
       perks: true,
     });
     this.atTitle = true;
+    this.roomsButton.hidden = false;
+  }
+
+  /** The list of rooms that are not in the game, over the title. */
+  showRooms(news = ""): void {
+    this.main.hidden = true;
+    this.rooms.open(news);
+  }
+
+  finishedRoom(id: string): void {
+    this.rooms.finished(id);
   }
 
   show(screen: Screen): void {
@@ -166,6 +188,7 @@ export class Shell {
     this.perksButton.hidden = !screen.perks;
     this.difficulty.hidden = !screen.perks;
     this.freshButton.hidden = !screen.fresh;
+    this.roomsButton.hidden = true;
     this.second.hidden = !screen.toTitle;
     this.second.textContent = screen.toTitle === "confirm" ? "Go to title menu" : "Title";
     this.confirmFirst = screen.toTitle === "confirm";
@@ -182,6 +205,7 @@ export class Shell {
     this.overlay.hidden = false;
     this.settings.close();
     this.perks.close();
+    this.rooms.close();
     if (document.pointerLockElement) document.exitPointerLock();
     this.onChange(false);
   }
@@ -207,10 +231,13 @@ export class Shell {
     if ((!locked && this.lockWorked) || document.hidden) {
       // The next click has to do what this one was for, whichever button it was.
       this.action = action;
+      // This page has the button that tries again, wherever the first try came from.
+      this.rooms.close();
       this.text.textContent = "The mouse got away. Click once more.";
       return;
     }
     this.overlay.hidden = true;
+    this.rooms.close();
     this.input.clear();
     this.input.enabled = true;
     this.running = true;

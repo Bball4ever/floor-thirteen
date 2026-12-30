@@ -101,6 +101,8 @@ export interface GameParts {
   keys?: () => Keys;
   onLost?: (floor: FloorDef) => void;
   onWon?: () => void;
+  /** Somebody left a room that is not in the game yet, with its card or without. */
+  onVisited?: (finished: boolean) => void;
   /** A floor was really cleared, not skipped or jumped to. */
   onCleared?: () => void;
   /** The player found the keycard in the lobby and rode up. */
@@ -174,6 +176,8 @@ export class Game {
   guest = "";
   /** On the floor between, instead of the next one. */
   private detour = false;
+  /** Trying out a room that is not in the game. Nothing in there counts, and nothing is saved. */
+  private visiting: FloorDef | null = null;
   /** Wrong cards taken on this floor. */
   private fakes = 0;
   /** Has been all the way through the floor between, this run. */
@@ -230,6 +234,7 @@ export class Game {
 
   /** What the elevator is stopping at now. After the last floor, that's the way out. */
   private get stop(): Stop {
+    if (this.visiting) return { floor: this.visiting, seconds: 0, rules: [] };
     if (this.inLobby) return { floor: this.parts.lobby!(), seconds: 0, rules: [] };
     if (this.detour) return { floor: BETWEEN, seconds: 0, rules: [] };
     return this.run[this.cleared] ?? { floor: this.parts.ending!(), seconds: 0, rules: [] };
@@ -245,6 +250,17 @@ export class Game {
     this.enter("floor");
     this.elevator.setOpen(1);
     this.parts.player.place(0, 0, CONFIG.lobby.start, Math.PI);
+    this.show();
+  }
+
+  /** Steps into a room that is not in the game yet, just for a look. A new run has to start after it. */
+  visit(floor: FloorDef, seed: string): void {
+    this.plan(seed, "normal");
+    this.visiting = floor;
+    this.board();
+    this.enter("floor");
+    this.elevator.setOpen(1);
+    this.parts.player.place(0, 0, -1.6, 0);
     this.show();
   }
 
@@ -290,11 +306,12 @@ export class Game {
   }
 
   private remember(): void {
-    if (!this.inLobby && !this.altered) this.parts.onProgress?.(this.saved);
+    if (!this.inLobby && !this.altered && !this.visiting) this.parts.onProgress?.(this.saved);
   }
 
   private plan(seed: string, difficulty: Difficulty): void {
     this.seed = seed;
+    this.visiting = null;
     this.inLobby = this.altered = false;
     this.cleared = this.losses = 0;
     this.difficulty = difficulty;
@@ -311,9 +328,9 @@ export class Game {
       hatches: makeHatches(makeRng(`${seed}/hatches`), this.keepsakes),
       onOpened: () => this.remember(),
       say: (text) => this.announce(text),
-      offer: () => (this.detour ? (this.phase === "floor" ? "Leave this floor" : "") : this.phase === "ride" && !this.metGuest && !this.inLobby ? "Press 9½" : ""),
+      offer: () => (this.detour || this.visiting ? (this.phase === "floor" ? "Leave this floor" : "") : this.phase === "ride" && !this.metGuest && !this.inLobby ? "Press 9½" : ""),
       onButton: () => {
-        if (this.detour) return this.leave("closing");
+        if (this.detour || this.visiting) return this.leave("closing");
         this.detour = true;
         this.board();
         this.announce("There's no clock on this one. You can leave whenever you like.");
@@ -364,21 +381,21 @@ export class Game {
   /** Can the player leave this floor out? Only from inside the elevator, and never the last one. */
   canSkip(): boolean {
     return (
-      this.phase === "floor" && !this.inLobby && !this.detour && !this.floor.final && !this.floor.peaceful && !this.hasCard &&
+      this.phase === "floor" && !this.inLobby && !this.detour && !this.visiting && !this.floor.final && !this.floor.peaceful && !this.hasCard &&
       this.parts.player.pos.z < CONFIG.elevator.insideZ && this.wears("wrong-floor") && !this.spent.has("wrong-floor")
     );
   }
 
   /** Somewhere that was only for fun, so nobody has to finish it, or walk back first. */
   private get canLeave(): boolean {
-    return this.phase === "floor" && this.detour;
+    return this.phase === "floor" && (this.detour || !!this.visiting);
   }
 
   private skip(): void {
     if (this.canLeave) {
       if (this.leaving <= 0) {
         this.leaving = CONFIG.leaveSeconds;
-        return this.announce("Leaving already? Press it again, and the elevator takes you up.");
+        return this.announce(this.visiting ? "Press it again to leave this room." : "Leaving already? Press it again, and the elevator takes you up.");
       }
       this.parts.player.place(0, 0, -1.6, 0);
       return this.leave("closing");
@@ -692,7 +709,11 @@ export class Game {
 
       case "closing":
         this.elevator.setOpen(Math.max(0, 1 - this.phaseTime / doorSeconds));
-        if (this.phaseTime >= doorSeconds && this.inLobby) {
+        if (this.phaseTime >= doorSeconds && this.visiting) {
+          // Not a run, so it isn't won either. It only stops.
+          this.enter("won");
+          this.parts.onVisited?.(this.hasCard);
+        } else if (this.phaseTime >= doorSeconds && this.inLobby) {
           this.inLobby = false;
           this.gifts = [...new Set([...this.gifts, ...(this.instance.gifts ?? [])])];
           this.board();
@@ -871,7 +892,7 @@ export class Game {
     this.lift = null;
     const which = (CONFIG.lift.rides as readonly number[]).indexOf(this.cleared);
     // Without a clock there is nothing to win.
-    if (which < 0 || this.clockless || this.inLobby || this.detour || this.jumped || this.floor.peaceful) return;
+    if (which < 0 || this.clockless || this.visiting || this.inLobby || this.detour || this.jumped || this.floor.peaceful) return;
     this.lift = new LiftLights(new Scope(this.parts.scene, this.parts.world), {
       ding: () => this.parts.sound.ding(),
       // The elevator waits a little for anyone who is busy.
@@ -902,7 +923,7 @@ export class Game {
   /** Puts what the last guest hid on this floor's walls. */
   private hide(scope: Scope, before: ReadonlySet<AbstractMesh>, rng: Rng): void {
     this.secrets = null;
-    if (this.inLobby || this.detour || this.floor.peaceful || this.jumped) return;
+    if (this.inLobby || this.detour || this.visiting || this.floor.peaceful || this.jumped) return;
     const at = this.cleared + 1;
     // Four half-done puzzles are all there are, on whichever floors they get finished.
     const kinds = hidingOn(at).filter((kind) => !this.found.has(`${kind}-${at}`) && (kind !== "half" || this.finds.half < TOTALS.half));

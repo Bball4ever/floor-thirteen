@@ -36,10 +36,10 @@ export class WallGrid {
   constructor(private readonly ctx: FloorContext, private readonly options: GridOptions) {
     const { at, columns, rows, cell, faces, start, press } = options;
     const { scope, sound } = ctx;
-    const marks = faces.flatMap(({ mark }) => (mark ? [mark] : []));
-    this.sheet = marks.length ? new PictureSheet(scope, marks, "", null) : null;
-    let n = 0;
-    this.marks = faces.map(({ mark }) => (mark ? n++ : -1));
+    // The same drawing on another color is still the same drawing.
+    const marks = new Map(faces.flatMap(({ mark }) => (mark ? [[JSON.stringify(mark), mark] as const] : [])));
+    this.sheet = marks.size ? new PictureSheet(scope, [...marks.values()], "", null) : null;
+    this.marks = faces.map(({ mark }) => (mark ? [...marks.keys()].indexOf(JSON.stringify(mark)) : -1));
     const [w, h] = [(columns * cell) / 2 + 0.05, (rows * cell) / 2 + 0.05];
     fixed(scope, at, [-w, w, -h, h, 0, 0.02], "#4a3626");
     this.shown = start.map(() => -1);

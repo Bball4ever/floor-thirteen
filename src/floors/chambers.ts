@@ -12,6 +12,8 @@ export interface Chamber {
   /** The next right thing to press, or null if it takes something else. */
   readonly step: Usable | null;
   readonly done: boolean;
+  /** Where to stand next, when it is solved by walking. */
+  readonly walk?: { readonly x: number; readonly z: number } | null;
   /** Said as its wall goes down. */
   readonly after: string;
   readonly carrying?: FloorInstance["carrying"];
