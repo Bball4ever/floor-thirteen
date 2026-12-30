@@ -147,7 +147,7 @@ export const CONFIG = {
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
   gravityFlip: {
-    /** Extra time for Upside Down, which makes you wait for flips and do sums. */
+    /** Extra time for Upside Down, which makes you wait for flips and turn numbers over. */
     timeBonus: 45,
     /** And this much more when another rule is added on top. */
     stackedBonus: 30,
@@ -205,6 +205,8 @@ export const CONFIG = {
     /** How far the glowing floor in front of the guard's lamps reaches, and how long the lights stay on after leaving it. */
     booth: 2,
     boothLight: 0.3,
+    /** The two sets of bulbs: across, down, and presses away from done. */
+    bulbs: [[5, 1, 2], [3, 2, 2]],
     stackedBonus: 20,
     /** You count as moving if you are this far from where you were `window` seconds ago. */
     distance: 0.8,

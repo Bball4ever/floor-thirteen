@@ -138,8 +138,8 @@ const motionLights: FloorDef = {
       trail.solve(1);
     }, "The guard left nothing there but fingerprints.");
 
-    const [first, second] = [[5, 1, 2], [3, 2, 2]].map(([columns, rows, presses], i) => new Bulbs(ctx, {
-      at: BOOTHS[i]!, columns: columns!, rows: rows!, presses: presses!,
+    const [first, second] = CONFIG.motionLights.bulbs.map(([columns, rows, presses], i) => new Bulbs(ctx, {
+      at: BOOTHS[i]!, columns, rows, presses,
       onSolved: () => {
         written[i]!.write(notes[i * 2]!);
         trail.solve(i * 2);
@@ -174,7 +174,7 @@ const motionLights: FloorDef = {
         where: "The last room. Every card has four lamps over it. ● is on and ○ is off. Take the one your notes fit.",
         clue: "Three notes, one row of lamps. Take the card they all agree on.",
         get note() { return notes[2]; },
-        get hints() { return ["Go through your notes one by one, and rule cards out.", `Only one row fits: ${notes[0]} ${notes[1]}`, `The right card says ${drawRow(choice.item)}.`]; },
+        get hints() { return ["Go through your notes one by one, and rule cards out.", `Start with these two: ${notes[0]} ${notes[1]}`, `The right card says ${drawRow(choice.item)}.`]; },
       },
     ]);
 
