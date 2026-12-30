@@ -133,10 +133,10 @@ class Greeter {
     this.hello = {
       spot: { x, y: 1.35, z },
       get label() {
-        return self.met ? `Ask ${name} for a nudge` : "Say hello to the last guest";
+        return self.open ? "Talk to the last guest" : self.met ? `Ask ${name} for a nudge` : "Say hello to the last guest";
       },
       use: () => {
-        const line = this.met ? nudge() : undefined;
+        const line = this.open ? "It's open. After you. I'll catch up." : this.met ? nudge() : undefined;
         this.met = true;
         ctx.say(line ?? `${name}. You finished my puzzles. Let's finish one more, together.`);
       },

@@ -171,7 +171,7 @@ const floor13: FloorDef = {
       get usables() { return padlock.usables; }, get step() { return padlock.step; },
       hints: ["The padlock wants a tool. They lie on the desks and tables.", "Its riddle is about one of the five.", `It wants the ${nameOf(padlock.wish)}.`],
     }]);
-    const breather = new Breather(ctx, finale.trail, "Everything stops to catch its breath. You may, too.", "That's enough standing around, says the building.", c.breath);
+    const breather = new Breather(ctx, finale.trail, () => finale.news, "That's enough standing around, says the building.", c.breath);
     /** Nobody hunts anyone right now. */
     let resting = false;
 
@@ -226,14 +226,20 @@ const floor13: FloorDef = {
       quiet: {
         line: "Say my name and you break me.",
         start: () => librarian.reset(),
-        update: (dt) => librarian.update(dt),
+        update(dt) {
+          librarian.resting = resting;
+          librarian.update(dt);
+        },
         stop: () => librarian.reset(),
         onHit: () => librarian.reset(),
       },
       shrinking: {
         line: "It's not that your problems are getting bigger.",
         start: () => shrinking.reset(),
-        update: (dt) => shrinking.update(dt),
+        update(dt) {
+          if (resting) shrinking.grow(dt);
+          else shrinking.update(dt);
+        },
         stop: () => shrinking.stop(),
         onHit: () => shrinking.reset(),
       },

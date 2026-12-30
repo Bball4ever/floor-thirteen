@@ -27,10 +27,10 @@ const DRAWERS = [4.3, 5.1, 5.9, 6.7].map((x) => onNear(x, 0, 1.05));
 const SIZES = [0.6, 2.2, 3.8, 5.4].map((x) => onNear(x, 12.8, 1.5));
 /** The four plants, and the way there from the wall with the sizes. */
 const PLANTS = [
-  { x: 9.5, z: 25.3, by: [[8.6, 15.8], [8.6, 23.4]], place: "far off on the right" },
-  { x: -5.5, z: 25.3, by: [[2, 15.8], [2, 22.7], [-4.8, 23.4]], place: "far off on the left" },
-  { x: 14.2, z: 15.6, by: [[8.6, 15.2]], place: "on the right, close by" },
-  { x: -8.2, z: 13.9, by: [], place: "on the left, close by" },
+  { x: 9.5, z: 25.3, by: [[8.6, 15.8], [8.6, 23.4]], place: "by the second torn wall, on the elevator's right" },
+  { x: -5.5, z: 25.3, by: [[2, 15.8], [2, 22.7], [-4.8, 23.4]], place: "by the second torn wall, on the elevator's left" },
+  { x: 14.2, z: 15.6, by: [[8.6, 15.2]], place: "against the building's right wall, near the first gap" },
+  { x: -8.2, z: 13.9, by: [], place: "right behind the first torn wall, on the left" },
 ] as const;
 const STEPS_FROM = [3, 14.1] as const;
 /** On the back of the second torn wall. */
@@ -70,7 +70,8 @@ export class Finale {
       key.find();
       for (const mesh of this.glass[part]!) mesh.setEnabled(false);
       this.solve(part * EACH + 1);
-      ctx.say(`The glass in the ${PARTS[part]} of the building is gone.`);
+      // Otherwise the break that begins now says it.
+      if (this.trail.done) ctx.say(this.news);
     };
 
     // 1. The Chess Club: four players, and what each has to say.
@@ -84,7 +85,7 @@ export class Finale {
       new TextPanel(scope, "boast", { width: 1.35, height: 0.4, size: 0.4, background: "#f2ead2", at: beside(PORTRAITS[i]!, 0, 0.72, 0.005), facing: PORTRAITS[i]!.facing })
         .set(`${nameOf(name).toUpperCase()}: I beat\n${beat ? `the ${nameOf(beat)}.` : "nobody."}`, "#3a2a1c");
     });
-    const club = new Hiding(ctx, rng, "picture", portraits.map(({ spot, label, open }, i) => ({ spot, label, open: () => open(i === champion ? `Mirror,\nmirror:\n${word.note}` : "I lost.\nAsk who won.") })), champion, () => this.solve(0));
+    const club = new Hiding(ctx, rng, "talker", portraits.map(({ spot, label, open }, i) => ({ spot, label, open: () => open(i === champion ? `Mirror,\nmirror:\n${word.note}` : "I lost.\nAsk who won.") })), champion, () => this.solve(0));
 
     // 2. The store's mirror: the same letters on every drawer, and only one word reads the other way.
     const names = shuffled(rng, word.drawers);
@@ -112,7 +113,7 @@ export class Finale {
     // 5. Small Talk: three who belong together, and one who doesn't.
     const { name: kind, pictures: four, odd } = makeOdd(rng);
     const odds = hangPictures(scope, motions, four.map((picture) => ({ picture })), ODD, "#5f8a83", (i) => ({ name: `the ${nameOf(four[i]!)}` }));
-    const talk = new Hiding(ctx, rng, "picture", odds.map(({ spot, label, open }, i) => ({ spot, label, open: () => open(i === odd ? "Take a\nseat in\nthe back." : "I fit in\njust fine.") })), odd, () => this.solve(2 * EACH));
+    const talk = new Hiding(ctx, rng, "talker", odds.map(({ spot, label, open }, i) => ({ spot, label, open: () => open(i === odd ? "Take a\nseat in\nthe back." : "I fit in\njust fine.") })), odd, () => this.solve(2 * EACH));
 
     // 6. Lost and Found: the right chair.
     const seats = makeSeats(rng);
@@ -169,7 +170,7 @@ export class Finale {
       }),
       lock(chairs, {
         clue: seats.clue,
-        where: "Five chairs stand along the wall at the very back. Each has something on it. Look under the right one.",
+        where: "Five chairs stand along the wall at the very back. Each has something on it. Look under the one the clue describes.",
         hints: ["The chairs are against the far wall, on the left.", "Two chairs are between them. One of those is ruled out.", `Look under the ${nameOf(seats.pictures[seats.right]!)}'s chair.`],
       }),
       card(2),
@@ -180,6 +181,15 @@ export class Finale {
   shut(spot?: Vec3): boolean {
     const under = this.glass.find((all) => all.some(({ position }) => !!spot && position.x === spot.x && position.z === spot.z));
     return !!under && under[0]!.isEnabled();
+  }
+
+  /** What to say when something was just solved. */
+  get news(): string {
+    const { at, done } = this.trail;
+    const breath = "Everything stops to catch its breath.";
+    if (at % EACH !== EACH - 1) return `${breath} You may, too.`;
+    const glass = `The glass in the ${PARTS[Math.floor(at / EACH)]} is gone.`;
+    return done ? glass : `${glass} ${breath}`;
   }
 
   private solve(i: number): void {

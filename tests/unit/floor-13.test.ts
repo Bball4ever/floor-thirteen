@@ -215,9 +215,10 @@ describe("Floor 13's long puzzle", () => {
     expect(stories.size).toBe(25);
   }, 30_000);
 
-  it("can be reached and pressed, all of it, right or wrong", () => {
+  it.each([1, CONFIG.budget.smallest])("can be reached and pressed, all of it, right or wrong, at size %s", (size) => {
     for (let i = 0; i < 6; i++) {
       const { h, floor } = start(`reach-${i}`);
+      h.player.size = size;
       floor.update = () => {};
       const grid = new NavGrid(floor.bounds, h.world.solids, CONFIG.player.halfWidth + 0.02);
       const field = grid.fieldTo(0, 0.7);
@@ -278,6 +279,26 @@ describe("Floor 13's long puzzle", () => {
     expect(h.pops).toEqual([]);
     wait(spot.z - 1.2, 12);
     expect(h.pops.length).toBeGreaterThan(0);
+  });
+
+  it("lets the Librarian rest too, and says what just opened", () => {
+    const { h, floor } = during("copy+quiet");
+    floor.copy.update = () => {};
+    h.run(CONFIG.floor.safeStart);
+    floor.librarian.noise = 1.5;
+    h.run(1 / 60);
+    expect(floor.librarian.chasing).toBe(true);
+    solveTo(h, floor, 1);
+    const { stalker } = floor.librarian;
+    h.player.place(0, 0, 9, 0);
+    stalker.place(1.5, 9);
+    h.run(1 / 60);
+    const { x, z } = stalker;
+    h.run(1, {}, false, 30);
+    expect([stalker.x, stalker.z, h.pops]).toEqual([x, z, []]);
+    solveTo(h, floor, 2);
+    h.run(1 / 60);
+    expect(h.hud().line).toContain("The glass in the front is gone.");
   });
 
   it("leads the way with footprints that nobody can see until they matter", () => {

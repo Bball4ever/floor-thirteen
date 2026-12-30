@@ -38,7 +38,7 @@ Treat these as settled. Don't ask about them again.
 | 1 to 4 | 90 seconds |
 | 5 to 8 | 75 seconds |
 | 9 to 12 | 60 seconds |
-| 13 | 190 seconds |
+| 13 | 430 seconds (Zane's change: it has a long puzzle now) |
 
 Floors 1 to 12 each have only their own rule, in every mode. Rules first meet on Floor 13. (Zane's change: later floors used to get extra rules on top.)
 
@@ -129,12 +129,12 @@ When gravity flips, enemies flip too.
 
 ## Floor 13
 - Looks like a wrecked mix of the floors you just cleared.
-- Needs 3 keycards instead of 1.
+- Needs 3 keycards instead of 1. One long puzzle leads to all of them: two puzzles from earlier floors, then a riddle for the card, in the front, the middle and the back. Dropping a card doesn't stop the puzzle.
 - Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, except the last one, so nothing new starts on the way home. A visit gets 3 of these and never the same one twice. Exactly one of the 3 is a Locked pair. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
 
 | Pair | Why it's trouble |
 |---|---|
-| Mannequins + Quiet Please | Sprinting gets you away, but the noise brings the Librarian. |
+| Copycat + Quiet Please | You want to run from your own footsteps, but the noise brings the Librarian. |
 | Mannequins + Budget Cuts | The smaller you get, the harder they are to outrun. Coffee helps. |
 | Mannequins + Copycat | You want to look behind you and keep moving. |
 | Copycat + Motion Lights | Doors only open if you stand still in the dark. |
@@ -226,7 +226,7 @@ Enemies stay exactly as they are. Every floor also gets something to work out. A
 | The Long Hallway | Three stretches that never end unless you move like the picture beside them: backward, sideways, hopping, looking up or looking down. The old signs are gone. | Wasted time |
 | Lost and Found | 60 cards, mixed up and scattered. Three hidden notes each give a rhyming verse with its last word missing: one for color, one for shape, one for stripes. Other colors and shapes turn up in the verses, but only as what the card is not. | Fake card, 5 seconds |
 | Small Talk | Every desk has a portrait. Gossip says whose desk it is, by glasses, hat and mustache. | Fake card, 5 seconds |
-| Floor 13 | Every keycard has its own "what am I?" riddle, with fakes on the other stands. | Fake card, 5 seconds |
+| Floor 13 | Glass covers every stand until that part's two puzzles are solved. Then every keycard has its own "what am I?" riddle, with fakes on the other stands. | Fake card, 5 seconds |
 
 - The clue is written under the floor's riddle, in under 15 words, unless finding it is the puzzle.
 - Thinking takes time, so floors get a time bonus, kept in the config file.
@@ -366,7 +366,7 @@ Rules for all of it:
     - No coat pockets anymore, and nothing lies in boxes on the ground.
 55. (done) **Lost and Found, the long way around:** eight steps that end in the one right card. Things are hidden behind pictures, under lamps, under chairs, behind plants, on desks and in drawers. Most of those places are empty, and the clue always says which one. Checking an empty one costs nothing. Fewer puzzles that are only about adding.
 56. (done) **The roof, the best escape room in the building:** no enemies and no clock. At least twelve steps, with many kinds of puzzles. The three keepsakes no hatch used are where it begins, asked for with riddles about the things themselves, and their floors and numbers matter in the steps after.
-57. **Floor 13's big puzzle, and the last guest:** one chain through the whole building with a trick from earlier floors at every keycard. Mannequins + Quiet Please is gone, and Copycat + Quiet Please takes its place. On some floors the last guest leaves a puzzle half finished. Finish all of them to meet them on the roof.
+57. (done) **Floor 13's big puzzle, and the last guest:** one chain through the whole building with a trick from earlier floors at every keycard. Mannequins + Quiet Please is gone, and Copycat + Quiet Please takes its place. On some floors the last guest leaves a puzzle half finished. Finish all of them to meet them on the roof.
 
 Later, to think about together: a kitchen and a theater. (Zane: fix the others first.)
 
@@ -504,3 +504,4 @@ Used unless Zane says otherwise.
 - **Step 54, Kinder where it was hard, livelier where it was dull:** Nobody charges once you see its footprints, Upside Down has more safe floor and it lights up before every flip, the library has rugs to run on and a notebook that remembers, Easy starts with two floors without a clock, and every clue now says where to go in plain words.
 - **Step 55, Lost and Found, the long way around:** eight steps now: a claim number, the right chair, a drawer filed by letter, a lamp that can't keep time, a logbook to put in order, a map with a pin, a pair of pictures, and then the search for the one card. 27 places to look, 5 with something in them, and empty ones cost nothing.
 - **Step 56, The roof, the best escape room in the building:** twelve locks and no clock: the machine and its three riddles, a telescope set by floor numbers, windows that are really switches, bells that teach a song, a pigeon with a letter, a compass, a sundial, a chart that turns pictures into letters, tiles to cross, scales, a word on the gate, and the crank.
+- **Step 57, Floor 13's big puzzle, and the last guest:** chess players who boast, a mirror word on a drawer, things in their real sizes, footprints to a plant, the odd one out and the right chair, with a keycard after every two. Mannequins + Quiet Please became Copycat + Quiet Please. The last guest leaves four puzzles half done on the way up. Finish them all, and they wait on the roof with a nudge for every lock.

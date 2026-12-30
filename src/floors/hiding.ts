@@ -22,6 +22,7 @@ export const EMPTY = {
   plant: ["Just dirt. The plant looks away.", "A ladybug. It isn't talking.", "Nothing but leaves back here.", "Someone overwatered this one. Nothing else.", "No. But it says thank you for visiting."],
   drawer: ["Empty, except for one paper clip.", "Forty-one rubber bands. No clue.", "A drawer full of other drawers' handles.", "Nothing filed under that.", "One mitten. Not yours."],
   lamp: ["Warm, bright, and empty.", "Nothing. Only a very surprised moth.", "Just a light bulb, doing its job."],
+  talker: ["Not this one. At least they're honest.", "A note, but not the one you need.", "Wrong frame. It wishes you luck."],
   roof: ["Nothing but wind in here.", "A bird's nest. Nobody home.", "Rust, and one lost button."],
   picture: ["Only wallpaper behind this one.", "A nail. It has been very lonely.", "Another, smaller patch of dust.", "Nothing. The picture was hiding nothing.", "The wall is a different color back here."],
 } as const;
