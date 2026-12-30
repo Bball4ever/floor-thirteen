@@ -1,0 +1,80 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { beside, fixed, loose, type WallAt } from "../floors/fixtures";
+import type { FloorContext, Usable } from "../floors/types";
+import type { Mark } from "./art";
+import { PictureSheet } from "./pictures";
+
+/** What one square of a board can look like. */
+export interface Face {
+  readonly color: string;
+  readonly glow?: number;
+  readonly mark?: Mark;
+}
+
+export interface GridOptions {
+  readonly at: WallAt;
+  readonly columns: number;
+  readonly rows: number;
+  /** From the middle of one square to the next. */
+  readonly cell: number;
+  readonly faces: readonly Face[];
+  /** What each square shows first, row by row from the top left. */
+  readonly start: readonly number[];
+  /** Squares that can be pressed, and what that does. Left out, it is only something to look at. */
+  readonly press?: { can(i: number): boolean; label(i: number): string; use(i: number): void };
+}
+
+/** A board of squares on a wall. What the squares mean is up to the puzzle. */
+export class WallGrid {
+  readonly shown: number[];
+  readonly usables: readonly Usable[];
+  private readonly sheet: PictureSheet | null;
+  private readonly marks: readonly number[];
+  /** Made the first time each square needs that face. */
+  private readonly made: Map<number, Mesh[]>[];
+
+  constructor(private readonly ctx: FloorContext, private readonly options: GridOptions) {
+    const { at, columns, rows, cell, faces, start, press } = options;
+    const { scope, sound } = ctx;
+    const marks = faces.flatMap(({ mark }) => (mark ? [mark] : []));
+    this.sheet = marks.length ? new PictureSheet(scope, marks, "", null) : null;
+    let n = 0;
+    this.marks = faces.map(({ mark }) => (mark ? n++ : -1));
+    const [w, h] = [(columns * cell) / 2 + 0.05, (rows * cell) / 2 + 0.05];
+    fixed(scope, at, [-w, w, -h, h, 0, 0.02], "#4a3626");
+    this.shown = start.map(() => -1);
+    this.made = start.map(() => new Map());
+    start.forEach((face, i) => this.show(i, face));
+    this.usables = press
+      ? start.flatMap((_, i) => (press.can(i) ? [{
+        spot: beside(this.place(i), 0, 0, 0.05),
+        get label() {
+          return press.label(i);
+        },
+        use() {
+          press.use(i);
+          sound.tick();
+        },
+      }] : []))
+      : [];
+  }
+
+  private place(i: number): WallAt {
+    const { at, columns, rows, cell } = this.options;
+    return beside(at, ((i % columns) - (columns - 1) / 2) * cell, ((rows - 1) / 2 - Math.floor(i / columns)) * cell);
+  }
+
+  show(i: number, face: number): void {
+    if (this.shown[i] === face) return;
+    this.made[i]!.get(this.shown[i]!)?.forEach((mesh) => mesh.setEnabled(false));
+    this.shown[i] = face;
+    const old = this.made[i]!.get(face);
+    if (old) return old.forEach((mesh) => mesh.setEnabled(true));
+    const { cell, faces } = this.options;
+    const { color, glow = 0.15 } = faces[face]!;
+    const half = cell * 0.45;
+    const meshes = [loose(this.ctx.scope, this.place(i), [-half, half, -half, half, 0.02, 0.035], color, glow, "square")];
+    if (this.marks[face]! >= 0) meshes.push(this.sheet!.flat(this.marks[face]!, beside(this.place(i), 0, 0, 0.04), this.options.at.facing, cell * 0.86));
+    this.made[i]!.set(face, meshes);
+  }
+}

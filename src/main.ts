@@ -187,7 +187,7 @@ engine.runRenderLoop(() => {
   if (shell.running && dt > 0) {
     const look = input.takeLook();
     player.look(look.yaw, look.pitch);
-    game.tick(dt, { intent: input.intent(), interact: input.take("interact"), skip: input.take("skip"), help: input.take("help") });
+    game.tick(dt, { intent: input.intent(), interact: input.take("interact"), skip: input.take("skip"), help: input.take("help"), master: input.take("master") });
   }
   const eye = player.eye();
   // Reduced motion skips the roll. The screen goes dark for the moment of the flip instead.

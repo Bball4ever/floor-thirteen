@@ -72,6 +72,8 @@ export interface FloorInstance {
   farewell?: FloorDef["farewell"];
   /** Peaceful and timeless places only: perks earned here, free for the next run. */
   readonly gifts?: readonly PerkId[];
+  /** Timeless places only: whoever leaves now takes the Master key along. */
+  readonly masterKey?: boolean;
   /** Peaceful places only: how far in counts as leaving, if not the front door. */
   exit?: number;
   /** Peaceful places only: runs while the player leaves, for the last look. */

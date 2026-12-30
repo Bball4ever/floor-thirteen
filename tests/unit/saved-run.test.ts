@@ -97,7 +97,7 @@ describe("a saved run", () => {
   });
 
   it("is ignored when it's broken or makes no sense", () => {
-    const good: SavedRun = { seed: "a", difficulty: "easy", cleared: 2, losses: 1, skipped: [0], spent: ["coffee"], gifts: ["good-shoes"], opened: 2, found: ["ink-4"], metGuest: true, floors: ["x", "y", "z"] };
+    const good: SavedRun = { seed: "a", difficulty: "easy", cleared: 2, losses: 1, skipped: [0], spent: ["coffee"], gifts: ["good-shoes"], opened: 2, found: ["ink-4"], metGuest: true, masterKey: 0, floors: ["x", "y", "z"] };
     expect(parseRun(JSON.stringify(good))).toEqual(good);
     expect(parseRun(JSON.stringify({ ...good, spent: ["coffee", "wings"] }))!.spent).toEqual(["coffee"]);
     // Saved before the lobby gave anything away.
@@ -112,7 +112,7 @@ describe("a saved run", () => {
     const kept = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value), removeItem: (key: string) => kept.delete(key) });
     const store = new RunStore();
-    const old: SavedRun = { seed: "old", difficulty: "easy", cleared: 2, losses: 0, skipped: [], spent: [], gifts: [], opened: 0, found: [], metGuest: false, floors: ["x", "y", "z"] };
+    const old: SavedRun = { seed: "old", difficulty: "easy", cleared: 2, losses: 0, skipped: [], spent: [], gifts: [], opened: 0, found: [], metGuest: false, masterKey: 0, floors: ["x", "y", "z"] };
     store.keep(old);
     store.keep({ ...old, seed: "new", cleared: 0 });
     expect(new RunStore().value).toEqual(old);

@@ -404,8 +404,14 @@ export const CONFIG = {
     walk: 7,
     stepIn: 1.2,
   },
-  /** The hidden floor: how many windows across, how many beds, and seconds for a wall to sink. */
-  between: { mirror: 4, windows: 5, beds: 5, sink: 1.6 },
+  /** The hidden floor: how many windows across, how big the lamp board is and how much of it is wall, how many beds, and seconds for a wall to sink. */
+  between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, beds: 5, sink: 1.6 },
+  /** What the last guest gives to anyone who learns their name: how many puzzle steps it solves. */
+  masterKey: { uses: 3 },
+  /** Leaving a place without a clock takes the same key twice, this close together. */
+  leaveSeconds: 4,
+  /** Nine lights in the elevator, on every third ride: which rides, how many presses from done they start, and the time they are worth. */
+  lift: { rides: [1, 4, 7, 10], presses: [3, 4, 5, 6], seconds: 20 },
   /** Things the last guest hid on the walls of later floors. */
   secrets: {
     /** How far in they may be if there is room, and how far apart the places tried are. */
@@ -432,6 +438,8 @@ export const CONFIG = {
     safesForGift: 5,
   },
   lobby: {
+    /** The lessons: meters to walk, seconds to run, and how long each one stays, at least and to be read. */
+    lessons: { walk: 3, run: 0.8, least: 1.5, read: 11 },
     /** How far the front door is from the elevator, and where a run starts. */
     exit: 12,
     start: 10.4,
@@ -603,6 +611,8 @@ export const CONFIG = {
   },
   loop: {
     maxStep: 1 / 60,
+    /** The most presses any one part of a puzzle could take. */
+    mostSteps: 300,
     /** A longer gap than this is a hiccup, not play time. */
     maxFrame: 0.5,
   },

@@ -17,51 +17,6 @@ export function makeReflection(rng: Rng, size: number): Windows {
   }
 }
 
-/** How long each unbroken run is, in order. */
-export function runs(line: readonly boolean[]): number[] {
-  const out: number[] = [];
-  line.forEach((on, i) => {
-    if (on && line[i - 1]) out[out.length - 1]!++;
-    else if (on) out.push(1);
-  });
-  return out.length ? out : [0];
-}
-
-export interface Counts {
-  readonly rows: readonly (readonly number[])[];
-  readonly columns: readonly (readonly number[])[];
-}
-export const countRuns = (windows: Windows): Counts => ({ rows: windows.map(runs), columns: windows[0]!.map((_, x) => runs(windows.map((row) => row[x]!))) });
-
-/** How many ways there are to light the windows so that every count fits. Stops at two. */
-export function waysToLight({ rows, columns }: Counts): number {
-  const size = columns.length;
-  const lines = Array.from({ length: 2 ** size }, (_, bits) => Array.from({ length: size }, (_, i) => !!(bits & (1 << i))));
-  const options = rows.map((row) => lines.filter((one) => runs(one).join() === row.join()));
-  let ways = 0;
-  const go = (chosen: boolean[][]): void => {
-    if (ways > 1) return;
-    if (chosen.length === rows.length) {
-      if (columns.every((column, x) => runs(chosen.map((row) => row[x]!)).join() === column.join())) ways++;
-      return;
-    }
-    for (const option of options[chosen.length]!) go([...chosen, option]);
-  };
-  go([]);
-  return ways;
-}
-
-/** Windows that can be worked out from their counts alone. */
-export function makeWindows(rng: Rng, size: number): Windows {
-  for (;;) {
-    const rows = Array.from({ length: size }, () => Array.from({ length: size }, () => rng() < 0.55));
-    const counts = countRuns(rows);
-    // Full and empty lines give too much away.
-    const free = [...counts.rows, ...counts.columns].filter(([first]) => first === 0 || first === size).length;
-    if (free <= 1 && waysToLight(counts) === 1) return rows;
-  }
-}
-
 const SLEEPERS: readonly Picture[] = ["hat", "umbrella", "teddy", "mug", "book", "candle", "shoe", "clock"];
 
 export interface Beds {
@@ -103,10 +58,14 @@ export const LINES: Readonly<Record<string, readonly string[]>> = {
 };
 export const NAMES = ["NORMA", "EDITH", "CLARA", "WILMA", "HOMER"] as const;
 
+/** How the pages found their way into the rooms: three on the way in, and the last two on the pillow. */
+export const PAGES_BEFORE = 3;
+
 /** Who the last guest was, this run. */
 export const makeGuest = (rng: Rng): string => pick(rng, NAMES);
 
 export interface NameLock {
+  /** The letter, a line to a page. */
   readonly lines: readonly string[];
   /** What each wheel can show. */
   readonly wheels: readonly (readonly string[])[];
@@ -121,7 +80,7 @@ export function makeNameLock(rng: Rng, name: string): NameLock {
     return line;
   });
   const wheels = [...name].map((letter) => {
-    const others = shuffled(rng, [..."ABCDEHILMNORSTW"].filter((one) => one !== letter)).slice(0, 5);
+    const others = shuffled(rng, [..."ABCDEHILMNORSTW"].filter((one) => one !== letter)).slice(0, 7);
     const wheel = shuffled(rng, [letter, ...others]);
     // Never right before anyone has touched it.
     return wheel[0] === letter ? [...wheel.slice(1), letter] : wheel;

@@ -195,19 +195,19 @@ const budgetCuts: FloorDef = {
       {
         where: "The first wall ahead, left side. The key hangs up high, by the MANAGERS ONLY sign. Grab it before you shrink.",
         clue: "A key hangs up high, for important people. Are you still important?",
-        usables: [key], step: key, calm: CONFIG.breather.reach,
+        needs: { size: 1 }, usables: [key], step: key, calm: CONFIG.breather.reach,
         hints: ["It's on the first wall, to the left, near the ceiling.", "You're shrinking. Small people can't reach it. Coffee helps.", "Stand under the sign that says MANAGERS ONLY, at full size."],
       },
       {
         where: "Middle room, right wall. Find the tiny door by the floor, and open it while you're small.",
         clue: "It's a tiny key, for a tiny door, down where nobody important looks.",
         note: "A tiny key, for a door in the baseboard.",
-        usables: [tinyDoor], step: tinyDoor, calm: CONFIG.breather.reach,
+        needs: { size: c.smallest }, usables: [tinyDoor], step: tinyDoor, calm: CONFIG.breather.reach,
         hints: ["The door is in the middle room, down by the floor.", "It's in the right wall. You have to be small to use it.", "Middle room, right wall, by the floor. Let yourself shrink first."],
       },
       {
         where: "Something standing on a desk is talking. Find it, get small, and walk under its desk to look.",
-        clue: `Look under me: ${riddle}`, placed: true, calm: CONFIG.breather.reach,
+        clue: `Look under me: ${riddle}`, placed: true, needs: { size: c.smallest }, calm: CONFIG.breather.reach,
         note: "Behind the tiny door: a memo about something on a desk.",
         get usables() { return search.usables; },
         get step() { return search.step; },
