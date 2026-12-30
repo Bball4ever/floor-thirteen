@@ -443,8 +443,16 @@ export const CONFIG = {
     /** How many of the keepsakes the elevator had no use for the machine wants, and from which wrong try on it holds on to the right ones. */
     wants: 3,
     patience: 3,
+    /** The bells teach their song: seconds for each one, and then a rest. */
+    song: { note: 0.7, rest: 1.6 },
+    /** How far from the middle of a tile still counts as standing on it. */
+    tile: 0.27,
     /** Standing this close to a portrait and looking at it opens the notebook at the pages about the manager. */
     near: 2.6,
+    /** How squarely, from 0 to 1. */
+    facing: 0.88,
+    /** This close to the next part of the escape room, the notebook stays on that. */
+    busy: 1.5,
     /** Pet the cat this often in a run, and it comes along. */
     catComes: 6,
     /** How long the last look lasts, and how fast the balloon rises. */

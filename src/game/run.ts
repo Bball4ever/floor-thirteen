@@ -25,7 +25,7 @@ export function secondsAt(position: number, floor: FloorDef, rules: readonly Sta
 export function riddleText(riddle: string, clue: string | undefined, extra: readonly string[]): string {
   const below = [...(clue ? [clue] : []), ...extra];
   if (below.length > 2) return below.join("\n");
-  return [clue || below.length > 1 ? riddle.replaceAll("\n", " ") : riddle, ...below].join("\n");
+  return [clue || below.length > 1 ? riddle.replaceAll("\n", " ") : riddle, ...below].filter(Boolean).join("\n");
 }
 
 /** What a floor with added rules says, before its clue is known. */

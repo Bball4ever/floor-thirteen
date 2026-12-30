@@ -5,6 +5,7 @@ import { makeRng } from "../../src/core/rng";
 import { TextPanel } from "../../src/core/text-panel";
 import { FLOORS } from "../../src/floors";
 import { LOBBY } from "../../src/floors/lobby";
+import type { RoofEscape } from "../../src/floors/escape";
 import type { Machine } from "../../src/floors/machine";
 import { NIGHT_ROOF, ROOF } from "../../src/floors/roof";
 import type { FloorInstance, Usable } from "../../src/floors/types";
@@ -50,18 +51,14 @@ describe("keepsakes", () => {
     }
   });
 
-  it("the machine wants three different ones, and its verse adds up to the turns", () => {
+  it("the machine wants three different ones, and the telescope and the crank want their numbers", () => {
     for (let i = 0; i < 300; i++) {
       const keepsakes = makeKeepsakes(makeRng(`k-${i}`), real);
       for (const { number } of keepsakes) expect(number >= 2 && number <= 8).toBe(true);
-      const { wanted, verse, turns } = makeOrder(makeRng(`o-${i}`), keepsakes, CONFIG.roof.wants);
+      const { wanted, dialed, crank } = makeOrder(makeRng(`o-${i}`), keepsakes, CONFIG.roof.wants);
       expect(new Set(wanted).size).toBe(CONFIG.roof.wants);
-      const at = (text: string): number => wanted[["first", "second", "third", "fourth"].indexOf(text)]!.number;
-      const [, a, b] = verse[0]!.match(/the (\w+) and the (\w+)\./)!;
-      const [, does, c] = verse[1]!.match(/Then (take away|add) the (\w+)\./)!;
-      expect(at(a!) + at(b!) + (does === "add" ? 1 : -1) * at(c!)).toBe(turns);
-      expect(new Set([a, b, c]).size).toBe(3);
-      expect(turns).toBeGreaterThan(1);
+      expect(new Set(dialed)).toEqual(new Set(wanted));
+      expect(wanted).toContain(crank);
     }
   });
 
@@ -96,7 +93,7 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the machine on t
     h.game.cleared = h.game.run.length;
     (h.game as unknown as { board(): void }).board();
     h.open();
-    const roof = h.game.instance as FloorInstance & { machine: Machine };
+    const roof = h.game.instance as FloorInstance & { machine: Machine; escape: RoofEscape };
     const grid = new NavGrid(roof.bounds, h.world.solids, CONFIG.player.halfWidth + 0.02);
     const field = grid.fieldTo(0, 0.7);
     /** Finds somewhere the player can walk to, looks, and presses the key. */
@@ -121,32 +118,37 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the machine on t
     h.run(8, { forward: 1, sprint: true, jump: true });
   };
 
-  it("keeps the gate shut until it has what it asked for and the right number of turns", () => {
+  it("can be solved step by step by somebody who has to walk everywhere, with the gate shut until the end", () => {
     for (const seed of ["a", "b", "c"]) {
-      const { h, machine, press } = arrive(seed);
-      walkOff(h);
-      expect(h.game.phase).toBe("floor");
-      expect(h.player.pos.z).toBeLessThan(CONFIG.roof.edge);
-      for (let i = 0; !machine.fed; i++) {
-        expect(i).toBeLessThan(20);
-        press(machine.step!);
-        h.run(1 / 60);
+      const { h, roof, machine, press } = arrive(seed);
+      const { escape } = roof;
+      expect(escape.trail.links.length).toBeGreaterThanOrEqual(12);
+      for (let i = 0, at = -1; !machine.open; i++) {
+        expect(i, escape.trail.clue).toBeLessThan(400);
+        if (escape.trail.at !== at) {
+          at = escape.trail.at;
+          walkOff(h);
+          expect(h.game.phase).toBe("floor");
+          expect(h.player.pos.z).toBeLessThan(CONFIG.roof.edge);
+        }
+        const { step } = escape.trail;
+        if (step) press(step);
+        // The tiles: from one row to the next, the way feet would.
+        else if (escape.trail.look) {
+          escape.answers.floor.right.forEach((col, row) => {
+            h.player.place([2.5, 3.35, 4.2][col]!, 0, 2.3 + row * 0.85, 0);
+            h.run(1 / 60);
+          });
+          expect(escape.trail.at).toBe(at + 1);
+        }
+        h.run(escape.trail.step ? 1 / 60 : 0.2);
       }
-      h.player.place(-4, 0, 5, 0);
-      h.run(1 / 60);
-      expect(h.hud().notebook!.lines).toEqual(machine.order.verse);
-      press(machine.step!);
-      h.run(CONFIG.lobby.bellWait + 0.1);
-      expect(machine.open).toBe(false);
-      press(machine.step!);
-      for (let i = 1; i < machine.order.turns; i++) h.run(1 / 60, {}, true);
-      h.run(CONFIG.lobby.bellWait + 0.1);
-      expect(machine.open).toBe(true);
+      h.run(1.1);
       walkOff(h);
       expect(h.game.phase).toBe("won");
       expect([h.pops, h.lost]).toEqual([[], []]);
     }
-  });
+  }, 60_000);
 
   it("every keepsake can be picked up again, and wrong ones come back, so nobody can get stuck", () => {
     const { h, machine } = arrive();
@@ -188,7 +190,7 @@ describe.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("the machine on t
       machine.usables.find(({ label }) => label.startsWith("Shine"))!.use();
       machine.usables.find(({ label }) => label.startsWith("Unscrew"))!.use();
     });
-    expect(texts).toEqual([`LEFT:\nTHE ${machine.order.wanted[0]!.name.toUpperCase()}`, `CRANK:\n${machine.order.turns} TURNS`]);
+    expect(texts).toEqual([`LEFT:\nTHE ${machine.order.wanted[0]!.name.toUpperCase()}`, `CRANK:\n${machine.crankTurns} TURNS`]);
     expect(machine.usables.length).toBe(CONFIG.roof.wants);
   });
 
