@@ -28,6 +28,8 @@ export class Stalker {
   private readonly field: Field;
   private readonly cost: Uint8Array | undefined;
   private untilReplan = 0;
+  /** Comes straight at you, this fast, for as long as it is set. */
+  charge = 0;
 
   constructor(
     private readonly ctx: FloorContext,
@@ -43,7 +45,7 @@ export class Stalker {
   }
 
   place(x: number, z: number): void {
-    Object.assign(this, { x, z });
+    Object.assign(this, { x, z, charge: 0 });
     this.untilReplan = 0;
     this.mesh.position.set(x, FIGURE_LIFT, z);
   }
@@ -69,15 +71,15 @@ export class Stalker {
     this.untilReplan -= dt;
     if (this.untilReplan <= 0) {
       this.untilReplan = CONFIG.stalkerReplanSeconds;
-      if (this.cost) avoidTheirEyes(this.ctx, this.nav, this.cost, this.options.sneakCost!, this.options.circles);
-      this.nav.fieldTo(pos.x, pos.z, this.field, this.cost);
+      if (this.cost && !this.charge) avoidTheirEyes(this.ctx, this.nav, this.cost, this.options.sneakCost!, this.options.circles);
+      this.nav.fieldTo(pos.x, pos.z, this.field, this.charge ? undefined : this.cost);
     }
     const near = Math.hypot(pos.x, pos.z) >= this.options.doorRadius;
     const to = this.nav.next(this.field, this.x, this.z) ?? (near ? pos : null);
     if (to) {
       const distance = Math.hypot(to.x - this.x, to.z - this.z);
       if (distance > 1e-3) {
-        const step = Math.min(distance, this.options.speed * dt) / distance;
+        const step = Math.min(distance, (this.charge || this.options.speed) * dt) / distance;
         this.x += (to.x - this.x) * step;
         this.z += (to.z - this.z) * step;
         this.mesh.rotation.y = Math.atan2(to.x - this.x, to.z - this.z);

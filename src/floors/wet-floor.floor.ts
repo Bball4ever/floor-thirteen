@@ -257,12 +257,14 @@ const wetFloor: FloorDef = {
 
     const trail: Trail = new Trail([
       {
+        where: "The wall left of the elevator. Open the valves in the clue's order. Each glass shows how full its pipe is.",
         clue: flow.clue,
         get usables() { return valves.usables; },
         get step() { return valves.step; },
         hints: ["The pipes are on the wall beside the elevator. Each has a water glass.", `Order them by water, ${flow.up ? "lowest" : "highest"} first.`, `Count from the left: ${inOrder.map((i) => i + 1).join(", ")}.`],
       },
       {
+        where: "The steamy mirror on the left wall. Read it backward. Then open the locker with that number, right of the elevator.",
         clue: "The mirror remembers a locker. It has everything backward.", placed: true,
         note: "The pipes are open, and the mirror is all steam.",
         get usables() { return search.usables; },
@@ -270,6 +272,7 @@ const wetFloor: FloorDef = {
         hints: ["The mirror hangs on the left wall. Read what's written in the steam.", "Mirrors turn numbers around. Which one comes first?", `Open locker ${numbers[0]}.`],
       },
       {
+        where: "Three pictures on the floor tiles fit the riddle. Step on each, then move on before the tile drops under you.",
         clue: pile.riddle, note: `In the locker: ${pile.riddle}\nThree pictures. Step on them, and let them go down.`,
         // Three tiles do it, not one press.
         look: { spot: { x: 0, y: 0, z: NEAR }, see: () => open() },
@@ -279,6 +282,7 @@ const wetFloor: FloorDef = {
         },
       },
       {
+        where: "The glass case is open. Go home over tiles you haven't used.",
         clue: "All gone. Take the card, and mind the way home.",
         hints: ["The case is open. Don't step on the tiles you used.", "There's always a second way home.", "Look for tiles nobody has touched."],
       },

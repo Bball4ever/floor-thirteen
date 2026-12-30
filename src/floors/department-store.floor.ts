@@ -251,6 +251,7 @@ const departmentStore: FloorDef = {
     const wear = (i: number): string => nameOf(clothes[i]!);
     const trail: Trail = new Trail([
       {
+        where: "The signs beside the elevator. Old price take away new price. Look behind the biggest saving.",
         clue: "SALE! Behind you: one of five saves you the most money. Look behind it.",
         get usables() { return deal.usables; },
         get step() { return deal.step; },
@@ -258,6 +259,7 @@ const departmentStore: FloorDef = {
       },
       {
         calm: CONFIG.breather.reach,
+        where: "The till on the right wall. Add those two sale prices, set the dials to the total, then ring it up.",
         clue: `Ring up the ${wear(ringUp[0])} and the ${wear(ringUp[1])} together. Sale prices, of course.`,
         get note() { return signs[0]; },
         get usables() { return till.usables; },
@@ -266,12 +268,14 @@ const departmentStore: FloorDef = {
       },
       {
         calm: CONFIG.breather.reach,
+        where: "The big mirror on the left wall. It has a keyhole.",
         clue: "There was a tiny key in the till. It fits someone very reflective.",
         get note() { return signs[1]; },
         usables: [glass.usable], step: glass.usable,
         hints: ["Something on a wall shows you yourself. It has a keyhole.", "It hangs straight across the store from the till.", "Unlock the mirror with the golden frame."],
       },
       {
+        where: "Clothes lie at the sides of the store. Dress the three dummies at the far end to fit your notes, then ring the bell.",
         clue: "Three notes, three dummies. Dress the window, then ring the bell.",
         get note() { return signs[2]; },
         get usables() { return [...things.usables, bell]; },
@@ -282,6 +286,7 @@ const departmentStore: FloorDef = {
         },
       },
       {
+        where: "The glass case is open. Then go home, and keep the staff in view.",
         clue: "The window is perfect. So is the exit.",
         hints: ["The staff only move while you aren't looking.", "Walk home slowly, and keep the staff in front of you.", "Shelves hide them, too. Take the widest way."],
       },

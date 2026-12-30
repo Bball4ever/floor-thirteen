@@ -6,6 +6,8 @@ import type { FloorContext, Notebook, Usable } from "../floors/types";
 export interface Link {
   /** At the top of the screen while this is what comes next. Under 15 words, one line. */
   readonly clue: string;
+  /** In plain words: the place to go, and what to do there. The clue says what the answer is about. In the notebook, for free. */
+  readonly where: string;
   /** What getting this far has told them. It stays in the notebook. */
   readonly note?: string;
   /** Everything that belongs to this part and can be pressed. All of it from the start, so nothing else gets hung too close. */
@@ -50,6 +52,10 @@ export class Trail {
 
   get clue(): string {
     return this.now.clue;
+  }
+
+  get where(): string {
+    return this.now.where;
   }
 
   get hints(): readonly string[] {

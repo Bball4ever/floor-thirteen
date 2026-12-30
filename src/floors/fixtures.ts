@@ -79,7 +79,7 @@ const BRASS = "#d9b05a";
 const INK = "#3a2a1c";
 
 /** Things that hang on walls and can be looked behind, under or into. Each has its own riddle. */
-export type Kind = "clock" | "mirror" | "telephone" | "map" | "calendar" | "bell" | "vent" | "fish" | "barometer" | "coat";
+export type Kind = "clock" | "mirror" | "telephone" | "map" | "calendar" | "bell" | "vent" | "fish" | "barometer";
 
 export interface Fixture {
   readonly at: WallAt;
@@ -91,7 +91,7 @@ export interface Fixture {
 
 const LABELS: Record<Kind, string> = {
   clock: "Look behind the clock", mirror: "Look behind the mirror", telephone: "Pick up the telephone", map: "Look behind the map", calendar: "Look behind the calendar",
-  bell: "Pull the bell cord", vent: "Look in the air vent", fish: "Look behind the fish", barometer: "Look behind the barometer", coat: "Check the coat pockets",
+  bell: "Pull the bell cord", vent: "Look in the air vent", fish: "Look behind the fish", barometer: "Look behind the barometer",
 };
 
 /** Hangs one on a wall. All of it is made of boxes, except the pictures. */
@@ -169,13 +169,6 @@ export function hang(scope: Scope, motions: Motions, kind: Kind, at: WallAt): Fi
       part([-0.16, 0.16, -0.25, 0.05, 0.06, 0.065], "#f7efd8", 0.15);
       part([-0.01, 0.01, -0.11, 0.02, 0.065, 0.075], "#b0413a");
       part([-0.02, 0.02, 0.14, 0.36, 0.05, 0.06], "#b0413a");
-      break;
-    case "coat":
-      still([-0.3, 0.3, 0.4, 0.46, 0.01, 0.05], WOOD);
-      part([-0.2, 0.2, -0.5, 0.34, 0.03, 0.15], "#3f5f86");
-      for (const x of [-0.28, 0.2]) part([x, x + 0.08, -0.3, 0.3, 0.04, 0.13], "#4d709a");
-      part([-0.015, 0.015, -0.45, 0.25, 0.15, 0.155], "#e8c25a");
-      aside = [0.62, 0, 0];
       break;
   }
   const moving = cluster(scope, at, parts);

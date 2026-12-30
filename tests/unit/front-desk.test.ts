@@ -9,6 +9,8 @@ const words = (text: string): number => text.split(/\s+/).length;
 const start = (floor = FLOORS.find(({ id }) => id === "upside-down")!, seed = "desk") => {
   const h = makeGame([floor], { seed, difficulty: "easy" });
   h.open();
+  // Past the floors without a clock, where hints are free.
+  h.game.cleared = CONFIG.difficulty.easy.calmFloors;
   h.game.timer.frozen = true;
   return h;
 };
@@ -47,12 +49,13 @@ describe("the front desk", () => {
     h.game.hit();
     h.run(0.1);
     expect(h.hud().desk!.text).toBe(paid);
+    h.game.cleared = 0;
     h.game.jumpTo("upside-down");
     h.run(0.1);
     expect(h.hud().desk).toBe(null);
     h.open();
     h.run(0.1);
-    expect(h.hud().desk).toMatchObject({ text: "", cost: costs[0] });
+    expect(h.hud().desk).toMatchObject({ text: "", cost: 0 });
   });
 
   it("offers louder after a while, but never takes the last of anyone's time", () => {

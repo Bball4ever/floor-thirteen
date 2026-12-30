@@ -18,6 +18,8 @@ export interface HudState {
   carrying: Picture | null;
   /** Clues found so far, on floors that hide them. */
   notebook: Notebook | null;
+  /** Where to go for whatever comes next, in plain words. */
+  where: string;
   /** Hints from the front desk, bought and for sale. */
   desk: DeskState | null;
   stamina: number;
@@ -86,7 +88,7 @@ export class Hud implements HudPort {
         <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg><span id="card-count"></span>
       </div>
       <div id="carrying" hidden><canvas width="128" height="128"></canvas><span></span></div>
-      <div id="notebook" hidden><b></b><p></p><ol></ol></div>
+      <div id="notebook" hidden><i></i><b></b><p></p><ol></ol></div>
       <div id="desk" hidden><b>Front desk</b><p></p><span></span></div>
       <div id="dot"></div>
       <div id="prompt"></div>
@@ -127,7 +129,7 @@ export class Hud implements HudPort {
     if (this.card.getAttribute("aria-label") !== label) this.card.setAttribute("aria-label", label);
     setText(this.cardCount, many);
     this.carry(state.carrying);
-    this.write(state.notebook);
+    this.write(state.notebook, state.where);
     this.ring(state.desk);
     this.timer.hidden = !state.time;
     const key = this.keys[state.promptKey];
@@ -167,21 +169,26 @@ export class Hud implements HudPort {
     const said = this.desk.querySelector("p")!;
     setText(said, text);
     said.hidden = !text;
-    const offer = cost === null ? "" : `${this.helpKey}  ${text ? "Ask again" : stuck ? "Stuck? Ask the front desk" : "Ask the front desk"} (-${cost})`;
+    const offer = cost === null ? "" : `${this.helpKey}  ${text ? "Ask again" : stuck ? "Stuck? Ask the front desk" : "Ask the front desk"} (${cost ? `-${cost}` : "free"})`;
     const sold = this.desk.querySelector("span")!;
     setText(sold, offer);
     sold.hidden = !offer;
   }
 
-  private write(notebook: Notebook | null): void {
-    const now = notebook ? JSON.stringify(notebook) : "";
+  private write(notebook: Notebook | null, where: string): void {
+    const now = notebook ? JSON.stringify([notebook, where]) : "";
     if (now === this.written) return;
     this.written = now;
     // Nothing in it yet: nothing to show.
-    this.notebook.hidden = !notebook || !(notebook.title || notebook.heading || notebook.lines.length);
+    this.notebook.hidden = !notebook || !(notebook.title || notebook.heading || notebook.lines.length || where);
     if (!notebook) return;
     const { title, heading, lines, enough } = notebook;
-    setText(this.notebook.querySelector("b")!, title ?? `Notes: ${lines.length}.${enough ? " You have what you need." : ""}`);
+    const place = this.notebook.querySelector("i")!;
+    setText(place, where);
+    place.hidden = !where;
+    const name = this.notebook.querySelector("b")!;
+    name.hidden = title === undefined && !lines.length;
+    setText(name, title ?? `Notes: ${lines.length}.${enough ? " You have what you need." : ""}`);
     const page = this.notebook.querySelector("p")!;
     setText(page, heading);
     page.hidden = !heading;

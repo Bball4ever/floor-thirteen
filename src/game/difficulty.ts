@@ -7,6 +7,8 @@ export interface Mode {
   name: string;
   /** What it changes, in a few plain words. */
   effect: string;
+  /** This many floors at the start of a run have no clock. What hunts there still does. */
+  calmFloors: number;
   /** Added to every floor's clock. Below zero takes time away. */
   extraSeconds: number;
   /** The front desk sells hints. */

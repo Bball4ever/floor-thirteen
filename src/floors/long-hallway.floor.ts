@@ -29,7 +29,7 @@ const GATE = 0.75;
 
 /** What waits on the wall behind each gate. Every one of them has something to say. */
 const CALLS: readonly { kind: Kind; at: ReturnType<typeof onLeft> }[] = [
-  { kind: "telephone", at: onRight(HALF, 13.5) }, { kind: "bell", at: onLeft(-HALF, 22.5) }, { kind: "coat", at: onRight(HALF, 31.4) },
+  { kind: "telephone", at: onRight(HALF, 13.5) }, { kind: "bell", at: onLeft(-HALF, 22.5) }, { kind: "barometer", at: onRight(HALF, 31.4) },
 ];
 /** Six room keys, on the left wall of the last room. */
 const KEYS = [1.85, 1.15].flatMap((y) => [32.9, 33.8, 34.7].map((z) => onLeft(-ROOM.halfWidth, z, y)));
@@ -206,6 +206,7 @@ const longHallway: FloorDef = {
       },
     });
     const gateLink = (i: number, call: ReturnType<typeof answer>, note: string, plainly: string): Link => ({
+      where: "Two guests hang on the next gate. Walk all the way like the one who'd say that. Then find the red light.",
       clue: line(i), note, usables: [call], step: call,
       get hints() {
         // Through the gate already: what's left is on the wall.
@@ -218,6 +219,7 @@ const longHallway: FloorDef = {
       gateLink(1, answer(1, says[1]!), `${says[0]}\n${line(1)}`, WALKS[walks[1]!]!.plainly),
       gateLink(2, answer(2, "The last number has legs."), `${says[1]}\n${line(2)}`, WALKS[walks[2]!]!.plainly),
       {
+        where: "The room keys on the left wall of the last room. Two numbers are in your notes. The last is that guest's legs.",
         clue: `Last number: the legs on your guest from gate ${counted + 1}. Find the key.`,
         note: `Last number: how many legs your guest from gate ${counted + 1} has.`,
         get usables() { return keys.usables; },
@@ -225,6 +227,7 @@ const longHallway: FloorDef = {
         hints: ["Your notes have the first two numbers, in order.", `Your guest from gate ${counted + 1} was the ${walks[counted]}. Count its legs.`, `Take the key to room ${rooms[0]}.`],
       },
       {
+        where: "The card is in this room. Go back through each gate the same way you came.",
         clue: "Checked out. The way back is as strange as the way in.",
         hints: ["Every gate still wants the same walk.", "Your notes say how each guest walks.", "Walk each gate the way you did coming in."],
       },

@@ -50,7 +50,9 @@ export const CONFIG = {
   difficulty: {
     easy: {
       name: "Easy",
-      effect: "30 more seconds on every floor, and hints for sale.",
+      effect: "No clock on the first two floors, 30 more seconds on the rest, and hints.",
+      /** This many floors at the start of a run have no clock. */
+      calmFloors: 2,
       extraSeconds: 30,
       hints: true,
       floorsBack: 0,
@@ -59,6 +61,7 @@ export const CONFIG = {
     normal: {
       name: "Normal",
       effect: "No hints. Lose a floor, and you try that floor again.",
+      calmFloors: 0,
       extraSeconds: 0,
       hints: false,
       floorsBack: 0,
@@ -68,6 +71,7 @@ export const CONFIG = {
     hard: {
       name: "Hard",
       effect: "10 fewer seconds, hits cost double, and losing sends you back a floor.",
+      calmFloors: 0,
       extraSeconds: -10,
       hints: false,
       floorsBack: 1,
@@ -153,7 +157,7 @@ export const CONFIG = {
   spikes: {
     height: 0.35,
     /** How far inside the edge of a patch the danger starts. */
-    inset: 0.2,
+    inset: 0.32,
   },
   chess: {
     /** Extra time for Chess Club, where watching is slow and there are three moves to make. */
@@ -218,6 +222,8 @@ export const CONFIG = {
     timeBonus: 230,
     /** How close to a book its back cover can be read. */
     readRange: 1.9,
+    /** Long rugs, where running makes no sound: how far to each side, and from front to back. */
+    rugs: [{ aside: 8.6, from: 7.6, to: 10.4 }, { aside: 8.6, from: 13.6, to: 16.4 }, { aside: 7.9, from: 20.2, to: 21.6 }],
     /** Noise from one book, and from getting it wrong. */
     book: 0.2,
     wrongStory: 0.4,
@@ -511,12 +517,16 @@ export const CONFIG = {
     /** From one word on a board to the next. */
     wordSpacing: 0.92,
     /** Extra time for a poem, three riddles, one errand and being caught on purpose. */
-    timeBonus: 65,
+    timeBonus: 43,
     /** Slower than walking, but it never stops, and it goes the long way around to come up from behind. */
     speed: 3,
     sneakCost: 10,
     /** It keeps this far from anyone facing it, until it is behind them. */
     circles: 4,
+    /** While you see its footprints this close, it comes straight at you instead. */
+    seen: { within: 12, speed: 3.4, /** Seconds it keeps coming after a wall or a turn hides it. */ lingers: 2 },
+    /** What you have to be looking toward: as tall as this, so looking straight ahead counts up close, too. */
+    feet: 1.6,
     halfWidth: 0.3,
     earshot: 0,
     doorRadius: 3,

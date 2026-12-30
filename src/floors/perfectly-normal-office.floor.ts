@@ -15,6 +15,7 @@ import { brief, OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { nameOf, Things } from "../puzzles/things";
 import { beside, fixed, hang, hangPictures, onFar, onLeft, onNear, onRight, type Kind } from "./fixtures";
 import { buildShell, hangPosters } from "./kit";
+import { armchair } from "./furniture";
 import { shape } from "./shapes";
 import { garland } from "./decor";
 import type { FloorDef, Usable } from "./types";
@@ -46,7 +47,7 @@ const HIDING = [
   { name: "air vent", riddle: "I breathe all day for the whole building.", spot: { x: -6.5, y: 1.55, z: 0.12 } },
   { name: "lamp", riddle: "I have a shade and I'm never in it.", spot: { x: 3, y: 1.1, z: 2.62 } },
   { name: "copier", riddle: "Show me anything. I'll say exactly the same.", spot: { x: -8, y: 1.15, z: 4 } },
-  { name: "coat rack", riddle: "I have many arms, and I only wear your clothes.", spot: { x: 8, y: 1.2, z: 4 } },
+  { name: "armchair", riddle: "I have two arms and I never hug anyone.", spot: { x: 7.7, y: 0.3, z: 3.85 } },
 ] as const;
 const DRAWER = { x: -4.85, y: 0.5, z: 3.98 };
 const FUSE_BOX = { x: 4.3, y: 1.4, z: 7.9 };
@@ -77,7 +78,7 @@ const EMPLOYEES: Partial<Record<Picture, string>> = {
 const FRAMES = [9.1, 10.2, 11.3, 12.4].map((z) => onLeft(-9, z));
 /** Three things on the wall across from them. */
 const FIXTURES = [9.6, 11.8, 14].map((z) => onRight(9, z));
-const KEPT: readonly Kind[] = ["calendar", "mirror", "coat", "barometer", "map", "telephone"];
+const KEPT: readonly Kind[] = ["calendar", "mirror", "bell", "barometer", "map", "telephone"];
 
 /** The last question. Each has one answer among the three, or it isn't asked. */
 export const LAST_QUESTIONS: readonly { readonly ask: string; of(name: string): number | string }[] = [
@@ -192,13 +193,11 @@ const office: FloorDef = {
     scope.round({ x: 3, z: 3, minY: 1.35, maxY: 1.75, low: 0.32, high: 0.2 }, "#f2d9a0", 0.7, 14);
     scope.box("copier", { minX: -9, maxX: -8.1, minY: 0, maxY: 0.95, minZ: 3.4, maxZ: 4.6 }, "#d8d4c8");
     scope.box("copier-lid", { minX: -9, maxX: -8.2, minY: 0.95, maxY: 1.02, minZ: 3.5, maxZ: 4.5 }, "#4a5358", { solid: false });
-    scope.box("coat-rack", { minX: 8.36, maxX: 8.44, minY: 0, maxY: 1.9, minZ: 3.96, maxZ: 4.04 }, "#7a5638");
-    for (const y of [1.45, 1.8]) scope.box("arm", { minX: 8.1, maxX: 8.7, minY: y, maxY: y + 0.05, minZ: 3.97, maxZ: 4.03 }, "#7a5638", { solid: false });
-    scope.box("coat", { minX: 8.05, maxX: 8.3, minY: 0.7, maxY: 1.5, minZ: 3.85, maxZ: 4.15 }, "#4f7a9a", { solid: false });
+    armchair(scope, { x: 8.3, z: 4 });
     const drawer = scope.box("drawer", { minX: DRAWER.x - 0.3, maxX: DRAWER.x + 0.3, minY: 0.35, maxY: 0.65, minZ: 4.04, maxZ: 4.1 }, "#a8713f", { solid: false, moves: true });
     /** What has been found so far: nothing, the key, or the fuse out of the drawer. */
     const found = { picture: null as Picture | null };
-    const under: readonly string[] = ["rug", "lamp"];
+    const under: readonly string[] = ["rug", "lamp", "armchair"];
     const hiding = new PickOne(ctx, HIDING.map(({ name, spot }) => ({ spot, label: `Look ${under.includes(name) ? "under" : name === "air vent" ? "in" : "behind"} the ${name}` })), HIDING.indexOf(hides), () => {
       found.picture = "key";
       if (hides.name === "air vent") vent.open("Mind the draft.");
@@ -392,59 +391,69 @@ const office: FloorDef = {
     const WHERE = ["on the left wall", "by the door you came through", "on the wall across from the first one"];
     const trail: Trail = new Trail([
       {
+        where: "Something in this first room is talking about itself. Go look there.",
         clue: `Who has the key? \u201c${hides.riddle}\u201d`,
         get usables() { return hiding.usables; },
         get step() { return hiding.step; },
         hints: ["The riddle is something in this room, talking about itself.", `It isn't the ${HIDING.find(({ name }) => name !== hides.name)!.name}.`, `Try the ${hides.name}.`],
       },
       {
-        clue: "Small key. Small lock.",
+        where: "The left desk, by the copier. Unlock the drawer that sticks out.",
+        clue: "It's a small key. Something on a desk has a small lock.",
         usables: [openDrawer], step: openDrawer,
         hints: ["A small key opens something small.", "Look at the desks, below the top.", "The lighter drawer that sticks out, on the desk by the copier."],
       },
       {
-        clue: "The fuse box only cares how many. Then it wants its fuse.",
+        where: "Far wall, right of the door. Turn each dial to how many there are in this room, then put in the fuse.",
+        clue: "Count what the fuse box asks for. Then it wants its fuse.",
         usables: [...dials.map(({ usable }) => usable), fuseBox],
         get step() { return dials.find(({ kind, value }) => value !== count(kind))?.usable ?? fuseBox; },
         hints: ["The dials say what to count. All of it is in this room.", `There are ${count("clocks")} clocks.`, `Clocks ${count("clocks")}, mugs ${count("mugs")}, plants ${count("plants")}. Then the fuse.`],
       },
       {
+        where: "Through the new door, on the left wall: four employees. Look behind the one who would say that.",
         clue: `Find this employee: \u201c${EMPLOYEES[staff[honest]!]!}\u201d`,
         get usables() { return employee.usables; },
         get step() { return employee.step; },
         hints: ["Four employees hang on the left wall. One of them would say that.", "Look behind that picture.", `Look behind the ${nameOf(staff[honest]!)}.`],
       },
       {
+        where: "The blue page by the door you came through. Bring it something from the table that makes warmth.",
         clue: "One page here is cold. Warm it up with something from the table.", note: notes[0],
         get usables() { return warmed ? [] : [...table.usables, warmNote]; },
         get step() { return table.carrying === "candle" ? warmNote : table.find("candle").usable; },
         hints: ["The cold page is blue. It hangs next to the door you came through.", "Which of those things could you light?", "Hold the candle to the cold page."],
       },
       {
+        where: "The right wall of this room. One of the three things there is talking about itself.",
         clue: `Look here next: ${wallRiddle}`, note: notes[1],
         get usables() { return third.usables; },
         get step() { return third.step; },
         hints: ["It's one of three things on the wall across from the employees.", "Read it again, and picture each one saying it.", `${across[behind]!.label}.`],
       },
       {
+        where: "The far door. Your notes say when. Turn the clock to that hour, then try the door.",
         clue: "Work out when this door opens. Set the clock, then try it.", note: notes[2],
         usables: [turnClock, tryDoor],
         get step() { return shown === due ? tryDoor : turnClock; },
         hints: ["In order: everyone arrives, the meeting starts, the door opens.", `The meeting starts at ${hour(arrive + wait)}:00.`, `Set the clock to ${due}:00. Then try the door.`],
       },
       ...answers.map((answer, i): Link => ({
+        where: `Last room. Take what the riddle describes off its peg, and bring it to the shelf ${WHERE[i]!}.`,
         clue: `A shelf wants: ${riddles[i]!}`,
         get usables() { return shelfUsables(i); },
         get step() { return things3.carrying === answer ? put[i]! : things3.find(answer).usable; },
         hints: ["It's one of the things on the pegs, talking about itself.", `The shelf is ${WHERE[i]!}.`, `Bring it the ${nameOf(answer)}.`],
       })),
       {
+        where: "Go to the shelf holding your answer.",
         clue: `Last question. Which of your three ${question.ask}?`, placed: true,
         get usables() { return last.usables; },
         get step() { return last.step; },
         hints: ["Answer at the shelf with that thing on it.", `Your three: ${names.join(", ")}.`, `It's the ${names[lastAnswer]!}.`],
       },
       {
+        where: "The glass case in this room is open.",
         clue: "All correct. Nothing was ever wrong here.",
         hints: ["The glass case is open.", "The card is on its stand, in this room.", "Take it back to the elevator. Nothing will stop you."],
       },

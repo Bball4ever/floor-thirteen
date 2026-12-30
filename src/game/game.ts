@@ -19,7 +19,7 @@ import type { LiveRule, StackedRule } from "../rules/types";
 import type { HudPort, HudState } from "../ui/hud";
 import type { Difficulty, Mode } from "./difficulty";
 import { Cabin } from "./cabin";
-import { FrontDesk } from "./front-desk";
+import { FrontDesk, type DeskState } from "./front-desk";
 import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
 import { SKIP_PROMPT, TAKE_PROMPT, WAIT_PROMPT } from "./prompts";
@@ -403,7 +403,7 @@ export class Game {
   hit(): boolean {
     if (!this.canBeHit()) return false;
     const { player, hud, sound } = this.parts;
-    if (this.spend("thick-skin")) hud.pop("Thick Skin");
+    if (!this.clockless && this.spend("thick-skin")) hud.pop("Thick Skin");
     else this.charge(this.mode.hitCost);
     this.protection = CONFIG.floor.hitProtection;
     player.place(0, 0, -0.1, 0);
@@ -414,6 +414,17 @@ export class Game {
     this.instance.onHit?.();
     for (const rule of this.live) rule.onHit?.();
     return true;
+  }
+
+  /** Nothing to run out of: places without a clock, and the first floors on Easy. */
+  private get clockless(): boolean {
+    return !!this.floor.timeless || !!this.floor.peaceful || (!this.inLobby && !this.floor.final && this.cleared < this.mode.calmFloors);
+  }
+
+  /** Hints cost time, so without a clock they are free. */
+  private get offer(): DeskState {
+    const { state } = this.desk;
+    return this.clockless && state.cost !== null ? { ...state, cost: 0 } : state;
   }
 
   /** Buys a hint. It never takes the last of anyone's time. */
@@ -593,7 +604,7 @@ export class Game {
         }
         this.protection = Math.max(0, this.protection - dt);
         this.grabWait = Math.max(0, this.grabWait - dt);
-        if (!this.floor.timeless && this.timer.tick(dt)) sound.tick();
+        if (!this.clockless && this.timer.tick(dt)) sound.tick();
         this.meter = null;
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
@@ -605,7 +616,7 @@ export class Game {
         if (interact) this.interact();
         // Clearing the floor beats running out of time on the same step.
         if (this.hasCard && player.pos.z < insideZ) this.leave("closing");
-        else if (this.floor.timeless) break;
+        else if (this.clockless) break;
         else if (this.timer.left <= 0 && this.spend("door-stop")) {
           this.timer.reset(CONFIG.perks.doorStop);
           this.parts.hud.pop(`+${CONFIG.perks.doorStop}`);
@@ -707,6 +718,7 @@ export class Game {
   }
 
   private charge(seconds: number): void {
+    if (this.clockless) return;
     this.timer.take(seconds);
     this.parts.hud.pop(`-${seconds}`);
   }
@@ -811,8 +823,10 @@ export class Game {
     const onFound = (kind: Hiding): void => {
       this.found.add(`${kind}-${at}`);
       const seconds = CONFIG.secrets[kind];
-      this.timer.give(seconds);
-      this.parts.hud.pop(`+${seconds}`);
+      if (!this.clockless) {
+        this.timer.give(seconds);
+        this.parts.hud.pop(`+${seconds}`);
+      }
       this.parts.sound.ding();
       if (kind === "safe" && this.finds.safe === CONFIG.secrets.safesForGift && !this.wears("door-stop")) {
         this.gifts = [...this.gifts, "door-stop"];
@@ -856,10 +870,10 @@ export class Game {
   private show(): void {
     const riding = this.phase === "ride";
     const { peaceful } = this.floor;
-    const untimed = peaceful || this.floor.timeless;
+    const untimed = this.clockless;
     const text = untimed ? "" : String(this.timer.shown);
     const urgent = !riding && !untimed && this.timer.urgent;
-    this.elevator.show(peaceful ? "▲ R" : this.floor.sign ? this.floor.sign : riding ? `▲ ${this.cleared + 1}` : this.floor.timeless ? "L" : text, urgent);
+    this.elevator.show(peaceful ? "▲ R" : this.floor.sign ? this.floor.sign : riding ? `▲ ${this.cleared + 1}` : this.floor.timeless ? "L" : untimed ? "\u2014" : text, urgent);
     if (!riding) this.elevator.sign.set(this.riddle, "#3a2a1c");
     const { level, pan } = this.warning;
     this.parts.sound.scrape(level, pan);
@@ -879,7 +893,8 @@ export class Game {
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),
       notebook: this.phase === "won" ? null : (this.cabin.notebook ?? this.safeInView() ?? (riding ? this.pages : (this.instance.notebook ?? null))),
-      desk: this.phase === "floor" ? this.desk.state : null,
+      where: this.phase === "floor" && !this.hasCard && !this.cabin.notebook && !this.safeInView() ? (this.instance.trail?.where ?? "") : "",
+      desk: this.phase === "floor" ? this.offer : null,
       stamina: this.parts.player.stamina,
       ...this.prompt(),
     });
