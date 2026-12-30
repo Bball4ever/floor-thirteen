@@ -33,7 +33,7 @@ export const THANKS: readonly string[] = [
   "In tiny letters: that's all of them. Meet me on the roof.",
 ];
 /** Where they were left. More than anyone needs, so missing one is fine. */
-const HALF_DONE: readonly number[] = [2, 3, 5, 6, 8, 10];
+const HALF_DONE: readonly number[] = [3, 4, 5, 6, 8, 10];
 
 /** Everything hidden like this in one run. */
 export const HIDDEN = INK.length + STASH.length;

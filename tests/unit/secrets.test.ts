@@ -88,7 +88,7 @@ describe("what the last guest hid", () => {
       return hidden(h.game)!;
     };
     let finished = 0;
-    for (const floor of [2, 3, 5, 6, 8, 10]) {
+    for (const floor of [3, 4, 5, 6, 8, 10]) {
       const secrets = board(floor - 1);
       const one = secrets.all.find(({ kind }) => kind === "half");
       expect(!!one, `floor ${floor}`).toBe(finished < TOTALS.half);
