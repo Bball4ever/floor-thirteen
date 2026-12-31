@@ -11,7 +11,7 @@ import { pickQuartets } from "../puzzles/couples";
 import { PictureSheet } from "../puzzles/pictures";
 import { nameOf } from "../puzzles/things";
 import { follow, PickOne, Trail } from "../puzzles/trail";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import { sconces, shape } from "./shapes";
 import { beside, fixed, hangPictures, onFar, onLeft, onRight } from "./fixtures";
 import { pennant } from "./decor";
@@ -75,6 +75,10 @@ const copycat: FloorDef = {
     const c = CONFIG.copycat;
     const bounds = { minX: -8, maxX: 8, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#a8653f", wall: "#d9b36c", ceiling: "#efe3c6", accent: "#c2477f", ground: "carpet" });
+    hangPosters(scope, bounds, "#c2477f", [
+      { wall: "left", along: 19.2, text: "Be yourself.\nSomebody else\nalready is." },
+      { wall: "right", along: 15.2, text: "Originals only.\nOriginals only." },
+    ]);
     // Everything on the left, and a slightly pinker version of it on the right.
     for (const z of [8.5, 11.5, 17, 21]) {
       pennant(scope, onLeft(bounds.minX, z, 2.7), "#8a4b2a", "#e8c25a", 0.9);

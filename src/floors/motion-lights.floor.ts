@@ -14,7 +14,7 @@ import { Bulbs, describeRow, drawRow, pickRows } from "../puzzles/bulbs";
 import { follow, PickOne, Trail } from "../puzzles/trail";
 import { WALL_RIDDLES } from "../puzzles/wall-riddles";
 import { beside, hang, hiddenNote, onFar, onLeft, onNear, onRight, type Kind } from "./fixtures";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef } from "./types";
 
@@ -89,6 +89,10 @@ const motionLights: FloorDef = {
     const c = CONFIG.motionLights;
     const bounds = { minX: -10, maxX: 10, maxZ: 26 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6d675d", wall: "#a89878", ceiling: "#8e8674", accent: "#e5c44c", ground: "carpet" });
+    hangPosters(scope, bounds, "#e5c44c", [
+      { wall: "left", along: 3.4, text: "Lights out at nine.\nAnd at ten.\nAnd now." },
+      { wall: "right", along: 22, text: "Do not feed\nthe dark." },
+    ]);
     for (const at of [onFar(-1.2, 8.35, 2.72), onFar(2.45, 8.35, 2.72), onFar(-0.6, 15.85, 2.72), onNear(-3, 16.15, 2.72)]) camera(scope, at);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, maxY: number, color: string) =>
       scope.box(name, { minX, maxX, minY: 0, maxY, minZ, maxZ }, color, PAINTS[name]);
