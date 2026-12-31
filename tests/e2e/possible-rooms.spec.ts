@@ -23,7 +23,10 @@ test("the possible rooms have their own door, and say what they are before anyth
   await expect(page.locator("#overlay")).toBeHidden();
   await expect(page.locator("#hud")).toContainText(NOTE);
   expect(await game(page, "game.floor.id")).toBe("possible-kitchen");
+  // One press only asks. Two within one frame count as one, so wait for the question, like a person would.
   await page.keyboard.press("q");
+  await expect(page.locator("#hud")).toContainText("Press it again to leave this room.");
+  expect(await game(page, "game.phase")).toBe("floor");
   await page.keyboard.press("q");
   await expect(page.locator("#rooms-news")).toContainText("You left the Kitchen", { timeout: 20_000 });
   // Nothing about it is remembered as a run.
