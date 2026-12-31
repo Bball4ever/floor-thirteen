@@ -171,8 +171,15 @@ export default suite({
   air: { beat: 0.6, beats: 18, voice: "box", notes: [[0, 0, 1], [1, 7, 1], [2, 7, 1], [3, 5, 1], [4, 9, 1], [5, 9, 1], [6, 4, 1], [7, 7, 1], [8, 7, 1], [9, 12, 3]] },
   stage: 1,
   timeBonus: CONFIG.suite.timeBonus.dinner,
-  look: { floor: "#d9d2c2", wall: "#c98f78", ceiling: "#f4ecdc", trim: "#b0413a", wood: "#6f4028", ground: "tiles" },
-  many: 5, deep: 7,
+  looks: [
+    { floor: "#d9d2c2", ground: "tiles", wall: "#e8b98f", paper: "tiled", ceiling: "#f4ecdc", accent: "#c9502f" },
+    { floor: "#b98a6a", ground: "tiles", wall: "#8fae8c", paper: "greenhouse", ceiling: "#bfe0ea", roof: "panes", accent: "#4f7a5c" },
+    { floor: "#8a6a4a", ground: "planks", wall: "#9a5a48", paper: "brick", ceiling: "#4a3a34", roof: "planks", accent: "#5f3d26" },
+    { floor: "#7a4a30", ground: "planks", wall: "#b0605a", ceiling: "#5a2f34", roof: "planks", accent: "#d9a441" },
+    { floor: "#7a4a30", ground: "planks", wall: "#b0605a", ceiling: "#5a2f34", roof: "planks", accent: "#d9a441" },
+  ],
+  trim: "#b0413a", wood: "#6f4028",
+  deep: 7,
   posters: [
     { wall: "door", along: -3.1, text: "Please don't\napplaud\nthe soup." },
     { wall: "door", along: 3.1, text: "Latecomers will\nbe seated\nin the oven mitts." },

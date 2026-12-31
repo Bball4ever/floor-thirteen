@@ -51,6 +51,8 @@ export const PLAQUES = [
   "Thank you\nfor pressing our buttons.",
 ];
 
+/** On the way to Floor 13, about the two who only live there. */
+export const LAST_RIDE = "The staff on 13 are shy.\nThe reader isn't.";
 export const RIDE_LINES = [
   "Thank you for riding.\nPlease keep riding.",
   "Your floor is ready.\nIt has been ready for some time.",
@@ -174,6 +176,8 @@ export class Game {
   guest = "";
   /** On the floor between, instead of the next one. */
   private detour = false;
+  /** Seconds won on this ride. A visit to the floor between doesn't lose them. */
+  private banked = 0;
   /** Wrong cards taken on this floor. */
   private fakes = 0;
   /** Has been all the way through the floor between, this run. */
@@ -325,6 +329,7 @@ export class Game {
     this.jumped = false;
     this.found.clear();
     this.detour = this.metGuest = false;
+    this.banked = 0;
     this.masterKey = 0;
     this.guest = makeGuest(makeRng(`${seed}/guest`));
     this.spent.clear();
@@ -474,6 +479,11 @@ export class Game {
     return !!this.floor.timeless || !!this.floor.peaceful || (!this.inLobby && !this.floor.final && this.cleared < this.mode.calmFloors);
   }
 
+  /** What the front desk could say now. */
+  private get hints(): readonly string[] {
+    return this.hasCard || !this.mode.hints ? [] : (this.instance.hints ?? []);
+  }
+
   /** Hints cost time, so without a clock they are free. */
   private get offer(): DeskState {
     const { state } = this.desk;
@@ -483,7 +493,7 @@ export class Game {
   /** Buys a hint. It never takes the last of anyone's time. */
   askForHelp(): void {
     if (this.phase !== "floor") return;
-    const cost = this.desk.call(this.timer.left);
+    const cost = this.desk.call(this.clockless ? Infinity : this.timer.left);
     if (cost === null) return;
     this.charge(cost);
     this.parts.sound.flip();
@@ -651,12 +661,15 @@ export class Game {
 
       case "opening":
         this.elevator.setOpen(Math.min(1, this.phaseTime / doorSeconds));
-        if (this.phaseTime >= doorSeconds) this.enter("floor");
+        if (this.phaseTime < doorSeconds) break;
+        if (!this.detour) this.banked = 0;
+        this.enter("floor");
         break;
 
       case "floor":
         if (this.floor.peaceful) {
           this.instance.update(dt);
+          this.desk.update(dt, this.hints);
           if (interact) this.interact();
           if (player.pos.z > (this.instance.exit ?? CONFIG.roof.edge)) {
             this.enter("won");
@@ -671,7 +684,7 @@ export class Game {
         this.instance.update(dt);
         for (const rule of this.live) rule.update(dt);
         for (const card of this.cards) card.mesh.rotation.y += dt;
-        this.desk.update(dt, this.hasCard || !this.mode.hints ? [] : (this.instance.hints ?? []));
+        this.desk.update(dt, this.hints);
         this.glow(this.wears("good-eyes") && this.phaseTime < CONFIG.perks.eyesSeconds);
         // Only a hole in a floor could cause this. Never let it end a run.
         if (player.pos.y < -5 || player.pos.y > 20) player.place(0, 0, -0.1, 0);
@@ -706,7 +719,12 @@ export class Game {
           }
           this.detour = false;
           this.board();
-          if (gifts.length) this.announce("A golden Master key was in your pocket. It solves three puzzles.");
+          if (this.banked) {
+            this.timer.give(this.banked);
+            this.lift?.dispose();
+            this.lift = null;
+          }
+          if (gifts.length) this.announce("A golden Master key! It solves three puzzles, on any floor but 13.");
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
@@ -795,7 +813,7 @@ export class Game {
     this.enter("ride");
     sound.silence();
     this.elevator.setOpen(0);
-    this.elevator.sign.set(RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
+    this.elevator.sign.set(floor.final ? LAST_RIDE : RIDE_LINES[this.cleared % RIDE_LINES.length]!, "#3a2a1c");
     this.elevator.plaque.set(PLAQUES[(this.cleared + Number(this.detour)) % PLAQUES.length]!, "#3a2a1c");
     this.scope?.dispose();
     this.floor = floor;
@@ -837,6 +855,7 @@ export class Game {
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
+      reward: (seconds) => this.reward(seconds),
       // Two things can be close at once. The closest one wins.
       warn: (level, pan) => {
         if (level > this.warning.level) Object.assign(this.warning, { level, pan: pan * player.gravity });
@@ -865,7 +884,7 @@ export class Game {
     this.remember();
   }
 
-  /** On every third ride there are lights to work on. They are worth time on the floor that comes next. */
+  /** On every third ride there is something to work on. It is worth time on the floor that comes next. */
   private hangLights(again: string): void {
     this.lift?.dispose();
     this.lift = null;
@@ -880,9 +899,9 @@ export class Game {
         if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
       },
     }, makeRng(`${this.seed}/${this.cleared}/lift${again}`), which, () => {
-      this.timer.give(CONFIG.lift.seconds);
-      this.parts.hud.pop(`+${CONFIG.lift.seconds}`);
-      this.announce("All nine. The elevator is impressed, and gives you more time.");
+      this.reward(CONFIG.lift.seconds);
+      if (this.phase === "ride" || this.phase === "opening") this.banked = CONFIG.lift.seconds;
+      this.announce(this.lift!.praise);
     });
   }
 
@@ -911,10 +930,7 @@ export class Game {
     const onFound = (kind: Hiding): void => {
       this.found.add(`${kind}-${at}`);
       const seconds = CONFIG.secrets[kind];
-      if (!this.clockless) {
-        this.timer.give(seconds);
-        this.parts.hud.pop(`+${seconds}`);
-      }
+      this.reward(seconds);
       this.parts.sound.ding();
       if (kind === "safe" && this.finds.safe === CONFIG.secrets.safesForGift && !this.wears("door-stop")) {
         this.gifts = [...this.gifts, "door-stop"];
@@ -923,6 +939,12 @@ export class Game {
       this.remember();
     };
     this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, rng, sound: this.parts.sound, say: (text) => this.announce(text), mistake: () => this.mistake(CONFIG.floor.mistakeCost), onFound }, kinds, spots);
+  }
+
+  private reward(seconds: number): void {
+    if (this.clockless) return;
+    this.timer.give(seconds);
+    this.parts.hud.pop(`+${seconds}`);
   }
 
   /** One page for every floor behind you, to read on the way up. */
@@ -984,7 +1006,8 @@ export class Game {
       notebook: this.phase === "won" ? null : (this.cabin.notebook ?? this.safeInView() ?? (riding ? this.pages : (this.instance.notebook ?? null))),
       where: this.phase === "floor" && !this.hasCard && !this.cabin.notebook && !this.safeInView() ? (this.instance.trail?.where ?? "") : "",
       desk: this.phase === "floor" ? this.offer : null,
-      masterKey: this.masterKey,
+      // It opens nothing on the last floor, or on the roof.
+      masterKey: this.floor.final || peaceful ? 0 : this.masterKey,
       canLeave: this.canLeave,
       stamina: this.parts.player.stamina,
       ...this.prompt(),

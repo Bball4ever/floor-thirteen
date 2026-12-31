@@ -113,7 +113,7 @@ describe("Lost and Found", () => {
     }
   });
 
-  it("hides things in only a few of many places, and looking in an empty one costs nothing", () => {
+  it("hides things in only a few of many places, and only the first empty one is free", () => {
     const { h, floor } = start();
     const { chairs, cabinet, shades, pots, frames } = floor.hidden;
     const all = [chairs, cabinet, shades, pots, frames];
@@ -124,11 +124,13 @@ describe("Lost and Found", () => {
       while (floor.trail!.at <= i) floor.nextStep!()!.use();
       if (!place) continue;
       const right = place.step!;
-      for (const one of place.usables.filter((other) => other !== right)) one.use();
+      const wrong = place.usables.filter((other) => other !== right);
+      const before = h.pops.length;
+      for (const one of wrong) one.use();
+      expect(h.pops.length - before).toBe(wrong.length - CONFIG.puzzle.freeLooks);
       expect(place.usables).toEqual([right]);
       expect(place.found).toBe(false);
     }
-    expect(h.pops).toEqual([]);
     for (const line of Object.values(EMPTY).flat()) expect(line.split(" ").length, line).toBeLessThan(15);
   });
 

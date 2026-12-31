@@ -69,7 +69,7 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 4 | Perfectly Normal Office | An escape room with three locked rooms. Small noises make you doubt it. | Nothing |
 | 5 | Motion Lights | The lights only stay on while you're moving. Something shuffles closer in the dark. | Being touched |
 | 6 | Dinner Theater | A kitchen, a greenhouse and a stage. What you cook and light is what you need at the end. | Nothing |
-| 7 | Wet Floor | Every tile falls shortly after you step on it, so you can't go back the way you came. | Falling |
+| 7 | Wet Floor | Every tile falls shortly after you step on it, so you can't go back the way you came. A fall brings the tiles back, but never what you sank. | Falling |
 | 8 | Budget Cuts | You keep shrinking. Coffee cups make you bigger again. Desks become cliffs. | Being stepped on by a wandering chair |
 | 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
 | 10 | The Long Hallway | Each stretch never ends unless you move the way its picture does. | Wasted time only |
@@ -133,7 +133,7 @@ When gravity flips, enemies flip too.
 ## Floor 13
 - Looks like a wrecked mix of the floors you just cleared.
 - Needs 3 keycards instead of 1. One long puzzle leads to all of them: two puzzles from earlier floors, then a riddle for the card, in the front, the middle and the back. Dropping a card doesn't stop the puzzle.
-- Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, except the last one, so nothing new starts on the way home. A visit gets 3 of these and never the same one twice. Exactly one of the 3 is a Locked pair. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
+- Two rules at once, chosen because they make each other worse. It starts with one pair, never one with the mannequins, and each keycard brings a new one after a calm 3 seconds, except the last one, so nothing new starts on the way home. A visit gets 3 of these and never the same one twice. Exactly one of the 3 is a Locked pair. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
 
 Mannequins and the Librarian only live here now: the Department Store and Quiet Please are gone, but whoever worked there moved in. **Noise** is the Librarian's rule: sprinting and jumping fill a meter, and she comes when it is full.
 
@@ -256,7 +256,7 @@ Where this differs from anything above, this section wins.
   3. Six objects lie around the room. Three stands each have a riddle. Put the right object on each and pull the lever.
 - **Department Store.** Three mannequins instead of eleven. Five pieces of clothing are lying around, and two of them belong to nobody. The dummies stand on plinths and never move. Three hidden notes give clues about which dummy in the shop window wears what. Dress all three, then ring the bell. That opens the case with the only keycard.
 - **Chess Club.** One keycard, in a locked case. Six squares on the board have symbols. A riddle says which piece you are and where you start, and you claim the one symbol that piece could move to. The other pieces don't count for this, and they never stand on a symbol. Three moves in a row open the case. A wrong one starts a new puzzle. Being captured doesn't. Charts by the door show how every piece moves.
-- **Wet Floor.** One keycard, in a locked case. Some tiles have pictures. A riddle says what kind of thing to sink. Sinking all three opens the case, and sinking a wrong one costs 5 seconds. There is always a way to sink all three and still walk home. Only the tile under your middle counts as sunk by you. A fall brings every tile and picture back, but an open case stays open.
+- **Wet Floor.** One keycard, in a locked case. Some tiles have pictures. A riddle says what kind of thing to sink. Sinking all three opens the case, and sinking a wrong one costs 5 seconds. There is always a way to sink all three and still walk home. Only the tile under your middle counts as sunk by you. A fall brings every tile back, but whatever you sank stays sunk, and an open case stays open.
 - **Nobody Here** replaces Small Talk. Something invisible hunts you, and only its footprints show. A poem in the notebook is missing three words, and a riddle for each word is hidden somewhere in the room. Nothing can be picked up until all three are found. All three words together fit only one of the six things on the desks. Carry that thing and let it catch you: it calms down and the case opens. The wrong thing is a normal hit, and goes back where it was. It is slower than walking, so signs can be read.
 - **Floor 13.** A new rule, **Locked**, can be paired with the Librarian, shrinking, the copy or the lights, but never the mannequins. Every stand is locked, real or fake, so the locks give nothing away. One riddle says which tool opens them all. Each visit has exactly one of these pairs, and never last, since there would be nothing left to lock.
 - **Everything else gets harder.** Upside Down asks for a sum. Motion Lights shows every wrong answer instead of the right one, with a new clue. Quiet Please has four books. Budget Cuts splits its sum over two walls. Copycat needs two pairs of buttons. More riddles everywhere.
@@ -329,7 +329,7 @@ Rules for all of it:
 - **No crates, boxes, suitcases or bins to search,** on any floor or in the lobby.
 - **At least three different puzzles per room,** and at least one that only works because of that floor's rule. No two rooms have the same chain.
 - **The room reacts:** solved things click, move, open or light up.
-- **Guessing costs.** When the clue asks for one of several things, a wrong one costs 5 seconds, or trying them all would beat reading. Something that isn't part of the current clue costs nothing.
+- **Guessing costs.** When the clue asks for one of several things, a wrong one costs 5 seconds, or trying them all would beat reading. The first empty hiding place on a floor's search is free. Something that isn't part of the current clue costs nothing.
 - **Clever people may skip ahead.** A lock opens for the right answer, even if its clue hasn't turned up. Everything before it then counts as solved, and the notebook fills in. Something that is only put there by an earlier puzzle, like a key in a lamp, isn't there before.
 - **The top line is short** and never says the floor's rule. Long clues go on the wall and in the notebook.
 - **Every wall thing keeps its space:** each floor lists all of its spots, so a hidden safe, cat, page or panel never lands on a puzzle.
@@ -379,6 +379,7 @@ Rules for all of it:
 62. (done) **Possible room adds:** eight rooms for Zane to try before any of them joins the game: kitchen, theater, greenhouse, mail room, museum at night, laundry room, carnival and clock tower. They have their own door on the title screen, with a warning that it is not the real game, and nothing in them counts. They are puzzles like the ones on 9½, except the museum and the carnival, where the thing that hunts you is the puzzle. Zane says which to keep.
 
 63. (done) **Three new floors out of Zane's favorites:** Zane played the eight possible rooms and picked. Dinner Theater replaces Quiet Please, The Carnival replaces the Department Store, and Staff Only replaces Upside Down. Each is four or five rooms in a row, with puzzles that need something from an earlier room. The page with possible rooms is gone, along with what Zane didn't like: the postcard code, the museum's tour, and last rooms that were all the same.
+64. (done) **The best version of the game:** Zane asked for a look through everything, a list of what would make it better, and the changes worth making. The list is `BETTER-LIST.md`.
 
 If unsure: clearer, kinder, and more to do.
 
@@ -521,3 +522,4 @@ Used unless Zane says otherwise.
 - **Step 61, Floor 9½ and the lobby:** the windows became lamps in straight lines, with one that is done across the room, the letter's pages hang in the rooms before the last, anyone can leave from anywhere, and the prize is a Master key that solves three parts of puzzles. Every third ride has nine lights to work on for extra time, and the lobby teaches the whole game in nine short lessons.
 - **Step 62, Possible room adds:** eight rooms behind their own button on the title screen, for Zane only and never part of a run. Each is three rooms in a row, like 9½, with new logic puzzles: dishes, pipes, frogs, shirts, ropes, towers, liars, levers and more. In the museum an armor has to be walked over plates, and in the carnival a mime has to be walked onto its mark. To drop a room, delete its file in `src/possible`.
 - **Step 63, Three new floors out of Zane's favorites:** Dinner Theater, The Carnival and Staff Only, with a new shell game, a strongman in place of the museum's armor, tents that look like tents, a real kitchen, colors shown in bold, a stage whose lamps point out letters, and socks and notes that hang through several rooms.
+- **Step 64, The best version of the game:** every room on the new floors looks like its own place and pays 15 seconds, the elevator takes turns between lights and pipes, Floor 9½ has dishes or frogs in place of its lamps, Floor 13 warns about who lives there and never opens with the mannequins, the roof has a front desk on Easy, and directions, riddles and wrong guesses are fairer.

@@ -40,7 +40,7 @@ export const PILES: readonly { riddle: string; sink: readonly Picture[]; keep: r
   { riddle: "Sink whatever would shatter if you dropped it.", sink: ["egg", "mug", "bottle", "glasses"], keep: ["scarf", "blanket", "shoe", "basket", "coin"] },
   { riddle: "Sky or sea, let it go. Everything else stays dry.", sink: ["moon", "star", "fish", "crab"], keep: ["chair", "teddy", "shoe", "key", "hammer"] },
   { riddle: "Sink whatever wears feathers, spots, scales or a shell of its own.", sink: ["ostrich", "giraffe", "fish", "crab"], keep: ["scarf", "balloon", "chair", "key", "hammer"] },
-  { riddle: "Two boxes, one for wood and one for thread. Sink what's in both.", sink: ["hammer", "saw", "needle", "scissors"], keep: ["egg", "moon", "candle", "mug", "heart"] },
+  { riddle: "One box is for wood, one for sewing. Sink whatever belongs in either.", sink: ["hammer", "saw", "needle", "scissors"], keep: ["egg", "moon", "candle", "mug", "heart"] },
   { riddle: "Sink only what you could open and close again.", sink: ["book", "umbrella", "scissors", "bottle"], keep: ["egg", "apple", "hammer", "brick", "coin"] },
 ];
 
@@ -252,22 +252,21 @@ const wetFloor: FloorDef = {
         tile.mesh.setEnabled(true);
         world.solids.add(tile.box);
         if (!tile.mark) continue;
-        // Every picture comes back too, unless the case is already open.
-        tile.mark.done = lock.open;
-        tile.mark.mesh.setEnabled(!lock.open);
+        // The tiles come back. Whatever was sunk stays sunk.
+        tile.mark.mesh.setEnabled(!tile.mark.done);
       }
     };
 
     const trail: Trail = new Trail([
       {
-        where: "The wall left of the elevator. Open the valves in the clue's order. Each glass shows how full its pipe is.",
+        where: "On your left as you step out. Open the valves in the clue's order. Each glass shows how full its pipe is.",
         clue: flow.clue,
         get usables() { return valves.usables; },
         get step() { return valves.step; },
         hints: ["The pipes are on the wall beside the elevator. Each has a water glass.", `Order them by water, ${flow.up ? "lowest" : "highest"} first.`, `Count from the left: ${inOrder.map((i) => i + 1).join(", ")}.`],
       },
       {
-        where: "The steamy mirror on the left wall. Read it backward. Then open the locker with that number, right of the elevator.",
+        where: "The steamy mirror, left wall. Read it backward. Open the locker with that number, right of the doors as you step out.",
         clue: "The mirror remembers a locker. It has everything backward.", placed: true,
         note: "The pipes are open, and the mirror is all steam.",
         get usables() { return search.usables; },

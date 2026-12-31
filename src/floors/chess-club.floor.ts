@@ -54,7 +54,7 @@ const MOVES: Record<Kind, string> = {
   queen: "You're the queen. Straight or slanted, as far as you like.",
   rook: "You're the rook. Straight lines only, as far as you like.",
   bishop: "You're the bishop. Slanted lines only, as far as you like.",
-  knight: "You're the knight. Two squares ahead, then one to the side.",
+  knight: "You're the knight. Two squares in a straight line, then one to the side.",
 };
 /** The same, short enough for the top of the screen. */
 const BRIEFLY: Record<Kind, string> = {
@@ -62,7 +62,7 @@ const BRIEFLY: Record<Kind, string> = {
   queen: "straight or slanted, any distance",
   rook: "straight lines, any distance",
   bishop: "slanted lines, any distance",
-  knight: "two ahead, one to the side",
+  knight: "two straight, one to the side",
 };
 const CHART: readonly Kind[] = ["king", "queen", "rook", "bishop", "knight"];
 const SYMBOLS = ["star", "moon", "heart", "bolt", "eye", "fish"] as const;
@@ -224,7 +224,7 @@ const chessClub: FloorDef = {
     const offered = (): readonly Usable[] => (puzzle.step < hops ? claims.filter((_, i) => i !== walk[puzzle.step]!.from && standsOn(squares[i]!)) : []);
     const trail: Trail = new Trail([
       {
-        where: "The wall left of the elevator. Each portrait lists who they beat. Look behind the one on nobody's list.",
+        where: "The wall left of the doors as you step out. Each portrait lists who they beat. Look behind the one on nobody's list.",
         clue: "Behind you: five portraits. Look behind the one nobody ever beat.",
         get usables() { return champion.usables; },
         get step() { return champion.step; },

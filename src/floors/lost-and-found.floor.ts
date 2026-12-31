@@ -20,7 +20,7 @@ import { follow, type Link, Trail } from "../puzzles/trail";
 import { beside, carry, fixed, hangPictures, hiddenNote, loose, onFar, onLeft, onNear, onRight, standLamp, treasure } from "./fixtures";
 import { armchair, plant } from "./furniture";
 import { drawers, Hiding } from "./hiding";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef, Usable } from "./types";
 
@@ -187,6 +187,10 @@ const lostAndFound: FloorDef = {
     const { scope, rng, riddleRng, sound } = ctx;
     const bounds = { minX: -8, maxX: 8, maxZ: 22 };
     buildShell(scope, bounds, 3.2, { floor: "#7c6a55", wall: "#b9c4b0", ceiling: "#e6dfcc", accent: "#4d7fa8", ground: "tiles" });
+    hangPosters(scope, bounds, "#4d7fa8", [
+      { wall: "right", along: 9.4, text: "Found: one glove.\nLost: one glove.\nNot the same glove." },
+      { wall: "left", along: 16, text: "If you lost hope,\nwe have three.\nDescribe yours." },
+    ]);
     // The ceiling has a collection of its own.
     for (const [x, z, color] of [[-6.8, 3.6, "#d4553f"], [2.6, 7.6, "#4d7fa8"], [-2.4, 11.9, "#e5c44c"], [6.7, 16.2, "#6aa85c"], [-6.5, 20.6, "#8a5a9a"]] as const) balloon(scope, { x, z }, 3.2, color);
     const faces = paintFaces(scope);
@@ -353,7 +357,7 @@ const lostAndFound: FloorDef = {
         hints: ["Every chair has something sitting on it.", "The riddle is about one of those things.", `Look under the chair with the ${nameOf(left[seat]!)}.`],
       }),
       link(cabinet, {
-        where: "The gray cabinet, right of the elevator. The riddle is one of the six things above it. Open the drawer with its first letter.",
+        where: "The gray cabinet, right as you step out. The riddle is one of the six things above it. Open its first letter.",
         clue: `Filed by letter: ${fileRiddle}`, note: "The little key fits the gray cabinet.",
         hints: ["The key is for the gray cabinet, beside the elevator.", "Solve the riddle. Which letter does the answer start with?", `The answer is ${filed}. Open drawer ${FILES[file]!.name}.`],
       }),
@@ -368,7 +372,7 @@ const lostAndFound: FloorDef = {
         hints: ["The logbook page is in your notes. The hooks are on the right.", "Work out which came first, then second, third and last.", `First the ${nameOf(hung[arrived[0]!]!)}, ${arrived.slice(1).map((i) => nameOf(hung[i]!)).join(", ")}.`],
       }),
       link(pots, {
-        where: "The map on the wall left of the elevator. The red pin is on a plant. Go look behind that plant.",
+        where: "The map, left of the doors as you step out. The red pin is on a plant. Go look behind that plant.",
         clue: "There's a pin in the map now. Somebody has been gardening.", note: symbol,
         hints: ["The map hangs beside the elevator. It has a red pin now.", "The elevator is at the bottom of the map. Green means plants.", `${["Near the elevator", "Halfway down the room", "At the far end"][Math.floor(watered / 2)]}, on the ${watered % 2 ? "right" : "left"}.`],
       }),

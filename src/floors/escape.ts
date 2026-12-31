@@ -271,12 +271,12 @@ export class RoofEscape {
       }),
       lock({ get usables() { return house.open ? [] : [house.usable]; }, get step() { return house.open ? null : house.usable; } }, {
         clue: "A little key. Somebody small lives up here, too.",
-        where: "The pigeon house, left of the elevator. Unlock its door.",
-        hints: ["Who else lives on a roof?", "Look back toward the elevator.", "Unlock the pigeon house, left of the elevator."],
+        where: "The pigeon house, left of the doors as you step out. Unlock it.",
+        hints: ["Who else lives on a roof?", "Look back toward the elevator.", "Unlock the pigeon house, left as you step out."],
       }),
       lock(compass, {
         clue: "The compass wants to know which way the pigeon flew.",
-        where: "The compass, right of the elevator. The pigeon's letter names four directions. Press them in that order.",
+        where: "The compass, right of the doors as you step out. The pigeon's letter names four directions. Press them in that order.",
         hints: ["Each line of the letter belongs to one direction.", "The sun gets up in the east.", `Press ${line(flown, (way) => way)}.`],
       }),
       lock(garden, {

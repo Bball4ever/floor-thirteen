@@ -1,6 +1,6 @@
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CONFIG } from "../config";
-import type { Paint, Pattern } from "../core/paint";
+import type { Paint, Pattern, WallPattern } from "../core/paint";
 import type { Box } from "../core/physics";
 import type { Scope } from "../core/scope";
 import { TextPanel } from "../core/text-panel";
@@ -9,6 +9,41 @@ import type { FloorInstance } from "./types";
 const T = 0.2;
 /** Outer half-width and height of the elevator front, which fills the gap in the near wall. */
 export const ELEVATOR_FRONT = { halfWidth: 1.5, height: 2.6 };
+
+/** What a part of a floor looks like. */
+export interface Section {
+  readonly floor: string;
+  readonly ground: Pattern;
+  readonly wall: string;
+  readonly paper?: "wallpaper" | WallPattern;
+  readonly ceiling: string;
+  /** Left out, it has office ceiling tiles, and lamps in them. */
+  readonly roof?: "canvas" | "panes" | "planks";
+  readonly accent: string;
+}
+
+/** Floor, ceiling and four walls, with a gap in the near wall for the elevator, in as many looks as there are sections. */
+export function buildSections(scope: Scope, { minX, maxX, maxZ }: FloorInstance["bounds"], height: number, looks: readonly Section[]): void {
+  const gap = ELEVATOR_FRONT;
+  const deep = maxZ / looks.length;
+  const wall = (name: string, box: Box, look: Section): void => void scope.box(name, box, look.wall, { paint: { pattern: look.paper ?? "wallpaper", accent: look.accent, height } });
+  // One piece to stand on, however many there are to look at.
+  scope.solid({ minX, maxX, minY: -T, maxY: 0, minZ: 0, maxZ });
+  looks.forEach((look, i) => {
+    const [minZ, to] = [i * deep, (i + 1) * deep];
+    const { accent } = look;
+    scope.box("ground", { minX, maxX, minY: -T, maxY: 0, minZ, maxZ: to }, look.floor, { solid: false, paint: { pattern: look.ground, accent } });
+    scope.box("ceiling", { minX, maxX, minY: height, maxY: height + T, minZ, maxZ: to }, look.ceiling, { glow: look.roof === "panes" ? 0.35 : 0, paint: { pattern: look.roof ?? "ceiling", accent } });
+    wall("wall-left", { minX: minX - T, maxX: minX, minY: 0, maxY: height, minZ, maxZ: to }, look);
+    wall("wall-right", { minX: maxX, maxX: maxX + T, minY: 0, maxY: height, minZ, maxZ: to }, look);
+  });
+  const [first, last] = [looks[0]!, looks.at(-1)!];
+  wall("wall-far", { minX, maxX, minY: 0, maxY: height, minZ: maxZ, maxZ: maxZ + T }, last);
+  wall("near-left", { minX, maxX: -gap.halfWidth, minY: 0, maxY: height, minZ: -T, maxZ: 0 }, first);
+  wall("near-right", { minX: gap.halfWidth, maxX, minY: 0, maxY: height, minZ: -T, maxZ: 0 }, first);
+  wall("near-top", { minX: -gap.halfWidth, maxX: gap.halfWidth, minY: gap.height, maxY: height, minZ: -T, maxZ: 0 }, first);
+  if (looks.some(({ roof }) => !roof)) hangLamps(scope, { minX, maxX, maxZ }, height, (z) => !looks[Math.min(looks.length - 1, Math.floor(z / deep))]!.roof);
+}
 
 /** Floor, ceiling and four walls, with a gap in the near wall for the elevator. */
 export function buildShell(
@@ -47,14 +82,15 @@ export function buildShell(
   if (indoors && colors.lamps !== false) hangLamps(scope, bounds, height);
 }
 
-function hangLamps(scope: Scope, { minX, maxX, maxZ }: FloorInstance["bounds"], height: number): void {
+function hangLamps(scope: Scope, { minX, maxX, maxZ }: FloorInstance["bounds"], height: number, where: (z: number) => boolean = () => true): void {
   const { apart, width, depth, headroom, color } = CONFIG.look.lamps;
   const places = [];
   const across = Math.max(1, Math.floor((maxX - minX) / apart));
   const along = Math.max(1, Math.floor(maxZ / apart));
   for (let i = 0; i < across; i++) {
     for (let j = 0; j < along; j++) {
-      places.push({ x: minX + ((i + 0.5) * (maxX - minX)) / across, y: height - 0.01, z: ((j + 0.5) * maxZ) / along });
+      const z = ((j + 0.5) * maxZ) / along;
+      if (where(z)) places.push({ x: minX + ((i + 0.5) * (maxX - minX)) / across, y: height - 0.01, z });
     }
   }
   scope.hangLamps(CreateBox("lamp", { width, height: 0.03, depth }, scope.scene), color, places, { x: width / 2, y: headroom, z: depth / 2 });

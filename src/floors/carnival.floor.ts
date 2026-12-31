@@ -116,8 +116,14 @@ export default suite({
   earliest: 11,
   stage: 3,
   timeBonus: CONFIG.suite.timeBonus.carnival,
-  look: { floor: "#9b7a52", wall: "#e2b98a", ceiling: "#f4e3c8", trim: "#d8605a", wood: "#7a4a30", ground: "planks" },
-  many: 4, deep: DEEP,
+  looks: [
+    { floor: "#9b7a52", ground: "planks", wall: "#fdf3df", paper: "stripes", ceiling: "#fdf3df", roof: "canvas", accent: "#d8605a" },
+    { floor: "#a8854f", ground: "planks", wall: "#fdf3df", paper: "stripes", ceiling: "#fdf3df", roof: "canvas", accent: "#e0a93c" },
+    { floor: "#9b7a52", ground: "planks", wall: "#fdf3df", paper: "stripes", ceiling: "#fdf3df", roof: "canvas", accent: "#8a83a8" },
+    { floor: "#7f9a5a", ground: "carpet", wall: "#fdf3df", paper: "stripes", ceiling: "#fdf3df", roof: "canvas", accent: "#59a7a0" },
+  ],
+  trim: "#d8605a", wood: "#7a4a30",
+  deep: DEEP,
   posters: [
     { wall: "door", along: -3.1, text: "No refunds.\nNo tickets,\neither." },
     { wall: "door", along: 3.1, text: "You must be\nthis tall\nto leave." },

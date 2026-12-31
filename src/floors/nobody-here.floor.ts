@@ -131,7 +131,7 @@ const nobodyHere: FloorDef = {
       ctx.say(`It holds the ${nameOf(wish)} tight. Nobody has ever looked happier.`);
     };
 
-    const WHERE = ["beside the elevator, to the right of the doors", "on the right wall, halfway in", "on the left wall, past the middle"];
+    const WHERE = ["right of the doors as you step out", "on the right wall, halfway in", "on the left wall, past the middle"];
     const trail: Trail = new Trail([
       ...boards.map(({ pickWord }, i): Link => ({
         where: `Board ${i + 1} has the lit lamp, ${WHERE[i]!}. Choose the word the riddle is about.`,

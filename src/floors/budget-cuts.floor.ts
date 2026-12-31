@@ -16,7 +16,7 @@ import { brief, OBJECT_NAMES, OBJECTS } from "../puzzles/riddles";
 import { nameOf } from "../puzzles/things";
 import { Breather, follow, PickOne, Trail } from "../puzzles/trail";
 import { beside, fixed, onFar, onLeft, onRight } from "./fixtures";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { Decoy, FloorDef, Usable } from "./types";
 
@@ -98,6 +98,11 @@ const budgetCuts: FloorDef = {
     const c = CONFIG.budget;
     const bounds = { minX: -10, maxX: 10, maxZ: 24 };
     buildShell(scope, bounds, HEIGHT, { floor: "#6f7f86", wall: "#d6c8a6", ceiling: "#e9e2cf", accent: "#b8573a", ground: "tiles" });
+    hangPosters(scope, bounds, "#b8573a", [
+      { wall: "left", along: 11.6, text: "We cut costs.\nThen corners.\nThen you." },
+      { wall: "right", along: 3.4, text: "Free coffee.\nIt's the last thing\nthat's free." },
+      { wall: "right", along: 20.4, text: "Think big.\nIt's cheaper\nthan being big." },
+    ]);
     // The company flags, one for each year.
     for (const [i, z] of [1.4, 2.6, 3.8, 5, 6.2].entries()) pennant(scope, onLeft(bounds.minX, z, 3), "#b8573a", "#f2ead2", 1.3 - i * 0.28);
     const slab = (name: string, minX: number, maxX: number, minZ: number, maxZ: number, minY: number, maxY: number, color: string) =>

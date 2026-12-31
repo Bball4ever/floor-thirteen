@@ -4,12 +4,13 @@ import type { Box } from "../core/physics";
 import { TextPanel } from "../core/text-panel";
 import { makeBeds, makeNameLock, makeReflection, PAGES_BEFORE, type NameLock, type Windows } from "../puzzles/between";
 import { shuffled } from "../puzzles/card-choice";
-import { LAMP_RULES, LampBoard } from "../puzzles/lamp-board";
+import { DISH_RULES, dishBoard, FROG_RULES, frogBoard } from "../puzzles/boards";
 import { Things } from "../puzzles/things";
 import { buildChambers, wallText, type Chamber } from "./chambers";
 import { onLeft, type WallAt } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
+import { boardRoom } from "./suite";
 import type { FloorContext, FloorDef, Usable } from "./types";
 
 const HALF = 5;
@@ -84,21 +85,19 @@ function mirrorRoom(ctx: FloorContext, z: number): Chamber {
   };
 }
 
-function lampRoom(ctx: FloorContext, z: number): Chamber {
-  const { lamps: size, share, cell } = CONFIG.between;
-  const board = new LampBoard(ctx, { half: HALF, z, size, share, cell });
-  return {
-    clue: "Nobody here sleeps well with a lamp in their eyes.",
-    notebook: { title: "The second room", heading: "The other wall has one that is done.", lines: [...LAMP_RULES], enough: false },
-    usables: board.usables,
-    get step() {
-      return board.step;
-    },
-    get done() {
-      return board.done;
-    },
-    after: "Every square is lit. The wall sees no reason to stay.",
-  };
+/** Either dishes or frogs. Nobody sells hints here, so there are none. The lamps that used to be here moved to the Dinner Theater. */
+function boardOf(ctx: FloorContext, z: number): Chamber {
+  const { frogs, plants, dishes, cells, pond } = CONFIG.between;
+  if (ctx.riddleRng() < 0.5) {
+    return boardRoom(ctx, z, (rng) => dishBoard(rng, dishes), (rng) => dishBoard(rng, 0), DISH_RULES, {
+      title: "The second room", clue: "Nobody here eats from the same dish twice.", after: "The table is set. The wall leaves without paying.",
+      where: "", hints: ["", "", ""],
+    }, cells.dishes);
+  }
+  return boardRoom(ctx, z, (rng) => frogBoard(rng, frogs, plants), (rng) => frogBoard(rng, pond.frogs, pond.plants), FROG_RULES, {
+    title: "The second room", clue: "Frogs like a plant of their own, and nobody next door.", after: "Every frog has a home. The wall hops away.",
+    where: "", hints: ["", "", ""],
+  }, cells.frogs);
 }
 
 function bedRoom(ctx: FloorContext, z: number): Chamber {
@@ -209,7 +208,7 @@ export const BETWEEN: FloorDef = {
     // Three pages, in any order, one in each room before the last.
     const hung = shuffled(ctx.riddleRng, lock.lines.map((_, i) => i)).slice(0, PAGES_BEFORE);
     [onLeft(-HALF, middle(0) + 2.4), onLeft(-HALF, middle(1) - 2.5), onLeft(-HALF, middle(2) + 2.85)].forEach((at, room) => hangPage(ctx, at, hung[room]! + 1, lock.lines[hung[room]!]!));
-    const rooms = [mirrorRoom(ctx, middle(0)), lampRoom(ctx, middle(1)), bedRoom(ctx, middle(2)), nameRoom(ctx, bounds.maxZ, lock, hung)];
+    const rooms = [mirrorRoom(ctx, middle(0)), boardOf(ctx, middle(1)), bedRoom(ctx, middle(2)), nameRoom(ctx, bounds.maxZ, lock, hung)];
     // Where the last guest lives: a bed, a lamp, and a great many sheets.
     const back = bounds.maxZ;
     shape(scope, "counter", { minX: -0.55, maxX: 0.55, minY: 0, maxY: 0.95, minZ: back - 0.6, maxZ: back }, "#6e3a2a");

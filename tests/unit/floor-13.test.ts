@@ -50,9 +50,13 @@ const CALM = C.warning + 0.05;
 const firsts: string[] = [];
 function during(name: string, sound = SILENT) {
   // Building a whole visit just to see its first pair is slow, so each seed is only ever tried once.
-  while (!firsts.includes(name)) firsts.push(order(`turn-${firsts.length}`)[0]!);
-  const seed = `turn-${firsts.indexOf(name)}`;
+  // The mannequins never come first, so for them any visit that has them is turned around.
+  const staff = name.startsWith("staff");
+  while (!firsts.some((all) => (staff ? all.includes(name) : all.startsWith(name)))) firsts.push(order(`turn-${firsts.length}`).join());
+  const seed = `turn-${firsts.findIndex((all) => (staff ? all.includes(name) : all.startsWith(name)))}`;
   const started = start(seed, sound);
+  const { pairs } = started.floor;
+  if (staff) pairs.unshift(...pairs.splice(pairs.findIndex((pair) => pair.name === name), 1));
   started.h.run(0.05);
   expect(started.floor.now!.name).toBe(name);
   started.h.player.place(0, 0, 10, 0);
@@ -279,6 +283,15 @@ describe("Floor 13's long puzzle", () => {
     expect(h.pops).toEqual([]);
     wait(spot.z - 1.2, 12);
     expect(h.pops.length).toBeGreaterThan(0);
+    // In front of the cards too, once their riddle is up.
+    solveTo(h, floor, 2);
+    h.run(C.breath + CONFIG.floor.safeStart, {}, false, 30);
+    const before = h.pops.length;
+    const stand = floor.cardGroups![0]![0]!;
+    for (const shape of floor.shapes) shape.place(stand.x + 5, stand.z);
+    h.player.place(stand.x, 0, stand.z - 1.2, 0);
+    h.run(CONFIG.breather.patience - 2, {}, false, 30);
+    expect(h.pops.length).toBe(before);
   });
 
   it("lets the Librarian rest too, and says what just opened", () => {
@@ -449,6 +462,7 @@ describe("Floor 13's pairs of rules", () => {
     for (let i = 0; i < 40; i++) {
       const pairs = order(`pairs-${i}`);
       expect(pairs.filter((name) => LOCKED.includes(name)).length).toBe(1);
+      expect(pairs[0]).not.toContain("staff");
       lockedAt.add(pairs.findIndex((name) => LOCKED.includes(name)));
       expect(pairs.length).toBe(3);
       expect(new Set(pairs).size).toBe(3);

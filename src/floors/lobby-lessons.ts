@@ -33,7 +33,7 @@ export class Lessons {
       { title: "What to read", lines: ["Everything to read is in this corner.", "On top: what the floor is like, and the clue.", "Under it: where to go, then the notes you found."] },
       { title: "Solving things", lines: ["Clues lead to notes, and notes lead to the keycard.", "The guest book is a clue. Count, then ring the bell.", "All four puzzles in here win you something."], done: solved, optional: true },
       { title: "On a real floor", lines: ["There is a clock at the top. Mistakes take time off it.", "Each wrong card costs more than the last.", "So work it out. Don't guess."] },
-      { title: "Things that chase you", lines: ["Getting caught costs time, and puts you back at the elevator.", "Most of them take a break when you solve something."] },
+      { title: "Things that chase you", lines: ["Getting caught costs time, and puts you back at the elevator.", "Some of them take a break when you solve something."] },
       { title: "Checking in", lines: ["Take the glowing keycard from its stand.", "Then walk into the elevator. That's every floor."], done: () => ctx.hasCard() },
     ];
   }

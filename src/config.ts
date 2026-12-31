@@ -115,6 +115,8 @@ export const CONFIG = {
   },
   /** Riddles, pictures and locks. */
   puzzle: {
+    /** Wrong hiding places that cost nothing, before each one is a mistake. */
+    freeLooks: 1,
     /** Extra seconds for a floor with a riddle to solve while things chase you. */
     think: 15,
     picture: { pixels: 256, border: 0.04, cube: 0.5, above: 0.75 },
@@ -220,9 +222,10 @@ export const CONFIG = {
     jump: 0.35,
     /** Past this the meter turns red and she shushes. */
     loud: 0.7,
-    drains: 8,
+    /** Going quiet at once is enough to lose her. Running on is not. */
+    drains: 3,
     drainDelay: 0.5,
-    speed: 4.8,
+    speed: 3.8,
     halfWidth: 0.3,
     /** She never starts closer than this. */
     startsAway: 14,
@@ -314,7 +317,7 @@ export const CONFIG = {
   look: {
     patternPixels: 128,
     /** How many meters of floor or wall one copy of each pattern covers. */
-    patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, paneling: 0.8, ceiling: 1.2 },
+    patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, paneling: 0.8, ceiling: 1.2, brick: 0.9, tiled: 0.8, stripes: 1.2, greenhouse: 2, canvas: 1.4, panes: 1.4 },
     /** Soft shadows around whatever stands on the floor: how far they reach, how dark, and how high above the floor they lie. */
     shadow: { reach: 0.45, dark: 0.42, lift: 0.022 },
     lamps: { apart: 4.5, width: 1.2, depth: 0.6, headroom: 0.3, color: "#fff3d2" },
@@ -360,7 +363,7 @@ export const CONFIG = {
     /** A calm moment after each keycard, before the next pair of rules begins. */
     warning: 3,
     /** The copy follows closer here than on its own floor, except while doors make you stand still. */
-    copyDelay: 3,
+    copyDelay: 5,
     mannequins: 9,
     shapes: 3,
     /** A short break from everything after each puzzle, in seconds. */
@@ -380,10 +383,14 @@ export const CONFIG = {
     walk: 7,
     stepIn: 1.2,
   },
-  /** The hidden floor: how many windows across, how big the lamp board is and how much of it is wall, how many beds, and seconds for a wall to sink. */
-  between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, beds: 5, sink: 1.6 },
+  /** The hidden floor: how many windows across, how big a lamp board is and how much of it is wall, how many dishes are there at the start, the frogs' pond and its plants, how wide the squares are, how many beds, and seconds for a wall to sink. */
+  between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, dishes: 7, frogs: 5, plants: 5, /** The example on the wall. */ pond: { frogs: 4, plants: 3 }, cells: { dishes: 0.52, frogs: 0.4 }, beds: 5, sink: 1.6 },
+  /** Paper for the winner: how many clumps, how much paper in each and how loosely, how wide it falls, how fast (at least, and up to this much more) and how much it turns. */
+  confetti: { clumps: 8, papers: 14, spread: { flat: 0.6, high: 0.4 }, wide: 2.6, falls: { least: 0.7, more: 0.6 }, turn: 2.5, glow: 0.5, seconds: 5 },
   /** The floors that are several rooms in a row: Dinner Theater, the Carnival and Staff Only. */
   suite: {
+    /** Seconds back for every room that is done, except the last. */
+    reward: 15,
     /** Extra time on each, on top of the clock for its place in the run. */
     timeBonus: { dinner: 460, carnival: 330, staff: 540 },
     /** How often a walk or a rope is stirred, for every square. */
@@ -414,8 +421,8 @@ export const CONFIG = {
   masterKey: { uses: 3 },
   /** Leaving a place without a clock takes the same key twice, this close together. */
   leaveSeconds: 4,
-  /** Nine lights in the elevator, on every third ride: which rides, how many presses from done they start, and the time they are worth. */
-  lift: { size: 3, scale: 0.55, rides: [1, 4, 7, 10], presses: [3, 4, 5, 6], seconds: 20 },
+  /** A puzzle in the elevator, on every third ride: which rides, how many presses from done the lights start, the time it is worth, and how wide a pipe is. Lights and pipes take turns. */
+  lift: { size: 3, scale: 0.55, rides: [1, 4, 7, 10], presses: [3, 4, 5, 6], seconds: 20, pipes: 0.26 },
   /** Things the last guest hid on the walls of later floors. */
   secrets: {
     /** How far in they may be if there is room, and how far apart the places tried are. */
@@ -505,8 +512,8 @@ export const CONFIG = {
     /** Looking where you're going, more or less. */
     ahead: 0.6,
     /** Looking up or down less than this is level, and more than `steep` is really looking up or down. In radians. */
-    level: 0.7,
-    steep: 0.85,
+    level: 0.5,
+    steep: 0.62,
     /** This close to either end you can always walk out. */
     edge: 0.5,
   },

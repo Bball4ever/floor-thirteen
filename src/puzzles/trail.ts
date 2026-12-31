@@ -21,6 +21,8 @@ export interface Link {
   readonly look?: { readonly spot: Vec3; see(): void };
   /** Something to stand still and work out. This close to it, in meters, nothing hunts you for a while. */
   readonly calm?: number;
+  /** Other places to stand and think. */
+  readonly near?: readonly Vec3[];
   /** What size to be, or which way up, for its steps to work. The Master key sees to that. */
   readonly needs?: { readonly size?: number; readonly gravity?: 1 | -1 };
   /** From a nudge to the plain answer. */
@@ -93,9 +95,9 @@ export class Trail {
 
   /** Standing at a puzzle that has to be worked out on the spot. Only the one that comes next counts. */
   thinkingAt(x: number, z: number): boolean {
-    const { calm, usables = [], look } = this.now;
+    const { calm, usables = [], look, near = [] } = this.now;
     if (!calm) return false;
-    return [...usables.map(({ spot }) => spot), ...(look ? [look.spot] : [])].some((spot) => Math.hypot(spot.x - x, spot.z - z) < calm);
+    return [...near, ...usables.map(({ spot }) => spot), ...(look ? [look.spot] : [])].some((spot) => Math.hypot(spot.x - x, spot.z - z) < calm);
   }
 
   /** Everything that isn't behind them. Clever people may try a later lock early. */
