@@ -6,7 +6,6 @@ import type { CardChoice } from "../../src/puzzles/card-choice";
 import { OBJECTS } from "../../src/puzzles/riddles";
 import { solveAll } from "./follow";
 import { makeGame, turnTo, type Harness } from "./harness";
-import { readPrint } from "./reading";
 
 type Instance = FloorInstance & { choice: CardChoice<unknown>; print: { text: string }[] };
 
@@ -18,46 +17,37 @@ const TURNED: Record<string, string> = { "0": "0", "1": "1", "6": "9", "8": "8",
 /** Works out the answer the way a person would: only from the clue and what is on show. */
 const SOLVERS: Record<string, (h: Harness, floor: Instance) => (item: unknown) => boolean> = {
   "upside-down": (h, floor) => {
-    const { choice } = floor;
     solveAll(h);
-    const clue = floor.clue!;
-    expect(/Add up/.test(clue)).not.toBe(/Take the smaller/.test(clue));
-    expect(clue).toContain("on the ceiling");
-    const work = (a: number, b: number): number => (/Add up/.test(clue) ? a + b : Math.max(a, b) - Math.min(a, b));
-    const seen = floor.notebook!.lines.filter((line) => line.includes("seen from the floor")).join(" ").match(/\d+/g)!;
-    expect(seen.length).toBe(2);
-    const turn = (text: string): number => Number([...text].reverse().map((digit) => TURNED[digit] ?? "not a digit").join(""));
-    // Turning only the answer over is the wrong order, and there is no card for it.
-    expect((choice.items as { total: number }[]).map(({ total }) => total)).not.toContain(turn(String(work(Number(seen[0]), Number(seen[1])))));
-    return (item) => (item as { total: number }).total === work(turn(seen[0]!), turn(seen[1]!));
+    expect(floor.clue).toContain("on the ceiling");
+    const notes = floor.notebook!.lines.join("\n");
+    const turn = (text: string): string => [...text].reverse().map((digit) => TURNED[digit] ?? "not a digit").join("");
+    const [first, second] = ["first", "second"].map((half) => turn(notes.match(new RegExp(`${half} half: (\\d\\d)`))![1]!));
+    return (item) => (item as { parts: string[] }).parts.join("") === `${first}${second}`;
   },
   "motion-lights": (h, floor) => {
-    const { choice } = floor;
     solveAll(h);
     const { lines } = floor.notebook!;
     expect(lines.length).toBe(3);
-    for (const line of lines) expect(words(line), line).toBeLessThan(15);
-    const [, start] = lines.join("\n").match(/started at (\d+):00\./)!;
-    const [, nap] = lines.join("\n").match(/fell asleep (\d+) hours after starting\./)!;
-    const [, gap, way] = lines.join("\n").match(/went out (\d+) hours? (before|after) the guard fell asleep\./)!;
-    const clock = (hour: number): number => ((hour + 23) % 12) + 1;
-    const asleep = clock(Number(start) + Number(nap));
-    const out = clock(asleep + (way === "after" ? 1 : -1) * Number(gap));
-    // Someone who stops halfway finds no card for it.
-    expect(choice.items).not.toContain(Number(start));
-    expect(choice.items).not.toContain(asleep);
-    return (item) => item === out;
+    const place = ["first", "second", "third", "last"];
+    return (item) => {
+      const row = item as boolean[];
+      return lines.every((line) => {
+        expect(words(line), line).toBeLessThan(15);
+        const one = line.match(/The (first|second|third|last) lamp is (on|off)\./);
+        if (one) return row[place.indexOf(one[1]!)] === (one[2] === "on");
+        const two = line.match(/The (two ends|middle two) (match|are different)\./)!;
+        const [a, b] = two[1] === "two ends" ? [row[0], row[3]] : [row[1], row[2]];
+        return (a === b) === (two[2] === "match");
+      });
+    };
   },
   "budget-cuts": (h, floor) => {
-    const { choice } = floor;
     solveAll(h);
-    const parts = floor.notebook!.lines.filter((line) => line.startsWith("Part")) as [string, string];
-    expect(parts.map((line) => line.slice(0, 6))).toEqual(["Part 1", "Part 2"]);
-    // What is written under the desk is the second one, on both sides.
-    expect(floor.print.map(({ text }) => text)).toEqual([parts[1], parts[1]]);
-    const answer = readPrint(parts);
-    expect(choice.items).toContain(answer);
-    return (item) => item === answer;
+    // The same memo is on both sides of the desk, and it is the clue.
+    const [memo] = floor.print.map(({ text }) => text);
+    expect(floor.print.map(({ text }) => text)).toEqual([memo, memo]);
+    expect(floor.clue).toContain(memo);
+    return (item) => OBJECTS[item as keyof typeof OBJECTS]!.includes(memo!);
   },
 };
 
@@ -66,7 +56,6 @@ describe.each(Object.keys(SOLVERS))("the riddle on %s", (id) => {
 
   it("always fits exactly one card, the real one, wherever it is", () => {
     const answers = new Set<string>();
-    const clues = new Set<string>();
     for (let i = 0; i < 40; i++) {
       const h = makeGame([floor], { seed: `riddle-${i}` });
       for (const place of h.game.instance.cardSpots.keys()) {
@@ -79,14 +68,10 @@ describe.each(Object.keys(SOLVERS))("the riddle on %s", (id) => {
         expect(instance.cardSpots[instance.choice.answer]).toBe(spot);
         expect(instance.decoys!.map((decoy) => decoy.spot)).toEqual(instance.cardSpots.filter((one) => one !== spot));
         expect(words(instance.clue!)).toBeLessThan(15);
-        clues.add(instance.clue!);
         answers.add(JSON.stringify(instance.choice.item));
       }
     }
     expect(answers.size).toBeGreaterThanOrEqual(5);
-    // Two kinds of puzzle in the rooms that used to have one.
-    // Its last clue says which.
-    if (id === "upside-down") expect(clues.size).toBe(2);
   }, 60_000);
 
   it("charges for a wrong card, makes you wait, and brings nothing back by mistake", () => {

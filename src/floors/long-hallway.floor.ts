@@ -31,17 +31,28 @@ const GATE = 0.75;
 const CALLS: readonly { kind: Kind; at: ReturnType<typeof onLeft> }[] = [
   { kind: "telephone", at: onRight(HALF, 13.5) }, { kind: "bell", at: onLeft(-HALF, 22.5) }, { kind: "barometer", at: onRight(HALF, 31.4) },
 ];
-/** Six room keys, on the left wall of the last room. */
-const KEYS = [1.85, 1.15].flatMap((y) => [32.9, 33.8, 34.7].map((z) => onLeft(-ROOM.halfWidth, z, y)));
+/** Eight room keys, on the left wall of the last room. */
+const KEYS = [1.85, 1.15].flatMap((y) => [32.7, 33.5, 34.3, 35.1].map((z) => onLeft(-ROOM.halfWidth, z, y)));
 
 /** How many legs a guest has, for the ones nobody could argue about. The rower's don't show, and a crab's are hard to count. */
 export const LEGS: Partial<Record<WalkName, number>> = { ostrich: 2, frog: 4, giraffe: 4 };
 
-/** Six room numbers. The first is right, and each of the others gets one thing wrong. */
+/** What there are that many of. Nobody has to count anything that isn't in their head already. */
+export const AS_MANY: Readonly<Record<string, readonly string[]>> = {
+  1: ["horns on a unicorn", "noses on your face"],
+  3: ["wheels on a tricycle", "corners on a triangle"],
+  5: ["toes on one foot", "rings on the Olympic flag"],
+  6: ["legs on a ladybug", "sides on one die"],
+  7: ["days in a week", "colors in a rainbow"],
+  8: ["legs on a spider", "arms on an octopus"],
+  9: ["squares in tic-tac-toe", "lives of a cat, they say"],
+};
+
+/** Eight room numbers. The first is right, and each of the others gets something wrong. */
 export function pickRooms(rng: Rng, last: number): string[] {
   const [a, b, c] = shuffled(rng, [1, 3, 5, 6, 7, 8, 9]) as [number, number, number];
   const other = 6 - last;
-  return [[a, b, last], [b, a, last], [a, b, other], [b, a, other], [a, c, last], [c, b, last]].map((digits) => digits.join(""));
+  return [[a, b, last], [b, a, last], [a, b, other], [b, a, other], [a, c, last], [c, b, last], [a, c, other], [c, b, other]].map((digits) => digits.join(""));
 }
 
 /** The other guest on a gate. The note there has to settle it, and a rower's feet never touch the ground either. */
@@ -184,7 +195,8 @@ const longHallway: FloorDef = {
     // Somebody whose legs can be counted, from any gate but the last. That one is still on everybody's mind.
     const counted = pick(riddleRng, [0, 1].filter((i) => LEGS[walks[i]!]));
     const rooms = pickRooms(riddleRng, LEGS[walks[counted]!]!);
-    const says = ["First number", "Second number"].map((which, i) => `${which}: ${rooms[0]![i]}.`);
+    // Whoever calls first may well talk about the second number.
+    const says = shuffled(riddleRng, ["First number", "Second number"].map((which, i) => `${which}: ${pick(riddleRng, AS_MANY[rooms[0]![i]!]!)}.`));
     const board = shuffled(riddleRng, rooms);
     const right = board.indexOf(rooms[0]!);
     const tags = new PictureSheet(scope, board.map((text) => ({ text })), "#d9a441");
@@ -220,12 +232,12 @@ const longHallway: FloorDef = {
       gateLink(1, answer(1, says[1]!), `${says[0]}\n${line(1)}`, WALKS[walks[1]!]!.plainly),
       gateLink(2, answer(2, "The last number has legs."), `${says[1]}\n${line(2)}`, WALKS[walks[2]!]!.plainly),
       {
-        where: "The room keys on the left wall of the last room. Two numbers are in your notes. The last is that guest's legs.",
+        where: "The room keys on the left wall of the last room. Work out all three numbers from your notes, and put them in order.",
         clue: `Last number: the legs on your guest from gate ${counted + 1}. Find the key.`,
         note: `Last number: how many legs your guest from gate ${counted + 1} has.`,
         get usables() { return keys.usables; },
         get step() { return keys.step; },
-        hints: ["Your notes have the first two numbers, in order.", `Your guest from gate ${counted + 1} was the ${walks[counted]}. Count its legs.`, `Take the key to room ${rooms[0]}.`],
+        hints: [`The first two numbers are ${rooms[0]![0]} and ${rooms[0]![1]}.`, `Your guest from gate ${counted + 1} was the ${walks[counted]}. Count its legs.`, `Take the key to room ${rooms[0]}.`],
       },
       {
         where: "The card is in this room. Go back through each gate the same way you came.",

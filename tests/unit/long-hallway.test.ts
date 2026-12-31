@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
-import longHallway, { confused, WALKS, type WalkName } from "../../src/floors/long-hallway.floor";
+import longHallway, { AS_MANY, confused, WALKS, type WalkName } from "../../src/floors/long-hallway.floor";
 import type { Usable } from "../../src/floors/types";
 import { sweepSpots } from "./drive";
 import { makeGame, turnTo } from "./harness";
@@ -153,7 +153,7 @@ describe("The Long Hallway", () => {
     for (const { caption } of Object.values(WALKS)) expect(caption.split(" ").length).toBeLessThan(13);
   });
 
-  it("has one key that fits all three numbers, and five that miss by one thing", () => {
+  it("has one key that fits all three numbers, and seven that miss by one thing", () => {
     // Counted by hand, away from the floor.
     const legs: Partial<Record<WalkName, number>> = { ostrich: 2, frog: 4, giraffe: 4 };
     for (let i = 0; i < 60; i++) {
@@ -162,11 +162,16 @@ describe("The Long Hallway", () => {
       expect(last).toBeDefined();
       floor.trail!.solve(2);
       expect(floor.clue).toContain(`gate ${floor.counted + 1}`);
-      const said = floor.notebook!.lines.join(" ").match(/(First|Second) number: \d/g)!.map((line) => line.at(-1)!);
-      expect(said.length).toBe(2);
+      const notes = floor.notebook!.lines.join("\n");
+      // Nobody hands out the numbers themselves.
+      expect(notes).not.toMatch(/number: \d/);
+      const said = ["First", "Second"].map((which) => {
+        const riddle = notes.match(new RegExp(`${which} number: (.+)\\.`))![1]!;
+        return Object.keys(AS_MANY).find((digit) => AS_MANY[digit]!.includes(riddle))!;
+      });
       const number = `${said.join("")}${last}`;
       const keys = floor.usables!.map(({ label }) => label.match(/\d+/)![0]);
-      expect(new Set(keys).size).toBe(6);
+      expect(new Set(keys).size).toBe(8);
       expect(keys.filter((key) => key === number)).toEqual([number]);
       expect(floor.rooms[0]).toBe(number);
     }

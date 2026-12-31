@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
-import budgetCuts, { finePrint } from "../../src/floors/budget-cuts.floor";
+import budgetCuts from "../../src/floors/budget-cuts.floor";
 import copycat from "../../src/floors/copycat.floor";
 import motionLights from "../../src/floors/motion-lights.floor";
 import { COUPLES, SPELLINGS } from "../../src/puzzles/couples";
@@ -8,7 +8,9 @@ import type { Picture } from "../../src/puzzles/art";
 import type { FloorDef, FloorInstance } from "../../src/floors/types";
 import { makeRng } from "../../src/core/rng";
 import { makeGame } from "./harness";
-import { readPrint } from "./reading";
+import { type Bulbs, describeRow, fitsAll, pickRows } from "../../src/puzzles/bulbs";
+import { OBJECTS } from "../../src/puzzles/riddles";
+import type { Trail } from "../../src/puzzles/trail";
 
 function start<T>(floor: FloorDef, seed = "test") {
   const h = makeGame([floor], { seed });
@@ -165,18 +167,66 @@ describe("the eyes in Motion Lights", () => {
     expect(h.pops).toEqual([]);
   });
 });
+describe("the bulbs", () => {
+  it("can always be lit, never start lit, and pressing one twice changes nothing", () => {
+    for (let i = 0; i < 40; i++) {
+      const { floor, h } = (() => { const h = makeGame([motionLights], { seed: `bulbs-${i}` }); h.open(); return { h, floor: h.game.instance as unknown as { bulbs: Bulbs[] } }; })();
+      for (const bulbs of floor.bulbs) {
+        expect(bulbs.on).toContain(false);
+        const before = [...bulbs.on];
+        for (const usable of bulbs.usables) {
+          usable.use();
+          if (bulbs.solved) break;
+          expect(bulbs.on).not.toEqual(before);
+          usable.use();
+          expect(bulbs.on).toEqual(before);
+        }
+        for (let n = 0; n < 9 && !bulbs.solved; n++) bulbs.step!.use();
+        expect(bulbs.solved).toBe(true);
+        expect(bulbs.on).not.toContain(false);
+      }
+      expect(h.pops).toEqual([]);
+    }
+  });
+
+  it("lead to notes that fit one card, and every one of the three is needed", () => {
+    for (let i = 0; i < 200; i++) {
+      const rng = makeRng(`rows-${i}`);
+      const rows = pickRows(rng, 5);
+      for (const row of rows) {
+        const notes = describeRow(rng, row, rows);
+        expect(notes.length).toBe(3);
+        expect(rows.filter((one) => fitsAll(one, notes))).toEqual([row]);
+        for (const note of notes) expect(rows.filter((one) => fitsAll(one, notes.filter((other) => other !== note))).length).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("stand where the lights stay on and nothing comes, for as long as anyone likes", () => {
+    const { h, floor } = start<{ dark: boolean; booths: { x: number; z: number }[]; shapes: { stalker: { x: number; z: number; place(x: number, z: number): void } }[] }>(motionLights);
+    h.game.timer.frozen = true;
+    h.run(CONFIG.floor.safeStart);
+    for (const [i, { x, z }] of floor.booths.entries()) {
+      const side = i ? 1 : -1;
+      floor.shapes[0]!.stalker.place(x + 2.5, z + side * 1.2);
+      h.player.place(x, 0, z + side, i ? Math.PI : 0);
+      h.run(20);
+      expect(floor.dark).toBe(false);
+      expect(h.pops).toEqual([]);
+    }
+  });
+});
+
 describe("the fine print in Budget Cuts", () => {
-  it("comes out right for every number, in good English", () => {
-    const rng = makeRng("sums");
-    for (let n = 2; n <= 9; n++) for (let i = 0; i < 40; i++) {
-      const parts = finePrint(n, rng);
-      const text = parts.join(" ");
-      expect(readPrint(parts), text).toBe(n);
-      for (const count of text.match(/\d+/g)!) expect(Number(count)).toBeGreaterThan(0);
-      expect(text).not.toMatch(/\b1 (people|teams)|\b1 of them quit/);
-      for (const line of parts.join("\n").split("\n")) expect(line.split(" ").length, line).toBeLessThan(15);
-      // One line each, with nothing on it that doesn't count.
-      for (const part of parts) expect(part).not.toContain("\n");
+  it("fits one card and nothing that stands on a desk", () => {
+    for (let i = 0; i < 40; i++) {
+      const h = makeGame([budgetCuts], { seed: `memo-${i}` });
+      const { choice, trail } = h.game.instance as unknown as { choice: { items: Picture[]; item: Picture }; trail: Trail };
+      trail.solve(2);
+      const fits = choice.items.filter((picture) => OBJECTS[picture]!.some((line) => trail.clue.includes(line)));
+      expect(fits).toEqual([choice.item]);
+      expect(new Set(choice.items).size).toBe(5);
+      for (const picture of choice.items) expect(trail.links[2]!.usables!.map(({ label }) => label).join()).not.toMatch(new RegExp(`\\b${picture}\\b`));
     }
   });
 
@@ -188,7 +238,7 @@ describe("the fine print in Budget Cuts", () => {
     h.run(1 / 60);
     expect(panels().length).toBe(2);
     expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
-    // The first part is behind the tiny door, and the second isn't there before it.
+    // It isn't there before the tiny door has been opened.
     h.player.size = CONFIG.budget.smallest;
     h.run(1 / 60);
     expect(panels().every((mesh) => !mesh.isEnabled())).toBe(true);
