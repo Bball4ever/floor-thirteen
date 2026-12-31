@@ -25,6 +25,8 @@ export interface SavedRun {
   masterKey: number;
   /** Every floor in order. If a new version would plan it differently, the save is no good. */
   floors: string[];
+  /** Seconds left on the floor it was put away on. Left out, the floor hasn't begun. */
+  clock?: number;
 }
 
 /** Only names that could be real, once each. */
@@ -42,14 +44,14 @@ export function parseRun(text: string | null): SavedRun | null {
     return null;
   }
   if (!saved || typeof saved !== "object") return null;
-  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, metGuest, masterKey, floors } = saved;
+  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, metGuest, masterKey, floors, clock } = saved;
   const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
   if (typeof seed !== "string" || !seed || !isDifficulty(difficulty) || !count(cleared) || !count(losses)) return null;
   const list = (value: unknown): value is unknown[] => Array.isArray(value);
   if (!list(floors) || !floors.every((id) => typeof id === "string") || cleared < 1 || cleared > floors.length) return null;
   // Losing goes back past a skipped floor, so it can lie ahead. Nobody can be waiting on one, though.
   if (!list(skipped) || !skipped.every((at) => count(at) && at < floors.length && at !== cleared) || !list(spent)) return null;
-  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [], metGuest: metGuest === true, masterKey: count(masterKey) ? Math.min(masterKey, CONFIG.masterKey.uses) : 0 };
+  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [], metGuest: metGuest === true, masterKey: count(masterKey) ? Math.min(masterKey, CONFIG.masterKey.uses) : 0, ...(typeof clock === "number" && clock > 0 ? { clock } : {}) };
 }
 
 const STORAGE_KEY = "floor-thirteen/run";

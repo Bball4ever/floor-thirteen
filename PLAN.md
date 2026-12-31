@@ -484,7 +484,7 @@ Used unless Zane says otherwise.
 - **Step 37, Copycat and Motion Lights:** four pictures a side with one riddle about two of them, and three lies to turn around.
 - **Step 38, The Long Hallway, Wet Floor and Budget Cuts:** two guests on every gate, tiles that almost fit, and memos with numbers that don't count.
 - **Step 39, Who runs this place:** a page from the last guest after every floor, and six portraits in the lobby.
-- **Step 40, Pick up where you left off:** close the tab and the title offers "Continue", at the start of the floor you had reached.
+- **Step 40, Pick up where you left off:** close the tab and the title offers "Continue", at the start of the floor you had reached, with the clock where it was.
 - **Step 41, Another look at the graphics:** a real hotel lobby by day and night, boxes on the shop shelves, a paneled barrier, and marks where the pictures were sold.
 - **Step 42, From the lobby to the roof:** a lobby with four puzzles to start in, and a rooftop, a balloon and the portraits at the end.
 - **Step 43, The big lock:** a keepsake from every floor on shelves in the elevator, and a machine on the roof that wants four of them and the right number of turns.

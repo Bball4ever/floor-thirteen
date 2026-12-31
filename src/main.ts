@@ -114,6 +114,9 @@ const game = new Game({
   },
 });
 
+// Leaving goes through a pause, so the clock is always saved as it was.
+shell.onPause = () => game.remember();
+
 /** How the last puzzle went. Never the answer, for anyone who wants to try again. */
 function whoWasIt(): string {
   const { portraits } = game.instance as { portraits?: Portraits };
@@ -142,8 +145,9 @@ function unfinished(): Unfinished | null {
   const run = runs.value;
   if (!run) return null;
   const place = run.cleared < run.floors.length ? `Floor ${run.cleared + 1}` : "The roof";
+  const left = run.clock ? `, with ${Math.ceil(run.clock)} seconds on the clock` : "";
   return {
-    text: `Welcome back. ${place} is still waiting. (${CONFIG.difficulty[run.difficulty].name})`,
+    text: `Welcome back. ${place} is still waiting${left}. (${CONFIG.difficulty[run.difficulty].name})`,
     resume: () => {
       unlockedNow.length = 0;
       if (game.resume(run)) return;

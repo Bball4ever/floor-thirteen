@@ -25,6 +25,14 @@ test("a run survives closing the page, until it's erased", async ({ page }) => {
   await expect(page.locator("#place")).toHaveText("Floor 5");
   expect(await order()).toBe(before);
 
+  // The clock is where it was, also after closing the page.
+  await expect.poll(() => page.evaluate(() => (window as any).__game.game.phase), { timeout: 20_000 }).toBe("floor");
+  await page.evaluate(() => (window as any).__game.game.timer.reset(33.5));
+  await page.reload();
+  await expect(page.locator("#overlay-text")).toContainText(/Floor 5 is still waiting, with 3[0-4] seconds/);
+  await play(page);
+  expect(await page.evaluate(() => (window as any).__game.game.timer.left)).toBeLessThanOrEqual(33.5);
+
   // Starting something new doesn't throw it away yet.
   await page.keyboard.press("Escape");
   await page.locator("#overlay-second").click();

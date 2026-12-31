@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import { ROOF } from "../../src/floors/roof";
 import { LOBBY } from "../../src/floors/lobby";
 import { parseRun, RunStore, type SavedRun } from "../../src/game/saved-run";
-import { makeGame, type Harness } from "./harness";
+import { makeGame, openGate, type Harness } from "./harness";
 
 const clear = (h: Harness): void => {
   h.open();
@@ -95,6 +96,75 @@ describe("a saved run", () => {
     expect(latest(h)).toMatchObject({ cleared: 2, skipped: [1], spent: ["wrong-floor"] });
   });
 
+  it("keeps the clock where it was, however often it is put away", () => {
+    const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
+    clear(h);
+    h.open();
+    h.run(5);
+    const { left } = h.game.timer;
+    h.game.remember();
+    expect(latest(h).clock).toBeCloseTo(left);
+    const other = makeGame(FLOORS, { seed: "other", ending: ROOF });
+    other.game.resume(latest(h));
+    expect(other.game.timer.left).toBeCloseTo(left);
+    // Put away again before the doors open.
+    other.run(1);
+    other.game.remember();
+    expect(latest(other).clock).toBeCloseTo(left);
+    // A look at the floor between doesn't fill it up either.
+    const inside = other.game as unknown as { detour: boolean; board(): void; leave(phase: string): void };
+    inside.detour = true;
+    inside.board();
+    other.open();
+    expect(latest(other).clock).toBeCloseTo(left);
+    inside.leave("closing");
+    other.run(1.5);
+    expect(other.game.timer.left).toBeCloseTo(left);
+    other.open();
+    other.run(1);
+    expect(other.game.timer.left).toBeLessThan(left);
+    // The next floor starts with a clock of its own.
+    clear(other);
+    expect(latest(other).clock).toBeUndefined();
+    expect(other.game.timer.left).toBe(other.game.run[2]!.seconds);
+  });
+
+  it("offers no second go at the elevator's puzzle after the floor has begun", () => {
+    const at = CONFIG.lift.rides[0];
+    const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
+    while (h.game.cleared < at) clear(h);
+    const lift = (one: Harness) => (one.game as unknown as { lift: unknown }).lift;
+    expect(lift(h)).not.toBe(null);
+    h.open();
+    h.game.remember();
+    const other = makeGame(FLOORS, { seed: "other", ending: ROOF });
+    other.game.resume(latest(h));
+    expect(lift(other)).toBe(null);
+  });
+
+  it("gives Wrong Floor back when it is put away mid-skip", () => {
+    const h = makeGame(FLOORS, { seed: "perks", perks: ["wrong-floor"], ending: ROOF });
+    clear(h);
+    h.open();
+    h.run(1 / 60, {}, false, 60, true);
+    h.game.remember();
+    expect(latest(h)).toMatchObject({ cleared: 1, skipped: [], spent: [] });
+  });
+
+  it("is not made again once the run is won", () => {
+    const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
+    h.game.cleared = h.game.run.length;
+    (h.game as unknown as { board(): void }).board();
+    h.open();
+    openGate(h);
+    h.player.place(0, 0, (h.game.instance.exit ?? CONFIG.roof.edge) + 0.1, 0);
+    h.run(1 / 60);
+    expect(h.game.phase).toBe("won");
+    const { length } = h.saves;
+    h.game.remember();
+    expect(h.saves.length).toBe(length);
+  });
+
   it("can wait on the roof", () => {
     const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
     const save = { ...latest(h) ?? h.saves[0]!, cleared: h.game.run.length };
@@ -133,6 +203,8 @@ describe("a saved run", () => {
     // Saved before the lobby gave anything away.
     expect(parseRun(JSON.stringify({ ...good, gifts: undefined, opened: undefined, found: undefined, metGuest: undefined }))!).toMatchObject({ gifts: [], opened: 0, found: [], metGuest: false });
     expect(parseRun(JSON.stringify({ ...good, found: ["ink-4", "ink-4", "ink-1", "panel-7", 3, "junk"] }))!.found).toEqual(["ink-4", "panel-7"]);
+    for (const clock of [0, -3, "9", null]) expect(parseRun(JSON.stringify({ ...good, clock }))).toEqual(good);
+    expect(parseRun(JSON.stringify({ ...good, clock: 12.5 }))!.clock).toBe(12.5);
     const bad = [{ seed: "" }, { seed: 4 }, { difficulty: "brutal" }, { cleared: 0 }, { cleared: 4 }, { cleared: 1.5 }, { losses: -1 }, { skipped: [2] }, { skipped: [3] }, { skipped: [-1] }, { skipped: null }, { spent: 3 }, { floors: "xyz" }, { floors: [1, 2, 3] }];
     for (const wrong of bad) expect(parseRun(JSON.stringify({ ...good, ...wrong })), JSON.stringify(wrong)).toBe(null);
     for (const text of [null, "", "{", "[]", "7", "null"]) expect(parseRun(text)).toBe(null);
