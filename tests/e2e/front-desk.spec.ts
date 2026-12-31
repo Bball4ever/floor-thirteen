@@ -17,7 +17,7 @@ test("on Easy, H buys a hint, and only out on a floor", async ({ page }) => {
   });
   await expect(page.locator("#desk span")).toHaveText("H  Ask the front desk (-5)", { timeout: 20_000 });
   await page.keyboard.press("KeyH");
-  await expect(page.locator("#desk p")).toHaveText("Two the same, side by side? The ones at both ends are the other kind.");
+  await expect(page.locator("#desk p")).toHaveText("Two alike, side by side? Put the other kind at both ends.");
   await expect(page.locator("#desk span")).toHaveText("H  Ask again (-10)");
   // Out of the way of whatever they are looking at.
   const box = (await page.locator("#desk").boundingBox())!;

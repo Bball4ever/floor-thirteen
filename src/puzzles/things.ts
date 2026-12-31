@@ -31,6 +31,8 @@ export class Things {
   readonly all: readonly Thing[];
   readonly slots: readonly Slot[];
   held: Thing | null = null;
+  /** Called whenever something was put down or picked up. */
+  changed?: () => void;
 
   /** `worn` moves a thing within its slot, like a hat up to a head. */
   constructor(private readonly ctx: FloorContext, items: readonly { picture: Picture; home: Vec3 }[], slots: readonly Vec3[] = [], private readonly worn?: (picture: Picture, slot: Vec3) => Vec3) {
@@ -85,6 +87,7 @@ export class Things {
     this.lay(thing, null);
     this.held = thing;
     this.ctx.sound.pickup();
+    this.changed?.();
   }
 
   /** Whatever is in hand goes back where it came from. */
@@ -109,6 +112,7 @@ export class Things {
     }
     this.held = null;
     this.ctx.sound.flip();
+    this.changed?.();
   }
 
   /** Takes everything off the slots again, except what should stay. */

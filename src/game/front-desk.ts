@@ -27,7 +27,8 @@ export class FrontDesk {
 
   /** Call every step, with the hints for what the player is working on now. */
   update(dt: number, hints: readonly string[]): void {
-    const at = hints.join("\n");
+    // The last one is the plain answer, and that can change while the task stays the same.
+    const at = hints.slice(0, -1).join("\n");
     if (at !== this.at) this.quiet = 0;
     this.quiet += dt;
     this.at = at;

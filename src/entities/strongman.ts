@@ -40,7 +40,7 @@ export class Strongman {
 
   update(dt: number): void {
     const { player, sound } = this.ctx;
-    const { speed, reach, wide, near, stride } = CONFIG.suite.strongman;
+    const { speed, reach, wide, near, stride, doorway } = CONFIG.suite.strongman;
     const { x, z } = player.pos;
     const { minX, maxX, minZ, maxZ } = this.yard;
     if (this.resting || x < minX || x > maxX || z < minZ || z > maxZ) return;
@@ -53,7 +53,8 @@ export class Strongman {
     if (Math.floor((this.walked + step) / stride) > Math.floor(this.walked / stride)) sound.crack();
     this.walked += step;
     this.x = Math.max(minX + wide, Math.min(maxX - wide, this.x + (dx / far) * step));
-    this.z = Math.max(minZ + wide, Math.min(maxZ - wide, this.z + (dz / far) * step));
+    // Never so near the way in that nobody can come back.
+    this.z = Math.max(minZ + doorway, Math.min(maxZ - wide, this.z + (dz / far) * step));
     this.mesh.rotation.y = Math.atan2(dx, dz);
     this.show();
   }

@@ -10,7 +10,7 @@ import { follow, Trail } from "../puzzles/trail";
 import { WallGrid } from "../puzzles/wall-grid";
 import { THICK, wallText, type Chamber } from "./chambers";
 import { onFar, onLeft, onRight, type WallAt } from "./fixtures";
-import { buildShell } from "./kit";
+import { buildShell, hangPosters } from "./kit";
 import { shape } from "./shapes";
 import type { FloorContext, FloorDef, FloorInstance, Usable } from "./types";
 
@@ -42,9 +42,14 @@ export interface Room extends Chamber {
 export type Puzzle = Pick<Room, "usables" | "step" | "done"> & Partial<Pick<Room, "carrying" | "walk" | "skip">> & { update?(dt: number): void; onHit?(): void };
 
 /** A puzzle, and what is written about it. */
-export function chamber(puzzle: Puzzle, { clue, title, heading, lines, after, where, hints }: Words): Room {
+export function chamber(puzzle: Puzzle, says: Words): Room {
+  const { clue, title, heading, lines, after, where } = says;
   return {
-    clue, after, where, hints,
+    clue, after, where,
+    // Asked for every time: some rooms have more than one round.
+    get hints() {
+      return says.hints;
+    },
     notebook: { title, heading, lines, enough: false },
     get usables() {
       return puzzle.usables;
@@ -135,7 +140,7 @@ export function boardRoom(ctx: FloorContext, z: number, make: (rng: FloorContext
 }
 
 /** Things on a table that belong in a row across the room, with notes about who goes where. */
-export function rowRoom(ctx: FloorContext, z: number, order: readonly Picture[], facts: readonly Fact<Picture>[], says: Omit<Words, "lines">, look: { readonly wood: string; /** Builds each place, and says how high up a thing stands there. */ place(z: number, i: number): number; readonly x: number; readonly wrong: string }): Room {
+export function rowRoom(ctx: FloorContext, z: number, order: readonly Picture[], facts: readonly Fact<Picture>[], says: Omit<Words, "lines">, look: { readonly wood: string; /** Builds each place, and says how high up a thing stands there. */ place(z: number, i: number): number; readonly x: number; readonly wrong: string; /** Told what is in each place, whenever that changes. */ named?(i: number, name: string): void }): Room {
   const { scope, sound } = ctx;
   const many = order.length;
   const apart = 1.2;
@@ -147,6 +152,7 @@ export function rowRoom(ctx: FloorContext, z: number, order: readonly Picture[],
   });
   const lying = [...order].sort();
   const things = new Things(ctx, lying.map((picture, i) => ({ picture, home: { x: -4.55, y: 1.07, z: z + (i - (many - 1) / 2) * (4.4 / many) } })), slots);
+  things.changed = () => things.slots.forEach(({ thing }, i) => look.named?.(i, thing ? nameOf(thing.picture) : ""));
   let complained = false;
   return chamber({
     get usables() {
@@ -192,6 +198,8 @@ export interface Suite extends Omit<FloorDef, "allows" | "build" | "accent"> {
   /** How many rooms, and how long each is. */
   readonly many: number;
   readonly deep: number;
+  /** Framed notices that have nothing to do with any of it. */
+  readonly posters: Parameters<typeof hangPosters>[3];
   /** Once every room is done, and what the keycard says before. */
   readonly finish: Pick<Words, "clue" | "hints">;
   readonly locked: string;
@@ -200,7 +208,7 @@ export interface Suite extends Omit<FloorDef, "allows" | "build" | "accent"> {
 }
 
 /** A floor of several rooms in a row. Solving one takes down the wall to the next, and the keycard waits behind the last. */
-export function suite({ look, many, deep, finish, locked, rooms: make, ...floor }: Suite): FloorDef {
+export function suite({ look, many, deep, posters, finish, locked, rooms: make, ...floor }: Suite): FloorDef {
   return {
     ...floor, accent: look.trim, allows: [],
     build(ctx) {
@@ -208,6 +216,7 @@ export function suite({ look, many, deep, finish, locked, rooms: make, ...floor 
       const end = deep * many;
       const bounds = { minX: -HALF, maxX: HALF, maxZ: end };
       buildShell(scope, bounds, HEIGHT, { floor: look.floor, wall: look.wall, ceiling: look.ceiling, accent: look.trim, ground: look.ground });
+      hangPosters(scope, bounds, look.trim, posters);
       shape(scope, "counter", { minX: -0.55, maxX: 0.55, minY: 0, maxY: 0.95, minZ: end - 0.6, maxZ: end }, look.wood);
       const rooms = make(ctx, (room) => (room + 0.5) * deep, end);
       const walls = rooms.slice(1).map((_, n) => {
@@ -243,7 +252,10 @@ export function suite({ look, many, deep, finish, locked, rooms: make, ...floor 
       };
       const trail: Trail = new Trail([
         ...rooms.map((room, i) => ({
-          clue: room.clue, where: room.where, hints: room.hints, placed: i > 0,
+          clue: room.clue, where: room.where, placed: i > 0,
+          get hints() {
+            return room.hints;
+          },
           get usables() {
             return room.usables.map(wrap);
           },
@@ -266,7 +278,8 @@ export function suite({ look, many, deep, finish, locked, rooms: make, ...floor 
         hidden ??= scope.scene.meshes.flatMap((mesh) => {
           mesh.computeWorldMatrix(true);
           const room = Math.min(many - 1, Math.floor((mesh.getBoundingInfo().boundingBox.minimumWorld.z - THICK) / deep));
-          return mesh.isVisible && room > 0 ? [{ mesh, room }] : [];
+          // Good Eyes see the keycard through anything.
+          return mesh.isVisible && room > 0 && mesh.name !== "keycard" ? [{ mesh, room }] : [];
         });
         for (const { mesh, room } of hidden) mesh.isVisible = room <= shown;
       };

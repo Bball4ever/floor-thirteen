@@ -3,8 +3,8 @@ import { CONFIG } from "../../src/config";
 import { FLOORS } from "../../src/floors";
 import { makeGame, walkForCard } from "./harness";
 
-/** These cases only open through the floor's own rule, which this test switches off. Their own tests open them. */
-const OPENED_BY_RULE = new Set(["nobody-here", "wet-floor", "copycat", "floor-13"]);
+/** These cases only open by where someone walks, or through the floor's own rule, which this test switches off. Their own tests open them. */
+const OPENED_BY_RULE = new Set(["nobody-here", "wet-floor", "copycat", "floor-13", "carnival", "staff-only"]);
 
 const words = (text: string): number => text.split(/\s+/).length;
 

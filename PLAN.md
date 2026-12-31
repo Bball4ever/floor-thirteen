@@ -31,7 +31,7 @@ Treat these as settled. Don't ask about them again.
 - After a hit, you can't be hit again for 2 seconds.
 - When the timer reaches zero, the doors close without you and you lose the floor.
 - Smaller mistakes cost 5 seconds and don't move you. On Perfectly Normal Office they cost 15.
-- Wrong keycards cost more each time: 10, 20, then 30 seconds. On Upside Down, Motion Lights and Budget Cuts it's 20, 30, then 40. On Floor 13 it's always 5. (Zane's change: guessing used to be faster than solving.)
+- Wrong keycards cost more each time: 10, 20, then 30 seconds. On Motion Lights and Budget Cuts it's 20, 30, then 40. On Floor 13 it's always 5. (Zane's change: guessing used to be faster than solving.)
 
 ### Time per floor
 | Floors | Starting time |
@@ -41,7 +41,7 @@ Treat these as settled. Don't ask about them again.
 | 9 to 12 | 60 seconds |
 | 13 | 430 seconds (Zane's change: it has a long puzzle now) |
 
-**Order:** each third of a run draws from four floors, in any order. Floors 1 to 4: Wet Floor, Quiet Please, The Long Hallway, Budget Cuts. Floors 5 to 8: Chess Club, Perfectly Normal Office, Lost and Found, Nobody Here. Floors 9 to 12: Upside Down, Motion Lights, Copycat, Department Store. (Zane's change: it used to be fully random.)
+**Order:** each third of a run draws from four floors, in any order. Floors 1 to 4: Wet Floor, Dinner Theater, The Long Hallway, Budget Cuts. Floors 5 to 8: Chess Club, Perfectly Normal Office, Lost and Found, Nobody Here. Floors 9 to 12: Staff Only, Motion Lights, Copycat, The Carnival. (Zane's change: it used to be fully random.)
 
 Floors 1 to 12 each have only their own rule, in every mode. Rules first meet on Floor 13. (Zane's change: later floors used to get extra rules on top.)
 
@@ -63,12 +63,12 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 
 | # | Name | The broken rule | What costs time |
 |---|---|---|---|
-| 1 | Department Store | Mannequins move only when you aren't looking at them. | Being touched |
-| 2 | Upside Down | Gravity flips every 10 seconds. A warning sound plays 2 seconds before. | Falling onto spikes or hazards |
+| 1 | The Carnival | Four games in a row. The ones who run them are part of the puzzle: a strongman who walks straight at you, and a mime who does everything you do. | Being caught |
+| 2 | Staff Only | Laundry, mail and clocks. Every room holds a piece of the last one. | Nothing |
 | 3 | Chess Club | The floor is a giant chessboard. Each time you step onto a new square, one piece moves. Its next target square glows. | Being captured |
 | 4 | Perfectly Normal Office | An escape room with three locked rooms. Small noises make you doubt it. | Nothing |
 | 5 | Motion Lights | The lights only stay on while you're moving. Something shuffles closer in the dark. | Being touched |
-| 6 | Quiet Please | A library. Sprinting, jumping and knocking things over fill a noise meter. Fill it and the Librarian comes for you. | Being caught |
+| 6 | Dinner Theater | A kitchen, a greenhouse and a stage. What you cook and light is what you need at the end. | Nothing |
 | 7 | Wet Floor | Every tile falls shortly after you step on it, so you can't go back the way you came. | Falling |
 | 8 | Budget Cuts | You keep shrinking. Coffee cups make you bigger again. Desks become cliffs. | Being stepped on by a wandering chair |
 | 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
@@ -81,19 +81,19 @@ Riddles are always written, never spoken. A good one is confusing at first and o
 
 | Floor | Riddle |
 |---|---|
-| Department Store | It's rude to stare. Do it anyway. |
-| Upside Down | What goes up must come down. Then up. Then down. |
+| The Carnival | Every game here is fair. Nobody said to whom. |
+| Staff Only | Guests aren't allowed back here. Look how long you've stayed. |
 | Chess Club | You move, they move. Nobody said you were the king. |
 | Perfectly Normal Office | Nothing is wrong here. Except, maybe, your answers. |
 | Motion Lights | Rest, and you'll be in the dark. |
-| Quiet Please | Say my name and you break me. |
+| Dinner Theater | Dinner is a show. The show is late for dinner. |
 | Wet Floor | You'll never take the same step twice. |
 | Budget Cuts | It's not that your problems are getting bigger. |
 | Copycat | Your past is catching up with you. |
 | The Long Hallway | It's not how far you go. It's how you go. |
 | Lost and Found | Fifty-nine liars and one honest card. |
 | Nobody Here | Nobody is here. Nobody is very upset. |
-| Floor 13 | You've met them all. Now they've met each other. |
+| Floor 13 | You've met most of them. The rest were waiting here. |
 
 Each stacked rule adds its own line under the floor's riddle:
 
@@ -115,12 +115,12 @@ Only use the combinations below. Anything else risks an unfair or impossible flo
 
 | Floor | Allowed extra rules |
 |---|---|
-| Department Store | None. It's hard enough by itself. |
-| Upside Down | Mannequins, Copycat |
+| The Carnival | None. The strongman and the mime are company enough. |
+| Staff Only | None. It's long enough. |
 | Chess Club | Bad Lights |
 | Perfectly Normal Office | None, ever. That's the joke. |
 | Motion Lights | Mannequins, Copycat |
-| Quiet Please | Copycat, Bad Lights |
+| Dinner Theater | None. It has no enemies. |
 | Wet Floor | Bad Lights |
 | Budget Cuts | Mannequins, Bad Lights |
 | Copycat | Mannequins, Gravity Flip, Bad Lights |
@@ -135,13 +135,15 @@ When gravity flips, enemies flip too.
 - Needs 3 keycards instead of 1. One long puzzle leads to all of them: two puzzles from earlier floors, then a riddle for the card, in the front, the middle and the back. Dropping a card doesn't stop the puzzle.
 - Two rules at once, chosen because they make each other worse. It starts with one pair, and each keycard brings a new one after a calm 3 seconds, except the last one, so nothing new starts on the way home. A visit gets 3 of these and never the same one twice. Exactly one of the 3 is a Locked pair. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
 
+Mannequins and the Librarian only live here now: the Department Store and Quiet Please are gone, but whoever worked there moved in. **Noise** is the Librarian's rule: sprinting and jumping fill a meter, and she comes when it is full.
+
 | Pair | Why it's trouble |
 |---|---|
-| Copycat + Quiet Please | You want to run from your own footsteps, but the noise brings the Librarian. |
+| Copycat + Noise | You want to run from your own footsteps, but the noise brings the Librarian. |
 | Mannequins + Budget Cuts | The smaller you get, the harder they are to outrun. Coffee helps. |
 | Mannequins + Copycat | You want to look behind you and keep moving. |
 | Copycat + Motion Lights | Doors only open if you stand still in the dark. |
-| Locked + Quiet Please | Every trip with a tool is a long, quiet walk. |
+| Locked + Noise | Every trip with a tool is a long, quiet walk. |
 | Locked + Budget Cuts | Small people can't reach the tables either. |
 | Locked + Copycat | Carrying things back and forth means crossing your own path. |
 | Locked + Motion Lights | Stop to think, and it gets dark. |
@@ -217,12 +219,12 @@ Enemies stay exactly as they are. Every floor also gets something to work out. A
 
 | Floor | Puzzle | Wrong answer |
 |---|---|---|
-| Department Store | Five stands, each with a card and a picture of an object. A "what am I?" riddle fits one. | Fake card, 5 seconds |
-| Upside Down | Every card has a number. The clue gives the number as the ceiling sees it, so 16 is 91. | Fake card, 5 seconds |
+| The Carnival | Three rounds of cups, a strongman to walk over four weights, a mime to lead onto its mark, and tents where one sign lies. | The round starts again |
+| Staff Only | Logic puzzles: shirts, signs, levers and a route, then a clock and a word. | A new set of signs, or 5 seconds at the clock |
 | Chess Club | Every card has a chess piece. The clue is a riddle about how one of them moves. | Fake card, 5 seconds |
 | Perfectly Normal Office | A real escape room with three locked rooms, no danger and 240 seconds or more. Count things for a code, set a clock from a memo, then press pictures in the order of three riddles. | 5 seconds for each wrong try |
 | Motion Lights | Every card has a symbol. The right one is on the walls in paint that only shows in the dark. | Fake card, 5 seconds |
-| Quiet Please | Three books must be pulled in the order of a story. That opens the case with the card. Pulling makes noise. | 5 seconds, and noise |
+| Dinner Theater | Logic puzzles: weights, hidden colors, ropes and lamps, then two names for the door. | 5 seconds |
 | Wet Floor | Fish are painted on the walls. The number swimming toward the elevator is the number of the card. | Fake card, 5 seconds |
 | Budget Cuts | The fine print near the floor is only readable while small. It's a sum that gives the number of the card. | Fake card, 5 seconds |
 | Copycat | Two floor buttons must be down at once. Your copy presses one while you press the other. | Wasted time |
@@ -338,7 +340,7 @@ Rules for all of it:
 
 | Floor | The chain |
 |---|---|
-| Upside Down | Five pictures by the elevator, and one hangs the wrong way up: it swings aside for the first number. A lamp stands on the ceiling with a key under its shade, and only people on the ceiling can reach it. The key opens the fuse box past the barrier, with the second number. Whoever wrote them stood on the ceiling, so turn them, then work them out: that card. |
+| Staff Only | **The laundry:** white and dark shirts, never three in a row. **The slots:** one sign is true, three rounds. **The levers:** four clocks to noon. **The route:** walk over every tile once. **The end of the shift:** set the big clock from four notes, two of them on walls on the way, and spell the socks without a twin, which hang through the first three rooms. The last two in either order. |
 | Lost and Found | Dial your claim number at the counter. A riddle picks one of six chairs, with a key under it. The key fits a cabinet with drawers filed by letter. One of four blinking lamps is out of step, and has the logbook. Its facts put four things in order. A pin on the map picks a plant. A pair of pairs picks a picture, and behind it is what to count. Color, shape and stripes: find the card among sixty. |
 | Motion Lights | The guard's starting hour is painted on the first room's wall, and only glows in the dark. A riddle names one of the guard's things on the wall, which says how long until the guard fell asleep. Then four switches, set by the glowing eyes above each one, that light the last note. It gives the hour on the right card. |
 | Budget Cuts | A key hangs near the ceiling, for people of full size. It opens a tiny door in the baseboard, for small people, with part 1 of the sum and a riddle about what stands on a desk. Under that desk is part 2. The sum is the number on the card. |
@@ -346,10 +348,10 @@ Rules for all of it:
 | Nobody Here | The poem hangs on the wall with three words missing. The first riddle is by the elevator. Each blank is a board with its words on it, and the right one brings the next riddle and points across the room. Then bring Nobody what the poem is about. |
 | Copycat | By the elevator, where the copy never comes, four pictures and their copies. One was copied wrong. Then one side is always a riddle about two things that belong together, and the other is always two whose names are spelled alike: the same first letter, last letter or length. |
 | The Long Hallway | The first guest's line is at the top. Behind each gate, something on the wall has the next guest's line: a telephone, a bell and a barometer. The first two each give a digit of a room number, and the last digit is how many legs one of the guests has. In the last room, the key with that number opens the case. |
-| Department Store | Five sale signs by the elevator: the one with the most money off has a note behind it. The cash register wants the price of two of those things together. Its key fits the mirror. Each gives one note about the window. Dress it, then ring the bell. |
+| The Carnival | **The cups:** watch the ball while the cups trade places, twice. The third time a curtain hides them, and a sign says which places trade. **The strongman:** four weights only he can press, in any order. Stand so that one is between you. **The mime:** a gold mark for you and a white one for it, and a stall to hold it up. **The tents:** find the ticket. One sign is lying, three rounds. |
 | Chess Club | Five portraits of the club's players, each saying who they beat. The champion is the one nobody beat. Behind that portrait is the first move. Each right square gives the next page. The last symbol is on one of the cups, and the key to the case is inside. |
 | Perfectly Normal Office | The riddle about the key is at the top at once. Room 2: a riddle says whose portrait hides the first hour, the candle warms up the second on the cold page, and a riddle about the opposite wall leads to the third. All three hours are still needed for the clock. Room 3: one wall shelf at a time, each with its riddle once the one before is right, and one last question about all three, answered at the right shelf. |
-| Quiet Please | The first torn page is at the top. The right book drops the next page. After the third, the bookcase wants its three numbers. Then the reading lamps come on in the back, and the last line of the story says which one has the key to the case under its shade. |
+| Dinner Theater | **The kitchen:** five things into five pots, from light to heavy. **The greenhouse:** colors hide between the words of a diary, with an example in bold on the other wall. Any order. **Backstage:** a rope for every pair. **The stage:** light every square. **Opening night:** dinner is spelled by the pots, as the menu shows, and the show by the letters where the lamps stood. |
 
 49. (done) **The trail, and the four weakest rooms:** the shared pieces, then Upside Down, Lost and Found, Motion Lights and Budget Cuts.
 50. (done) **Four more rooms:** Wet Floor, Nobody Here, Copycat and The Long Hallway.
@@ -376,6 +378,7 @@ Rules for all of it:
 61. (done) **Floor 9½ and the lobby:** harder puzzles for good solvers, with an example on the wall for the windows, clues to the name on the way, a way to quit at any time, and a better prize. The lobby teaches the whole game.
 62. (done) **Possible room adds:** eight rooms for Zane to try before any of them joins the game: kitchen, theater, greenhouse, mail room, museum at night, laundry room, carnival and clock tower. They have their own door on the title screen, with a warning that it is not the real game, and nothing in them counts. They are puzzles like the ones on 9½, except the museum and the carnival, where the thing that hunts you is the puzzle. Zane says which to keep.
 
+63. (done) **Three new floors out of Zane's favorites:** Zane played the eight possible rooms and picked. Dinner Theater replaces Quiet Please, The Carnival replaces the Department Store, and Staff Only replaces Upside Down. Each is four or five rooms in a row, with puzzles that need something from an earlier room. The page with possible rooms is gone, along with what Zane didn't like: the postcard code, the museum's tour, and last rooms that were all the same.
 
 If unsure: clearer, kinder, and more to do.
 
@@ -423,7 +426,7 @@ Used unless Zane says otherwise.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
 - **Losing never costs the run:** Zane asked for this. On Normal and Hard it costs one floor. On Easy you try the same floor again. The order of floors stays the same, but the keycard and furniture move. "Title" is how to start a new run.
-- **Department Store comes last:** it is always floor 11 or 12, because Zane found it far harder than the rest. It gets extra time there and never has a stacked rule on top.
+- **The Carnival comes last:** it is always floor 11 or 12. (It used to be the Department Store, which Zane found far harder than the rest.)
 - **Sneaking:** mannequins circle around out of sight and come from behind, so walking backward is no longer safe.
 - **Sprinting:** you can't sprint backward.
 - **Mannequin speed:** slower than sprinting and faster than walking. They wait 1.1 seconds after you look away. Both are tunable in the config file.
@@ -517,3 +520,4 @@ Used unless Zane says otherwise.
 - **Step 60, Floors, second batch:** Nobody's poem comes one short line at a time, the library's last lamps have to be worked out and there is less time, the store's staff wait while you ring up prices or stand at the bell, the pool is a third longer with four things to sink, and whatever you find floats up instead of twirling.
 - **Step 61, Floor 9½ and the lobby:** the windows became lamps in straight lines, with one that is done across the room, the letter's pages hang in the rooms before the last, anyone can leave from anywhere, and the prize is a Master key that solves three parts of puzzles. Every third ride has nine lights to work on for extra time, and the lobby teaches the whole game in nine short lessons.
 - **Step 62, Possible room adds:** eight rooms behind their own button on the title screen, for Zane only and never part of a run. Each is three rooms in a row, like 9½, with new logic puzzles: dishes, pipes, frogs, shirts, ropes, towers, liars, levers and more. In the museum an armor has to be walked over plates, and in the carnival a mime has to be walked onto its mark. To drop a room, delete its file in `src/possible`.
+- **Step 63, Three new floors out of Zane's favorites:** Dinner Theater, The Carnival and Staff Only, with a new shell game, a strongman in place of the museum's armor, tents that look like tents, a real kitchen, colors shown in bold, a stage whose lamps point out letters, and socks and notes that hang through several rooms.

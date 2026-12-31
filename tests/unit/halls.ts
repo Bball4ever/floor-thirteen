@@ -16,10 +16,10 @@ const SHELVES = [
   [-9, -4.5, 19.5, 20.5], [-1.2, 3.5, 19.5, 20.5], [6.5, 9.5, 19.5, 20.5],
 ] as const;
 const COUNTERS = [[-3, 3, 23.2, 24], [-9, -6, 23.2, 24], [6, 9, 23.2, 24]] as const;
-const CARDS = [[10.8, 26.6], [0.5, 17.8], [10.6, 22.5], [-6.5, 26.6], [-11, 23.4]] as const;
-const HOMES = [{ x: 2, z: 7 }, { x: -6, z: 9 }, { x: 6, z: 13.4 }];
+const CARDS = [[10.8, 26.6], [0.5, 26.8], [7.5, 26.8], [-2.5, 26.8], [4, 26.4]] as const;
+const HOMES = [[2, 7], [-6, 9], [6, 13.4], [-2, 13.6], [10, 18], [-10, 18], [0, 22]].map(([x, z]) => ({ x: x!, z: z! }));
 
-/** Three mannequins between shelves. */
+/** Seven mannequins between shelves, and every card far from the door. */
 export const shop: FloorDef = {
   ...plain, id: "shop", name: "Shop",
   build(ctx) {

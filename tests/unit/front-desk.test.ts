@@ -38,8 +38,10 @@ describe("the front desk", () => {
     h.run(0.1);
     ask(h);
     const first = h.hud().desk!.text;
-    h.game.instance.nextStep!()!.use();
-    h.run(0.1);
+    for (let i = 0; i < 80 && h.hud().desk!.text; i++) {
+      h.game.instance.nextStep!()!.use();
+      h.run(0.1);
+    }
     expect(h.hud().desk).toMatchObject({ text: "", cost: costs[0] });
     expect(ask(h).text).not.toBe(first);
     // A hit takes nothing back. Another visit does.

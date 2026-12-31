@@ -196,6 +196,10 @@ export default suite({
   timeBonus: CONFIG.suite.timeBonus.staff,
   look: { floor: "#b9c2bf", wall: "#a9c4c0", ceiling: "#eef4f2", trim: "#3f7f7a", wood: "#5f4630", ground: "tiles" },
   many: 5, deep: 7,
+  posters: [
+    { wall: "door", along: -3.1, text: "Wash your hands.\nThen wash\nours." },
+    { wall: "door", along: 3.1, text: "Break time\nis between 3\nand 3." },
+  ],
   locked: "Locked. It's waiting for the time, and a word.",
   finish: { clue: "Right on time, and neatly folded. Take the card.", hints: ["The clock and the word are both right. The keycard is free.", "It lies on the counter at the far end.", "Take the keycard, then walk straight back to the elevator."] },
   rooms(ctx, middle, end) {
@@ -239,7 +243,7 @@ export default suite({
       title: "Whites and darks", clue: "Keep the whites from ganging up. The darks, too.", after: "Sorted. The wall comes out two sizes smaller.",
       where: "The board on the left wall. Press a square to change its shirt. The right wall has one that is done.",
       get hints(): [string, string, string] {
-        return ["Two the same, side by side? The ones at both ends are the other kind.", "A line with three of one kind needs only the other kind.", `The top row, from the left: ${top}.`];
+        return ["Two alike, side by side? Put the other kind at both ends.", "A line with three of one kind needs only the other kind.", `The top row, from the left: ${top}.`];
       },
     }, shirts.cell);
 
@@ -279,11 +283,12 @@ export default suite({
     const streets = route(ctx, middle(3));
     const { columns } = CONFIG.suite.route;
     const house = (i: number): string => `${["nearest", "second", "third", "farthest"][Math.floor(i / columns)]} row, number ${(i % columns) + 1} from the left`;
+    const short = (i: number): string => `row ${Math.floor(i / columns) + 1}, house ${(i % columns) + 1}`;
     const walk = chamber(streets, {
       title: "The route", clue: "One letter for every house. No house wants two.", heading: "Where you walk counts here:",
       lines: ["Walk over every tile once, from one to the next beside it.", "Start wherever you like. Where you start matters.", "Step on one twice, and the route starts over there."], after: "Every house has its mail. The wall is returned to sender.",
       where: "The tiles in the floor. Walk over each of them once, without skipping or crossing your own way.",
-      hints: ["A tile with only one neighbor has to be the start or the end.", `Start here: ${house(streets.path[0]!)}.`, `Start: ${house(streets.path[0]!)}. End: ${house(streets.path.at(-1)!)}.`],
+      hints: ["A tile with only one neighbor has to be the start or the end.", `Start here: ${house(streets.path[0]!)}.`, `Start: ${short(streets.path[0]!)}. End: ${short(streets.path.at(-1)!)}. Row 1 is nearest.`],
     });
 
     // The end of the shift: a word from the socks, and a time from everybody else.

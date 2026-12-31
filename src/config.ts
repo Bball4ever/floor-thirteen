@@ -403,12 +403,12 @@ export const CONFIG = {
       places: 4, apart: 1.15, wait: 1, show: 1.6, reveal: 1.4, swing: 0.42, lift: 0.5,
       rounds: [{ cups: 3, swaps: 5, seconds: 0.75 }, { cups: 4, swaps: 7, seconds: 0.55 }, { cups: 4, swaps: 5, seconds: 0.5, hidden: true }],
     },
-    /** The strongman: how fast he walks and how much faster after each weight, how close is too close, how wide the weights are, how far off he can be felt, and how long his steps are. */
-    strongman: { speed: 1.9, hurry: 0.15, reach: 0.75, plate: 1.1, wide: 0.35, near: 4, stride: 0.8 },
+    /** The strongman: how fast he walks and how much faster after each weight, how close is too close, how wide the weights are, how far off he can be felt, how long his steps are, how far he stays from the way in, how far apart the weights are from the middle, and how far from the back wall he waits. */
+    strongman: { speed: 1.9, hurry: 0.15, reach: 0.75, plate: 1.1, wide: 0.35, near: 4, stride: 0.8, doorway: 1.1, across: 2.7, along: 2.1, back: 1.4 },
     /** The mime: how close is too close, how wide the marks are, how long to stand on them, how far off it can be felt, the farthest anyone walks at once, and how far from the back wall it waits. */
     mime: { reach: 0.75, mark: 1, stand: 0.6, wide: 0.3, near: 2.5, leap: 1, back: 1.2 },
-    /** Where the marks lie, before and after the line, and how far to the side they can be. */
-    act: { you: 1.9, mime: 0.9, side: 0.6, apart: 1.1 },
+    /** Where the marks lie, before and after the line, how far to the side they can be, and the stall: how far over, how far back, and half of how wide and deep. */
+    act: { you: 1.9, mime: 0.9, side: 0.6, apart: 1.1, stall: { over: 1.6, behind: 2, wide: 0.6, deep: 0.6 } },
   },
   /** What the last guest gives to anyone who learns their name: how many puzzle steps it solves. */
   masterKey: { uses: 3 },

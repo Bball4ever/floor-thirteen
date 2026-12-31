@@ -132,7 +132,7 @@ export class Cups implements Puzzle {
     if (this.state === "wait" && this.time > wait) next("show");
     else if (this.state === "show" && this.time > show) {
       next("mix");
-      if (this.hidden) this.sign.set(`BEHIND THE CURTAIN\n${this.swaps.map(([a, b], i) => `${i ? "Then" : "First"} ${a + 1} and ${b + 1} trade places.`).join("\n")}`, "#3a2a1c");
+      if (this.hidden) this.sign.set(`BEHIND THE CURTAIN\n${this.swaps.map(([a, b], i) => `${i ? "Then" : "First,"} the cups at ${a + 1} and ${b + 1} trade.`).join("\n")}`, "#3a2a1c");
     } else if (this.state === "mix" && this.time > this.now.seconds) {
       this.trade();
       this.ctx.sound.tick();

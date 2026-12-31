@@ -28,7 +28,9 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
       const { h, room, trail } = start(`trail-${i}`);
       expect(trail.links.length).toBeGreaterThanOrEqual(3);
       const clues = new Set<string>();
+      const done: string[] = [];
       let lines = -1;
+      let page = room.notebook!.title;
       for (let at = 0; ; at = trail.at) {
         expect(words(room.clue!), room.clue).toBeLessThan(15);
         // One line on the screen, whoever's screen it is.
@@ -39,14 +41,17 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
         expect(trail.where).not.toMatch(/undefined|NaN|\n/);
         expect(clues.has(room.clue!), room.clue).toBe(false);
         clues.add(room.clue!);
-        // Everything it says goes in the notebook, once, and stays there.
+        // Everything it says goes in the notebook, once, and stays there. A floor of several rooms has a page for each.
+        if (room.notebook!.title !== page) lines = -1;
+        page = room.notebook!.title;
         expect(room.notebook!.lines.length).toBeGreaterThanOrEqual(lines);
         lines = room.notebook!.lines.length;
         for (const line of room.notebook!.lines) expect(line).not.toMatch(/undefined|NaN/);
         expect(room.hints!.length).toBe(3);
         for (const hint of room.hints!) expect(words(hint), hint).toBeLessThan(15);
         if (trail.done && !room.nextStep!()) break;
-        for (let press = 0; trail.at === at && press < 40; press++) {
+        for (let press = 0; trail.at === at && press < 80; press++) {
+          done.push(JSON.stringify(room.nextStep!()?.spot));
           goOn(h);
           if (trail.done && !room.nextStep!()) break;
         }
@@ -55,7 +60,8 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
       }
       // Nothing about doing it right costs time.
       expect(h.pops).toEqual([]);
-      stories.add([...clues].join() + room.notebook!.lines.join());
+      // Where every room has a page, the story is in what has to be done there.
+      stories.add([...clues].join() + (page ? done.join() : room.notebook!.lines.join()));
     }
     expect(stories.size).toBeGreaterThan(15);
   });

@@ -220,6 +220,15 @@ describe.each(SUITES.map((floor) => [floor.name, floor] as const))("%s", (name, 
   });
 });
 
+it("every pot says what is in it", () => {
+  const h = start(dinner, "plates");
+  const kitchen = roomsOf(h).rooms[0]!;
+  for (let i = 0; !roomsOf(h).at && i < 40; i++) h.game.instance.nextStep!()!.use();
+  expect(kitchen.done).toBe(true);
+  h.run(0.1);
+  expect(h.scene.meshes.filter(({ name }) => name === "plate").length).toBe(5);
+});
+
 describe("the cups", () => {
   it("starts a round again after a wrong cup, and costs nothing", () => {
     const h = start(carnival, "cups");
@@ -267,9 +276,18 @@ describe("the strongman", () => {
     h.run(1 / 60);
     expect([room.strongman.x, room.strongman.z]).toEqual([home.x, home.z]);
     expect(room.down.size).toBe(1);
-    // He never leaves his tent.
+    // He never leaves his tent, or stands where someone has to come back in.
     h.run(8);
     expect(h.hits()).toBe(1);
+    for (const x of [-4, 0, 4]) {
+      h.player.place(x, 0, 9.3, 0);
+      h.run(6);
+      h.player.place(x, 0, 8.6, 0);
+      h.run(0.5);
+      h.player.place(x, 0, 9.25, 0);
+      h.run(1 / 60);
+      expect(h.hits()).toBe(1);
+    }
   });
 
   it("takes the weights in any order, and only from somebody heavy", () => {
@@ -303,6 +321,63 @@ it("the mime sends you back, too, and starts over", () => {
   h.run(1 / 60);
   expect(h.hits()).toBe(1);
   expect(h.player.pos.z).toBeLessThan(0.1);
+});
+
+describe("the front desk's last word", () => {
+  it.each([["the tents", carnival, 3], ["the slots", staff, 1]] as const)("is right in every round of %s", (_name, floor, at) => {
+    for (let i = 0; i < 5; i++) {
+      const h = start(floor, `round-${i}`);
+      h.game.instance.trail!.solve(at - 1);
+      h.run(CONFIG.between.sink + 0.1);
+      const room = roomsOf(h).rooms[at]!;
+      for (let round = 0; round < CONFIG.suite.signs.length; round++) {
+        expect(room.step!.label).toMatch(/\d$/);
+        expect(h.game.instance.hints![2]).toContain(` ${room.step!.label.at(-1)}.`);
+        // New signs after a wrong one, too.
+        if (!i && !round) {
+          room.usables.find((one) => one !== room.step)!.use();
+          expect(h.game.instance.hints![2]).toContain(` ${room.step!.label.at(-1)}.`);
+        }
+        h.game.instance.nextStep!()!.use();
+      }
+      expect(roomsOf(h).at).toBe(at + 1);
+    }
+  });
+
+  it("gets both the mime and its marks where they belong", () => {
+    for (let i = 0; i < 6; i++) {
+      const h = start(carnival, `stall-${i}`);
+      h.game.instance.trail!.solve(1);
+      h.run(CONFIG.between.sink + 0.1);
+      const { marks, stall } = roomsOf(h).rooms[2] as Act;
+      const [, from, way] = h.game.instance.hints![2]!.match(/stall's (left|right) side. Then keep walking (left|right)/)!;
+      expect(from).not.toBe(way);
+      const to = way === "right" ? 1 : -1;
+      // Walks there in small steps, as anyone would.
+      const walk = (x: number, z: number): void => {
+        const { pos } = h.player;
+        for (const [goalX, goalZ] of [[pos.x, z], [x, z]] as const) {
+          const [fromX, fromZ] = [pos.x, pos.z];
+          const steps = Math.ceil(Math.max(Math.abs(goalX - fromX), Math.abs(goalZ - fromZ)) / 0.05);
+          for (let n = 1; n <= steps; n++) {
+            h.player.place(fromX + ((goalX - fromX) * n) / steps, 0, fromZ + ((goalZ - fromZ) * n) / steps, 0);
+            h.run(1 / 60);
+          }
+        }
+      };
+      h.player.place(0, 0, 18.25, 0);
+      h.run(1 / 60);
+      // Until it is beside the stall, against it, and as far past that as the marks are apart.
+      walk(0, 18.25 + 1.4);
+      const edge = to > 0 ? stall.minX : -stall.maxX;
+      walk(to * (edge - CONFIG.suite.mime.wide + 2 * CONFIG.suite.act.apart), h.player.pos.z);
+      walk(h.player.pos.x, marks.you.z);
+      walk(marks.you.x, marks.you.z);
+      h.run(CONFIG.suite.mime.stand + 0.1);
+      expect(h.hits(), `seed ${i}`).toBe(0);
+      expect(roomsOf(h).at, `seed ${i}`).toBe(3);
+    }
+  });
 });
 
 describe("the words", () => {

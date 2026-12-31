@@ -28,7 +28,7 @@ export class Mime {
   private last: Spot | null = null;
   private readonly mesh: Mesh;
 
-  constructor(private readonly ctx: FloorContext, private readonly yard: Yard, private readonly blocks: readonly Box[], /** How far back it waits, and how far to the side of whoever comes in. */ private readonly start: { readonly z: number; readonly lead: number }) {
+  constructor(private readonly ctx: FloorContext, private readonly yard: Yard, private readonly blocks: readonly Box[], /** How far back it waits. */ private readonly back: number) {
     this.mesh = buildFigure(ctx.scope, "mime", "#f4efe6", { glow: 0.3, eyes: "#17120e" });
     // Black stripes, white gloves, and a small sad hat.
     const part = (minX: number, maxX: number, minY: number, maxY: number, half: number, color: string): Mesh =>
@@ -38,7 +38,7 @@ export class Mime {
   }
 
   reset(): void {
-    this.at = { x: this.start.lead, z: this.start.z };
+    this.at = { x: 0, z: this.back };
     this.last = null;
     this.mesh.position.set(this.at.x, FIGURE_LIFT, this.at.z);
     this.mesh.rotation.y = Math.PI;
@@ -58,7 +58,7 @@ export class Mime {
       if (Math.hypot(dx, dz) < leap) this.at = mimic(this.at, dx, -dz, this.yard, this.blocks, wide);
     } else {
       // It takes its place whenever somebody comes in, so there is no trick to where.
-      this.at = { x: Math.max(minX + wide, Math.min(maxX - wide, x + this.start.lead)), z: this.start.z };
+      this.at = { x: Math.max(minX + wide, Math.min(maxX - wide, x)), z: this.back };
     }
     this.mesh.position.set(this.at.x, FIGURE_LIFT, this.at.z);
     this.mesh.rotation.y = Math.PI - player.yaw;

@@ -19,9 +19,9 @@ const yardOf = (middle: number) => ({ minX: -HALF, maxX: HALF, minZ: middle - DE
 /** Weights in the floor that only somebody very heavy can press down, and somebody very heavy who would like to meet you. */
 function weights(ctx: FloorContext, middle: number): Puzzle & { strongman: Strongman; spots: readonly Spot[]; readonly down: ReadonlySet<number> } {
   const { scope, sound } = ctx;
-  const { plate, hurry } = CONFIG.suite.strongman;
+  const { plate, hurry, across, along, back } = CONFIG.suite.strongman;
   const half = plate / 2;
-  const spots = [-1, 1].flatMap((z) => [-1, 1].map((x) => ({ x: x * 2.7, z: middle + z * 2.1 })));
+  const spots = [-1, 1].flatMap((z) => [-1, 1].map((x) => ({ x: x * across, z: middle + z * along })));
   const labels = new PictureSheet(scope, [50, 100, 200, 500].map((kilos) => ({ text: String(kilos) })), "#8a6a2c", "#e0c98a");
   const lit = spots.map(({ x, z }, i): Mesh => {
     scope.detail({ minX: x - half - 0.06, maxX: x + half + 0.06, minY: 0, maxY: 0.01, minZ: z - half - 0.06, maxZ: z + half + 0.06 }, "#5f4a2a");
@@ -30,7 +30,7 @@ function weights(ctx: FloorContext, middle: number): Puzzle & { strongman: Stron
     frame.setEnabled(false);
     return frame;
   });
-  const strongman = new Strongman(ctx, yardOf(middle), { x: 0, z: middle + DEEP / 2 - 1.4 });
+  const strongman = new Strongman(ctx, yardOf(middle), { x: 0, z: middle + DEEP / 2 - back });
   const over = (x: number, z: number): number => spots.findIndex((spot) => Math.abs(spot.x - x) < half && Math.abs(spot.z - z) < half);
   const down = new Set<number>();
   let mine = -1;
@@ -79,7 +79,7 @@ function act(ctx: FloorContext, middle: number, marks: { readonly you: Spot; rea
   };
   // Gold for you, white for the mime.
   const [mine, its] = [ring(marks.you, "#e8b04a"), ring(marks.mime, "#f4efe6")];
-  const mime = new Mime(ctx, yardOf(middle), [stall], { z: middle + DEEP / 2 - back, lead: 0 });
+  const mime = new Mime(ctx, yardOf(middle), [stall], middle + DEEP / 2 - back);
   const on = (at: Spot, spot: Spot): boolean => Math.abs(at.x - spot.x) < mark / 2 && Math.abs(at.z - spot.z) < mark / 2;
   let held = 0;
   let done = false;
@@ -118,6 +118,11 @@ export default suite({
   timeBonus: CONFIG.suite.timeBonus.carnival,
   look: { floor: "#9b7a52", wall: "#e2b98a", ceiling: "#f4e3c8", trim: "#d8605a", wood: "#7a4a30", ground: "planks" },
   many: 4, deep: DEEP,
+  posters: [
+    { wall: "door", along: -3.1, text: "No refunds.\nNo tickets,\neither." },
+    { wall: "door", along: 3.1, text: "You must be\nthis tall\nto leave." },
+    { wall: "right", along: 5.5, text: "The goldfish\nwould like\na lawyer." },
+  ],
   locked: "Locked. Only winners get the card.",
   finish: { clue: "We have a winner. It's you, and it's a card.", hints: ["You found the last ticket. The keycard is free.", "It lies on the counter at the far end.", "Take the keycard. The strongman and the mime are done for the night."] },
   rooms(ctx, middle, end) {
@@ -134,25 +139,25 @@ export default suite({
     });
     wallText(ctx, onRight(HALF, middle(1), 1.6), "THE STRONGMAN\nHe weighs a ton.\nHe'd love to hug you.", 2, 1, 0.18);
     const strong = weights(ctx, middle(1));
-    const strength = { ...strong, ...chamber(strong, {
+    const strength = Object.assign(chamber(strong, {
       title: "The strongman", clue: "Four weights want somebody heavier than you. Here he comes.", heading: "Four weights, in any order:",
       lines: ["He walks straight at whoever he sees.", "He doesn't look where he steps. You could.", "Every weight stays down, and makes him a little quicker."], after: "He sits down, exhausted. So does the wall.",
       where: "Stand so that a weight in the floor is right between you and him. He walks over it.",
-      hints: ["The strongman always takes the straight way to you.", "Stand just past a weight, wait until he steps on it, then walk around him.", "Start with the two nearest the far wall. He begins between them."],
-    }), get done() { return strong.done; }, get usables() { return []; }, get step() { return null; }, get carrying() { return null; }, get walk() { return null; } };
+      hints: ["The strongman always takes the straight way to you.", "Stand just past a weight, wait for his foot, then walk around him.", "Start with the two nearest the far wall. He begins between them."],
+    }), { strongman: strong.strongman, spots: strong.spots, down: strong.down });
 
     const some = (least: number, most: number): number => least + riddleRng() * (most - least);
-    const { you, mime, side, apart } = CONFIG.suite.act;
+    const { you, mime, side, apart, stall } = CONFIG.suite.act;
     const way = riddleRng() < 0.5 ? -1 : 1;
     const z = middle(2);
     const from = some(-side, side);
-    const encore = act(ctx, z, { you: { x: from + way * apart, z: z - you }, mime: { x: from - way * apart, z: z + mime } }, { minX: way * 1.6 - 0.6, maxX: way * 1.6 + 0.6, minY: 0, maxY: 1.1, minZ: z + 1.4, maxZ: z + 2.6 });
-    const mimes = { ...encore, ...chamber(encore, {
+    const encore = act(ctx, z, { you: { x: from + way * apart, z: z - you }, mime: { x: from - way * apart, z: z + mime } }, { minX: way * stall.over - stall.wide, maxX: way * stall.over + stall.wide, minY: 0, maxY: 1.1, minZ: z + stall.behind - stall.deep, maxZ: z + stall.behind + stall.deep });
+    const mimes = Object.assign(chamber(encore, {
       title: "The mime", clue: "It does whatever you do, until something stops it.", heading: "Two marks. The gold one is yours.",
-      lines: ["Stand on yours while the mime stands on the white one.", "When something is in its way, only you keep moving.", "The walls work. So does the stall.", "Don't bump into it. It hates that."], after: "Applause from nobody. The mime wipes away a drawn tear.",
-      where: "Stand on the gold mark while the mime stands on the white one. Walk it into a wall or the stall to shift it.",
-      hints: ["The marks don't line up. The mime has to be held up by something.", "Walk it against a side wall. It stops there, and you keep walking.", `Push it against the ${way > 0 ? "left" : "right"} wall first, then walk back to your mark.`],
-    }), get done() { return encore.done; }, get usables() { return []; }, get step() { return null; }, get carrying() { return null; }, get walk() { return null; } };
+      lines: ["Stand on yours while the mime stands on the white one.", "When something is in its way, only you keep moving.", "A side wall stops you both. The stall only stops one.", "Don't bump into it. It hates that."], after: "Applause from nobody. The mime wipes away a drawn tear.",
+      where: "Stand on the gold mark while the mime stands on the white one. Walk it into the stall to shift it.",
+      hints: ["The marks don't line up. The mime has to be held up by something.", "Get it stuck beside the stall, then keep walking the same way.", `Walk it into the stall's ${way > 0 ? "left" : "right"} side. Then keep walking ${way > 0 ? "right" : "left"}.`],
+    }), { mime: encore.mime, marks: encore.marks, stall: encore.stall });
 
     const tents = [0, 1, 2, 3, 4].map((i) => onLeft(-HALF, middle(3) + (i - 2) * 1.35, 1.6));
     // A striped roof over each, with a flag on top.

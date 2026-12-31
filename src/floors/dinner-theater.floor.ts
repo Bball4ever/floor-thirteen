@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import { makeRng, pick } from "../core/rng";
 import type { Scope } from "../core/scope";
+import { TextPanel } from "../core/text-panel";
 import type { Picture } from "../puzzles/art";
 import { shuffled } from "../puzzles/card-choice";
 import { LAMP_RULES, LampBoard } from "../puzzles/lamp-board";
@@ -13,7 +14,7 @@ import { WallGrid } from "../puzzles/wall-grid";
 import { makeWheels, WordLock } from "../puzzles/word-lock";
 import { wallText } from "./chambers";
 import { chandelier, garland } from "./decor";
-import { beside, fixed, onFar, onLeft, onRight } from "./fixtures";
+import { beside, fixed, onFar, onLeft, onRight, type WallAt } from "./fixtures";
 import { plant } from "./furniture";
 import { shape } from "./shapes";
 import { both, chamber, fromTheLeft, HALF, hangRules, HEIGHT, overCard, rowRoom, spell, suite, type Puzzle } from "./suite";
@@ -98,6 +99,8 @@ function stove(scope: Scope, z: number): number {
   return 1.33;
 }
 
+const at = (place: WallAt) => ({ at: place, facing: place.facing });
+
 /** Five red seats in a row. All of them are taken, by nobody. */
 function seats(scope: Scope, z: number): void {
   for (let i = 0; i < 5; i++) {
@@ -170,6 +173,10 @@ export default suite({
   timeBonus: CONFIG.suite.timeBonus.dinner,
   look: { floor: "#d9d2c2", wall: "#c98f78", ceiling: "#f4ecdc", trim: "#b0413a", wood: "#6f4028", ground: "tiles" },
   many: 5, deep: 7,
+  posters: [
+    { wall: "door", along: -3.1, text: "Please don't\napplaud\nthe soup." },
+    { wall: "door", along: 3.1, text: "Latecomers will\nbe seated\nin the oven mitts." },
+  ],
   locked: "Locked. It wants dinner and a show.",
   finish: { clue: "Dinner was lovely. The card would like your autograph.", hints: ["Both names are right. The keycard is free.", "It lies on the counter, under the two names.", "Take the keycard, then walk straight back to the elevator."] },
   rooms(ctx, middle, end) {
@@ -187,12 +194,14 @@ export default suite({
       oneBetween: (a, b) => `Exactly one thing's weight is between ${said(a)} and ${said(b)}.`,
     });
     furnishKitchen(scope, middle(0));
+    // Every pot says what is in it, so nobody has to guess what a picture is called.
+    const plates = order.map((_, i) => new TextPanel(scope, "plate", { width: 0.6, height: 0.19, size: 0.62, background: "#f7efd8", frame: "#8a5a3c", ...at(onRight(3.97, middle(0) + ((order.length - 1) / 2 - i) * 1.2, 1)) }));
     const kitchen = rowRoom(ctx, middle(0), order, facts, {
       title: "The kitchen", clue: "Things keep falling in the soup. One to a pot, lightest first.",
-      heading: "Nothing here weighs what it should. Left is lightest:", after: "Everything is in its pot. The wall goes to wash its hands.",
+      heading: "Nothing here weighs what it should. Left is lightest:", after: "Every pot knows its name. The wall goes to wash its hands.",
       where: "Things lie on the table on the left. Put one in each pot on the right, lightest at the left end.",
       hints: ["Your notebook says what is lighter than what.", `The ${nameOf(order[0]!)} is the lightest.`, fromTheLeft(order)],
-    }, { x: 4.3, wood: "#8a5a3c", wrong: "The lids rattle. Something is in the wrong pot.", place: (z) => stove(scope, z) });
+    }, { x: 4.3, wood: "#8a5a3c", wrong: "The lids rattle. Something is in the wrong pot.", place: (z) => stove(scope, z), named: (i, name) => plates[i]!.set(name, "#3a2a1c") });
 
     // The greenhouse: colors that grow inside sentences.
     const colors = shuffled(riddleRng, Object.keys(HIDDEN));
@@ -257,7 +266,7 @@ export default suite({
     // Opening night: one name from the kitchen, and one from the stage.
     const show = pick(riddleRng, SHOWS[on.length]!);
     const { walls } = spots.puzzle;
-    const written = walls.map((wall, i) => (wall === "wall" ? "" : wall !== null ? String(wall) : on.includes(i) ? show[on.indexOf(i)]! : pick(riddleRng, [..."ABCDEHILMNOPRSTU"])));
+    const written = walls.map((wall, i) => (wall === "wall" ? "" : wall !== null ? String(wall) : on.includes(i) ? show[on.indexOf(i)]! : pick(riddleRng, [..."BCDHKLMNPR"])));
     const kinds = [...new Set(written)].sort();
     const seat = onLeft(-HALF, middle(4), 1.5);
     // The same walls and numbers in the same places, so it can only be the same stage.
@@ -270,16 +279,16 @@ export default suite({
     wallText(ctx, onRight(HALF, middle(4), 1.6), "ON THE MENU\n*S*oup\n*O*lives\n*F*ish\n*A*pples\nThe chef calls that a *SOFA*.", 2, 1.7, 0.115);
     for (const x of [-4.75, 4.75]) for (let i = 0; i < 3; i++) scope.detail({ minX: x - 0.24 + i * 0.16, maxX: x - 0.09 + i * 0.16, minY: 0.05, maxY: HEIGHT - 0.05, minZ: end - (i % 2 ? 0.16 : 0.24), maxZ: end }, i % 2 ? "#8f2f2a" : "#b0413a", 0.08);
     scope.detail({ minX: -HALF, maxX: HALF, minY: HEIGHT - 0.3, maxY: HEIGHT, minZ: end - 0.3, maxZ: end }, "#d9a441", 0.15);
-    const [left, right] = [-2.55, 0.5 + show.length * 0.23];
+    const [left, right] = [-2.6, 0.3 + show.length * 0.23];
     wallText(ctx, onFar(left, end, 2.36), "DINNER", 1, 0.26, 0.6);
     wallText(ctx, onFar(right, end, 2.36), "AND A SHOW", 1.5, 0.26, 0.6);
     const wheels = (word: string): string[][] => makeWheels(riddleRng, word, "ABCDEGHIKLMNOPRSTUY", letters);
     const names = both(ctx, [new WordLock(ctx, overCard(end, left), dinner, wheels(dinner)), new WordLock(ctx, overCard(end, right), show, wheels(show))], "One name is up in lights. One to go.");
     const night = chamber(names, {
       title: "Opening night", clue: "Dinner and a show. You already made one, and lit the other.",
-      heading: "Two names go over the door.", lines: ["Dinner: read the pots as the chef reads his menu.", "The show: the lamps stood on the right letters.", "Read those the way you read a page."], after: "Two names in lights. The audience goes wild, quietly.",
+      heading: "Two names go over the door.", lines: ["Dinner: read the names on the pots as the chef reads his menu.", "The show: the lamps stood on the right letters.", "Read those the way you read a page."], after: "Two names in lights. The audience goes wild, quietly.",
       where: "Dinner is in the five pots, like the menu on the right. The show is under the lamps, on the left.",
-      hints: ["The menu on the right wall reads downward. So do the pots, left to right.", `Dinner is ${dinner}, from how each thing in the pots begins.`, `Dinner is ${dinner}. The show is ${show}.`],
+      hints: ["Read the menu's first letters. Then do the same with the pots.", `Dinner is ${dinner}, from how each thing in the pots begins.`, `Dinner is ${dinner}. The show is ${show}.`],
     });
     return [kitchen, garden, backstage, stage, night];
   },
