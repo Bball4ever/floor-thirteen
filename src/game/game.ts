@@ -168,6 +168,8 @@ export class Game {
   guest = "";
   /** On the floor between, instead of the next one. */
   private detour = false;
+  /** Wrong cards taken on this floor. */
+  private fakes = 0;
   /** Has been all the way through the floor between, this run. */
   metGuest = false;
   readonly desk = new FrontDesk();
@@ -312,7 +314,7 @@ export class Game {
     this.gifts = this.parts.gifts?.() ?? [];
   }
 
-  /** Where the run picks up after losing: one floor back on Hard, and the same floor otherwise. */
+  /** Where the run picks up after losing: one floor back, except on Easy. */
   get retryAt(): number {
     if (this.jumped) return this.cleared;
     let at = this.cleared;
@@ -436,9 +438,17 @@ export class Game {
     this.parts.sound.flip();
   }
 
-  mistake(): void {
+  mistake(cost = this.floor.mistakeCost ?? CONFIG.floor.mistakeCost): void {
     if (this.phase !== "floor") return;
-    this.charge(CONFIG.floor.mistakeCost);
+    this.charge(cost);
+    this.parts.sound.mistake();
+  }
+
+  /** Each wrong card on a floor costs more than the one before, so guessing never beats solving. */
+  private wrongCard(): void {
+    const costs = this.floor.fakeCosts ?? CONFIG.keycard.fakeCosts;
+    this.charge(costs[Math.min(this.fakes, costs.length - 1)]!);
+    this.fakes++;
     this.parts.sound.mistake();
   }
 
@@ -532,7 +542,7 @@ export class Game {
     else {
       this.grabWait = CONFIG.keycard.fakeWait;
       target.taken = true;
-      this.mistake();
+      this.wrongCard();
       this.instance.onDecoy?.(target as Decoy);
     }
   }
@@ -738,7 +748,7 @@ export class Game {
     this.extra = rules.map((rule) => rule.line);
     this.cards = [];
     this.held = [];
-    this.protection = this.grabWait = 0;
+    this.protection = this.grabWait = this.fakes = 0;
     this.desk.reset();
     this.skipping = false;
     this.warning.level = this.warning.alert = 0;
@@ -835,7 +845,7 @@ export class Game {
       }
       this.remember();
     };
-    this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, rng, sound: this.parts.sound, say: (text) => this.announce(text), mistake: () => this.mistake(), onFound }, kinds, spots);
+    this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, rng, sound: this.parts.sound, say: (text) => this.announce(text), mistake: () => this.mistake(CONFIG.floor.mistakeCost), onFound }, kinds, spots);
   }
 
   /** One page for every floor behind you, to read on the way up. */
@@ -890,6 +900,7 @@ export class Game {
       time: text,
       urgent,
       riddle: riding || this.phase === "won" ? "" : this.riddle,
+      about: this.floor.riddle.replaceAll("\n", " "),
       place: riding ? (peaceful ? "Roof" : `Floor ${this.floor.sign ?? this.cleared + 1}`) : "",
       cards: { found: this.cards.filter((card) => card.taken).length, needed: this.cards.length },
       carrying: riding ? null : (this.instance.carrying ?? null),

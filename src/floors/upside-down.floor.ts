@@ -107,6 +107,8 @@ const upsideDown: FloorDef = {
   /** Every rising line comes back down the same way. */
   air: { beat: 0.6, beats: 16, voice: "box", notes: [[0, 0, 1], [1, 4, 1], [2, 7, 1], [3, 12, 3], [8, 12, 1], [9, 7, 1], [10, 4, 1], [11, 0, 3]] },
   allows: ["mannequins", "copycat"],
+  stage: 3,
+  fakeCosts: CONFIG.keycard.strictCosts,
   timeBonus: CONFIG.gravityFlip.timeBonus + CONFIG.puzzle.think,
   stackedBonus: CONFIG.gravityFlip.stackedBonus,
   build(ctx) {

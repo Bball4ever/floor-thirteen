@@ -104,6 +104,7 @@ const longHallway: FloorDef = {
   /** A piano in some room you will never pass. */
   air: { beat: 0.9, beats: 12, voice: "pad", notes: [[0, 3, 3], [0, 7, 3], [3, 2, 3], [3, 5, 3], [6, 0, 3], [6, 3, 3], [9, 2, 3], [9, -2, 3]] },
   allows: ["mannequins", "bad-lights"],
+  stage: 1,
   timeBonus: c.timeBonus,
   build(ctx) {
     const { scope, player, riddleRng, sound } = ctx;

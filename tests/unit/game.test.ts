@@ -140,6 +140,28 @@ describe("floor flow", () => {
     expect([h.game.cleared, h.game.losses]).toEqual([0, 0]);
   });
 
+  it("charges more for every wrong card on a floor, and starts over on the next", () => {
+    const fake = { spot: { x: 0, y: 1.3, z: 4 }, taken: false };
+    const room: typeof testRoom = { ...testRoom, build: (ctx) => ({ ...testRoom.build(ctx), decoys: [fake] }) };
+    const strict = { ...room, fakeCosts: CONFIG.keycard.strictCosts };
+    for (const [floor, costs] of [[room, ["-10", "-20", "-30", "-30"]], [strict, ["-20", "-30", "-40", "-40"]]] as const) {
+      const h = makeGame([floor]);
+      for (let round = 0; round < 2; round++) {
+        h.open();
+        h.game.timer.give(500);
+        h.pops.length = 0;
+        for (let i = 0; i < 4; i++) {
+          fake.taken = false;
+          h.player.place(0, 0, 3, 0);
+          h.run(CONFIG.keycard.fakeWait + 0.1);
+          h.run(1 / 60, {}, true);
+        }
+        expect(h.pops).toEqual(costs);
+        h.game.startRun(`again-${round}`);
+      }
+    }
+  });
+
   it("moves the keycard when a floor comes around again", () => {
     const spots = new Set<string>();
     const h = make();

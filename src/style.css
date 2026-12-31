@@ -47,7 +47,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #pops b { display: block; color: #ff5a3c; font: 700 1.6rem/1 ui-monospace, Menlo, Consolas, monospace; animation: pop 1.6s ease-out forwards; }
 #pops b.gain { color: #8fd18a; }
 @keyframes pop { 60% { opacity: 1; } to { opacity: 0; transform: translateY(1.2rem); } }
-#riddle { margin: 0.25rem 0 0; font-size: calc(var(--size, 1) * clamp(0.95rem, 3.4vh, 1.25rem)); line-height: 1.3; white-space: pre-line; }
+/* Everything there is to read, in one place: the riddle and its clue, then where to go, then the notes. */
+#read { position: absolute; top: 0.6rem; left: 0.8rem; display: flex; flex-direction: column; width: min(calc(22rem * var(--size, 1)), calc(30vw * var(--size, 1)), 39vw); max-height: 96vh; }
+#riddle { flex: none; margin: 0; padding: 0.45rem 0.8rem 0.5rem; background: rgb(20 17 15 / 0.9); border-left: 5px solid #e8b04a; border-radius: 3px 8px 8px 3px; text-shadow: 0 1px 4px #000; font-size: calc(var(--size, 1) * clamp(0.9rem, 2.7vh, 1.1rem)); line-height: 1.3; white-space: pre-line; }
+#riddle small { font-size: 0.86em; font-style: italic; color: #c9bba2; }
 #place { margin: 0.2rem 0 0; color: #e8b04a; letter-spacing: 0.06em; }
 #card { position: absolute; top: 1rem; right: 1.2rem; fill: rgb(0 0 0 / 0.35); stroke: #a89a84; stroke-width: 2.5; }
 #card svg { opacity: 0.6; }
@@ -60,7 +63,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #shade.on { animation: blink 0.5s ease-out; }
 @keyframes blink { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
 
-#debug { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 20; display: grid; gap: 0.35rem; width: 11.5rem; padding: 0.6rem; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; background: rgb(20 17 15 / 0.85); border: 1px solid #6b5a43; border-radius: 4px; }
+#debug { position: fixed; bottom: 0.5rem; left: 0.5rem; z-index: 20; display: grid; gap: 0.35rem; width: 11.5rem; padding: 0.6rem; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; background: rgb(20 17 15 / 0.85); border: 1px solid #6b5a43; border-radius: 4px; }
 #debug select, #debug button { width: 100%; font: inherit; }
 
 #near-left, #near-right { position: absolute; top: 0; bottom: 0; width: 24vw; opacity: 0; transition: opacity 0.12s; }
@@ -96,7 +99,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #carrying { position: absolute; top: 5.4rem; right: 1.2rem; min-width: 5rem; padding: 0.3rem 0.5rem; text-align: center; background: rgb(247 239 216 / 0.92); color: #33241a; border-radius: 6px; }
 #carrying[hidden] { display: none; }
 #carrying canvas { display: block; width: 3.6rem; height: 3.6rem; margin: 0 auto; }
-#notebook { position: absolute; bottom: 1.2rem; left: 1.2rem; width: min(20rem, 29vw); max-height: 60vh; overflow: hidden; padding: 0.5rem 0.8rem 0.6rem; font-size: clamp(0.8rem, 2.3vh, 0.98rem); line-height: 1.3; color: #33241a; background: rgb(247 239 216 / 0.93); border-left: 5px solid #b8573a; border-radius: 3px 8px 8px 3px; }
+#notebook { min-height: 0; margin-top: 0.3rem; overflow: hidden; padding: 0.5rem 0.8rem 0.6rem; font-size: clamp(0.8rem, 2.3vh, 0.98rem); line-height: 1.3; color: #33241a; background: rgb(247 239 216 / 0.93); border-left: 5px solid #b8573a; border-radius: 3px 8px 8px 3px; }
 #notebook b { font-weight: normal; color: #8a3b22; }
 #notebook i { display: block; margin: 0 0 0.35rem; padding-bottom: 0.4rem; font-style: normal; font-weight: bold; border-bottom: 1px solid rgb(51 36 26 / 0.25); }
 #notebook [hidden] { display: none; }
@@ -111,6 +114,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; col
 #desk p { margin: 0; padding: 0.1rem 0.8rem 0.5rem; text-align: left; background: rgb(20 17 15 / 0.9); border-radius: 0 0 6px 6px; }
 #desk span { display: inline-block; margin-top: 0.35rem; padding: 0.15rem 0.55rem; white-space: pre; color: #d9cbb2; background: rgb(20 17 15 / 0.7); border-radius: 4px; }
 #desk.stuck span { color: #231f1c; background: #e8b04a; }
-#notebook.long { width: min(44rem, 60vw); max-height: 47vh; font-size: clamp(0.74rem, 2.1vh, 0.95rem); }
+#notebook.long { position: fixed; bottom: 1.2rem; left: 1.2rem; width: min(44rem, 60vw); max-height: 47vh; font-size: clamp(0.74rem, 2.1vh, 0.95rem); }
 #notebook.long ol { columns: 2; column-gap: 1.2rem; }
 #notebook.long li { break-inside: avoid; }

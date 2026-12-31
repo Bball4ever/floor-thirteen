@@ -1,7 +1,7 @@
 # Floor Thirteen: Game Plan
 
 ## The game in one paragraph
-You're stuck in an elevator in a building that shouldn't exist. Each time the doors open, there's a new floor with its own broken rule. Find the keycard and get back before the doors close. Survive 12 floors in random order, then beat Floor 13. First person, 3D, plays in a browser, and a full run takes about 10 minutes.
+You're stuck in an elevator in a building that shouldn't exist. Each time the doors open, there's a new floor with its own broken rule. Find the keycard and get back before the doors close. Survive 12 floors that get harder on the way up, then beat Floor 13. First person, 3D, plays in a browser, and a full run takes about 10 minutes.
 
 ## Decisions already made
 Treat these as settled. Don't ask about them again.
@@ -9,7 +9,7 @@ Treat these as settled. Don't ask about them again.
 | Topic | Decision |
 |---|---|
 | Tone | Creepy and funny mix. The jokes let you relax right before a scary floor. |
-| Losing | On Easy and Normal, you try the same floor again. On Hard, you go back one floor, and losing several in a row keeps sending you back. Unlocked perks are kept. |
+| Losing | On Easy, you try the same floor again. On Normal and Hard, you go back one floor, and losing several in a row keeps sending you back. (Zane's change.) Unlocked perks are kept. |
 | Winning | Clear 12 floors, then beat Floor 13. |
 | First full version | 12 different floors plus Floor 13. No repeats within a run. |
 | Scares | Tension and surprise. No blood or gore, no swearing. |
@@ -23,14 +23,15 @@ Treat these as settled. Don't ask about them again.
 
 ### What's always on screen
 - **Timer:** top center, counting down the seconds until the doors close. It turns red and ticks for the last 10 seconds. Any lost time pops up next to it, like "-5".
-- **Riddle:** one to three short lines under the timer, readable at a glance and never covering the middle of the screen. It's also on a sign inside the elevator.
+- **Riddle:** one to three short lines at the top left, with where to go and your notes right under it, so everything to read is in one place. (Zane's change: it used to be under the timer, away from the notes.) Never covering the middle of the screen. It's also on a sign inside the elevator.
 - **Keycard icon:** lights up once you have it.
 
 ### The timer is your health
 - There is no health bar. Getting hit costs 5 seconds (10 on Hard) and sends you back to the elevator doorway. If you had the keycard, you lose it, and it goes back where you found it. On Floor 13 you lose only the newest one.
 - After a hit, you can't be hit again for 2 seconds.
 - When the timer reaches zero, the doors close without you and you lose the floor.
-- Smaller mistakes cost 5 seconds and don't move you.
+- Smaller mistakes cost 5 seconds and don't move you. On Perfectly Normal Office they cost 15.
+- Wrong keycards cost more each time: 10, 20, then 30 seconds. On Upside Down, Motion Lights and Budget Cuts it's 20, 30, then 40. On Floor 13 it's always 5. (Zane's change: guessing used to be faster than solving.)
 
 ### Time per floor
 | Floors | Starting time |
@@ -40,6 +41,8 @@ Treat these as settled. Don't ask about them again.
 | 9 to 12 | 60 seconds |
 | 13 | 430 seconds (Zane's change: it has a long puzzle now) |
 
+**Order:** each third of a run draws from four floors, in any order. Floors 1 to 4: Wet Floor, Quiet Please, The Long Hallway, Budget Cuts. Floors 5 to 8: Chess Club, Perfectly Normal Office, Lost and Found, Nobody Here. Floors 9 to 12: Upside Down, Motion Lights, Copycat, Department Store. (Zane's change: it used to be fully random.)
+
 Floors 1 to 12 each have only their own rule, in every mode. Rules first meet on Floor 13. (Zane's change: later floors used to get extra rules on top.)
 
 These are starting numbers. Keep them in one config file so they're easy to tune. Any floor can have its own time bonus if it needs one.
@@ -48,10 +51,10 @@ These are starting numbers. Keep them in one config file so they're easy to tune
 | Mode | What it changes |
 |---|---|
 | Easy | No clock on the first two floors, 30 more seconds on the rest, and hints. Without a clock, hints are free |
-| Normal | No hints. The tables above. |
-| Hard | 10 fewer seconds on every floor, hits cost 10 seconds instead of 5, and losing sends you back a floor |
+| Normal | No hints. The tables above. Losing sends you back a floor |
+| Hard | No hints, 10 fewer seconds on every floor, hits cost 10 seconds instead of 5, and losing sends you back a floor |
 
-A hit costs the keycard in every mode. On Easy and Normal, losing a floor means trying that same floor again, with a new puzzle. (Zane's changes.)
+A hit costs the keycard in every mode. On Easy, losing a floor means trying that same floor again, with a new puzzle. (Zane's changes.)
 
 Perks and wins count the same in every mode.
 
@@ -70,7 +73,7 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 8 | Budget Cuts | You keep shrinking. Coffee cups make you bigger again. Desks become cliffs. | Being stepped on by a wandering chair |
 | 9 | Copycat | A copy of you repeats your exact path, 5 seconds behind. The trip back is the hard part. | Touching your copy |
 | 10 | The Long Hallway | Each stretch never ends unless you move the way its picture does. | Wasted time only |
-| 11 | Lost and Found | A room with 60 keycards. Only one is real. Three short notes describe it. | Grabbing a fake (5 seconds) |
+| 11 | Lost and Found | A room with 60 keycards. Only one is real. Three short notes describe it. | Grabbing a fake |
 | 12 | Nobody Here | Something invisible sneaks up behind you. It makes no sound, and only its footprints show. It stops once it gets what it wants. | Being caught |
 
 ### Riddles
@@ -367,6 +370,10 @@ Rules for all of it:
 55. (done) **Lost and Found, the long way around:** eight steps that end in the one right card. Things are hidden behind pictures, under lamps, under chairs, behind plants, on desks and in drawers. Most of those places are empty, and the clue always says which one. Checking an empty one costs nothing. Fewer puzzles that are only about adding.
 56. (done) **The roof, the best escape room in the building:** no enemies and no clock. At least twelve steps, with many kinds of puzzles. The three keepsakes no hatch used are where it begins, asked for with riddles about the things themselves, and their floors and numbers matter in the steps after.
 57. (done) **Floor 13's big puzzle, and the last guest:** one chain through the whole building with a trick from earlier floors at every keycard. Mannequins + Quiet Please is gone, and Copycat + Quiet Please takes its place. On some floors the last guest leaves a puzzle half finished. Finish all of them to meet them on the roof.
+58. (done) **Fair rules everywhere:** from Zane's and Karis's notes. Losing on Normal sends you back a floor, floors get harder on the way up, guessing cards costs more every time, and everything to read is in one spot.
+59. **Solve it, don't guess it:** Upside Down without math, a harder last room in The Long Hallway, and new puzzles for Motion Lights and Budget Cuts that can be solved in a safe place.
+60. **Floors, second batch:** Nobody Here in small steps, a harder secret room and less time in Quiet Please, safe puzzles in the Department Store, a bigger Wet Floor with routes to plan, and calmer cards in Lost and Found.
+61. **Floor 9½ and the lobby:** harder puzzles for good solvers, with an example on the wall for the windows, clues to the name on the way, a way to quit at any time, and a better prize. The lobby teaches the whole game.
 
 Later, to think about together: a kitchen and a theater. (Zane: fix the others first.)
 
@@ -415,7 +422,7 @@ Used unless Zane says otherwise.
 - **Leftover time:** does not carry over to the next floor.
 - **Pausing:** stops the timer and everything on the floor. Losing mouse lock or switching tabs also pauses.
 - **Safe start:** nothing can hit you for the first 4 seconds of a floor.
-- **Losing never costs the run:** Zane asked for this. On Hard it costs one floor. Otherwise you try the same floor again. The order of floors stays the same, but the keycard and furniture move. "Title" is how to start a new run.
+- **Losing never costs the run:** Zane asked for this. On Normal and Hard it costs one floor. On Easy you try the same floor again. The order of floors stays the same, but the keycard and furniture move. "Title" is how to start a new run.
 - **Department Store comes last:** it is always floor 11 or 12, because Zane found it far harder than the rest. It gets extra time there and never has a stacked rule on top.
 - **Sneaking:** mannequins circle around out of sight and come from behind, so walking backward is no longer safe.
 - **Sprinting:** you can't sprint backward.
@@ -505,3 +512,4 @@ Used unless Zane says otherwise.
 - **Step 55, Lost and Found, the long way around:** eight steps now: a claim number, the right chair, a drawer filed by letter, a lamp that can't keep time, a logbook to put in order, a map with a pin, a pair of pictures, and then the search for the one card. 27 places to look, 5 with something in them, and empty ones cost nothing.
 - **Step 56, The roof, the best escape room in the building:** twelve locks and no clock: the machine and its three riddles, a telescope set by floor numbers, windows that are really switches, bells that teach a song, a pigeon with a letter, a compass, a sundial, a chart that turns pictures into letters, tiles to cross, scales, a word on the gate, and the crank.
 - **Step 57, Floor 13's big puzzle, and the last guest:** chess players who boast, a mirror word on a drawer, things in their real sizes, footprints to a plant, the odd one out and the right chair, with a keycard after every two. Mannequins + Quiet Please became Copycat + Quiet Please. The last guest leaves four puzzles half done on the way up. Finish them all, and they wait on the roof with a nudge for every lock.
+- **Step 58, Fair rules everywhere:** losing on Normal costs a floor, each third of a run has its own four floors, wrong cards cost 10, 20, then 30 seconds and more where people used to guess, mistakes in the office cost 15, and the riddle, the way and the notes share one corner.

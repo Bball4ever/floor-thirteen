@@ -103,6 +103,7 @@ const floor13: FloorDef = {
   air: { beat: 1.2, beats: 10, voice: "buzz", notes: [[0, -14, 6], [5, -13, 6], [2, -2, 3], [7, 1, 3]] },
   allows: [],
   final: true,
+  fakeCosts: CONFIG.keycard.finalCosts,
   build(ctx) {
     const { scope, player, rng, riddleRng, sound } = ctx;
     const c = CONFIG.finale;

@@ -98,6 +98,7 @@ const chessClub: FloorDef = {
   /** A slow clock, and somebody thinking. */
   air: { beat: 0.8, beats: 12, voice: "tick", notes: [[0, 12, 1], [1, 7, 1], [2, 12, 1], [3, 7, 1], [4, 12, 1], [5, 7, 1], [6, 12, 1], [7, 7, 1], [8, 12, 1], [9, 7, 1], [10, 12, 1], [11, 7, 1], [0, -12, 6], [6, -10, 6]] },
   allows: ["bad-lights"],
+  stage: 2,
   timeBonus: CONFIG.chess.timeBonus,
   build(ctx) {
     const { scope, player, sound, rng, riddleRng } = ctx;

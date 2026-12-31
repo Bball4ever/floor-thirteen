@@ -84,6 +84,8 @@ const motionLights: FloorDef = {
   /** The hum of something waiting to be switched on. */
   air: { beat: 1, beats: 8, voice: "buzz", notes: [[0, -12, 5], [4, -12.3, 5]] },
   allows: ["mannequins", "copycat"],
+  stage: 3,
+  fakeCosts: CONFIG.keycard.strictCosts,
   timeBonus: CONFIG.motionLights.timeBonus,
   stackedBonus: CONFIG.motionLights.stackedBonus,
   build(ctx) {

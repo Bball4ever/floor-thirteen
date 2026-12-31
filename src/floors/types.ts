@@ -43,6 +43,12 @@ export interface FloorDef {
   farewell?: { title: string; text: string };
   /** The first place in a run it may show up, counting from 1. */
   earliest?: number;
+  /** How hard it is: 1 for the first third of a run, 2 for the middle, 3 for the end. Left out, it can be anywhere. */
+  stage?: 1 | 2 | 3;
+  /** What a mistake costs here, if not the usual. */
+  mistakeCost?: number;
+  /** What wrong cards cost here, one after another, if not the usual. The last one goes on. */
+  fakeCosts?: readonly number[];
   /** Extra seconds, if this floor needs them. */
   timeBonus?: number;
   /** More seconds on top of that whenever another rule is added. */

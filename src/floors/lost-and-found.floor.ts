@@ -181,6 +181,7 @@ const lostAndFound: FloorDef = {
   /** A music box somebody left here, still wound. */
   air: { beat: 0.42, beats: 24, voice: "box", notes: [[0, 15, 1], [1, 12, 1], [2, 10, 1], [3, 12, 2], [6, 15, 1], [7, 17, 1], [8, 19, 3], [12, 19, 1], [13, 17, 1], [14, 15, 1], [15, 12, 2], [18, 10, 1], [19, 7, 1], [20, 12, 3]] },
   allows: ["mannequins", "copycat"],
+  stage: 2,
   timeBonus: CONFIG.lostAndFound.timeBonus,
   build(ctx) {
     const { scope, rng, riddleRng, sound } = ctx;

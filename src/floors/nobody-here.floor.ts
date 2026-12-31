@@ -50,6 +50,7 @@ const nobodyHere: FloorDef = {
   /** A party song with nobody singing. */
   air: { beat: 0.75, beats: 16, voice: "pad", notes: [[0, 0, 1.5], [1.5, 0, 0.5], [2, 2, 2], [4, 0, 2], [6, 5, 2], [8, 4, 5]] },
   allows: ["copycat", "bad-lights"],
+  stage: 2,
   timeBonus: CONFIG.nobody.timeBonus,
   build(ctx) {
     const { scope, riddleRng, sound } = ctx;

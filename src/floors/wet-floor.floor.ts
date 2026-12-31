@@ -130,6 +130,7 @@ const wetFloor: FloorDef = {
   /** Drips, each a little further away. */
   air: { beat: 0.5, beats: 20, voice: "drop", notes: [[0, 24, 1], [2.5, 19, 1], [6, 26, 1], [7, 21, 1], [11.5, 24, 1], [13, 28, 1], [17, 19, 1]] },
   allows: ["bad-lights"],
+  stage: 1,
   timeBonus: CONFIG.wetFloor.timeBonus,
   build(ctx) {
     const { scope, player, sound, riddleRng } = ctx;

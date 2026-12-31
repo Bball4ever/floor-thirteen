@@ -107,6 +107,8 @@ const budgetCuts: FloorDef = {
   /** A very small piano, missing a few keys. */
   air: { beat: 0.4, beats: 16, voice: "tick", notes: [[0, 24, 1], [1, 22, 1], [2, 24, 1], [4, 19, 1], [5, 24, 1], [8, 22, 1], [9, 20, 1], [10, 22, 1], [13, 17, 1]] },
   allows: ["mannequins", "bad-lights"],
+  stage: 1,
+  fakeCosts: CONFIG.keycard.strictCosts,
   timeBonus: CONFIG.budget.timeBonus + CONFIG.puzzle.think,
   build(ctx) {
     const { scope, player, rng, riddleRng, sound } = ctx;

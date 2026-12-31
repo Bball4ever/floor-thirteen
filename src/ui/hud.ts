@@ -10,6 +10,8 @@ export interface HudState {
   time: string;
   urgent: boolean;
   riddle: string;
+  /** The part of it that never changes, on one line. Written smaller once there is a clue to follow. */
+  about: string;
   /** Which floor comes next, shown between floors. */
   place: string;
   /** Keycards found, out of the ones this floor needs. */
@@ -82,13 +84,15 @@ export class Hud implements HudPort {
       <div id="top">
         <div id="clock"><span id="timer" role="timer"></span><span id="pops"></span></div>
         <p id="place"></p>
+      </div>
+      <div id="read">
         <p id="riddle"></p>
+        <div id="notebook" hidden><i></i><b></b><p></p><ol></ol></div>
       </div>
       <div id="card" aria-label="Keycard not found">
         <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg><span id="card-count"></span>
       </div>
       <div id="carrying" hidden><canvas width="128" height="128"></canvas><span></span></div>
-      <div id="notebook" hidden><i></i><b></b><p></p><ol></ol></div>
       <div id="desk" hidden><b>Front desk</b><p></p><span></span></div>
       <div id="dot"></div>
       <div id="prompt"></div>
@@ -117,7 +121,7 @@ export class Hud implements HudPort {
   update(state: HudState): void {
     setText(this.timer, state.time);
     this.timer.classList.toggle("urgent", state.urgent);
-    setText(this.riddle, state.riddle);
+    this.tell(state.riddle, state.about);
     this.riddle.hidden = !state.riddle;
     setText(this.place, state.place);
     this.place.hidden = !state.place;
@@ -147,6 +151,14 @@ export class Hud implements HudPort {
     this.right.style.opacity = state.shadowRight.toFixed(2);
     this.stamina.classList.toggle("on", state.stamina < 1);
     (this.stamina.firstElementChild as HTMLElement).style.transform = `scaleX(${state.stamina.toFixed(2)})`;
+  }
+
+  private tell(text: string, about: string): void {
+    if (this.riddle.textContent === text) return;
+    if (!text.startsWith(`${about}\n`)) return setText(this.riddle, text);
+    const small = document.createElement("small");
+    small.textContent = about;
+    this.riddle.replaceChildren(small, text.slice(about.length));
   }
 
   private carry(picture: Picture | null): void {
@@ -205,7 +217,8 @@ export class Hud implements HudPort {
   apply(settings: Settings): void {
     this.keys = { interact: keyLabel(settings.keys.interact), skip: keyLabel(settings.keys.skip), "": "" };
     this.helpKey = keyLabel(settings.keys.help);
-    this.riddle.style.setProperty("--size", String(settings.riddleSize));
+    // Bigger writing gets a wider corner, so there is still room for notes under it.
+    byId("read").style.setProperty("--size", String(settings.riddleSize));
     byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));
   }
 
