@@ -1,3 +1,4 @@
+import type { Fact } from "../../../src/puzzles/lineup";
 import { CONFIG } from "../../../src/config";
 import type { Box } from "../../../src/core/physics";
 import type { Stalker } from "../../../src/entities/stalker";
@@ -10,7 +11,7 @@ import { makeGame } from "../harness";
 
 export type Instance = FloorInstance & {
   noise: number; chasing: boolean; librarian: Stalker; piles: { box: Box; down: boolean }[];
-  lock: { open: boolean }; opened: boolean; told: Tale[]; books: { tale: Tale; x: number; z: number }[]; torn: Tale[]; asked: Tale[];
+  lock: { open: boolean }; opened: boolean; told: Tale[]; shelving: Fact<Tale>[]; books: { tale: Tale; x: number; z: number }[]; torn: Tale[]; asked: Tale[];
   dials: { value: number | null; usable: Usable }[]; stage: { pulled: Tale[]; pagesBack: boolean };
   secret: { mesh: { position: { x: number } }; open: number }[];
 };

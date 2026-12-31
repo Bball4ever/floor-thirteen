@@ -12,10 +12,10 @@ describe("Wet Floor", () => {
     for (let i = 0; i < 300; i++) {
       const { tiles, ways, targets, others } = layTiles(makeRng(`tiles-${i}`), CONFIG.wetFloor.missing);
       expect(separateRoutes(tiles), `seed ${i}`).toBeGreaterThanOrEqual(2);
-      for (const row of [3, 7, 10]) expect(tiles[row]!.filter(Boolean).length).toBe(2);
+      for (const row of [3, 7, 11]) expect(tiles[row]!.filter(Boolean).length).toBe(2);
       for (const way of ways) {
         expect(way[0]![0]).toBe(0);
-        expect(way.at(-1)![0]).toBe(11);
+        expect(way.at(-1)![0]).toBe(15);
         way.forEach(([row, col], n) => {
           expect(tiles[row]![col]).toBe(true);
           if (n) expect(Math.abs(row - way[n - 1]![0]) + Math.abs(col - way[n - 1]![1])).toBe(1);
@@ -23,7 +23,7 @@ describe("Wet Floor", () => {
         expect(new Set(way.map(String)).size).toBe(way.length);
         // No tile touches one from earlier or from the other way, except the one before it.
         way.forEach(([row, col], n) => way.slice(n + 2).forEach(([r, c]) => expect(Math.abs(row - r) + Math.abs(col - c), `seed ${i}`).toBeGreaterThan(1)));
-        wandering += Number(way.length > 14);
+        wandering += Number(way.length > 18);
       }
       const [out, home] = ways.map((way) => new Set(way.map(String))) as [Set<string>, Set<string>];
       expect([...out].filter((tile) => home.has(tile))).toEqual([]);
@@ -45,16 +45,16 @@ describe("Wet Floor", () => {
     expect(new Set(PILES.map(({ riddle }) => riddle)).size).toBe(PILES.length);
   });
 
-  it("opens the case once the right three are gone, and charges only for standing on a wrong one", () => {
+  it("opens the case once the right four are gone, and charges only for standing on a wrong one", () => {
     const h = makeGame([wetFloor]);
     h.open();
     const floor = h.game.instance as Instance;
     const right = floor.tiles.filter(({ mark }) => mark?.right);
     const wrong = floor.tiles.filter(({ mark }) => mark && !mark.right);
-    expect([right.length, wrong.length]).toEqual([3, 5]);
+    expect([right.length, wrong.length]).toEqual([4, 5]);
     while (floor.trail!.at < 2) floor.nextStep!()!.use();
     expect(floor.clue).toBe(floor.pile.riddle);
-    expect(floor.notebook!.lines).toContain(`In the locker: ${floor.pile.riddle}\nThree pictures. Step on them, and let them go down.`);
+    expect(floor.notebook!.lines).toContain(`In the locker: ${floor.pile.riddle}\nFour pictures. Step on them, and let them go down.`);
     // Touching the edge of a wrong one from beside it.
     h.player.place(wrong[0]!.x - 0.95, 0, wrong[0]!.z, 0);
     h.run(1 / 60);
@@ -64,7 +64,7 @@ describe("Wet Floor", () => {
       h.player.place(tile.x, 0, tile.z, 0);
       h.run(1 / 30);
       expect(h.pops).toEqual(["-5"]);
-      expect(floor.lock.open).toBe(i === 3);
+      expect(floor.lock.open).toBe(i === 4);
     }
     expect(h.game.instance.outOfReach!()).toBe("");
     // Falling brings the tiles back, but the case stays open and nothing is charged anymore.

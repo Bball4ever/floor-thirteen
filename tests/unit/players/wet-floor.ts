@@ -8,7 +8,7 @@ export const SECONDS = secondsAt(12, wetFloor);
 /** Counts routes from one ledge to the other that share no tile, by pushing flow through split tiles. */
 export function separateRoutes(tiles: boolean[][]): number {
   const id = (row: number, col: number, out: number): number => (row * 8 + col) * 2 + out;
-  const [source, sink] = [200, 201];
+  const [source, sink] = [1000, 1001];
   const links = new Map<number, Map<number, number>>();
   const link = (a: number, b: number): void => {
     for (const [from, to, room] of [[a, b, 1], [b, a, 0]] as const) {
@@ -73,7 +73,7 @@ export const play = (remembers: boolean) => (seed: string, spot: number, extra: 
       if (!h.game.hasCard) {
         visited.push({ x, z });
         // Out along the way with everything to sink, so the other is left for the way home.
-        const avoid = (cx: number, cz: number): boolean => cz > 3 && cz < 21 && !out.some((tile) => Math.abs(tile.x - cx) < 0.75 && Math.abs(tile.z - cz) < 0.75);
+        const avoid = (cx: number, cz: number): boolean => cz > 3 && cz < 27 && !out.some((tile) => Math.abs(tile.x - cx) < 0.75 && Math.abs(tile.z - cz) < 0.75);
         // The rest of the way passes every target by itself. Only the first row can be entered past one.
         const next = floor.tiles.find((tile) => tile.z < 4 && tile.mark?.right && !tile.mark.done && !floor.lock.open);
         const { cardSpot } = h.game;

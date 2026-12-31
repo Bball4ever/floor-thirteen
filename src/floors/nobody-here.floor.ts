@@ -8,7 +8,7 @@ import { Motions } from "../core/motions";
 import { TextPanel } from "../core/text-panel";
 import { canSee } from "../core/view";
 import { shuffled } from "../puzzles/card-choice";
-import { BLANKS, fillIn, lyingAround, writePoem } from "../puzzles/poem";
+import { BLANKS, lineOf, lyingAround, POEM, writePoem } from "../puzzles/poem";
 import { nameOf, Things } from "../puzzles/things";
 import { Breather, follow, PickOne, Trail, type Link } from "../puzzles/trail";
 import { beside, fixed, onLeft, onNear, onRight, wallLamp } from "./fixtures";
@@ -77,8 +77,11 @@ const nobodyHere: FloorDef = {
       { wall: "right", along: 20, text: "Employee of\nthe month:\nNobody." },
     ]);
     const motions = new Motions();
-    const verse = new TextPanel(scope, "poem", { width: 4.4, height: 1.5, size: 0.14, background: "#fbf3dc", frame: "#d9713c", at: beside(POEM_AT, 0, 0, 0.02), facing: POEM_AT.facing });
-    verse.set(fillIn([]), "#3a2a1c");
+    const verse = new TextPanel(scope, "poem", { width: 4.4, height: 1.5, size: 0.17, background: "#fbf3dc", frame: "#d9713c", at: beside(POEM_AT, 0, 0, 0.02), facing: POEM_AT.facing });
+    /** Only as much of it as anyone has got to: what is solved, and the line that comes next. */
+    const poemUpTo = (at: number): string[] => POEM.slice(0, at + 1).map((_, i) => lineOf(i, i < at ? poem.words[i] : undefined));
+    const write = (at: number): void => verse.set(poemUpTo(at).join("\n"), "#3a2a1c");
+    write(0);
     // The lamp over a board is lit while its word is missing and its riddle is being asked.
     const boards = BOARDS.map((at, i) => {
       const words = shuffled(riddleRng, Object.keys(BLANKS[i]!));
@@ -97,7 +100,7 @@ const nobodyHere: FloorDef = {
         lamp.light(false);
         boards[i + 1]?.lamp.light(true);
         sound.ding();
-        verse.set(fillIn(poem.words.slice(0, i + 1)), "#3a2a1c");
+        write(i + 1);
         trail.solve(i);
       }, "Nobody winces. That word doesn't belong.");
       return { lamp, pickWord };
@@ -123,7 +126,7 @@ const nobodyHere: FloorDef = {
       lock.unlock();
       trail.solve(3);
       // Somebody clever may get here with blanks left.
-      verse.set(fillIn(poem.words), "#3a2a1c");
+      write(POEM.length);
       for (const { lamp } of boards) lamp.light(false);
       ctx.say(`It holds the ${nameOf(wish)} tight. Nobody has ever looked happier.`);
     };
@@ -131,14 +134,14 @@ const nobodyHere: FloorDef = {
     const WHERE = ["beside the elevator, to the right of the doors", "on the right wall, halfway in", "on the left wall, past the middle"];
     const trail: Trail = new Trail([
       ...boards.map(({ pickWord }, i): Link => ({
-        where: `Go to the board with the lit lamp, ${WHERE[i]!}. Choose the word the riddle is about.`,
+        where: `Board ${i + 1} has the lit lamp, ${WHERE[i]!}. Choose the word the riddle is about.`,
         clue: poem.riddles[i]!, placed: i > 0, calm: CONFIG.breather.reach,
         get usables() { return pickWord.usables; },
         get step() { return pickWord.step; },
         hints: [`It's one word, and it goes in blank ${i + 1} of the poem.`, `Look for the lamp that's lit ${i ? WHERE[i]! : "beside the elevator"}.`, `The word is ${poem.words[i]}.`],
       })),
       {
-        where: "The desks. Pick the one thing that fits the whole poem, then stand still and let Nobody reach you.",
+        where: "Six things lie on desks. One fits all three lines. Pick it up, stand still, and let Nobody reach you.",
         clue: "Bring Nobody what the poem is about. In person.",
         get usables() { return things.usables; },
         get step() { return things.carrying === wish ? null : things.find(wish).usable; },
@@ -209,7 +212,9 @@ const nobodyHere: FloorDef = {
     };
     follow(trail, instance);
     // The poem itself is the notebook, and it fills up.
-    return Object.defineProperty(instance, "notebook", { get: () => ({ title: "The poem", heading: fillIn(poem.words.slice(0, trail.at)), lines: [], enough: trail.at >= boards.length }) });
+    return Object.defineProperty(instance, "notebook", {
+      get: () => ({ title: trail.at < boards.length ? `The poem, line ${trail.at + 1} of ${boards.length}` : "The whole poem", heading: "", lines: poemUpTo(Math.min(trail.at, boards.length)), enough: trail.at >= boards.length }),
+    });
   },
 };
 

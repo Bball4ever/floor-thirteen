@@ -4,6 +4,7 @@ import { secondsAt } from "../../src/game/run";
 import quietPlease from "../../src/floors/quiet-please.floor";
 import type { Usable } from "../../src/floors/types";
 import { nameOfTale, TALES } from "../../src/puzzles/tales";
+import { ordersThatFit } from "../../src/puzzles/lineup";
 import { makeGame, turnTo } from "./harness";
 import type { Instance } from "./players/quiet-please";
 
@@ -76,7 +77,11 @@ function start(seed = "test") {
       const from = TALES.filter(({ ending }) => floor.clue!.includes(ending));
       expect(from.length).toBe(1);
       expect(floor.told).toContain(from[0]);
-      press(find(`Look under the lamp of ${nameOfTale(from[0]!)}`));
+      // The notes about the lamps leave one way for the stories to stand.
+      const fits = ordersThatFit(floor.told, floor.shelving);
+      expect(fits).toEqual([floor.told]);
+      for (const { text } of floor.shelving) expect(floor.notebook!.lines.join("\n")).toContain(text);
+      press(find(`Look under lamp ${fits[0]!.indexOf(from[0]!) + 1}`));
     },
   ];
   return { h, floor, press, find, parts };

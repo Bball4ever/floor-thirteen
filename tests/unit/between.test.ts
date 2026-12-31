@@ -5,7 +5,8 @@ import { makeRng } from "../../src/core/rng";
 import { FLOORS } from "../../src/floors";
 import { ROOF } from "../../src/floors/roof";
 import type { Usable } from "../../src/floors/types";
-import { countRuns, LINES, makeBeds, makeNameLock, makeReflection, makeWindows, NAMES, ordersThatFit, runs, waysToLight } from "../../src/puzzles/between";
+import { countRuns, LINES, makeBeds, makeNameLock, makeReflection, makeWindows, NAMES, runs, waysToLight } from "../../src/puzzles/between";
+import { ordersThatFit } from "../../src/puzzles/lineup";
 import { makeGame, turnTo } from "./harness";
 
 const words = (text: string): number => text.split(/\s+/).length;

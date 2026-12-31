@@ -228,7 +228,7 @@ export const CONFIG = {
   stalkerReplanSeconds: 0.2,
   library: {
     /** An escape room needs time, and quiet ones even more. */
-    timeBonus: 230,
+    timeBonus: 190,
     /** How close to a book its back cover can be read. */
     readRange: 1.9,
     /** Long rugs, where running makes no sound: how far to each side, and from front to back. */
@@ -265,12 +265,12 @@ export const CONFIG = {
     missing: 0.25,
     depth: 8,
     /** Extra time to work out what to sink and how to get home. */
-    timeBonus: 50,
+    timeBonus: 75,
     /** How full the emptiest pipe is, how much more each next one has, and how far a locker drops as it opens. */
     gauge: { least: 0.08, step: 0.18 },
     lockerDrops: 1.6,
     /** Pictures to sink, pictures to leave alone, and how big they are. */
-    targets: 3,
+    targets: 4,
     others: 5,
     markSize: 0.85,
     /** Falling this far counts. */
@@ -537,7 +537,7 @@ export const CONFIG = {
     replanSeconds: 0.25,
   },
   /** Seconds hunters stay away after a clue is solved, and how close to the next wall puzzle they leave you alone, for how long. It runs out, so nowhere is safe forever. */
-  breather: { seconds: 12, reach: 2.2, patience: 25 },
+  breather: { seconds: 12, reach: 2.2, patience: 25, long: 90 },
   /** Nobody Here. */
   nobody: {
     /** From one word on a board to the next. */

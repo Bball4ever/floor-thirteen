@@ -29,16 +29,11 @@ export const BLANKS: readonly Record<string, Word>[] = [
   },
 ];
 
-/** The same poem for everything it could be about, so only the missing words tell. */
-export const POEM = [
-  "Whenever the (1)____ came, I'd not go without it.",
-  "I (2)____ it with care, and I still dream about it.",
-  "I kept it right over my (3)____. Now it's lost.",
-  "Bring it to Nobody, whatever the cost.",
-].join("\n");
+/** The same poem for everything it could be about, so only the missing words tell. One short line for each word. */
+export const POEM = ["The (1)____ came, and I needed it.", "I (2)____ it with care.", "It covered my (3)____."] as const;
 
-/** The poem with the first few words back in it. */
-export const fillIn = (words: readonly string[]): string => words.reduce((poem, word, i) => poem.replace(`(${i + 1})____`, word.toUpperCase()), POEM);
+/** One line of the poem, with its word back in it if there is one. */
+export const lineOf = (i: number, word?: string): string => (word ? POEM[i]!.replace(`(${i + 1})____`, word.toUpperCase()) : POEM[i]!);
 
 export const LOST: readonly Picture[] = ["hat", "shoe", "scarf", "umbrella", "book", "blanket"];
 

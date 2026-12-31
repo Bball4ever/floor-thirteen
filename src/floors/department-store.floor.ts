@@ -55,6 +55,13 @@ const HOMES = [
   { x: 6, z: 13.4 },
 ];
 
+/** Where they wait once somebody has the card: all three on the ways through the middle, or walking home backward is safe. */
+const POSTS = [
+  { x: 2, z: 6 },
+  { x: -2, z: 6 },
+  { x: 0, z: 13.5 },
+];
+
 /** The dummies in the window, from left to right. They stay on their plinths. */
 const DUMMIES = [0.6, 3.2, 5.8].map((x) => ({ x, z: 27.3 }));
 const PLINTH = 0.3;
@@ -276,6 +283,7 @@ const departmentStore: FloorDef = {
         hints: ["Something on a wall shows you yourself. It has a keyhole.", "It hangs straight across the store from the till.", "Unlock the mirror with the golden frame."],
       },
       {
+        calm: CONFIG.breather.reach, calmAt: [{ ...BELL, y: 1.1 }],
         where: "Clothes lie at the sides of the store. Dress the three dummies at the far end to fit your notes, then ring the bell.",
         clue: "Three notes, three dummies. Dress the window, then ring the bell.",
         get note() { return signs[2]; },
@@ -292,7 +300,7 @@ const departmentStore: FloorDef = {
         hints: ["The staff only move while you aren't looking.", "Walk home slowly, and keep the staff in front of you.", "Shelves hide them, too. Take the widest way."],
       },
     ], "This season's window:");
-    const breather = new Breather(ctx, trail, "The staff are on a short break. Take your time.", "The staff have waited long enough.");
+    const breather = new Breather(ctx, trail, "The staff are on a short break. Take your time.", "The staff have waited long enough.", undefined, CONFIG.breather.long);
     return follow(trail, {
       bounds,
       height: 3.4,
@@ -312,7 +320,7 @@ const departmentStore: FloorDef = {
         mannequins.resting = breather.update(dt);
         mannequins.update(dt);
         // Whoever waited by the bell until they all came close finds them ahead again, on the way out.
-        if (ctx.hasCard() && !leaving) mannequins.sendHome(true);
+        if (ctx.hasCard() && !leaving) mannequins.sendHome(true, POSTS);
         leaving = ctx.hasCard();
       },
       onHit() {
