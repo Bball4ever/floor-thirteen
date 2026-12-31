@@ -95,3 +95,18 @@ test("clearing the last floor of a run leads to the roof, the balloon and a new 
   expect(await page.evaluate(() => (window as any).__game.game.inLobby)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("the scene behind a menu is only drawn now and then", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./?debug=1&seed=screens");
+  await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
+  const draws = await page.evaluate(() => new Promise<number>((done) => {
+    let count = 0;
+    (window as any).__game.scene.onAfterRenderObservable.add(() => count++);
+    setTimeout(() => done(count), 2000);
+  }));
+  expect(draws).toBeGreaterThan(0);
+  // Ten a second at most, and a little room for a slow timer.
+  expect(draws).toBeLessThan(30);
+  expect(errors).toEqual([]);
+});

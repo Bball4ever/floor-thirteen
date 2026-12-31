@@ -102,6 +102,9 @@ export interface GameParts {
   /** What the player has set the keys to. */
   keys?: () => Keys;
   onLost?: (floor: FloorDef) => void;
+  /** The player got out. The end screen is still a moment away. */
+  onEscaped?: () => void;
+  /** Time for the end screen. */
   onWon?: () => void;
   /** A floor was really cleared, not skipped or jumped to. */
   onCleared?: () => void;
@@ -202,6 +205,8 @@ export class Game {
   private grabWait = 0;
   private readonly warning = { level: 0, pan: 0, alert: 0 };
   private line = { text: "", left: 0 };
+  /** Waits for that one to be read. */
+  private nextLine = "";
   private meter: { label: string; value: number } | null = null;
   /** Brightness the current floor asked for. */
   light = 1;
@@ -389,7 +394,8 @@ export class Game {
       return this.leave("closing");
     }
     if (!this.canSkip()) return;
-    this.spend("wrong-floor");
+    // Saved with the next floor, so closing the page before then gives it back.
+    this.spent.add("wrong-floor");
     this.skipping = true;
     this.leave("closing");
   }
@@ -415,7 +421,14 @@ export class Game {
 
   /** Shows a line at the bottom of the screen for a moment. */
   announce(text: string): void {
-    this.line = { text, left: CONFIG.hud.lineSeconds };
+    const { lineSeconds, noticeSeconds, wordSeconds } = CONFIG.hud;
+    this.line = { text, left: Math.max(lineSeconds, noticeSeconds + text.split(" ").length * wordSeconds) };
+  }
+
+  /** Shows a line once whatever is there now has been read. */
+  announceNext(text: string): void {
+    if (this.line.left > 0) this.nextLine = text;
+    else this.announce(text);
   }
 
   /** Carries on with the same run after losing. */
@@ -626,7 +639,7 @@ export class Game {
     card.taken = false;
     this.instance.cardMoved?.(card.spot, false);
     card.mesh.setEnabled(!this.instance.drawsCard);
-    this.line = { text: CONFIG.hud.droppedCard, left: CONFIG.hud.lineSeconds };
+    this.announce(CONFIG.hud.droppedCard);
   }
 
   private step(dt: number, intent: Intent, interact: boolean): void {
@@ -635,6 +648,10 @@ export class Game {
     this.phaseTime += dt;
     this.warning.level = this.warning.alert = 0;
     this.line.left = Math.max(0, this.line.left - dt);
+    if (!this.line.left && this.nextLine) {
+      this.announce(this.nextLine);
+      this.nextLine = "";
+    }
     if (this.phase !== "floor") {
       this.light = 1;
       this.lightMatters = false;
@@ -797,6 +814,7 @@ export class Game {
     this.phase = phase;
     this.phaseTime = 0;
     this.leaving = 0;
+    if (phase === "won") this.parts.onEscaped?.();
   }
 
   private charge(seconds: number): void {
@@ -827,6 +845,7 @@ export class Game {
     this.light = 1;
     this.meter = null;
     this.line.left = 0;
+    this.nextLine = "";
     this.timer.reset(seconds);
     player.restoreStamina();
     player.size = 1;
@@ -863,7 +882,7 @@ export class Game {
       alert: (level) => void (this.warning.alert = Math.max(this.warning.alert, level)),
       setLight: (level, rule = false) => void ([this.light, this.lightMatters] = [level, rule]),
       meter: (label, value) => void (this.meter = { label, value }),
-      say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
+      say: (text) => this.announce(text),
       pull: { direction: 1 },
       hint: (text) => {
         this.extra = text.split("\n");

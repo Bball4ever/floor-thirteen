@@ -752,11 +752,12 @@ describe("the ending", () => {
     for (let i = 0; i < 600 && h.game.phase === "floor"; i++) h.run(1 / 60, { forward: 1 });
     expect(h.game.phase).toBe("won");
     expect(dings()).toBe(before + 1);
-    expect(h.won()).toBe(0);
+    // It counts at once, and the end screen comes after one last look.
+    expect([h.escaped(), h.won()]).toEqual([1, 0]);
     h.run(CONFIG.roof.lastLook + 0.1);
     expect(h.won()).toBe(1);
     h.run(3);
-    expect(h.won()).toBe(1);
+    expect([h.escaped(), h.won()]).toEqual([1, 1]);
   });
 
   it("leaves nothing behind for the next run", () => {

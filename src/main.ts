@@ -86,7 +86,7 @@ const game = new Game({
     const perk = progress.clearedFloor();
     if (!perk) return;
     unlockedNow.push(perk.name);
-    game.announce(`New perk: ${perk.name}. Wear it next run.`);
+    game.announceNext(`New perk: ${perk.name}. Wear it next run.`);
   },
   // The run waiting behind the title screen isn't anyone's yet.
   onProgress: (run) => {
@@ -96,10 +96,13 @@ const game = new Game({
     if (run.cleared > 0) progress.useGifts();
   },
   gifts: () => progress.value.gifts,
+  // Right away, so leaving during the last look can't lose it.
+  onEscaped: () => {
+    progress.won(game.instance.gifts);
+    runs.clear();
+  },
   onWon: () => {
     const { gifts = [] } = game.instance;
-    progress.won(gifts);
-    runs.clear();
     shell.show({
       ...(game.instance.farewell ?? game.floor.farewell!),
       details: [...runDetails(), ["The manager", whoWasIt()], ["The last guest", guestComes(game.metGuest, game.finds) ? game.guest[0] + game.guest.slice(1).toLowerCase() : "Still up there"], ["Found", whatWasFound()], ...(gifts.length ? [["Free next run", perkNames(gifts)] as [string, string]] : [])],
@@ -179,6 +182,8 @@ if (params.get("debug") === "1") {
 
 let lastGravity = player.gravity;
 let last = performance.now();
+/** When the scene was last drawn. */
+let drawn = 0;
 engine.runRenderLoop(() => {
   const now = performance.now();
   if (shell.running) quality.frame((now - last) / 1000);
@@ -202,7 +207,15 @@ engine.runRenderLoop(() => {
   const change = CONFIG.badLights.calmChange * dt;
   light.intensity = still && !game.lightMatters ? light.intensity + Math.max(-change, Math.min(change, game.light - light.intensity)) : game.light;
   game.shine(light.intensity);
-  scene.render();
+  // Nothing moves behind a menu, so it doesn't have to cost much.
+  if (shell.running || now - drawn >= CONFIG.loop.idleSeconds * 1000) {
+    drawn = now;
+    scene.render();
+  }
   debug?.update(engine.getFps(), now);
 });
-window.addEventListener("resize", () => engine.resize());
+window.addEventListener("resize", () => {
+  engine.resize();
+  // That wipes the picture, so draw a new one right away.
+  drawn = 0;
+});
