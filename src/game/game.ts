@@ -183,6 +183,9 @@ export class Game {
   private banked = 0;
   /** What was left on the clock when a run was put away. It counts until the doors open again. */
   private carried: number | null = null;
+  /** How often this floor gave time for getting somewhere, and how often it already had when the run was put away. */
+  private bonuses = 0;
+  private bonusesPaid = 0;
   /** Wrong cards taken on this floor. */
   private fakes = 0;
   /** Has been all the way through the floor between, this run. */
@@ -268,6 +271,7 @@ export class Game {
     this.metGuest = saved.metGuest;
     this.masterKey = saved.masterKey;
     this.carried = saved.clock ?? null;
+    this.bonusesPaid = saved.bonuses ?? 0;
     const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
     if (!same) {
       this.startRun(saved.seed);
@@ -279,6 +283,13 @@ export class Game {
     for (const perk of saved.spent) this.spent.add(perk);
     this.board();
     this.parts.player.place(0, 0, -1.6, 0);
+    if (saved.roof && this.floor.peaceful && this.instance.restore) {
+      this.instance.restore(saved.roof);
+      // Nobody has to hear or read all of that again.
+      this.parts.sound.silence();
+      this.line.left = 0;
+      this.remember();
+    }
     return true;
   }
 
@@ -301,12 +312,22 @@ export class Game {
       metGuest: this.metGuest,
       masterKey: this.masterKey,
       floors: this.run.map(({ floor }) => floor.id),
-      ...(clock > 0 ? { clock } : {}),
+      ...(clock > 0 ? { clock, bonuses: Math.max(this.bonuses, this.bonusesPaid) } : {}),
+      ...(this.floor.peaceful && this.instance.progress ? { roof: { solved: this.instance.progress.solved, named: [...this.instance.progress.named] } } : {}),
     };
+  }
+
+  private placeSaved = 0;
+
+  /** Changes whenever something worth saving is solved in a peaceful place. */
+  private get placeAt(): number {
+    const { solved = 0, named = [] } = this.instance?.progress ?? {};
+    return solved + named.length;
   }
 
   /** Saves how far the run is. Once it's won, there is nothing to go back to. */
   remember(): void {
+    this.placeSaved = this.placeAt;
     if (!this.inLobby && !this.altered && this.phase !== "won") this.parts.onProgress?.(this.saved);
   }
 
@@ -700,6 +721,7 @@ export class Game {
           this.instance.update(dt);
           this.desk.update(dt, this.hints);
           if (interact) this.interact();
+          if (this.placeAt !== this.placeSaved) this.remember();
           if (player.pos.z > (this.instance.exit ?? CONFIG.roof.edge)) {
             this.enter("won");
             sound.ding();
@@ -858,6 +880,8 @@ export class Game {
     this.meter = null;
     this.line.left = 0;
     this.nextLine = "";
+    this.bonuses = 0;
+    if (this.carried === null) this.bonusesPaid = 0;
     this.timer.reset(this.detour ? seconds : (this.carried ?? seconds));
     player.restoreStamina();
     player.size = 1;
@@ -886,7 +910,10 @@ export class Game {
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
-      reward: (seconds) => this.reward(seconds),
+      // A floor that was put away starts over, but the same seconds are only won once.
+      reward: (seconds) => {
+        if (++this.bonuses > this.bonusesPaid) this.reward(seconds);
+      },
       // Two things can be close at once. The closest one wins.
       warn: (level, pan) => {
         if (level > this.warning.level) Object.assign(this.warning, { level, pan: pan * player.gravity });

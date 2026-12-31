@@ -491,6 +491,9 @@ export const CONFIG = {
     /** How long the last look lasts, and how fast the balloon rises. */
     lastLook: 2.6,
     rise: 1.7,
+    /** Putting back a saved roof: the most presses it could take, and how long things get to finish moving. */
+    mostRestoring: 2000,
+    settle: 1.5,
     /** Each picture in a portrait, and how high up they hang. */
     portrait: { size: 0.52, y: 1.85 },
   },

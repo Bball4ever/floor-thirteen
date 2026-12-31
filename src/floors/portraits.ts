@@ -10,8 +10,8 @@ const WALL = 6.88;
 
 /** Everybody who works here. One of them runs the building, and you may say who, as often as you like. */
 export class Portraits {
-  /** How many guesses so far. */
-  guesses = 0;
+  /** Everyone named so far, in order. */
+  readonly named: number[] = [];
   found: Person | null = null;
   private readonly wrong = new Set<Person>();
   readonly usables: readonly (Usable & { readonly person: Person })[];
@@ -34,7 +34,7 @@ export class Portraits {
         spot: { x: x - side * 0.05, y: y - 0.1, z },
         label: `Name ${person.name.split(",")[0]} as the manager`,
         use: () => {
-          this.guesses++;
+          this.named.push(i);
           if (person === mystery.manager) {
             this.found = person;
             sound.ding();
@@ -47,6 +47,11 @@ export class Portraits {
         },
       };
     });
+  }
+
+  /** How many guesses so far. */
+  get guesses(): number {
+    return this.named.length;
   }
 
   /** Named without any guessing. */

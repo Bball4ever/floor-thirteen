@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { play, watchErrors } from "./helpers";
+import { play, rideToRoof, watchErrors } from "./helpers";
 
 test("a run survives closing the page, until it's erased", async ({ page }) => {
   const errors = watchErrors(page);
@@ -51,5 +51,23 @@ test("a run survives closing the page, until it's erased", async ({ page }) => {
   await page.getByRole("button", { name: "Done" }).click();
   await expect(main).toHaveText("Play");
   await expect(fresh).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("what is solved on the roof stays solved after closing the page", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./?debug=1&seed=roof");
+  await play(page);
+  await rideToRoof(page);
+  const at = () => page.evaluate(() => (window as any).__game.game.instance.escape.trail.at);
+  await expect.poll(() => page.evaluate(() => {
+    const { trail } = (window as any).__game.game.instance.escape;
+    if (trail.at < 3) trail.step?.use();
+    return trail.at;
+  }), { timeout: 30_000, intervals: [100] }).toBe(3);
+  await page.reload();
+  await expect(page.locator("#overlay-text")).toContainText("The roof is still waiting, and remembers what you solved");
+  await play(page);
+  expect(await at()).toBe(3);
   expect(errors).toEqual([]);
 });

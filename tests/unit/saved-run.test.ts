@@ -142,6 +142,32 @@ describe("a saved run", () => {
     expect(lift(other)).toBe(null);
   });
 
+  it("never pays the same bonus seconds twice", () => {
+    const floors = FLOORS.filter(({ id }) => id === "dinner-theater");
+    const h = makeGame(floors, { seed: "keep", ending: ROOF });
+    // A room of a suite, solved the way the Master key does it.
+    const room = (one: Harness): number => {
+      const before = one.game.timer.left;
+      const { trail } = one.game.instance;
+      const at = trail!.at;
+      while (trail!.at === at) {
+        trail!.unlock(one.player);
+        one.run(1 / 60);
+      }
+      return Math.round(one.game.timer.left - before) + 0;
+    };
+    h.open();
+    expect(room(h)).toBe(CONFIG.suite.reward);
+    // A save from the first floor is never kept, but it holds the same things.
+    const other = makeGame(floors, { seed: "other", ending: ROOF });
+    other.game.resume(h.game.saved);
+    other.open();
+    expect(room(other)).toBe(0);
+    expect(other.game.saved.bonuses).toBe(1);
+    expect(room(other)).toBe(CONFIG.suite.reward);
+    expect(other.game.saved.bonuses).toBe(2);
+  });
+
   it("gives Wrong Floor back when it is put away mid-skip", () => {
     const h = makeGame(FLOORS, { seed: "perks", perks: ["wrong-floor"], ending: ROOF });
     clear(h);

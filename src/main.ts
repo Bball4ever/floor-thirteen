@@ -145,7 +145,7 @@ function unfinished(): Unfinished | null {
   const run = runs.value;
   if (!run) return null;
   const place = run.cleared < run.floors.length ? `Floor ${run.cleared + 1}` : "The roof";
-  const left = run.clock ? `, with ${Math.ceil(run.clock)} seconds on the clock` : "";
+  const left = run.clock ? `, with ${Math.ceil(run.clock)} seconds on the clock` : run.roof?.solved ? ", and remembers what you solved" : "";
   return {
     text: `Welcome back. ${place} is still waiting${left}. (${CONFIG.difficulty[run.difficulty].name})`,
     resume: () => {

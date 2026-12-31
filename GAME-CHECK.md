@@ -14,7 +14,7 @@ Most important first. P1 is a crash or lost progress, P2 works wrong, P3 hurts f
 ## Ideas Zane picked
 
 1. done | Pause, Title, Continue keeps the clock where it was, instead of filling it up again.
-2. todo | Save how far you are in the roof's twelve-part escape room, so closing the page doesn't start it over.
+2. done | The roof's twelve-part escape room is saved as you go, and so are the portraits you named.
 
 ## Not fully read
 

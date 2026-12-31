@@ -4,6 +4,8 @@ import { FLOORS } from "../../src/floors";
 import type { RoofEscape } from "../../src/floors/escape";
 import type { Machine } from "../../src/floors/machine";
 import { NIGHT_ROOF, ROOF } from "../../src/floors/roof";
+import type { Portraits } from "../../src/floors/portraits";
+import { parseRun } from "../../src/game/saved-run";
 import type { Difficulty } from "../../src/game/difficulty";
 import type { FloorInstance } from "../../src/floors/types";
 import { COMPASS, DIRECTIONS, KINDS, makeScales, makeTiles, makeWord, ROMAN, SEARCHED, STARTS } from "../../src/puzzles/roof";
@@ -54,6 +56,49 @@ describe("the escape room on the roof", () => {
       stories.add([...clues].join() + JSON.stringify(escape.answers));
     }
     expect(stories.size).toBe(6);
+  });
+
+  it.each([["day", ROOF], ["night", NIGHT_ROOF]] as const)("by %s, comes back with everything solved so far, and can be finished from there", (_name, ending) => {
+    for (let solved = 0; solved <= 12; solved++) {
+      const { h, roof, escape, until } = arrive(`back-${solved}`, ending);
+      if (solved < 12) until(solved);
+      else openGate(h);
+      h.run(1 / 60);
+      const save = parseRun(JSON.stringify(h.saves.at(-1)))!;
+      const other = makeGame(FLOORS, { seed: "other", ending });
+      expect(other.game.resume(save)).toBe(true);
+      const again = other.game.instance as typeof roof;
+      expect([again.escape.trail.at, again.machine.open]).toEqual([escape.trail.at, solved === 12]);
+      expect(again.escape.answers).toEqual(escape.answers);
+      expect(again.escape.notebook).toEqual(escape.notebook);
+      other.run(1 / 60);
+      expect(other.hud().line).toBe("");
+      expect(other.saves.at(-1)!.roof).toEqual({ solved, named: [] });
+      other.open();
+      if (solved < 12) openGate(other);
+      expect(again.machine.open).toBe(true);
+    }
+  }, 60_000);
+
+  it("remembers who was named, so a second first try can't be had", () => {
+    const { h, roof } = arrive("named");
+    const { portraits } = roof as unknown as { portraits: Portraits };
+    const right = portraits.usables.findIndex(({ person }) => person === h.game.mystery.manager);
+    const wrong = (right + 1) % portraits.usables.length;
+    portraits.usables[wrong]!.use();
+    h.game.remember();
+    const other = makeGame(FLOORS, { seed: "other", ending: ROOF });
+    other.game.resume(parseRun(JSON.stringify(h.saves.at(-1)))!);
+    const again = (other.game.instance as unknown as { portraits: Portraits }).portraits;
+    expect([again.guesses, again.found, again.left.length]).toEqual([1, null, 5]);
+    again.usables[right]!.use();
+    expect([again.guesses, again.firstTry]).toEqual([2, false]);
+  });
+
+  it("starts over when what was saved makes no sense", () => {
+    const { h } = arrive("nonsense");
+    const save = h.saves.at(-1)!;
+    for (const roof of [null, 4, { solved: -1, named: [] }, { solved: 2 }, { solved: 1, named: ["x"] }]) expect(parseRun(JSON.stringify({ ...save, roof }))!.roof).toBeUndefined();
   });
 
   it("has the front desk on the line too, for free", () => {
