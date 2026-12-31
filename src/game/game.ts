@@ -205,6 +205,8 @@ export class Game {
   private grabWait = 0;
   private readonly warning = { level: 0, pan: 0, alert: 0 };
   private line = { text: "", left: 0 };
+  /** Waits for that one to be read. */
+  private nextLine = "";
   private meter: { label: string; value: number } | null = null;
   /** Brightness the current floor asked for. */
   light = 1;
@@ -421,6 +423,12 @@ export class Game {
   announce(text: string): void {
     const { lineSeconds, noticeSeconds, wordSeconds } = CONFIG.hud;
     this.line = { text, left: Math.max(lineSeconds, noticeSeconds + text.split(" ").length * wordSeconds) };
+  }
+
+  /** Shows a line once whatever is there now has been read. */
+  announceNext(text: string): void {
+    if (this.line.left > 0) this.nextLine = text;
+    else this.announce(text);
   }
 
   /** Carries on with the same run after losing. */
@@ -640,6 +648,10 @@ export class Game {
     this.phaseTime += dt;
     this.warning.level = this.warning.alert = 0;
     this.line.left = Math.max(0, this.line.left - dt);
+    if (!this.line.left && this.nextLine) {
+      this.announce(this.nextLine);
+      this.nextLine = "";
+    }
     if (this.phase !== "floor") {
       this.light = 1;
       this.lightMatters = false;
@@ -833,6 +845,7 @@ export class Game {
     this.light = 1;
     this.meter = null;
     this.line.left = 0;
+    this.nextLine = "";
     this.timer.reset(seconds);
     player.restoreStamina();
     player.size = 1;

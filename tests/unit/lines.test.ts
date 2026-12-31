@@ -21,4 +21,21 @@ describe("lines at the bottom of the screen", () => {
     expect(lasts("Short.")).toBeGreaterThan(2);
     expect(lasts("Short.")).toBeLessThan(3);
   });
+
+  it("wait for each other, and are gone with the floor", () => {
+    const h = makeGame(FLOORS);
+    h.game.announceNext("First.");
+    h.game.announceNext("Second.");
+    h.run(1);
+    expect(h.hud().line).toBe("First.");
+    h.run(2);
+    expect(h.hud().line).toBe("Second.");
+    h.run(3);
+    expect(h.hud().line).toBe("");
+    h.game.announce("First.");
+    h.game.announceNext("Second.");
+    h.game.startRun("next");
+    h.run(3);
+    expect(h.hud().line).toBe("");
+  });
 });

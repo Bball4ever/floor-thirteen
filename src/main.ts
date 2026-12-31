@@ -86,7 +86,7 @@ const game = new Game({
     const perk = progress.clearedFloor();
     if (!perk) return;
     unlockedNow.push(perk.name);
-    game.announce(`New perk: ${perk.name}. Wear it next run.`);
+    game.announceNext(`New perk: ${perk.name}. Wear it next run.`);
   },
   // The run waiting behind the title screen isn't anyone's yet.
   onProgress: (run) => {
