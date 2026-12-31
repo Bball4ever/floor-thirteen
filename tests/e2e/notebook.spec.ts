@@ -15,10 +15,14 @@ test.beforeEach(async ({ page }) => {
   await play(page);
 });
 
-test("every note fits in the notebook, on every floor", async ({ page }) => {
+// In parts, like the floors, because building this many in one go takes a slow computer minutes.
+const PARTS = 3;
+for (let part = 0; part < PARTS; part++) test(`every note fits in the notebook, on every floor, part ${part + 1} of ${PARTS}`, async ({ page }) => {
   const errors = watchErrors(page);
   const floors: string[] = await page.evaluate(() => (window as any).__game.game.run.map((stop: any) => stop.floor.id));
+  expect(floors.length).toBeGreaterThan(PARTS);
   for (const [i, floor] of floors.entries()) {
+    if (i % PARTS !== part) continue;
     await page.evaluate(([id, seed]) => {
       const { game } = (window as any).__game;
       game.startRun(`notes-${seed}`);
@@ -35,9 +39,9 @@ test("every note fits in the notebook, on every floor", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("the pages about the manager fit in the notebook, on the roof", async ({ page }) => {
+for (const seeds of [[0, 1, 2], [3, 4, 5]]) test(`the pages about the manager fit in the notebook, on the roof, seeds ${seeds.join()}`, async ({ page }) => {
   const errors = watchErrors(page);
-  for (let seed = 0; seed < 6; seed++) {
+  for (const seed of seeds) {
     await page.evaluate((seed) => {
       const { game, player } = (window as any).__game;
       game.startRun(`pages-${seed}`);
@@ -55,10 +59,10 @@ test("the pages about the manager fit in the notebook, on the roof", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("everything the machine on the roof says fits in the notebook", async ({ page }) => {
+for (const seeds of [[0, 1, 2], [3, 4, 5]]) test(`everything the machine on the roof says fits in the notebook, seeds ${seeds.join()}`, async ({ page }) => {
   const errors = watchErrors(page);
   // The machine on the roof, before and after it has what it wants.
-  for (let seed = 0; seed < 6; seed++) {
+  for (const seed of seeds) {
     await page.evaluate((seed) => {
       const { game, player } = (window as any).__game;
       game.startRun(`machine-${seed}`);
@@ -74,19 +78,17 @@ test("everything the machine on the roof says fits in the notebook", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("every note fits in the notebook, in the lobby", async ({ page }) => {
+for (let seed = 0; seed < 4; seed++) test(`every note fits in the notebook, in the lobby, seed ${seed}`, async ({ page }) => {
   const errors = watchErrors(page);
-  for (let seed = 0; seed < 4; seed++) {
-    for (const [label, at] of [["Read the guest book", [3.5, 6.3]], ["Look behind the plant", [-4.6, 3.75]], ["Read yesterday's paper", [-4.6, 9.8]]] as const) {
-      await page.evaluate(([seed, label, at]) => {
-        const { game, player } = (window as any).__game;
-        game.startRun(`lobby-${seed}`, true);
-        for (const usable of game.instance.usables.filter((one: any) => one.label === label)) usable.use();
-        player.place(at[0], 0, at[1], 0);
-      }, [seed, label, at] as const);
-      await expect(page.locator("#notebook")).toBeVisible();
-      expect(await cutOff(page), label).toBeLessThanOrEqual(0);
-    }
+  for (const [label, at] of [["Read the guest book", [3.5, 6.3]], ["Look behind the plant", [-4.6, 3.75]], ["Read yesterday's paper", [-4.6, 9.8]]] as const) {
+    await page.evaluate(([seed, label, at]) => {
+      const { game, player } = (window as any).__game;
+      game.startRun(`lobby-${seed}`, true);
+      for (const usable of game.instance.usables.filter((one: any) => one.label === label)) usable.use();
+      player.place(at[0], 0, at[1], 0);
+    }, [seed, label, at] as const);
+    await expect(page.locator("#notebook")).toBeVisible();
+    expect(await cutOff(page), label).toBeLessThanOrEqual(0);
   }
   expect(errors).toEqual([]);
 });

@@ -3,7 +3,7 @@ import { play, watchErrors } from "./helpers";
 
 // Every finished floor opens, draws and runs in a real browser without a single error.
 // In parts, because loading every floor in one go takes a slow computer minutes.
-const PARTS = 3;
+const PARTS = 6;
 for (let part = 0; part < PARTS; part++) test(`every floor loads and runs, part ${part + 1} of ${PARTS}`, async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);

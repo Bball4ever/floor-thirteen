@@ -1,7 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { checkIn, openGate, play, watchErrors } from "./helpers";
 
-test("title, pause, quit, game over and the end of a run", async ({ page }) => {
+const phaseOf = (page: Page) => () => page.evaluate(() => (window as any).__game.game.phase);
+
+// Three tests, so a slow computer never has to play all of it before the time is up.
+test("title, pause, quit and game over", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./?debug=1&seed=screens");
   const second = page.locator("#overlay-second");
@@ -22,7 +25,7 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
 
   await play(page);
-  const phase = () => page.evaluate(() => (window as any).__game.game.phase);
+  const phase = phaseOf(page);
   await page.evaluate(() => (window as any).__game.game.jumpTo("test-room"));
   await expect.poll(phase, { timeout: 20_000 }).toBe("floor");
   await page.evaluate(() => (window as any).__game.game.timer.reset(0.1));
@@ -32,8 +35,14 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await second.click();
   await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
   await expect(page.locator("#overlay-details")).toBeHidden();
+  expect(errors).toEqual([]);
+});
 
-  // On Hard, losing the third floor goes back to the second, in the same run.
+test("on Hard, losing the third floor goes back to the second, in the same run", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./?debug=1&seed=screens");
+  const second = page.locator("#overlay-second");
+  const phase = phaseOf(page);
   await page.locator('[data-difficulty="hard"]').click();
   await play(page);
   const order = () => page.evaluate(() => (window as any).__game.game.run.map((stop: any) => stop.floor.id).join());
@@ -53,8 +62,14 @@ test("title, pause, quit, game over and the end of a run", async ({ page }) => {
   await page.keyboard.press("Escape");
   await second.click();
   await second.click();
+  await expect(page.locator("#overlay-title")).toHaveText("Floor Thirteen");
+  expect(errors).toEqual([]);
+});
 
-  // Clear the last floor of a run.
+test("clearing the last floor of a run leads to the roof, the balloon and a new day", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./?debug=1&seed=screens");
+  const phase = phaseOf(page);
   await play(page);
   await page.evaluate(() => {
     const { game } = (window as any).__game;
