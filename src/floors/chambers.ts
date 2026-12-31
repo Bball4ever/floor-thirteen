@@ -12,6 +12,8 @@ export interface Chamber {
   /** The next right thing to press, or null if it takes something else. */
   readonly step: Usable | null;
   readonly done: boolean;
+  /** Where to stand next, when it is solved by walking. */
+  readonly walk?: { readonly x: number; readonly z: number } | null;
   /** Said as its wall goes down. */
   readonly after: string;
   readonly carrying?: FloorInstance["carrying"];
@@ -33,7 +35,8 @@ export interface Chambers {
   readonly locked: string;
 }
 
-const THICK = 0.2;
+/** How thick the walls between them are. */
+export const THICK = 0.2;
 
 /** Several rooms in a row, each hiding the next, and the keycard behind the last puzzle. */
 export function buildChambers(ctx: FloorContext, { bounds, height, deep, color, paint, rooms, cardSpots, finish, locked }: Chambers) {

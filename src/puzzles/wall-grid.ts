@@ -20,6 +20,7 @@ export interface GridOptions {
   readonly faces: readonly Face[];
   /** What each square shows first, row by row from the top left. */
   readonly start: readonly number[];
+  readonly quarters?: boolean;
   /** Squares that can be pressed, and what that does. Left out, it is only something to look at. */
   readonly press?: { can(i: number): boolean; label(i: number): string; use(i: number): void };
 }
@@ -36,12 +37,16 @@ export class WallGrid {
   constructor(private readonly ctx: FloorContext, private readonly options: GridOptions) {
     const { at, columns, rows, cell, faces, start, press } = options;
     const { scope, sound } = ctx;
-    const marks = faces.flatMap(({ mark }) => (mark ? [mark] : []));
-    this.sheet = marks.length ? new PictureSheet(scope, marks, "", null) : null;
-    let n = 0;
-    this.marks = faces.map(({ mark }) => (mark ? n++ : -1));
+    // The same drawing on another color is still the same drawing.
+    const marks = new Map(faces.flatMap(({ mark }) => (mark ? [[JSON.stringify(mark), mark] as const] : [])));
+    this.sheet = marks.size ? new PictureSheet(scope, [...marks.values()], "", null) : null;
+    this.marks = faces.map(({ mark }) => (mark ? [...marks.keys()].indexOf(JSON.stringify(mark)) : -1));
     const [w, h] = [(columns * cell) / 2 + 0.05, (rows * cell) / 2 + 0.05];
     fixed(scope, at, [-w, w, -h, h, 0, 0.02], "#4a3626");
+    if (options.quarters) {
+      fixed(scope, at, [-0.018, 0.018, -h, h, 0.02, 0.045], "#e0a93c", 0.3);
+      fixed(scope, at, [-w, w, -0.018, 0.018, 0.02, 0.045], "#e0a93c", 0.3);
+    }
     this.shown = start.map(() => -1);
     this.made = start.map(() => new Map());
     start.forEach((face, i) => this.show(i, face));
