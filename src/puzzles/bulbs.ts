@@ -1,4 +1,5 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { GameSound } from "../audio/sound";
 import { CONFIG } from "../config";
 import type { Rng } from "../core/rng";
 import { beside, fixed, loose, type WallAt } from "../floors/fixtures";
@@ -14,11 +15,11 @@ export class Bulbs implements Lock {
   private readonly todo = new Set<number>();
   private readonly all: readonly Usable[];
 
-  constructor(ctx: FloorContext, options: { readonly at: WallAt; readonly columns: number; readonly rows: number; /** How many presses away from done it starts. */ readonly presses: number; onSolved(): void }) {
+  constructor(ctx: Pick<FloorContext, "scope" | "riddleRng"> & { readonly sound: Pick<GameSound, "tick" | "ding"> }, options: { readonly at: WallAt; readonly columns: number; readonly rows: number; /** How many presses away from done it starts. */ readonly presses: number; /** Smaller, for somewhere small. */ readonly scale?: number; onSolved(): void }) {
     const { scope, sound, riddleRng } = ctx;
-    const { at, columns, rows, presses, onSolved } = options;
+    const { at, columns, rows, presses, scale = 1, onSolved } = options;
     const many = columns * rows;
-    const { apart, half } = CONFIG.bulbs;
+    const [apart, half] = [CONFIG.bulbs.apart * scale, CONFIG.bulbs.half * scale];
     const place = (i: number): WallAt => beside(at, ((i % columns) - (columns - 1) / 2) * apart, ((rows - 1) / 2 - Math.floor(i / columns)) * apart);
     fixed(scope, at, [-(columns * apart) / 2 - 0.08, (columns * apart) / 2 + 0.08, -(rows * apart) / 2 - 0.08, (rows * apart) / 2 + 0.08, 0, 0.02], "#4a3626");
     const glows: Mesh[] = Array.from({ length: many }, (_, i) => {

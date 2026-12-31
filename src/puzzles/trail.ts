@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import type { Vec3 } from "../core/physics";
+import type { Player } from "../core/player";
 import type { FloorContext, Notebook, Usable } from "../floors/types";
 
 /** One part of a room's puzzle. Solving it leads to the next. */
@@ -22,6 +23,8 @@ export interface Link {
   readonly calm?: number;
   /** Where to stand for that, if not at everything this part has to press. */
   readonly calmAt?: readonly Vec3[];
+  /** What size to be, or which way up, for its steps to work. The Master key sees to that. */
+  readonly needs?: { readonly size?: number; readonly gravity?: 1 | -1 };
   /** From a nudge to the plain answer. */
   readonly hints: readonly string[];
 }
@@ -66,6 +69,24 @@ export class Trail {
 
   get step(): Usable | null {
     return this.now.step ?? null;
+  }
+
+  /** Does the rest of this part by itself. False if there is nothing left that a key could open. */
+  unlock(player: Player): boolean {
+    if (this.done) return false;
+    const from = this.at;
+    const { size, gravity } = player;
+    const { needs = {} } = this.now;
+    player.size = needs.size ?? size;
+    player.gravity = needs.gravity ?? gravity;
+    for (let i = 0; this.at === from && i < CONFIG.loop.mostSteps; i++) {
+      if (this.step) this.step.use();
+      else if (this.look) this.look.see();
+      else break;
+    }
+    player.size = size;
+    player.gravity = gravity;
+    return this.at > from;
   }
 
   get look(): Link["look"] | null {

@@ -4,6 +4,7 @@ import type { Box, Vec3 } from "../core/physics";
 import type { Player } from "../core/player";
 import type { Rng } from "../core/rng";
 import type { Scope } from "../core/scope";
+import type { Action } from "../core/settings";
 import type { PerkId } from "../game/perks";
 import type { Picture } from "../puzzles/art";
 import type { Mystery } from "../puzzles/manager";
@@ -72,6 +73,8 @@ export interface FloorInstance {
   farewell?: FloorDef["farewell"];
   /** Peaceful and timeless places only: perks earned here, free for the next run. */
   readonly gifts?: readonly PerkId[];
+  /** Timeless places only: whoever leaves now takes the Master key along. */
+  readonly masterKey?: boolean;
   /** Peaceful places only: how far in counts as leaving, if not the front door. */
   exit?: number;
   /** Peaceful places only: runs while the player leaves, for the last look. */
@@ -165,6 +168,8 @@ export interface FloorContext {
   /** Separate dice for puzzles, so what a riddle asks never changes what an enemy does. */
   readonly riddleRng: Rng;
   readonly sound: GameSound;
+  /** What to call the key that does this, whatever the player has set it to. */
+  key(action: Action): string;
   /** Width of the view divided by its height. */
   aspect(): number;
   /** False during the safe start, after a hit, in the elevator, and whenever the timer isn't running. */
@@ -190,6 +195,6 @@ export interface FloorContext {
   readonly pull: { direction: 1 | -1 };
   /** True once every keycard this floor needs has been found. */
   hasCard(): boolean;
-  /** Costs 5 seconds. Call it once per mistake, not every frame. */
+  /** Costs whatever a mistake costs on this floor. Call it once per mistake, not every frame. */
   mistake(): void;
 }

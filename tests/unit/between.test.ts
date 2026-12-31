@@ -5,17 +5,22 @@ import { makeRng } from "../../src/core/rng";
 import { FLOORS } from "../../src/floors";
 import { ROOF } from "../../src/floors/roof";
 import type { Usable } from "../../src/floors/types";
-import { countRuns, LINES, makeBeds, makeNameLock, makeReflection, makeWindows, NAMES, runs, waysToLight } from "../../src/puzzles/between";
+import { LINES, makeBeds, makeNameLock, makeReflection, NAMES, PAGES_BEFORE } from "../../src/puzzles/between";
+import { LAMP_EXAMPLE, LAMP_RULES } from "../../src/puzzles/lamp-board";
+import { lampsFit, makeLamps, waysToPlace } from "../../src/puzzles/lamps";
 import { ordersThatFit } from "../../src/puzzles/lineup";
 import { makeGame, turnTo } from "./harness";
 
 const words = (text: string): number => text.split(/\s+/).length;
 
 describe("the puzzles on the floor between", () => {
-  it("counts runs of windows", () => {
-    expect(runs([true, true, false, true, false])).toEqual([2, 1]);
-    expect(runs([false, false])).toEqual([0]);
-    expect(waysToLight({ rows: [[1], [1]], columns: [[1], [1]] })).toBe(2);
+  it("has an example that is right, and the only way to be right", () => {
+    expect(lampsFit(LAMP_EXAMPLE, LAMP_EXAMPLE.lamps)).toBe(true);
+    expect(waysToPlace(LAMP_EXAMPLE)).toBe(1);
+    // It breaks when any lamp goes, or one more comes.
+    LAMP_EXAMPLE.walls.forEach((wall, i) => wall === null && expect(lampsFit(LAMP_EXAMPLE, LAMP_EXAMPLE.lamps.map((on, n) => (n === i ? !on : on)))).toBe(false));
+    expect(waysToPlace({ size: 2, walls: [null, null, null, null] })).toBe(2);
+    for (const rule of LAMP_RULES) expect(words(rule)).toBeLessThan(15);
   });
 
   it("each have exactly one answer, on every seed", () => {
@@ -25,8 +30,10 @@ describe("the puzzles on the floor between", () => {
       const rng = makeRng(`between-${i}`);
       const mirror = makeReflection(rng, CONFIG.between.mirror);
       expect(mirror).not.toEqual(mirror.map((row) => [...row].reverse()));
-      const windows = makeWindows(rng, CONFIG.between.windows);
-      expect(waysToLight(countRuns(windows))).toBe(1);
+      const lamps = makeLamps(rng, CONFIG.between.lamps, CONFIG.between.share);
+      expect(waysToPlace(lamps)).toBe(1);
+      expect(lampsFit(lamps, lamps.lamps)).toBe(true);
+      expect(lamps.walls.some((wall) => typeof wall === "number")).toBe(true);
       const { order, facts } = makeBeds(rng, CONFIG.between.beds);
       expect(ordersThatFit(order, facts)).toEqual([order]);
       // Every line is needed.
@@ -54,7 +61,7 @@ describe("the puzzles on the floor between", () => {
         wheels.forEach((wheel, n) => {
           expect(wheel).toContain(name[n]);
           expect(wheel[0]).not.toBe(name[n]);
-          expect(new Set(wheel).size).toBe(6);
+          expect(new Set(wheel).size).toBe(8);
         });
       }
     }
@@ -127,6 +134,7 @@ describe("the floor between", () => {
     expect([h.game.phase, h.game.floor, h.game.cleared, h.game.timer.left]).toEqual(["ride", floor, 9, left]);
     expect(h.game.gifts).toContain("good-eyes");
     expect(h.game.saved.metGuest).toBe(true);
+    expect(h.game.masterKey).toBe(CONFIG.masterKey.uses);
     expect(h.pops).toEqual([]);
     expect(h.game.cabin.usables.map(({ label }) => label)).not.toContain("Press 9½");
   });
@@ -144,6 +152,38 @@ describe("the floor between", () => {
     h.run(1 / 60, {}, true);
     expect(h.hud().prompt).toBe("Locked. It wants a name.");
     expect(h.game.hasCard).toBe(false);
+  });
+
+  it("hangs three pages of the letter on the way, and never says so", () => {
+    for (let i = 0; i < 12; i++) {
+      const { h, button } = arrive(`pages-${i}`);
+      button("Press 9½");
+      h.open();
+      const { pages, rooms } = h.game.instance as unknown as { pages: { lines: string[]; hung: number[] }; rooms: { notebook: { lines: string[] } }[] };
+      expect(pages.hung.length).toBe(PAGES_BEFORE);
+      const last = rooms[3]!.notebook.lines.join("\n");
+      pages.lines.forEach((line, n) => expect(last.includes(`Page ${n + 1}: ${line}`)).toBe(!pages.hung.includes(n)));
+    }
+  });
+
+  it("lets anyone out from anywhere, if they ask twice", () => {
+    const { h, button } = arrive("quit");
+    button("Press 9½");
+    h.open();
+    h.player.place(1, 0, 4, 0);
+    h.run(1 / 60);
+    expect(h.hud().canLeave).toBe(true);
+    h.run(1 / 60, {}, false, 60, true);
+    expect(h.game.phase).toBe("floor");
+    // Once, by accident, and long ago, doesn't count.
+    h.run(CONFIG.leaveSeconds + 0.5);
+    h.run(1 / 60, {}, false, 60, true);
+    expect(h.game.phase).toBe("floor");
+    h.run(1 / 60, {}, false, 60, true);
+    expect(h.game.phase).toBe("closing");
+    h.run(CONFIG.elevator.doorSeconds + 0.2);
+    expect([h.game.phase, h.game.cleared, h.game.masterKey, h.game.metGuest]).toEqual(["ride", 9, 0, false]);
+    expect(h.player.pos.z).toBeLessThan(0);
   });
 
   it("can be left at any time, and found again", () => {

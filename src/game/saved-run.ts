@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import { isDifficulty, type Difficulty } from "./difficulty";
 import { hidingOn } from "../puzzles/story";
 import { perkIds, type PerkId } from "./perks";
@@ -20,6 +21,8 @@ export interface SavedRun {
   found: string[];
   /** Has been through the floor between. */
   metGuest: boolean;
+  /** How many times the Master key still works. */
+  masterKey: number;
   /** Every floor in order. If a new version would plan it differently, the save is no good. */
   floors: string[];
 }
@@ -39,13 +42,13 @@ export function parseRun(text: string | null): SavedRun | null {
     return null;
   }
   if (!saved || typeof saved !== "object") return null;
-  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, metGuest, floors } = saved;
+  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, metGuest, masterKey, floors } = saved;
   const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
   if (typeof seed !== "string" || !seed || !isDifficulty(difficulty) || !count(cleared) || !count(losses)) return null;
   const list = (value: unknown): value is unknown[] => Array.isArray(value);
   if (!list(floors) || !floors.every((id) => typeof id === "string") || cleared < 1 || cleared > floors.length) return null;
   if (!list(skipped) || !skipped.every((at) => count(at) && at < cleared) || !list(spent)) return null;
-  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [], metGuest: metGuest === true };
+  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [], metGuest: metGuest === true, masterKey: count(masterKey) ? Math.min(masterKey, CONFIG.masterKey.uses) : 0 };
 }
 
 const STORAGE_KEY = "floor-thirteen/run";

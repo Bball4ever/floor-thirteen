@@ -2,29 +2,21 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../config";
 import type { Box } from "../core/physics";
 import { TextPanel } from "../core/text-panel";
-import { countRuns, makeBeds, makeNameLock, makeReflection, makeWindows, type Windows } from "../puzzles/between";
+import { makeBeds, makeNameLock, makeReflection, PAGES_BEFORE, type NameLock, type Windows } from "../puzzles/between";
+import { shuffled } from "../puzzles/card-choice";
+import { LAMP_RULES, LampBoard } from "../puzzles/lamp-board";
 import { Things } from "../puzzles/things";
+import { buildChambers, wallText, type Chamber } from "./chambers";
+import { onLeft, type WallAt } from "./fixtures";
 import { buildShell } from "./kit";
 import { shape } from "./shapes";
-import type { FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "./types";
+import type { FloorContext, FloorDef, Usable } from "./types";
 
 const HALF = 5;
 const DEEP = 7;
 const HEIGHT = 3;
-const T = 0.2;
 const LIT = "#ffd978";
 const DARK = "#3a4248";
-
-interface Room {
-  readonly clue: string;
-  readonly notebook: Notebook;
-  readonly usables: readonly Usable[];
-  readonly step: Usable | null;
-  readonly done: boolean;
-  /** Said as its wall goes down. */
-  readonly after: string;
-  update?(dt: number): void;
-}
 
 /** A square of windows on a side wall. Anything `set` can be switched. Left to right is as someone facing it sees it. */
 class Panes {
@@ -71,7 +63,7 @@ class Panes {
   }
 }
 
-function mirrorRoom(ctx: FloorContext, z: number): Room {
+function mirrorRoom(ctx: FloorContext, z: number): Chamber {
   const size = CONFIG.between.mirror;
   const wanted = makeReflection(ctx.riddleRng, size);
   new Panes(ctx, -1, z, 2.05, 0.4, size, wanted);
@@ -92,34 +84,24 @@ function mirrorRoom(ctx: FloorContext, z: number): Room {
   };
 }
 
-function windowRoom(ctx: FloorContext, z: number): Room {
-  const { scope } = ctx;
-  const size = CONFIG.between.windows;
-  const cell = 0.32;
-  const top = 2.02;
-  const wanted = makeWindows(ctx.riddleRng, size);
-  const panes = new Panes(ctx, -1, z, top, cell, size);
-  const { rows, columns } = countRuns(wanted);
-  const sign = (name: string, text: string, y: number, along: number, width: number): void =>
-    new TextPanel(scope, name, { width, height: 0.2, size: 0.62, background: "#f7efd8", at: { x: -HALF + 0.03, y, z: along }, facing: -Math.PI / 2 }).set(text, "#3a2a1c");
-  const edge = ((size - 1) * cell) / 2;
-  rows.forEach((counts, i) => sign(`row-${i}`, counts.join(" "), top - i * cell, z - edge - 0.5, 0.5));
-  columns.forEach((counts, i) => sign(`column-${i}`, counts.join(" "), top + 0.36, z - edge + i * cell, 0.29));
+function lampRoom(ctx: FloorContext, z: number): Chamber {
+  const { lamps: size, share, cell } = CONFIG.between;
+  const board = new LampBoard(ctx, { half: HALF, z, size, share, cell });
   return {
-    clue: "From outside, you can tell exactly who is awake.",
-    notebook: { title: "The second room", heading: "The night porter's rules:", lines: ["A number is that many lit windows, side by side.", "Two numbers never touch. They aren't speaking."], enough: false },
-    usables: panes.usables,
+    clue: "Nobody here sleeps well with a lamp in their eyes.",
+    notebook: { title: "The second room", heading: "The other wall has one that is done.", lines: [...LAMP_RULES], enough: false },
+    usables: board.usables,
     get step() {
-      return panes.wrong(wanted);
+      return board.step;
     },
     get done() {
-      return !panes.wrong(wanted);
+      return board.done;
     },
-    after: "Every light is right. The wall sees no reason to stay.",
+    after: "Every square is lit. The wall sees no reason to stay.",
   };
 }
 
-function bedRoom(ctx: FloorContext, z: number): Room {
+function bedRoom(ctx: FloorContext, z: number): Chamber {
   const { scope, sound } = ctx;
   const many = CONFIG.between.beds;
   const apart = 1.26;
@@ -160,12 +142,16 @@ function bedRoom(ctx: FloorContext, z: number): Room {
     get carrying() {
       return things.carrying;
     },
-  } as Room;
+  };
 }
 
-function nameRoom(ctx: FloorContext, end: number): Room {
+/** A page of the letter, stuck up where nobody is told to look. */
+function hangPage(ctx: FloorContext, at: WallAt, page: number, line: string): void {
+  wallText(ctx, at, `Page ${page}\n${line}`, 1.15, 0.72, 0.17);
+}
+
+function nameRoom(ctx: FloorContext, end: number, { lines, wheels }: NameLock, hung: readonly number[]): Chamber {
   const { scope, sound, guest } = ctx;
-  const { lines, wheels } = makeNameLock(ctx.riddleRng, guest);
   const turned = wheels.map(() => 0);
   const apart = 0.46;
   const signs = wheels.map((wheel, i) => {
@@ -186,8 +172,12 @@ function nameRoom(ctx: FloorContext, end: number): Room {
   }));
   const right = (i: number): boolean => wheels[i]![turned[i]!] === guest[i];
   return {
-    clue: "Unsigned, it says. Start again, and only at the start of things.",
-    notebook: { title: "The last room", heading: "A letter, left on the pillow:", lines, enough: false },
+    clue: "Nobody signed the letter. Start again, and only at the start of things.",
+    notebook: {
+      title: "The last room", heading: "A letter in five pages, not signed. Two were on the pillow:",
+      lines: [...lines.flatMap((line, i) => (hung.includes(i) ? [] : [`Page ${i + 1}: ${line}`])), "The others never made it this far. You walked past them."],
+      enough: false,
+    },
     usables,
     get step() {
       return usables.find((_, i) => !right(i)) ?? null;
@@ -210,65 +200,30 @@ export const BETWEEN: FloorDef = {
   allows: [],
   timeless: true,
   build(ctx) {
-    const { scope, sound } = ctx;
+    const { scope } = ctx;
     const bounds = { minX: -HALF, maxX: HALF, maxZ: DEEP * 4 };
     const wall = "#c9b79a";
     buildShell(scope, bounds, HEIGHT, { floor: "#6b5a48", wall, ceiling: "#e9dfc6", accent: "#5b7f95", ground: "carpet" });
     const middle = (room: number): number => (room + 0.5) * DEEP;
-    const rooms = [mirrorRoom(ctx, middle(0)), windowRoom(ctx, middle(1)), bedRoom(ctx, middle(2)), nameRoom(ctx, bounds.maxZ)];
-    const walls = [1, 2, 3].map((n) => {
-      const box = { minX: -HALF, maxX: HALF, minY: 0, maxY: HEIGHT, minZ: n * DEEP - T / 2, maxZ: n * DEEP + T / 2 };
-      return { box, mesh: scope.box("wall", box, wall, { moves: true, paint: { pattern: "wallpaper", accent: "#5b7f95", height: HEIGHT } }), sunk: 0 };
-    });
+    const lock = makeNameLock(ctx.riddleRng, ctx.guest);
+    // Three pages, in any order, one in each room before the last.
+    const hung = shuffled(ctx.riddleRng, lock.lines.map((_, i) => i)).slice(0, PAGES_BEFORE);
+    [onLeft(-HALF, middle(0) + 2.4), onLeft(-HALF, middle(1) - 2.5), onLeft(-HALF, middle(2) + 2.85)].forEach((at, room) => hangPage(ctx, at, hung[room]! + 1, lock.lines[hung[room]!]!));
+    const rooms = [mirrorRoom(ctx, middle(0)), lampRoom(ctx, middle(1)), bedRoom(ctx, middle(2)), nameRoom(ctx, bounds.maxZ, lock, hung)];
     // Where the last guest lives: a bed, a lamp, and a great many sheets.
     const back = bounds.maxZ;
     shape(scope, "counter", { minX: -0.55, maxX: 0.55, minY: 0, maxY: 0.95, minZ: back - 0.6, maxZ: back }, "#6e3a2a");
     scope.box("bed", { minX: -HALF, maxX: -3.2, minY: 0, maxY: 0.42, minZ: back - 2.6, maxZ: back - 1.4 }, "#8a5a3c");
     scope.detail({ minX: -4.95, maxX: -3.22, minY: 0.42, maxY: 0.56, minZ: back - 2.57, maxZ: back - 1.43 }, "#c9502f");
     ["#c9402f", "#f4ecdc", "#c9402f", "#f4ecdc", "#c9402f"].forEach((color, i) => scope.box("sheets", { minX: 3.6 - i * 0.05, maxX: 4.8 - i * 0.03, minY: i * 0.14, maxY: (i + 1) * 0.14, minZ: back - 2.8, maxZ: back - 1.5 }, color));
-    let at = 0;
-    const now = (): Room => rooms[Math.min(at, rooms.length - 1)]!;
-    const instance: FloorInstance = {
-      bounds,
-      height: HEIGHT,
-      cardSpots: [{ x: 0, y: 1.12, z: back - 0.35 }],
-      gates: walls.map(({ box }) => box),
-      outOfReach: () => (at < rooms.length ? "Locked. It wants a name." : ""),
-      update(dt) {
-        for (const [n, one] of walls.entries()) {
-          if (n >= at || one.sunk >= 1) continue;
-          one.sunk = Math.min(1, one.sunk + dt / CONFIG.between.sink);
-          one.mesh.position.y = HEIGHT / 2 - one.sunk * (HEIGHT + 0.01);
-          if (one.sunk === 1) {
-            one.mesh.setEnabled(false);
-            scope.world.solids.delete(one.box);
-          }
-        }
-        if (at >= rooms.length) return;
-        rooms[at]!.update?.(dt);
-        if (!rooms[at]!.done) return;
-        ctx.say(rooms[at]!.after);
-        at++;
-        sound.ding();
-        if (at < rooms.length) sound.slide();
-      },
-      get usables() {
-        return at < rooms.length ? now().usables : [];
-      },
-      nextStep: () => (at < rooms.length ? now().step : null),
-      get clue() {
-        return at < rooms.length ? now().clue : "It's yours. So is the name.";
-      },
-      get notebook() {
-        return now().notebook;
-      },
-      get carrying() {
-        return (now() as { carrying?: FloorInstance["carrying"] }).carrying ?? null;
-      },
-      get gifts() {
-        return at < rooms.length ? [] : (["good-eyes"] as const);
-      },
-    };
-    return instance;
+    const chambers = buildChambers(ctx, {
+      bounds, height: HEIGHT, deep: DEEP, color: wall, paint: { pattern: "wallpaper", accent: "#5b7f95", height: HEIGHT }, rooms,
+      cardSpots: [{ x: 0, y: 1.12, z: back - 0.35 }], finish: "It's yours. So is the name.", locked: "Locked. It wants a name.",
+    });
+    return Object.defineProperties(chambers, {
+      gifts: { get: () => (chambers.at < rooms.length ? [] : (["good-eyes"] as const)) },
+      masterKey: { get: () => chambers.at >= rooms.length },
+      pages: { value: { lines: lock.lines, hung } },
+    });
   },
 };

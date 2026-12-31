@@ -4,9 +4,10 @@ import { TextPanel } from "../core/text-panel";
 import { armchair, plant } from "./furniture";
 import { buildShell, ELEVATOR_FRONT } from "./kit";
 import { BELL, BOOK, CHAIRS, LobbyPuzzles, PLANTS } from "./lobby-puzzles";
+import { Lessons } from "./lobby-lessons";
 import { shade, shape } from "./shapes";
 import { DAY, hangSky, NIGHT, type Look } from "./sky";
-import type { FloorDef, FloorInstance } from "./types";
+import type { FloorDef, FloorInstance, Usable } from "./types";
 
 const HEIGHT = 4;
 const DOOR = 1.4;
@@ -95,22 +96,43 @@ function lobby(id: string, look: Look, signs: readonly string[]): FloorDef {
     build(ctx) {
       const bounds = buildLobby(ctx.scope, look, signs);
       const puzzles = new LobbyPuzzles(ctx);
+      // Anyone who has already left once knows how it goes.
+      // Pressing anything at all is what one of the lessons is waiting for.
+      let used = false;
+      const seen = new Map<Usable, Usable>();
+      const noticed = (usable: Usable): Usable => {
+        const known = seen.get(usable) ?? {
+          spot: usable.spot,
+          get label() {
+            return usable.label;
+          },
+          use() {
+            used = true;
+            usable.use();
+          },
+        };
+        seen.set(usable, known);
+        return known;
+      };
+      const lessons = look === DAY ? new Lessons(ctx, () => used, () => puzzles.gifts.length > 0) : null;
       let had = false;
       return {
         bounds,
         height: HEIGHT,
         cardSpots: STANDS.map(({ x, z }) => ({ x, y: 1.3, z })),
         puzzles,
+        lessons,
         update(dt: number) {
           puzzles.update(dt);
+          lessons?.update(dt);
           if (ctx.hasCard() && !had) ctx.say("Lovely. The elevator is behind that. It always will be.");
           had = ctx.hasCard();
         },
         get usables() {
-          return puzzles.usables;
+          return puzzles.usables.map(noticed);
         },
         get notebook() {
-          return puzzles.notebook;
+          return puzzles.notebook ?? lessons?.notebook ?? null;
         },
         get gifts() {
           return puzzles.gifts;

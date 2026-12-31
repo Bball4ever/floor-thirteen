@@ -193,6 +193,7 @@ const upsideDown: FloorDef = {
         hints: ["Compare the tops and bottoms.", "One is the wrong way up, compared to the other four.", `It's the ${nameOf(shown[odd]!)}.`],
       },
       {
+        needs: { gravity: -1 },
         where: "A lamp stands on the ceiling, past the big counter. Walk to it when the room is upside down.",
         clue: "A lamp just came on. You'll have to stand where it stands.",
         get note() { return `Behind the ${nameOf(shown[odd]!)}, the first half: ${written(0)}`; },

@@ -135,7 +135,11 @@ describe("floor flow", () => {
     // Only a lost floor can be retried.
     h.game.retry();
     expect(h.game.cleared).toBe(1);
-    expect(h.census()).toEqual(makeGame(five).census());
+    // The same ride in a new game, since some rides have lights to work on.
+    const fresh = makeGame(five);
+    fresh.game.cleared = 1;
+    (fresh.game as unknown as { board(): void }).board();
+    expect(h.census()).toEqual(fresh.census());
     h.game.startRun("new");
     expect([h.game.cleared, h.game.losses]).toEqual([0, 0]);
   });

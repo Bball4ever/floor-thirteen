@@ -247,7 +247,9 @@ describe.each([["day", LOBBY], ["night", NIGHT_LOBBY]] as const)("the lobby by %
     expect(h.hud().notebook!.title).toBe("The guest book");
     h.player.place(0, 0, 2, 0);
     h.run(1 / 60);
-    expect(h.hud().notebook).toBe(null);
+    // Back to the lesson, for anyone who still gets them.
+    if (start === LOBBY) expect(h.hud().notebook!.title).toMatch(/^\d of \d\./);
+    else expect(h.hud().notebook).toBe(null);
   });
 });
 

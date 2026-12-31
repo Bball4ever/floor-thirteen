@@ -373,9 +373,9 @@ Rules for all of it:
 58. (done) **Fair rules everywhere:** from Zane's and Karis's notes. Losing on Normal sends you back a floor, floors get harder on the way up, guessing cards costs more every time, and everything to read is in one spot.
 59. (done) **Solve it, don't guess it:** Upside Down without math, a harder last room in The Long Hallway, and new puzzles for Motion Lights and Budget Cuts that can be solved in a safe place.
 60. (done) **Floors, second batch:** Nobody Here in small steps, a harder secret room and less time in Quiet Please, safe puzzles in the Department Store, a bigger Wet Floor with routes to plan, and calmer cards in Lost and Found.
-61. **Floor 9½ and the lobby:** harder puzzles for good solvers, with an example on the wall for the windows, clues to the name on the way, a way to quit at any time, and a better prize. The lobby teaches the whole game.
+61. (done) **Floor 9½ and the lobby:** harder puzzles for good solvers, with an example on the wall for the windows, clues to the name on the way, a way to quit at any time, and a better prize. The lobby teaches the whole game.
+62. **Possible room adds:** eight rooms for Zane to try before any of them joins the game: kitchen, theater, greenhouse, mail room, museum at night, laundry room, carnival and clock tower. They have their own door on the title screen, with a warning that it is not the real game, and nothing in them counts. They are puzzles like the ones on 9½, except the museum and the carnival, where the thing that hunts you is the puzzle. Zane says which to keep.
 
-Later, to think about together: a kitchen and a theater. (Zane: fix the others first.)
 
 If unsure: clearer, kinder, and more to do.
 
@@ -515,3 +515,4 @@ Used unless Zane says otherwise.
 - **Step 58, Fair rules everywhere:** losing on Normal costs a floor, each third of a run has its own four floors, wrong cards cost 10, 20, then 30 seconds and more where people used to guess, mistakes in the office cost 15, and the riddle, the way and the notes share one corner.
 - **Step 59, Solve it, don't guess it:** Upside Down has a code to turn over instead of sums, the last room of The Long Hallway asks riddles and has eight keys, Motion Lights has bulbs to light from two spots nothing can reach, and Budget Cuts asks for a picture while the chairs take a break.
 - **Step 60, Floors, second batch:** Nobody's poem comes one short line at a time, the library's last lamps have to be worked out and there is less time, the store's staff wait while you ring up prices or stand at the bell, the pool is a third longer with four things to sink, and whatever you find floats up instead of twirling.
+- **Step 61, Floor 9½ and the lobby:** the windows became lamps in straight lines, with one that is done across the room, the letter's pages hang in the rooms before the last, anyone can leave from anywhere, and the prize is a Master key that solves three parts of puzzles. Every third ride has nine lights to work on for extra time, and the lobby teaches the whole game in nine short lessons.

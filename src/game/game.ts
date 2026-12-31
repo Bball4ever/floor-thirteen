@@ -7,6 +7,7 @@ import { sightBlocked, type Vec3, type World } from "../core/physics";
 import type { Intent, Player } from "../core/player";
 import { makeRng, pick, type Rng } from "../core/rng";
 import { Scope } from "../core/scope";
+import { ACTIONS, keyLabel, type Keys } from "../core/settings";
 import type { Decoy, FloorContext, FloorDef, FloorInstance, Notebook, Usable } from "../floors/types";
 import { hidingOn, TOTALS, type Finds, type Hiding } from "../puzzles/story";
 import { findWallSpots, Secrets } from "../floors/secrets";
@@ -22,6 +23,7 @@ import { Cabin } from "./cabin";
 import { FrontDesk, type DeskState } from "./front-desk";
 import { Elevator } from "./elevator";
 import type { PerkId } from "./perks";
+import { LiftLights } from "./lift-lights";
 import { SKIP_PROMPT, TAKE_PROMPT, WAIT_PROMPT } from "./prompts";
 import { planRun, riddleText, secondsAt, type Stop } from "./run";
 import type { SavedRun } from "./saved-run";
@@ -95,6 +97,8 @@ export interface GameParts {
   lobby?: () => FloorDef;
   /** Width of the view divided by its height. */
   aspect: () => number;
+  /** What the player has set the keys to. */
+  keys?: () => Keys;
   onLost?: (floor: FloorDef) => void;
   onWon?: () => void;
   /** A floor was really cleared, not skipped or jumped to. */
@@ -120,6 +124,8 @@ export interface Controls {
   skip?: boolean;
   /** The key that asks for a hint. */
   help?: boolean;
+  /** The key that uses the Master key. */
+  master?: boolean;
 }
 
 export class Game {
@@ -172,6 +178,14 @@ export class Game {
   private fakes = 0;
   /** Has been all the way through the floor between, this run. */
   metGuest = false;
+  /** What is left of the Master key, this run. */
+  masterKey = 0;
+  /** The Master key is at work, and it never costs time. */
+  private unlocking = false;
+  /** Seconds left to press the same key again and really leave. */
+  private leaving = 0;
+  /** The lights to work on in the elevator, on some rides. */
+  lift: LiftLights | null = null;
   readonly desk = new FrontDesk();
   private scope: Scope | null = null;
   private phaseTime = 0;
@@ -241,6 +255,7 @@ export class Game {
     this.cabin.restore(saved.opened);
     this.found = new Set(saved.found);
     this.metGuest = saved.metGuest;
+    this.masterKey = saved.masterKey;
     const same = this.run.length === saved.floors.length && this.run.every(({ floor }, i) => floor.id === saved.floors[i]);
     if (!same) {
       this.startRun(saved.seed);
@@ -269,6 +284,7 @@ export class Game {
       opened: this.cabin.opened,
       found: [...this.found],
       metGuest: this.metGuest,
+      masterKey: this.masterKey,
       floors: this.run.map(({ floor }) => floor.id),
     };
   }
@@ -300,7 +316,7 @@ export class Game {
         if (this.detour) return this.leave("closing");
         this.detour = true;
         this.board();
-        this.announce("There's no clock on this one. The button still works, if you want out.");
+        this.announce("There's no clock on this one. You can leave whenever you like.");
       },
       onUse: () => {
         if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
@@ -309,6 +325,7 @@ export class Game {
     this.jumped = false;
     this.found.clear();
     this.detour = this.metGuest = false;
+    this.masterKey = 0;
     this.guest = makeGuest(makeRng(`${seed}/guest`));
     this.spent.clear();
     this.gifts = this.parts.gifts?.() ?? [];
@@ -352,11 +369,43 @@ export class Game {
     );
   }
 
+  /** Somewhere that was only for fun, so nobody has to finish it, or walk back first. */
+  private get canLeave(): boolean {
+    return this.phase === "floor" && this.detour;
+  }
+
   private skip(): void {
+    if (this.canLeave) {
+      if (this.leaving <= 0) {
+        this.leaving = CONFIG.leaveSeconds;
+        return this.announce("Leaving already? Press it again, and the elevator takes you up.");
+      }
+      this.parts.player.place(0, 0, -1.6, 0);
+      return this.leave("closing");
+    }
     if (!this.canSkip()) return;
     this.spend("wrong-floor");
     this.skipping = true;
     this.leave("closing");
+  }
+
+  /** Would the Master key do anything here? Never on the last floor, or on a part that is only the way home. */
+  get canUnlock(): boolean {
+    const { trail } = this.instance;
+    return this.masterKey > 0 && this.phase === "floor" && !this.floor.final && !this.floor.peaceful && !this.floor.timeless && !!trail && !trail.done;
+  }
+
+  /** Solves whatever part of the puzzle comes next. */
+  useMasterKey(): void {
+    if (this.masterKey <= 0 || this.phase !== "floor") return;
+    this.unlocking = this.canUnlock;
+    const opened = this.unlocking && this.instance.trail!.unlock(this.parts.player);
+    this.unlocking = false;
+    if (!opened) return this.announce("The Master key turns, and finds nothing to open here.");
+    this.masterKey--;
+    this.parts.sound.ding();
+    this.announce(this.masterKey ? `The Master key did that one for you. It has ${this.masterKey} left.` : "The Master key did that one, and broke. It had a good run.");
+    this.remember();
   }
 
   /** Shows a line at the bottom of the screen for a moment. */
@@ -392,6 +441,8 @@ export class Game {
     const steps = Math.max(1, Math.ceil(dt / CONFIG.loop.maxStep - 1e-6));
     let { interact, skip = false } = controls;
     if (controls.help) this.askForHelp();
+    if (controls.master) this.useMasterKey();
+    this.leaving -= dt;
     const intent = { ...controls.intent };
     for (let i = 0; i < steps; i++) {
       if (skip) this.skip();
@@ -439,7 +490,8 @@ export class Game {
   }
 
   mistake(cost = this.floor.mistakeCost ?? CONFIG.floor.mistakeCost): void {
-    if (this.phase !== "floor") return;
+    // The Master key may have to undo what somebody else began.
+    if (this.phase !== "floor" || this.unlocking) return;
     this.charge(cost);
     this.parts.sound.mistake();
   }
@@ -483,7 +535,7 @@ export class Game {
       if (aim <= bestAim || sightBlocked(this.parts.player.eye(), spot, this.parts.world)) return;
       [best, bestAim] = [card, aim];
     };
-    if (inside) for (const usable of this.cabin.usables) consider(usable.spot, usable, false);
+    if (inside) for (const usable of [...this.cabin.usables, ...(this.lift?.usables ?? [])]) consider(usable.spot, usable, false);
     // Looking right at one beats everything else. On some floors, there is always something just ahead.
     if (this.phase === "floor" && this.secrets) {
       const usual = bestAim;
@@ -649,11 +701,12 @@ export class Game {
           const { gifts = [] } = this.instance;
           if (gifts.length) {
             this.metGuest = true;
+            this.masterKey = CONFIG.masterKey.uses;
             this.gifts = [...new Set([...this.gifts, ...gifts])];
           }
           this.detour = false;
           this.board();
-          if (gifts.length) this.announce("Whoever lives there has very good eyes. Now you do too.");
+          if (gifts.length) this.announce("A golden Master key was in your pocket. It solves three puzzles.");
         } else if (this.phaseTime >= doorSeconds) {
           const counts = !this.skipping && !this.jumped;
           if (this.skipping) this.stop.skipped = true;
@@ -725,6 +778,7 @@ export class Game {
   private enter(phase: Phase): void {
     this.phase = phase;
     this.phaseTime = 0;
+    this.leaving = 0;
   }
 
   private charge(seconds: number): void {
@@ -767,6 +821,7 @@ export class Game {
     const again = this.losses ? `/${this.losses}` : "";
     const rng = makeRng(`${this.seed}/${this.cleared}/${floor.id}${again}`);
     this.cabin.show(this.inLobby ? 0 : this.cleared);
+    this.hangLights(again);
     const context: FloorContext = {
       scope, player, rng, sound,
       mystery: this.mystery,
@@ -778,6 +833,7 @@ export class Game {
       tools: this.cabin,
       riddleRng: makeRng(`${this.seed}/${this.cleared}/${floor.id}/riddle${again}`),
       aspect: this.parts.aspect,
+      key: (action) => keyLabel(this.parts.keys?.()[action] ?? ACTIONS[action].key),
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
@@ -807,6 +863,27 @@ export class Game {
     for (const spots of cardGroups ?? (cardSpots.length ? [cardSpots] : [])) this.placeCard(pick(rng, spots), scope);
     this.show();
     this.remember();
+  }
+
+  /** On every third ride there are lights to work on. They are worth time on the floor that comes next. */
+  private hangLights(again: string): void {
+    this.lift?.dispose();
+    this.lift = null;
+    const which = (CONFIG.lift.rides as readonly number[]).indexOf(this.cleared);
+    // Without a clock there is nothing to win.
+    if (which < 0 || this.clockless || this.inLobby || this.detour || this.jumped || this.floor.peaceful) return;
+    this.lift = new LiftLights(new Scope(this.parts.scene, this.parts.world), {
+      ding: () => this.parts.sound.ding(),
+      // The elevator waits a little for anyone who is busy.
+      tick: () => {
+        this.parts.sound.tick();
+        if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
+      },
+    }, makeRng(`${this.seed}/${this.cleared}/lift${again}`), which, () => {
+      this.timer.give(CONFIG.lift.seconds);
+      this.parts.hud.pop(`+${CONFIG.lift.seconds}`);
+      this.announce("All nine. The elevator is impressed, and gives you more time.");
+    });
   }
 
   /** How many of each kind of hidden thing this run has found. */
@@ -907,6 +984,8 @@ export class Game {
       notebook: this.phase === "won" ? null : (this.cabin.notebook ?? this.safeInView() ?? (riding ? this.pages : (this.instance.notebook ?? null))),
       where: this.phase === "floor" && !this.hasCard && !this.cabin.notebook && !this.safeInView() ? (this.instance.trail?.where ?? "") : "",
       desk: this.phase === "floor" ? this.offer : null,
+      masterKey: this.masterKey,
+      canLeave: this.canLeave,
       stamina: this.parts.player.stamina,
       ...this.prompt(),
     });

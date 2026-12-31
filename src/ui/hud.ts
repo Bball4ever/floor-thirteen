@@ -24,6 +24,10 @@ export interface HudState {
   where: string;
   /** Hints from the front desk, bought and for sale. */
   desk: DeskState | null;
+  /** How many times the Master key still works. */
+  masterKey: number;
+  /** This place can be left from anywhere, with the key that skips. */
+  canLeave: boolean;
   stamina: number;
   prompt: string;
   /** The key that does what the prompt says, if one does. */
@@ -67,6 +71,7 @@ export class Hud implements HudPort {
   private readonly carrying: HTMLElement;
   private readonly notebook: HTMLElement;
   private readonly desk: HTMLElement;
+  private readonly master: HTMLElement;
   /** What the notebook says now. */
   private written = "";
   /** What the carried picture shows now. */
@@ -74,6 +79,7 @@ export class Hud implements HudPort {
 
   private keys = { interact: "", skip: "", "": "" };
   private helpKey = "";
+  private masterButton = "";
 
   constructor() {
     byId("hud").innerHTML = `
@@ -93,6 +99,7 @@ export class Hud implements HudPort {
         <svg viewBox="0 0 48 32" width="60" height="40"><rect x="2" y="2" width="44" height="28" rx="4"/><path d="M2 9h44M8 22h12"/></svg><span id="card-count"></span>
       </div>
       <div id="carrying" hidden><canvas width="128" height="128"></canvas><span></span></div>
+      <p id="master" hidden></p>
       <div id="desk" hidden><b>Front desk</b><p></p><span></span></div>
       <div id="dot"></div>
       <div id="prompt"></div>
@@ -108,6 +115,7 @@ export class Hud implements HudPort {
     this.carrying = byId("carrying");
     this.notebook = byId("notebook");
     this.desk = byId("desk");
+    this.master = byId("master");
     this.prompt = byId("prompt");
     this.stamina = byId("stamina");
     this.meter = byId("meter");
@@ -135,6 +143,9 @@ export class Hud implements HudPort {
     this.carry(state.carrying);
     this.write(state.notebook, state.where);
     this.ring(state.desk);
+    const badge = state.canLeave ? `${this.keys.skip}  Leave this place` : state.masterKey ? `${this.masterButton}  Master key (${state.masterKey})` : "";
+    this.master.hidden = !badge;
+    setText(this.master, badge);
     this.timer.hidden = !state.time;
     const key = this.keys[state.promptKey];
     setText(this.prompt, key ? `${key}  ${state.prompt}` : state.prompt);
@@ -217,6 +228,7 @@ export class Hud implements HudPort {
   apply(settings: Settings): void {
     this.keys = { interact: keyLabel(settings.keys.interact), skip: keyLabel(settings.keys.skip), "": "" };
     this.helpKey = keyLabel(settings.keys.help);
+    this.masterButton = keyLabel(settings.keys.master);
     // Bigger writing gets a wider corner, so there is still room for notes under it.
     byId("read").style.setProperty("--size", String(settings.riddleSize));
     byId("hud").classList.toggle("reduced", wantsReducedMotion(settings));

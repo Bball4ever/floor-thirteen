@@ -10,7 +10,8 @@ export const ACTIONS = {
   jump: { label: "Jump", key: "Space" },
   interact: { label: "Interact", key: "KeyE" },
   help: { label: "Ask for a hint (Easy)", key: "KeyH" },
-  skip: { label: "Skip floor (perk)", key: "KeyQ" },
+  skip: { label: "Skip or leave a floor", key: "KeyQ" },
+  master: { label: "Use the Master key", key: "KeyG" },
   pause: { label: "Pause", key: "Escape" },
 } as const;
 
@@ -31,7 +32,7 @@ export interface Settings {
 
 const NAMES = Object.keys(ACTIONS) as Action[];
 /** Actions that older saves don't have. */
-const ADDED_LATER: readonly Action[] = ["skip", "help"];
+const ADDED_LATER: readonly Action[] = ["skip", "help", "master"];
 /** Keys to try when an action's usual one is taken. */
 const SPARES = ["KeyR", "KeyF", "KeyG", "KeyT", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyY", "KeyH", "KeyN", "KeyM"];
 const STORAGE_KEY = "floor-thirteen/settings";
