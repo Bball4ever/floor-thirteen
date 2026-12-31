@@ -392,7 +392,8 @@ export class Game {
       return this.leave("closing");
     }
     if (!this.canSkip()) return;
-    this.spend("wrong-floor");
+    // Saved with the next floor, so closing the page before then gives it back.
+    this.spent.add("wrong-floor");
     this.skipping = true;
     this.leave("closing");
   }

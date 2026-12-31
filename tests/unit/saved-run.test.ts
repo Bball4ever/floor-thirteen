@@ -83,6 +83,18 @@ describe("a saved run", () => {
     expect(other.game.cleared).toBe(3);
   });
 
+  it("only uses up Wrong Floor once the floor is really skipped", () => {
+    const h = makeGame(FLOORS, { seed: "perks", perks: ["wrong-floor"], ending: ROOF });
+    clear(h);
+    h.open();
+    h.run(1 / 60, {}, false, 60, true);
+    expect(h.game.phase).toBe("closing");
+    expect(h.game.canSkip()).toBe(false);
+    expect(latest(h)).toMatchObject({ cleared: 1, skipped: [], spent: [] });
+    h.run(1.5);
+    expect(latest(h)).toMatchObject({ cleared: 2, skipped: [1], spent: ["wrong-floor"] });
+  });
+
   it("can wait on the roof", () => {
     const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
     const save = { ...latest(h) ?? h.saves[0]!, cleared: h.game.run.length };
