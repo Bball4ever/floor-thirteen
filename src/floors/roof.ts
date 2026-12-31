@@ -12,7 +12,7 @@ import { Machine } from "./machine";
 import { Portraits } from "./portraits";
 import { shade } from "./shapes";
 import { DAY, hangSky, NIGHT, type Look } from "./sky";
-import type { FloorContext, FloorDef, FloorInstance, Usable } from "./types";
+import type { FloorContext, FloorDef, FloorInstance, Usable, PlaceProgress } from "./types";
 
 /** How high the sky goes. */
 const HEIGHT = 9;
@@ -191,6 +191,25 @@ function addPuzzles(ctx: FloorContext, farewell: NonNullable<FloorDef["farewell"
       machine.update(dt);
       escape?.update(dt);
       greeter?.update(machine.open);
+    },
+    get progress() {
+      return { solved: machine.open ? (escape?.trail.links.length ?? 0) : (escape?.trail.at ?? 0), named: portraits.named };
+    },
+    restore({ solved, named }: PlaceProgress) {
+      for (const i of named) portraits.left.find((one) => one === portraits.usables[i])?.use();
+      if (!escape) return;
+      // Does every solved part again by itself, so everything looks and works the way it was left.
+      const { trail } = escape;
+      const step = 1 / 60;
+      const behind = (): boolean => !machine.open && trail.at < solved;
+      for (let i = 0; behind() && i < CONFIG.roof.mostRestoring; i++) {
+        // The crank only wants a moment of rest after its last turn.
+        if (trail.step) trail.step.use();
+        else trail.look?.see();
+        this.update!(step);
+      }
+      // Doors, drawers and the gate finish moving.
+      for (let time = 0; time < CONFIG.roof.settle; time += step) this.update!(step);
     },
     nextStep: () => (machine.open ? null : (escape?.trail.step ?? null)),
     get carrying() {

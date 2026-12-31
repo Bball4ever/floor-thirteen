@@ -11,12 +11,10 @@ Most important first. P1 is a crash or lost progress, P2 works wrong, P3 hurts f
 7. [P4][S] done | The whole scene is drawn at full speed while paused or on the title | src/main.ts:205 | draw less often while nothing moves
 8. [P4][M] unsure | Dinner Theater draws the most of any floor (190 draws seen from its door, others 36 to 139) | src/floors/dinner-theater.floor.ts | needs a real Chromebook to tell if it matters
 
-## Ideas for you to pick
+## Ideas Zane picked
 
-Not built.
-
-1. Pause, Title, Continue starts the same floor over with a full clock, which gets around going back a floor. It could count as a loss, or keep the clock.
-2. Save how far you are in the roof's twelve-part escape room, so closing the page doesn't start it over.
+1. done | Pause, Title, Continue keeps the clock where it was, instead of filling it up again.
+2. done | The roof's twelve-part escape room is saved as you go, and so are the portraits you named.
 
 ## Not fully read
 

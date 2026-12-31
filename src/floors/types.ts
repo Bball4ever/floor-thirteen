@@ -119,8 +119,20 @@ export interface FloorInstance {
   cardMoved?(spot: Vec3, taken: boolean): void;
   /** Runs when a real keycard is picked up, with how many the player holds now. */
   onCard?(found: number): void;
+  /** Peaceful places only: what is solved here, to save with the run. */
+  readonly progress?: PlaceProgress;
+  /** Puts all of that back, right after building. */
+  restore?(progress: PlaceProgress): void;
   /** Runs after a hit lands and the player is back at the doorway. */
   onHit?(): void;
+}
+
+/** How far someone got in a place that takes a while. */
+export interface PlaceProgress {
+  /** Parts of the puzzle. */
+  readonly solved: number;
+  /** Portraits they named, in order. */
+  readonly named: readonly number[];
 }
 
 export interface Notebook {

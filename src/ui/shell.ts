@@ -139,6 +139,7 @@ export class Shell {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.pause();
     });
+    window.addEventListener("pagehide", () => this.pause());
     this.showTitle();
   }
 
@@ -186,8 +187,12 @@ export class Shell {
     this.onChange(false);
   }
 
+  /** Runs just before a pause, while the game still counts as running. */
+  onPause?: () => void;
+
   pause(): void {
     if (!this.running) return;
+    this.onPause?.();
     this.show({ title: "Paused", text: "Take your time. The building will wait.", button: "Resume", toTitle: "confirm" });
   }
 

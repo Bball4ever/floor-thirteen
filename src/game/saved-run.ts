@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import { isDifficulty, type Difficulty } from "./difficulty";
+import type { PlaceProgress } from "../floors/types";
 import { hidingOn } from "../puzzles/story";
 import { perkIds, type PerkId } from "./perks";
 
@@ -25,11 +26,24 @@ export interface SavedRun {
   masterKey: number;
   /** Every floor in order. If a new version would plan it differently, the save is no good. */
   floors: string[];
+  /** Seconds left on the floor it was put away on. Left out, the floor hasn't begun. */
+  clock?: number;
+  /** How often that floor already gave time for getting somewhere. */
+  bonuses?: number;
+  /** What is solved on the roof. */
+  roof?: PlaceProgress;
 }
 
 /** Only names that could be real, once each. */
 const hiddenThings = (found: readonly unknown[]): string[] =>
   [...new Set(found)].filter((one): one is string => typeof one === "string" && hidingOn(Number(one.split("-")[1])).some((kind) => one === `${kind}-${Number(one.split("-")[1])}`));
+
+/** A list of places that could be real, once each. Anything else means the roof starts over. */
+function readRoof(saved: unknown): Pick<SavedRun, "roof"> {
+  const { solved, named } = (saved ?? {}) as Partial<Record<keyof PlaceProgress, unknown>>;
+  const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+  return count(solved) && Array.isArray(named) && named.every(count) ? { roof: { solved, named: [...new Set(named)] } } : {};
+}
 
 type Fields = Partial<Record<keyof SavedRun, unknown>>;
 
@@ -42,14 +56,14 @@ export function parseRun(text: string | null): SavedRun | null {
     return null;
   }
   if (!saved || typeof saved !== "object") return null;
-  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, metGuest, masterKey, floors } = saved;
+  const { seed, difficulty, cleared, losses, skipped, spent, gifts, opened, found, metGuest, masterKey, floors, clock, bonuses, roof } = saved;
   const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
   if (typeof seed !== "string" || !seed || !isDifficulty(difficulty) || !count(cleared) || !count(losses)) return null;
   const list = (value: unknown): value is unknown[] => Array.isArray(value);
   if (!list(floors) || !floors.every((id) => typeof id === "string") || cleared < 1 || cleared > floors.length) return null;
   // Losing goes back past a skipped floor, so it can lie ahead. Nobody can be waiting on one, though.
   if (!list(skipped) || !skipped.every((at) => count(at) && at < floors.length && at !== cleared) || !list(spent)) return null;
-  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [], metGuest: metGuest === true, masterKey: count(masterKey) ? Math.min(masterKey, CONFIG.masterKey.uses) : 0 };
+  return { seed, difficulty, cleared, losses, skipped: skipped as number[], floors: floors as string[], spent: perkIds(spent), gifts: perkIds(gifts), opened: count(opened) ? opened : 0, found: list(found) ? hiddenThings(found) : [], metGuest: metGuest === true, masterKey: count(masterKey) ? Math.min(masterKey, CONFIG.masterKey.uses) : 0, ...(typeof clock === "number" && clock > 0 ? { clock, bonuses: count(bonuses) ? bonuses : 0 } : {}), ...readRoof(roof) };
 }
 
 const STORAGE_KEY = "floor-thirteen/run";
