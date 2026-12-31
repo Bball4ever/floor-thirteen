@@ -194,8 +194,15 @@ export default suite({
   air: { beat: 0.5, beats: 16, voice: "tick", notes: [[0, 7, 1], [1.5, 0, 1], [4, 7, 1], [5.5, 0, 1], [8, 9, 1], [9.5, 2, 1], [12, 5, 1], [13.5, -2, 1], [15, 12, 1]] },
   stage: 3,
   timeBonus: CONFIG.suite.timeBonus.staff,
-  look: { floor: "#b9c2bf", wall: "#a9c4c0", ceiling: "#eef4f2", trim: "#3f7f7a", wood: "#5f4630", ground: "tiles" },
-  many: 5, deep: 7,
+  looks: [
+    { floor: "#b9c2bf", ground: "tiles", wall: "#a9c4c0", paper: "tiled", ceiling: "#eef4f2", accent: "#3f7f7a" },
+    { floor: "#a8926e", ground: "planks", wall: "#c9b48a", ceiling: "#eef4f2", accent: "#4f86b8" },
+    { floor: "#8f8a7c", ground: "tiles", wall: "#a87a5a", paper: "brick", ceiling: "#5f5548", roof: "planks", accent: "#5f4630" },
+    { floor: "#8fa87a", ground: "carpet", wall: "#a9c4d6", ceiling: "#eef4f2", accent: "#6f9a5a" },
+    { floor: "#b9c2bf", ground: "tiles", wall: "#a9c4c0", ceiling: "#eef4f2", accent: "#3f7f7a" },
+  ],
+  trim: "#3f7f7a", wood: "#5f4630",
+  deep: 7,
   posters: [
     { wall: "door", along: -3.1, text: "Wash your hands.\nThen wash\nours." },
     { wall: "door", along: 3.1, text: "Break time\nis between 3\nand 3." },
@@ -227,12 +234,12 @@ export default suite({
 
     // The laundry.
     for (const z of [0.75, 1.75]) {
-      scope.box("washer", { minX: 4.2, maxX: HALF, minY: 0, maxY: 1.05, minZ: z - 0.45, maxZ: z + 0.45 }, "#eef2f2");
-      const face = onRight(4.2, z, 0.5);
+      scope.box("washer", { minX: 4.2, maxX: HALF, minY: 0, maxY: 0.84, minZ: z - 0.45, maxZ: z + 0.45 }, "#eef2f2");
+      const face = onRight(4.2, z, 0.38);
       for (const [w, h] of [[0.3, 0.14], [0.14, 0.3], [0.24, 0.24]] as const) fixed(scope, face, [-w, w, -h, h, 0, 0.02], "#9fb0b0");
       fixed(scope, face, [-0.17, 0.17, -0.17, 0.17, 0.02, 0.03], "#2c3a45", 0.05);
-      fixed(scope, face, [-0.35, -0.05, 0.38, 0.48, 0, 0.015], "#59a7a0", 0.2);
-      fixed(scope, face, [0.24, 0.36, 0.37, 0.49, 0, 0.03], "#d9b05a", 0.3);
+      fixed(scope, face, [-0.35, -0.05, 0.35, 0.43, 0, 0.015], "#59a7a0", 0.2);
+      fixed(scope, face, [0.25, 0.35, 0.34, 0.44, 0, 0.03], "#d9b05a", 0.3);
     }
     let top = "";
     const washing = boardRoom(ctx, middle(0), (rng) => {

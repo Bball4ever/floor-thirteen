@@ -27,7 +27,7 @@ describe("the Master key", () => {
       expect(h.hud().line.split(" ").length).toBeLessThan(15);
     }
     // It costs nothing, changes nobody, and is never wasted on the walk home.
-    expect(h.pops).toEqual([]);
+    expect(h.pops.filter((pop) => !pop.startsWith("+"))).toEqual([]);
     // Budget Cuts goes on shrinking people by itself.
     expect(h.player.size).toBeCloseTo(size, 1);
     expect(h.player.gravity).toBe(gravity);
@@ -104,7 +104,8 @@ describe("the lights in the elevator", () => {
       const { left } = h.game.timer;
       h.player.place(0.3, 0, -1.6, 0);
       for (let i = 0; h.game.lift.step; i++) {
-        expect(i).toBeLessThan(10);
+        // Nine lights, or nine pipes that may need three turns each.
+        expect(i).toBeLessThan(h.game.lift.step.label === "Press this bulb" ? 10 : 28);
         const { spot } = h.game.lift.step;
         turnTo(h.player, spot.x, spot.y, spot.z);
         expect(h.game.canUse(h.game.lift.step)).toBe(true);

@@ -6,11 +6,12 @@ import type { Picture } from "../puzzles/art";
 import type { Board } from "../puzzles/boards";
 import type { Fact } from "../puzzles/lineup";
 import { nameOf, Things } from "../puzzles/things";
+import { Confetti } from "../entities/confetti";
 import { follow, Trail } from "../puzzles/trail";
 import { WallGrid } from "../puzzles/wall-grid";
 import { THICK, wallText, type Chamber } from "./chambers";
 import { onFar, onLeft, onRight, type WallAt } from "./fixtures";
-import { buildShell, hangPosters } from "./kit";
+import { buildSections, hangPosters, type Section } from "./kit";
 import { shape } from "./shapes";
 import type { FloorContext, FloorDef, FloorInstance, Usable } from "./types";
 
@@ -194,9 +195,12 @@ export function spell(rng: FloorContext["riddleRng"], word: string): Picture[] {
 }
 
 export interface Suite extends Omit<FloorDef, "allows" | "build" | "accent"> {
-  readonly look: { readonly floor: string; readonly wall: string; readonly ceiling: string; readonly trim: string; readonly wood: string; readonly ground: "carpet" | "tiles" | "planks" };
-  /** How many rooms, and how long each is. */
-  readonly many: number;
+  /** What every room looks like. There are as many rooms as there are of these. */
+  readonly looks: readonly Section[];
+  /** The floor's own color, and what the last counter is made of. */
+  readonly trim: string;
+  readonly wood: string;
+  /** How long each room is. */
   readonly deep: number;
   /** Framed notices that have nothing to do with any of it. */
   readonly posters: Parameters<typeof hangPosters>[3];
@@ -208,20 +212,22 @@ export interface Suite extends Omit<FloorDef, "allows" | "build" | "accent"> {
 }
 
 /** A floor of several rooms in a row. Solving one takes down the wall to the next, and the keycard waits behind the last. */
-export function suite({ look, many, deep, posters, finish, locked, rooms: make, ...floor }: Suite): FloorDef {
+export function suite({ looks, trim, wood, deep, posters, finish, locked, rooms: make, ...floor }: Suite): FloorDef {
+  const many = looks.length;
   return {
-    ...floor, accent: look.trim, allows: [],
+    ...floor, accent: trim, allows: [],
     build(ctx) {
       const { scope, sound } = ctx;
       const end = deep * many;
       const bounds = { minX: -HALF, maxX: HALF, maxZ: end };
-      buildShell(scope, bounds, HEIGHT, { floor: look.floor, wall: look.wall, ceiling: look.ceiling, accent: look.trim, ground: look.ground });
-      hangPosters(scope, bounds, look.trim, posters);
-      shape(scope, "counter", { minX: -0.55, maxX: 0.55, minY: 0, maxY: 0.95, minZ: end - 0.6, maxZ: end }, look.wood);
+      buildSections(scope, bounds, HEIGHT, looks);
+      hangPosters(scope, bounds, trim, posters);
+      shape(scope, "counter", { minX: -0.55, maxX: 0.55, minY: 0, maxY: 0.95, minZ: end - 0.6, maxZ: end }, wood);
+      const party = new Confetti(ctx, { x: 0, y: HEIGHT - 0.1, z: end - 1.6 });
       const rooms = make(ctx, (room) => (room + 0.5) * deep, end);
       const walls = rooms.slice(1).map((_, n) => {
         const box = { minX: -HALF, maxX: HALF, minY: 0, maxY: HEIGHT, minZ: (n + 1) * deep - THICK / 2, maxZ: (n + 1) * deep + THICK / 2 };
-        return { box, mesh: scope.box("wall", box, look.wall, { moves: true, paint: { pattern: "wallpaper", accent: look.trim, height: HEIGHT } }), sunk: 0 };
+        return { box, mesh: scope.box("wall", box, looks[n]!.wall, { moves: true, paint: { pattern: looks[n]!.paper ?? "wallpaper", accent: looks[n]!.accent, height: HEIGHT } }), sunk: 0 };
       });
       /** Opens the next room once this one is done. */
       const check = (): void => {
@@ -229,7 +235,10 @@ export function suite({ look, many, deep, posters, finish, locked, rooms: make, 
         ctx.say(rooms[trail.at]!.after);
         trail.solve(trail.at);
         sound.ding();
-        if (!trail.done) sound.slide();
+        if (trail.at < many) {
+          sound.slide();
+          ctx.reward(CONFIG.suite.reward);
+        } else party.start();
       };
       const pressed = new WeakMap<Usable, Usable>();
       /** The same thing to press, that also looks whether that was the last of it. */
@@ -296,6 +305,7 @@ export function suite({ look, many, deep, posters, finish, locked, rooms: make, 
         },
         update(dt: number) {
           show();
+          party.update(dt);
           for (const [n, one] of walls.entries()) {
             if (n >= trail.at || one.sunk >= 1) continue;
             one.sunk = Math.min(1, one.sunk + dt / CONFIG.between.sink);
@@ -311,7 +321,14 @@ export function suite({ look, many, deep, posters, finish, locked, rooms: make, 
         onHit: () => rooms[Math.min(trail.at, many - 1)]!.onHit?.(),
       };
       // Every room has its own page in the notebook, so it never gets too long to read.
-      return Object.defineProperty(follow(trail, instance), "notebook", { get: () => ({ ...rooms[Math.min(trail.at, many - 1)]!.notebook, enough: trail.done }), enumerable: true });
+      return Object.defineProperty(follow(trail, instance), "notebook", {
+        get: () => {
+          const at = Math.min(trail.at, many - 1);
+          const page = rooms[at]!.notebook;
+          return { ...page, title: `Room ${at + 1} of ${many}: ${page.title}`, enough: trail.done };
+        },
+        enumerable: true,
+      });
     },
   };
 }

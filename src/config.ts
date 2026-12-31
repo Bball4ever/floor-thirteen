@@ -314,7 +314,7 @@ export const CONFIG = {
   look: {
     patternPixels: 128,
     /** How many meters of floor or wall one copy of each pattern covers. */
-    patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, paneling: 0.8, ceiling: 1.2 },
+    patternMeters: { carpet: 1.6, tiles: 2, planks: 2.4, wallpaper: 0.8, paneling: 0.8, ceiling: 1.2, brick: 0.9, tiled: 0.8, stripes: 1.2, greenhouse: 2, canvas: 1.4, panes: 1.4 },
     /** Soft shadows around whatever stands on the floor: how far they reach, how dark, and how high above the floor they lie. */
     shadow: { reach: 0.45, dark: 0.42, lift: 0.022 },
     lamps: { apart: 4.5, width: 1.2, depth: 0.6, headroom: 0.3, color: "#fff3d2" },
@@ -380,10 +380,14 @@ export const CONFIG = {
     walk: 7,
     stepIn: 1.2,
   },
-  /** The hidden floor: how many windows across, how big the lamp board is and how much of it is wall, how many beds, and seconds for a wall to sink. */
-  between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, beds: 5, sink: 1.6 },
+  /** The hidden floor: how many windows across, how big a lamp board is and how much of it is wall, how many dishes are there at the start, the frogs' pond and its plants, how wide the squares are, how many beds, and seconds for a wall to sink. */
+  between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, dishes: 7, frogs: 5, plants: 5, cells: { dishes: 0.52, frogs: 0.4 }, beds: 5, sink: 1.6 },
+  /** Paper for the winner: how many clumps, how much paper in each, how wide it falls, and how long until all of it is down. */
+  confetti: { clumps: 8, papers: 14, wide: 2.6, seconds: 5 },
   /** The floors that are several rooms in a row: Dinner Theater, the Carnival and Staff Only. */
   suite: {
+    /** Seconds back for every room that is done, except the last. */
+    reward: 15,
     /** Extra time on each, on top of the clock for its place in the run. */
     timeBonus: { dinner: 460, carnival: 330, staff: 540 },
     /** How often a walk or a rope is stirred, for every square. */
@@ -414,8 +418,8 @@ export const CONFIG = {
   masterKey: { uses: 3 },
   /** Leaving a place without a clock takes the same key twice, this close together. */
   leaveSeconds: 4,
-  /** Nine lights in the elevator, on every third ride: which rides, how many presses from done they start, and the time they are worth. */
-  lift: { size: 3, scale: 0.55, rides: [1, 4, 7, 10], presses: [3, 4, 5, 6], seconds: 20 },
+  /** A puzzle in the elevator, on every third ride: which rides, how many presses from done the lights start, the time it is worth, and how wide a pipe is. Lights and pipes take turns. */
+  lift: { size: 3, scale: 0.55, rides: [1, 4, 7, 10], presses: [3, 4, 5, 6], seconds: 20, pipes: 0.26 },
   /** Things the last guest hid on the walls of later floors. */
   secrets: {
     /** How far in they may be if there is room, and how far apart the places tried are. */

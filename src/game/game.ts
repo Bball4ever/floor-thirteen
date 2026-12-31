@@ -837,6 +837,7 @@ export class Game {
       canBeHit: () => this.canBeHit(),
       hit: () => this.hit(),
       mistake: () => this.mistake(),
+      reward: (seconds) => this.reward(seconds),
       // Two things can be close at once. The closest one wins.
       warn: (level, pan) => {
         if (level > this.warning.level) Object.assign(this.warning, { level, pan: pan * player.gravity });
@@ -865,7 +866,7 @@ export class Game {
     this.remember();
   }
 
-  /** On every third ride there are lights to work on. They are worth time on the floor that comes next. */
+  /** On every third ride there is something to work on. It is worth time on the floor that comes next. */
   private hangLights(again: string): void {
     this.lift?.dispose();
     this.lift = null;
@@ -880,9 +881,8 @@ export class Game {
         if (this.phase === "ride") this.phaseTime = Math.min(this.phaseTime, CONFIG.elevator.rideSeconds - CONFIG.elevator.patience);
       },
     }, makeRng(`${this.seed}/${this.cleared}/lift${again}`), which, () => {
-      this.timer.give(CONFIG.lift.seconds);
-      this.parts.hud.pop(`+${CONFIG.lift.seconds}`);
-      this.announce("All nine. The elevator is impressed, and gives you more time.");
+      this.reward(CONFIG.lift.seconds);
+      this.announce(this.lift!.praise);
     });
   }
 
@@ -911,10 +911,7 @@ export class Game {
     const onFound = (kind: Hiding): void => {
       this.found.add(`${kind}-${at}`);
       const seconds = CONFIG.secrets[kind];
-      if (!this.clockless) {
-        this.timer.give(seconds);
-        this.parts.hud.pop(`+${seconds}`);
-      }
+      this.reward(seconds);
       this.parts.sound.ding();
       if (kind === "safe" && this.finds.safe === CONFIG.secrets.safesForGift && !this.wears("door-stop")) {
         this.gifts = [...this.gifts, "door-stop"];
@@ -923,6 +920,12 @@ export class Game {
       this.remember();
     };
     this.secrets = new Secrets({ scope, tools: this.cabin, found: this.finds, rng, sound: this.parts.sound, say: (text) => this.announce(text), mistake: () => this.mistake(CONFIG.floor.mistakeCost), onFound }, kinds, spots);
+  }
+
+  private reward(seconds: number): void {
+    if (this.clockless) return;
+    this.timer.give(seconds);
+    this.parts.hud.pop(`+${seconds}`);
   }
 
   /** One page for every floor behind you, to read on the way up. */

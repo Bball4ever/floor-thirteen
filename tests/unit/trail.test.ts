@@ -59,7 +59,7 @@ describe.each(TRAILS.map((floor) => [floor.name, floor] as const))("the trail in
         expect(trail.at, `after "${trail.links[at]!.clue}"`).toBe(at + 1);
       }
       // Nothing about doing it right costs time.
-      expect(h.pops).toEqual([]);
+      expect(h.pops.filter((pop) => !pop.startsWith("+"))).toEqual([]);
       // Where every room has a page, the story is in what has to be done there.
       stories.add([...clues].join() + (page ? done.join() : room.notebook!.lines.join()));
     }

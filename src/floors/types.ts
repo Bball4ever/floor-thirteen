@@ -195,6 +195,8 @@ export interface FloorContext {
   readonly pull: { direction: 1 | -1 };
   /** True once every keycard this floor needs has been found. */
   hasCard(): boolean;
+  /** Gives time back, with a number on the screen. Nothing happens without a clock. */
+  reward(seconds: number): void;
   /** Costs whatever a mistake costs on this floor. Call it once per mistake, not every frame. */
   mistake(): void;
 }

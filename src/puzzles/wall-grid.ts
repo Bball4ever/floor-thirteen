@@ -36,7 +36,7 @@ export class WallGrid {
   /** Made the first time each square needs that face. */
   private readonly made: Map<number, Mesh[]>[];
 
-  constructor(private readonly ctx: FloorContext, private readonly options: GridOptions) {
+  constructor(private readonly ctx: Pick<FloorContext, "scope"> & { readonly sound: Pick<FloorContext["sound"], "tick"> }, private readonly options: GridOptions) {
     const { at, columns, rows, cell, faces, start, press } = options;
     const { scope, sound } = ctx;
     // The same drawing on another color is still the same drawing.
