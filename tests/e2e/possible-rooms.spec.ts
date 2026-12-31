@@ -23,11 +23,21 @@ test("the possible rooms have their own door, and say what they are before anyth
   await expect(page.locator("#overlay")).toBeHidden();
   await expect(page.locator("#hud")).toContainText(NOTE);
   expect(await game(page, "game.floor.id")).toBe("possible-kitchen");
-  // One press only asks. Two within one frame count as one, so wait for the question, like a person would.
-  await page.keyboard.press("q");
-  await expect(page.locator("#hud")).toContainText("Press it again to leave this room.");
-  expect(await game(page, "game.phase")).toBe("floor");
-  await page.keyboard.press("q");
+  // Pressed from inside the page, a few frames apart: the second one only counts for a few seconds, and a busy computer can take longer than that to pass it on.
+  const presses = await page.evaluate(async () => {
+    const { game } = (window as any).__game;
+    const seen: { phase: string; asked: boolean }[] = [];
+    for (let i = 0; i < 2; i++) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyQ", bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyQ", bubbles: true }));
+      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+      seen.push({ phase: game.phase, asked: document.getElementById("hud")!.textContent!.includes("Press it again to leave this room.") });
+    }
+    return seen;
+  });
+  // The first one only asks.
+  expect(presses[0]).toEqual({ phase: "floor", asked: true });
+  expect(presses[1]!.phase).not.toBe("floor");
   await expect(page.locator("#rooms-news")).toContainText("You left the Kitchen", { timeout: 20_000 });
   // Nothing about it is remembered as a run.
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("run")))).toEqual([]);
