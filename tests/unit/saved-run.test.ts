@@ -65,6 +65,24 @@ describe("a saved run", () => {
     expect(other.game.retryAt).toBe(0);
   });
 
+  it("survives losing on the floor right after a skipped one", () => {
+    const h = makeGame(FLOORS, { seed: "perks", perks: ["wrong-floor"], difficulty: "normal", ending: ROOF });
+    for (let i = 0; i < 2; i++) clear(h);
+    h.open();
+    h.run(1 / 60, {}, false, 60, true);
+    h.run(1.5);
+    h.open();
+    h.game.timer.reset(0.05);
+    h.run(0.2);
+    expect(h.game.phase).toBe("lost");
+    // Back past the skipped third floor, to the second.
+    expect(latest(h)).toMatchObject({ cleared: 1, skipped: [2], losses: 1 });
+    const other = makeGame(FLOORS, { seed: "other", ending: ROOF });
+    expect(other.game.resume(latest(h))).toBe(true);
+    clear(other);
+    expect(other.game.cleared).toBe(3);
+  });
+
   it("can wait on the roof", () => {
     const h = makeGame(FLOORS, { seed: "keep", ending: ROOF });
     const save = { ...latest(h) ?? h.saves[0]!, cleared: h.game.run.length };
@@ -103,7 +121,7 @@ describe("a saved run", () => {
     // Saved before the lobby gave anything away.
     expect(parseRun(JSON.stringify({ ...good, gifts: undefined, opened: undefined, found: undefined, metGuest: undefined }))!).toMatchObject({ gifts: [], opened: 0, found: [], metGuest: false });
     expect(parseRun(JSON.stringify({ ...good, found: ["ink-4", "ink-4", "ink-1", "panel-7", 3, "junk"] }))!.found).toEqual(["ink-4", "panel-7"]);
-    const bad = [{ seed: "" }, { seed: 4 }, { difficulty: "brutal" }, { cleared: 0 }, { cleared: 4 }, { cleared: 1.5 }, { losses: -1 }, { skipped: [2] }, { skipped: null }, { spent: 3 }, { floors: "xyz" }, { floors: [1, 2, 3] }];
+    const bad = [{ seed: "" }, { seed: 4 }, { difficulty: "brutal" }, { cleared: 0 }, { cleared: 4 }, { cleared: 1.5 }, { losses: -1 }, { skipped: [2] }, { skipped: [3] }, { skipped: [-1] }, { skipped: null }, { spent: 3 }, { floors: "xyz" }, { floors: [1, 2, 3] }];
     for (const wrong of bad) expect(parseRun(JSON.stringify({ ...good, ...wrong })), JSON.stringify(wrong)).toBe(null);
     for (const text of [null, "", "{", "[]", "7", "null"]) expect(parseRun(text)).toBe(null);
   });
