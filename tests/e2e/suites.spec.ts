@@ -31,7 +31,7 @@ for (const [id, riddle] of [["dinner-theater", /^Dinner is a show/], ["carnival"
       }), title).toBeLessThanOrEqual(1);
     }
     // Every wall is down: the most there is to draw, from the door and from the far end.
-    await expect.poll(() => page.evaluate(() => (window as any).__game.game.instance.gates.filter((gate: any) => (window as any).__game.world.solids.has(gate)).length)).toBe(0);
+    await expect.poll(() => page.evaluate(() => (window as any).__game.game.instance.gates.filter((gate: any) => (window as any).__game.game.parts.world.solids.has(gate)).length)).toBe(0);
     for (const [z, yaw] of [[1, 0], [0, Math.PI]] as const) {
       const meshes = await page.evaluate(async ([z, yaw]) => {
         const { game, player, scene } = (window as any).__game;
