@@ -1,14 +1,14 @@
 import { CONFIG } from "../../src/config";
 import { describe, expect, it } from "vitest";
 import { FLOORS } from "../../src/floors";
-import store from "../../src/floors/department-store.floor";
+import carnival from "../../src/floors/carnival.floor";
 import testRoom from "../../src/floors/test-room.floor";
 import type { FloorDef } from "../../src/floors/types";
 import { planRun, secondsAt } from "../../src/game/run";
 
-/** Eleven stand-ins plus the real store: a full building. */
+/** Eleven stand-ins plus the real Carnival: a full building. */
 const twelve: FloorDef[] = [
-  store,
+  carnival,
   ...Array.from({ length: 11 }, (_, i): FloorDef => ({ ...testRoom, debugOnly: false, id: `floor-${i}`, number: i + 2 })),
 ];
 const seeds = Array.from({ length: 100 }, (_, i) => `seed-${i}`);
@@ -26,8 +26,8 @@ describe("run order", () => {
     expect(new Set(seeds.map((seed) => order(seed).join())).size).toBe(100);
   });
 
-  it("always keeps the Department Store for one of the last two places, and uses both", () => {
-    const places = new Set(seeds.map((seed) => order(seed).indexOf(store.id) + 1));
+  it("always keeps the Carnival for one of the last two places, and uses both", () => {
+    const places = new Set(seeds.map((seed) => order(seed).indexOf(carnival.id) + 1));
     expect([...places].sort((a, b) => a - b)).toEqual([11, 12]);
   });
 
@@ -46,8 +46,8 @@ describe("run order", () => {
   it("gets shorter on time: 90, then 75, then 60 seconds", () => {
     const plain = twelve.map((floor) => ({ ...floor, timeBonus: 0 }));
     expect(planRun("x", plain).map((stop) => stop.seconds)).toEqual([90, 90, 90, 90, 75, 75, 75, 75, 60, 60, 60, 60]);
-    // The store gets the most, because it's the hardest.
-    expect(planRun("x", twelve).find((stop) => stop.floor === store)!.seconds).toBe(60 + CONFIG.mannequins.timeBonus);
+    // The Carnival needs more: four games, two of them with company.
+    expect(planRun("x", twelve).find((stop) => stop.floor === carnival)!.seconds).toBe(60 + CONFIG.suite.timeBonus.carnival);
     const generous = twelve.map((floor) => ({ ...floor, timeBonus: 10 }));
     expect(planRun("x", generous)[11]!.seconds).toBe(70);
   });
@@ -62,8 +62,8 @@ describe("run order", () => {
   });
 
   it("works with only a few floors finished", () => {
-    expect(order("x", [store, testRoom])).toEqual([store.id]);
+    expect(order("x", [carnival, testRoom])).toEqual([carnival.id]);
     expect(order("x", [testRoom])).toEqual([testRoom.id]);
-    for (const seed of seeds) expect(order(seed, twelve.slice(0, 4)).at(-1)).toBe(store.id);
+    for (const seed of seeds) expect(order(seed, twelve.slice(0, 4)).at(-1)).toBe(carnival.id);
   });
 });

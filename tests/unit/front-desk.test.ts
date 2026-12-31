@@ -6,7 +6,7 @@ import { makeGame } from "./harness";
 
 const { costs, stuckAfter } = CONFIG.frontDesk;
 const words = (text: string): number => text.split(/\s+/).length;
-const start = (floor = FLOORS.find(({ id }) => id === "upside-down")!, seed = "desk") => {
+const start = (floor = FLOORS.find(({ id }) => id === "staff-only")!, seed = "desk") => {
   const h = makeGame([floor], { seed, difficulty: "easy" });
   h.open();
   // Past the floors without a clock, where hints are free.
@@ -50,7 +50,7 @@ describe("the front desk", () => {
     h.run(0.1);
     expect(h.hud().desk!.text).toBe(paid);
     h.game.cleared = 0;
-    h.game.jumpTo("upside-down");
+    h.game.jumpTo("staff-only");
     h.run(0.1);
     expect(h.hud().desk).toBe(null);
     h.open();

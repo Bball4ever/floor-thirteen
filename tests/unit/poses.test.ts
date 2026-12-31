@@ -3,15 +3,14 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { Scope } from "../../src/core/scope";
 import { canSee } from "../../src/core/view";
-import { Mannequins } from "../../src/entities/mannequins";
+import type { Mannequins } from "../../src/entities/mannequins";
 import { buildPose, POSES } from "../../src/entities/poses";
-import store from "../../src/floors/department-store.floor";
-import type { FloorDef } from "../../src/floors/types";
+import { hallWith, shop } from "./halls";
 import { makeGame } from "./harness";
 
 describe("mannequin poses", () => {
   it("never reach outside the space the game checks when it decides if you can see one", () => {
-    const { scene, world } = makeGame([store]);
+    const { scene, world } = makeGame([shop]);
     const scope = new Scope(scene, world);
     // The corner of the square base they have always stood on.
     const reach = Math.hypot(0.25, 0.25) + 1e-3;
@@ -27,16 +26,7 @@ describe("mannequin poses", () => {
 
   function hall(count: number) {
     let crowd!: Mannequins;
-    const floor: FloorDef = {
-      ...store,
-      id: "hall",
-      build(ctx) {
-        const bounds = { minX: -10, maxX: 10, maxZ: 30 };
-        ctx.scope.solid({ minX: -10, maxX: 10, minY: -1, maxY: 0, minZ: 0, maxZ: 30 });
-        crowd = new Mannequins(ctx, bounds, Array.from({ length: count }, (_, i) => ({ x: i * 2 - count + 1, z: 25 })));
-        return { bounds, height: 3.4, cardSpots: [{ x: 9, y: 1.3, z: 29 }], update: (dt) => crowd.update(dt), onHit: () => crowd.sendHome() };
-      },
-    };
+    const floor = hallWith(Array.from({ length: count }, (_, i) => ({ x: i * 2 - count + 1, z: 25 })), (made) => (crowd = made));
     const h = makeGame([floor]);
     h.open();
     return { ...h, crowd };

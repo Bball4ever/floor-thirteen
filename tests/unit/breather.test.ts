@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
-import store from "../../src/floors/department-store.floor";
+import budgetCuts from "../../src/floors/budget-cuts.floor";
 import nobodyHere from "../../src/floors/nobody-here.floor";
 import { NavGrid } from "../../src/core/nav";
 import type { Stalker } from "../../src/entities/stalker";
 import { makeGame } from "./harness";
 
-const HUNTED = [store, nobodyHere];
+const HUNTED = [nobodyHere];
 
 it("Easy has no clock on its first two floors, and hits still send you back", () => {
-  const h = makeGame([store, nobodyHere, store], { seed: "calm", difficulty: "easy" });
+  const h = makeGame([budgetCuts, nobodyHere, budgetCuts], { seed: "calm", difficulty: "easy" });
   h.open();
   expect(h.hud().time).toBe("");
   h.run(CONFIG.floor.safeStart + 0.1);
@@ -54,8 +54,7 @@ describe.each(HUNTED)("room to think on $name", (floor) => {
     }
     expect(trail.at).toBe(at);
     standAt(h, trail.step!.spot);
-    // The store's staff wait longer for anyone adding up prices.
-    h.run((floor === store ? CONFIG.breather.long : CONFIG.breather.patience) - 0.5);
+    h.run(CONFIG.breather.patience - 0.5);
     expect(h.pops).toEqual([]);
     h.run(1);
     expect(h.hud().line).not.toBe("");
@@ -73,31 +72,6 @@ describe.each(HUNTED)("room to think on $name", (floor) => {
     expect(h.hud().line).not.toBe("");
     expect(trail.links.at(-1)!.calm).toBeUndefined();
   });
-});
-
-it("the store's staff hunt again once the break is over", () => {
-  const h = makeGame([store], { seed: "think" });
-  h.open();
-  h.game.timer.reset(500);
-  h.run(CONFIG.floor.safeStart + 0.1);
-  h.game.instance.trail!.solve(2);
-  h.player.place(0, 0, 13.5, 0);
-  h.run(CONFIG.breather.seconds - 0.5);
-  expect(h.pops.length).toBe(0);
-  h.run(25);
-  expect(h.pops.length).toBeGreaterThan(0);
-});
-
-it("nobody strikes without a warning when a break ends", () => {
-  const h = makeGame([store], { seed: "think" });
-  h.open();
-  h.game.timer.reset(500);
-  h.run(CONFIG.floor.safeStart + 0.1);
-  h.game.instance.trail!.solve(2);
-  h.player.place(0, 0, 13.5, 0);
-  h.run(CONFIG.breather.seconds);
-  h.run(CONFIG.mannequins.wakeDelay - 0.1);
-  expect(h.pops).toEqual([]);
 });
 
 it("Nobody shows footprints first when a break ends, wherever you wait", () => {

@@ -2,7 +2,7 @@ import { CONFIG } from "../config";
 import { TextPanel } from "../core/text-panel";
 import { beside, fixed, type WallAt } from "../floors/fixtures";
 import type { FloorContext, Usable } from "../floors/types";
-import { makeTruths, type Truths } from "../puzzles/truths";
+import { makeTruths, type Truths } from "./truths";
 
 /** Places with signs on them, a few more each time. One wrong guess, and it starts over with new signs. */
 export class Signs {
@@ -28,7 +28,7 @@ export class Signs {
 
   private deal(): void {
     const { place, thing, honest } = this.options;
-    const many = CONFIG.possible.signs[this.round]!;
+    const many = CONFIG.suite.signs[this.round]!;
     this.now = makeTruths(this.ctx.riddleRng, many, honest(many), (i) => `${place} ${i + 1}`, thing);
     this.panels.forEach((panel, i) => panel.set(this.now.signs[i] ?? "Out of order.", i < many ? "#3a2a1c" : "#b7a98a"));
   }
@@ -49,11 +49,16 @@ export class Signs {
   }
 
   get done(): boolean {
-    return this.round >= CONFIG.possible.signs.length;
+    return this.round >= CONFIG.suite.signs.length;
   }
 
   get usables(): readonly Usable[] {
-    return this.done ? [] : this.all.slice(0, CONFIG.possible.signs[this.round]);
+    return this.done ? [] : this.all.slice(0, CONFIG.suite.signs[this.round]);
+  }
+
+  /** What the front desk would say about these signs. */
+  get plain(): string {
+    return `It's ${this.options.place} ${this.now.at + 1}. A wrong one brings new signs.`;
   }
 
   get step(): Usable | null {

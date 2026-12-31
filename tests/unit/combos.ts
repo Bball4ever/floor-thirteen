@@ -20,8 +20,7 @@ const BATCH = 25;
 /** Split over several files, because files run side by side. */
 export function checkBalance(part: number, parts: number): void {
   describe.each(RISKY.filter((_, i) => i % parts === part))("%s can be cleared by a careful player on the shortest clock", (_name, floor, rules) => {
-    // The hardest pair is cleared about 84% of the time, so it needs more runs to tell bad luck from a real change.
-    const runs = floor.id === "upside-down" && rules.length === 2 ? 100 : 25;
+    const runs = 25;
     const wins: boolean[] = [];
     for (let from = 0; from < runs; from += BATCH) {
       it(`games ${from + 1} to ${from + BATCH}`, () => {

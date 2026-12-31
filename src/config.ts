@@ -147,23 +147,12 @@ export const CONFIG = {
   /** Holds the player back until the safe start is over, on floors a sprint would beat. */
   rope: { height: 1.1, dropSeconds: 0.3 },
   gravityFlip: {
-    /** Extra time for Upside Down, which makes you wait for flips and turn numbers over. */
-    timeBonus: 45,
-    /** And this much more when another rule is added on top. */
-    stackedBonus: 30,
     every: 10,
     /** Sound and pulsing border this long before each flip. */
     warning: 2,
     /** Closer to the elevator than this, down is always down. */
     normalBelowZ: 1.5,
-    /** How far above its card each number hangs. */
-    numberAbove: 0.6,
     flippedAboveZ: 1.8,
-  },
-  spikes: {
-    height: 0.35,
-    /** How far inside the edge of a patch the danger starts. */
-    inset: 0.32,
   },
   chess: {
     /** Extra time for Chess Club, where watching is slow and there are three moves to make. */
@@ -227,23 +216,8 @@ export const CONFIG = {
   },
   stalkerReplanSeconds: 0.2,
   library: {
-    /** An escape room needs time, and quiet ones even more. */
-    timeBonus: 190,
-    /** How close to a book its back cover can be read. */
-    readRange: 1.9,
-    /** Long rugs, where running makes no sound: how far to each side, and from front to back. */
-    rugs: [{ aside: 8.6, from: 7.6, to: 10.4 }, { aside: 8.6, from: 13.6, to: 16.4 }, { aside: 7.9, from: 20.2, to: 21.6 }],
-    /** Noise from one book, and from getting it wrong. */
-    book: 0.2,
-    wrongStory: 0.4,
-    /** How fast the secret bookcases slide. */
-    slideSpeed: 1.2,
     sprintFills: 3,
     jump: 0.35,
-    /** One nearly fills the meter, so anything else soon after brings her. */
-    pile: 0.9,
-    /** Somebody stacks a fallen pile again this long after, once you are this far away. */
-    restack: { seconds: 5, away: 5 },
     /** Past this the meter turns red and she shushes. */
     loud: 0.7,
     drains: 8,
@@ -408,23 +382,33 @@ export const CONFIG = {
   },
   /** The hidden floor: how many windows across, how big the lamp board is and how much of it is wall, how many beds, and seconds for a wall to sink. */
   between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, beds: 5, sink: 1.6 },
-  /** Rooms Zane is trying out: how wide a square on a board is, letters to a wheel, seats, pipes across, frogs, clocks, and notes about the time. */
-  possible: {
+  /** The floors that are several rooms in a row: Dinner Theater, the Carnival and Staff Only. */
+  suite: {
+    /** Extra time on each, on top of the clock for its place in the run. */
+    timeBonus: { dinner: 460, carnival: 330, staff: 540 },
     /** How often a walk or a rope is stirred, for every square. */
     stir: 12,
-    cell: 0.36, letters: 7, seats: 6, pipes: 5, pond: { size: 6, plants: 6 }, clocks: 4, timeNotes: 4,
+    /** Letters to a wheel, clocks in a row, and notes about the time. */
+    letters: 7, clocks: 4, timeNotes: 4,
+    /** Flowers on the bench, and how many of them are in the diary. */
+    flowers: { bench: 7, thirsty: 4, apart: 0.76 },
     /** Shirts across, and ropes: squares across and how many. */
-    shirts: 6, ropes: { size: 5, many: 4 },
+    shirts: { size: 6, cell: 0.38 }, ropes: { size: 5, many: 4, cell: 0.44 },
     /** The route: tiles across and along, how many are missing, how wide, how much of that the tile fills on each side, and how much of each one counts. */
     route: { columns: 6, rows: 4, missing: 4, tile: 0.95, share: 0.46, counts: 0.72 },
     /** Signs to read each time, and how many times. */
     signs: [3, 4, 5],
-    /** The suit of armor: how fast it walks, how close is too close, how wide the plates in the floor are, how far off it can be felt, and how long its steps are. */
-    armor: { speed: 1.9, reach: 0.75, plate: 1.1, wide: 0.35, near: 4, stride: 0.8 },
+    /** The cups: places for one, how far apart, and each round. A hidden one is told, not shown. */
+    cups: {
+      places: 4, apart: 1.15, wait: 1, show: 1.6, reveal: 1.4, swing: 0.42, lift: 0.5,
+      rounds: [{ cups: 3, swaps: 5, seconds: 0.75 }, { cups: 4, swaps: 7, seconds: 0.55 }, { cups: 4, swaps: 5, seconds: 0.5, hidden: true }],
+    },
+    /** The strongman: how fast he walks and how much faster after each weight, how close is too close, how wide the weights are, how far off he can be felt, and how long his steps are. */
+    strongman: { speed: 1.9, hurry: 0.15, reach: 0.75, plate: 1.1, wide: 0.35, near: 4, stride: 0.8 },
     /** The mime: how close is too close, how wide the marks are, how long to stand on them, how far off it can be felt, the farthest anyone walks at once, and how far from the back wall it waits. */
     mime: { reach: 0.75, mark: 1, stand: 0.6, wide: 0.3, near: 2.5, leap: 1, back: 1.2 },
-    /** The mime's two rooms: how far to the side it starts, where the marks lie before and after the line, and how far to the side they can be. */
-    acts: { aside: 2.4, first: { you: 1.7, mime: 2.1, side: 2.6 }, second: { you: 1.9, mime: 0.9, side: 0.6, apart: 1.1 } },
+    /** Where the marks lie, before and after the line, and how far to the side they can be. */
+    act: { you: 1.9, mime: 0.9, side: 0.6, apart: 1.1 },
   },
   /** What the last guest gives to anyone who learns their name: how many puzzle steps it solves. */
   masterKey: { uses: 3 },
@@ -563,7 +547,7 @@ export const CONFIG = {
     replanSeconds: 0.25,
   },
   /** Seconds hunters stay away after a clue is solved, and how close to the next wall puzzle they leave you alone, for how long. It runs out, so nowhere is safe forever. */
-  breather: { seconds: 12, reach: 2.2, patience: 25, long: 90 },
+  breather: { seconds: 12, reach: 2.2, patience: 25 },
   /** Nobody Here. */
   nobody: {
     /** From one word on a board to the next. */
@@ -587,11 +571,7 @@ export const CONFIG = {
     rope: 1.5,
     prints: { width: 0.13, length: 0.3, stride: 0.42, apart: 0.24, count: 24, fades: 5 },
   },
-  /** Sale prices in the Department Store, in fives. Two of them together always need both dials. */
-  sale: { least: 15, most: 45, step: 5, save: [5, 10, 15, 20, 25, 30] },
   mannequins: {
-    /** Extra time for the Department Store, with five trips to make while they hunt you. */
-    timeBonus: 140,
     /** Faster than walking, slower than sprinting. */
     speed: 4.6,
     /** How long one must be out of sight before it moves. Checking often keeps them still. */
@@ -608,8 +588,6 @@ export const CONFIG = {
     closeIn: 2.2,
     /** This close, with a clear line, they walk straight at you. */
     lastStep: 1.5,
-    /** Once the Department Store's bell has rung. Still slower than a sprint. */
-    hurried: { speed: 5.2, wakeDelay: 0.6 },
     /** They never come this close to the doorway. */
     doorRadius: 3,
     /** How much longer a step through the player's view feels to them. 1 would walk straight in. */

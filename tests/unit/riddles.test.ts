@@ -12,18 +12,8 @@ type Instance = FloorInstance & { choice: CardChoice<unknown>; print: { text: st
 const floorCalled = (id: string): FloorDef => FLOORS.find((floor) => floor.id === id)!;
 const words = (text: string): number => text.split(/\s+/).length;
 
-const TURNED: Record<string, string> = { "0": "0", "1": "1", "6": "9", "8": "8", "9": "6" };
-
 /** Works out the answer the way a person would: only from the clue and what is on show. */
 const SOLVERS: Record<string, (h: Harness, floor: Instance) => (item: unknown) => boolean> = {
-  "upside-down": (h, floor) => {
-    solveAll(h);
-    expect(floor.clue).toContain("on the ceiling");
-    const notes = floor.notebook!.lines.join("\n");
-    const turn = (text: string): string => [...text].reverse().map((digit) => TURNED[digit] ?? "not a digit").join("");
-    const [first, second] = ["first", "second"].map((half) => turn(notes.match(new RegExp(`${half} half: (\\d\\d)`))![1]!));
-    return (item) => (item as { parts: string[] }).parts.join("") === `${first}${second}`;
-  },
   "motion-lights": (h, floor) => {
     solveAll(h);
     const { lines } = floor.notebook!;
@@ -111,7 +101,7 @@ describe.each(Object.keys(SOLVERS))("the riddle on %s", (id) => {
 });
 
 it("Good Eyes lights up every card, so it never gives the answer away", () => {
-  const h = makeGame([floorCalled("upside-down")], { perks: ["good-eyes"] });
+  const h = makeGame([floorCalled("motion-lights")], { perks: ["good-eyes"] });
   h.open();
   h.run(0.5);
   const lit = () => h.scene.meshes.filter((mesh) => mesh.renderingGroupId === 1 && mesh.isEnabled()).length;

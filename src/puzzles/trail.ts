@@ -21,8 +21,6 @@ export interface Link {
   readonly look?: { readonly spot: Vec3; see(): void };
   /** Something to stand still and work out. This close to it, in meters, nothing hunts you for a while. */
   readonly calm?: number;
-  /** Where to stand for that, if not at everything this part has to press. */
-  readonly calmAt?: readonly Vec3[];
   /** What size to be, or which way up, for its steps to work. The Master key sees to that. */
   readonly needs?: { readonly size?: number; readonly gravity?: 1 | -1 };
   /** From a nudge to the plain answer. */
@@ -95,9 +93,8 @@ export class Trail {
 
   /** Standing at a puzzle that has to be worked out on the spot. Only the one that comes next counts. */
   thinkingAt(x: number, z: number): boolean {
-    const { calm, calmAt, usables = [], look } = this.now;
+    const { calm, usables = [], look } = this.now;
     if (!calm) return false;
-    if (calmAt) return calmAt.some((spot) => Math.hypot(spot.x - x, spot.z - z) < calm);
     return [...usables.map(({ spot }) => spot), ...(look ? [look.spot] : [])].some((spot) => Math.hypot(spot.x - x, spot.z - z) < calm);
   }
 
@@ -120,14 +117,14 @@ export class Breather {
   private patience: number;
   private seen: number;
 
-  constructor(private readonly ctx: FloorContext, private readonly trail: Trail, /** Said as a break begins. */ private readonly begins: string | (() => string), /** Said when standing around has lasted too long. */ private readonly ends: string, private readonly breaks: number = CONFIG.breather.seconds, /** How long it waits for someone who stands and thinks. */ private readonly waits: number = CONFIG.breather.patience) {
+  constructor(private readonly ctx: FloorContext, private readonly trail: Trail, /** Said as a break begins. */ private readonly begins: string | (() => string), /** Said when standing around has lasted too long. */ private readonly ends: string, private readonly breaks: number = CONFIG.breather.seconds) {
     this.seen = trail.at;
-    this.patience = waits;
+    this.patience = CONFIG.breather.patience;
   }
 
   /** After a hit there is time to think again. */
   again(): void {
-    this.patience = this.waits;
+    this.patience = CONFIG.breather.patience;
   }
 
   /** Call every frame. True while nothing may hunt. The last part is the way home, and there is no break from that. */
@@ -135,7 +132,7 @@ export class Breather {
     const { trail, ctx } = this;
     if (trail.at > this.seen) {
       this.seen = trail.at;
-      this.patience = this.waits;
+      this.patience = CONFIG.breather.patience;
       this.left = trail.done ? 0 : this.breaks;
       if (this.left) ctx.say(typeof this.begins === "string" ? this.begins : this.begins());
     }

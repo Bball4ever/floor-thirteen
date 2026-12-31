@@ -4,7 +4,7 @@ import { overlaps, type Box } from "../core/physics";
 import type { FloorContext } from "../floors/types";
 import { carry } from "../floors/fixtures";
 import { buildFigure, FIGURE_LIFT } from "./figure";
-import type { Yard } from "./armor";
+import type { Yard } from "./strongman";
 
 export interface Spot {
   readonly x: number;
@@ -48,7 +48,7 @@ export class Mime {
     const { player } = this.ctx;
     const { x, z } = player.pos;
     const { minX, maxX, minZ, maxZ } = this.yard;
-    const { reach, wide, near, leap } = CONFIG.possible.mime;
+    const { reach, wide, near, leap } = CONFIG.suite.mime;
     if (this.resting || x < minX || x > maxX || z < minZ || z > maxZ) return void (this.last = null);
     const last = this.last;
     this.last = { x, z };
