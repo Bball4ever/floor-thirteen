@@ -28,6 +28,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
   const pops: string[] = [];
   const lost: string[] = [];
   let won = 0;
+  let escaped = 0;
   let hits = 0;
   const saves: SavedRun[] = [];
   let counted = 0;
@@ -46,6 +47,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     onCleared: () => counted++,
     aspect: () => options.aspect ?? 16 / 9,
     onLost: (floor) => lost.push(floor.id),
+    onEscaped: () => escaped++,
     onWon: () => won++,
     onProgress: (save) => saves.push(save),
   });
@@ -77,7 +79,7 @@ export function makeGame(floors: readonly FloorDef[], options: { seed?: string; 
     observers: Object.values(scene).reduce(
       (sum: number, value) => sum + (value instanceof Observable ? value.observers.length : 0), 0),
   });
-  return { hits: () => hits, game, player, world, scene, pops, saves, lost, won: () => won, counted: () => counted, practiced: () => practiced, run, open, census, hud: () => hudState };
+  return { hits: () => hits, game, player, world, scene, pops, saves, lost, won: () => won, escaped: () => escaped, counted: () => counted, practiced: () => practiced, run, open, census, hud: () => hudState };
 }
 
 export type Harness = ReturnType<typeof makeGame>;

@@ -96,10 +96,13 @@ const game = new Game({
     if (run.cleared > 0) progress.useGifts();
   },
   gifts: () => progress.value.gifts,
+  // Right away, so leaving during the last look can't lose it.
+  onEscaped: () => {
+    progress.won(game.instance.gifts);
+    runs.clear();
+  },
   onWon: () => {
     const { gifts = [] } = game.instance;
-    progress.won(gifts);
-    runs.clear();
     shell.show({
       ...(game.instance.farewell ?? game.floor.farewell!),
       details: [...runDetails(), ["The manager", whoWasIt()], ["The last guest", guestComes(game.metGuest, game.finds) ? game.guest[0] + game.guest.slice(1).toLowerCase() : "Still up there"], ["Found", whatWasFound()], ...(gifts.length ? [["Free next run", perkNames(gifts)] as [string, string]] : [])],

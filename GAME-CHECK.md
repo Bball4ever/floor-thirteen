@@ -3,7 +3,7 @@
 Most important first. P1 is a crash or lost progress, P2 works wrong, P3 hurts fun or clarity, P4 is speed, P5 is polish.
 
 1. [P1][S] done | Skipping a floor and then losing on the next one writes a save the game can't read, so the run is gone | src/game/saved-run.ts:50 | allow skipped floors ahead of where the run picks up
-2. [P2][S] todo | A win only counts 2.6 seconds after stepping into the balloon, so leaving in between loses it | src/game/game.ts:750 | save the win at once, show the end screen after
+2. [P2][S] done | A win only counts 2.6 seconds after stepping into the balloon, so leaving in between loses it | src/game/game.ts:750 | save the win at once, show the end screen after
 3. [P2][S] todo | Closing the page while a skipped floor's doors shut uses up Wrong Floor without skipping | src/game/game.ts:392 | save once the floor is really skipped
 4. [P3][S] todo | Every line stays 2.6 seconds, even one with 14 words | src/game/game.ts:418 | longer lines stay longer
 5. [P3][S] todo | "New perk" replaces "You kept something from that floor" before anyone can read it | src/main.ts:89 | show one after the other

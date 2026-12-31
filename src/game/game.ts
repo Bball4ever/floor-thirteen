@@ -102,6 +102,9 @@ export interface GameParts {
   /** What the player has set the keys to. */
   keys?: () => Keys;
   onLost?: (floor: FloorDef) => void;
+  /** The player got out. The end screen is still a moment away. */
+  onEscaped?: () => void;
+  /** Time for the end screen. */
   onWon?: () => void;
   /** A floor was really cleared, not skipped or jumped to. */
   onCleared?: () => void;
@@ -797,6 +800,7 @@ export class Game {
     this.phase = phase;
     this.phaseTime = 0;
     this.leaving = 0;
+    if (phase === "won") this.parts.onEscaped?.();
   }
 
   private charge(seconds: number): void {
