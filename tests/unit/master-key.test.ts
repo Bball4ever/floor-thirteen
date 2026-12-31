@@ -118,6 +118,23 @@ describe("the lights in the elevator", () => {
     }
   });
 
+  it("keeps the time for whoever visits the floor between first", () => {
+    const h = ride(10);
+    h.game.cabin.restore(3);
+    const { left } = h.game.timer;
+    while (h.game.lift!.step) h.game.lift!.step.use();
+    h.game.cabin.usables.find(({ label }) => label === "Press 9½")!.use();
+    h.open();
+    h.game.cabin.usables.find(({ label }) => label === "Leave this floor")!.use();
+    h.run(CONFIG.elevator.doorSeconds + 0.2);
+    expect(h.game.phase).toBe("ride");
+    expect(h.game.timer.left).toBe(left + CONFIG.lift.seconds);
+    // And it can't be won twice.
+    expect(h.game.lift).toBe(null);
+    h.open();
+    expect(h.game.timer.left).toBeGreaterThan(left + CONFIG.lift.seconds - 1);
+  });
+
   it("wait for anyone who is busy, but not for long, and leave nothing behind", () => {
     const h = ride(1);
     const [first] = h.game.lift!.usables;

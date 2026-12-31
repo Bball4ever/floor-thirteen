@@ -37,7 +37,7 @@ describe("the chess puzzle", () => {
   /** What a person would say each riddle means. */
   const READ: [RegExp, Kind][] = [
     [/^You're the king\. One step, any way/, "king"], [/^You're the queen\. Straight or slanted, as far/, "queen"], [/^You're the rook\. Straight lines only, as far/, "rook"],
-    [/^You're the bishop\. Slanted lines only, as far/, "bishop"], [/^You're the knight\. Two squares ahead, then one to the side/, "knight"],
+    [/^You're the bishop\. Slanted lines only, as far/, "bishop"], [/^You're the knight\. Two squares any way, then one to the side/, "knight"],
   ];
 
   it("has exactly one symbol that each piece could reach, every time", () => {

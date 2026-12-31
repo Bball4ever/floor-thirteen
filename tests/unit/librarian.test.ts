@@ -57,16 +57,19 @@ describe("the Librarian", () => {
     }
   });
 
-  it("catches someone who just stands there, then starts over", () => {
-    const { h, librarian } = start();
-    h.run(CONFIG.floor.safeStart);
-    h.player.place(0, 0, 9, 0);
-    h.run(0.1);
-    librarian.noise = 0.9;
-    h.run(1 / 60, { jump: true });
-    h.run(8);
-    expect(h.pops).toEqual(["-5"]);
-    expect(librarian.noise).toBe(0);
-    expect(librarian.chasing).toBe(false);
+  it("loses someone who goes quiet at once, and catches someone who doesn't", () => {
+    for (const loud of [false, true]) {
+      const { h, librarian } = start();
+      h.run(CONFIG.floor.safeStart);
+      h.player.place(0, 0, 9, 0);
+      h.run(0.1);
+      librarian.noise = 0.9;
+      h.run(1 / 60, { jump: true });
+      expect(librarian.chasing).toBe(true);
+      for (let i = 0; i < 80 && !h.pops.length; i++) h.run(0.1, { jump: loud });
+      expect(h.pops).toEqual(loud ? ["-5"] : []);
+      expect(librarian.noise).toBe(0);
+      expect(librarian.chasing).toBe(false);
+    }
   });
 });

@@ -115,6 +115,8 @@ export const CONFIG = {
   },
   /** Riddles, pictures and locks. */
   puzzle: {
+    /** Wrong hiding places that cost nothing, before each one is a mistake. */
+    freeLooks: 1,
     /** Extra seconds for a floor with a riddle to solve while things chase you. */
     think: 15,
     picture: { pixels: 256, border: 0.04, cube: 0.5, above: 0.75 },
@@ -220,9 +222,10 @@ export const CONFIG = {
     jump: 0.35,
     /** Past this the meter turns red and she shushes. */
     loud: 0.7,
-    drains: 8,
+    /** Going quiet at once is enough to lose her. Running on is not. */
+    drains: 3,
     drainDelay: 0.5,
-    speed: 4.8,
+    speed: 3.8,
     halfWidth: 0.3,
     /** She never starts closer than this. */
     startsAway: 14,
@@ -360,7 +363,7 @@ export const CONFIG = {
     /** A calm moment after each keycard, before the next pair of rules begins. */
     warning: 3,
     /** The copy follows closer here than on its own floor, except while doors make you stand still. */
-    copyDelay: 3,
+    copyDelay: 5,
     mannequins: 9,
     shapes: 3,
     /** A short break from everything after each puzzle, in seconds. */
@@ -509,8 +512,8 @@ export const CONFIG = {
     /** Looking where you're going, more or less. */
     ahead: 0.6,
     /** Looking up or down less than this is level, and more than `steep` is really looking up or down. In radians. */
-    level: 0.7,
-    steep: 0.85,
+    level: 0.5,
+    steep: 0.62,
     /** This close to either end you can always walk out. */
     edge: 0.5,
   },

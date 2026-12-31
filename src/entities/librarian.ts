@@ -56,6 +56,7 @@ export class Librarian {
     const { stalker } = this;
     this.chasing = true;
     this.ctx.sound.hush();
+    this.ctx.say("Somebody just closed a very big book.");
     const far = this.desks.map((desk) => ({ desk, away: stalker.distanceFrom(desk.x, desk.z) }));
     const fair = far.filter(({ away }) => away >= CONFIG.library.startsAway).sort((a, b) => a.away - b.away)[0];
     const { desk } = fair ?? far.sort((a, b) => b.away - a.away)[0]!;

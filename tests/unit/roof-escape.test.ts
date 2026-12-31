@@ -4,14 +4,15 @@ import { FLOORS } from "../../src/floors";
 import type { RoofEscape } from "../../src/floors/escape";
 import type { Machine } from "../../src/floors/machine";
 import { NIGHT_ROOF, ROOF } from "../../src/floors/roof";
+import type { Difficulty } from "../../src/game/difficulty";
 import type { FloorInstance } from "../../src/floors/types";
 import { COMPASS, DIRECTIONS, KINDS, makeScales, makeTiles, makeWord, ROMAN, SEARCHED, STARTS } from "../../src/puzzles/roof";
 import { makeRng } from "../../src/core/rng";
 import { makeGame, openGate, turnTo } from "./harness";
 
 const words = (text: string): number => text.split(/\s+/).length;
-const arrive = (seed: string, ending = ROOF) => {
-  const h = makeGame(FLOORS, { seed, ending });
+const arrive = (seed: string, ending = ROOF, difficulty: Difficulty = "normal") => {
+  const h = makeGame(FLOORS, { seed, ending, difficulty });
   h.game.cleared = h.game.run.length;
   (h.game as unknown as { board(): void }).board();
   h.open();
@@ -53,6 +54,20 @@ describe("the escape room on the roof", () => {
       stories.add([...clues].join() + JSON.stringify(escape.answers));
     }
     expect(stories.size).toBe(6);
+  });
+
+  it("has the front desk on the line too, for free", () => {
+    const { h, until } = arrive("help", ROOF, "easy");
+    h.run(CONFIG.frontDesk.stuckAfter + 1, {}, false, 10);
+    expect(h.hud().desk!.stuck).toBe(true);
+    expect(h.hud().desk!.cost).toBe(0);
+    h.game.askForHelp();
+    h.run(1 / 60);
+    expect(h.hud().desk!.text).not.toBe("");
+    expect(h.pops).toEqual([]);
+    until(1);
+    h.run(1 / 60);
+    expect(h.hud().desk!.text).toBe("");
   });
 
   it("can be solved on every seed, without a clock or a mistake that costs anything", () => {

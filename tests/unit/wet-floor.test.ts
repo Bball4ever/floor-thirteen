@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CONFIG } from "../../src/config";
+import type { Box } from "../../src/core/physics";
 import { makeRng } from "../../src/core/rng";
 import wetFloor, { layTiles, PILES, pickLockers } from "../../src/floors/wet-floor.floor";
 import { tally } from "./drive";
@@ -108,7 +110,7 @@ describe("Wet Floor", () => {
     }
   });
 
-  it("starts the sinking over after a fall, so nobody can get stuck", () => {
+  it("puts every tile back after a fall, and never asks for the same picture twice", () => {
     const h = makeGame([wetFloor]);
     h.open();
     const floor = h.game.instance as Instance;
@@ -118,7 +120,9 @@ describe("Wet Floor", () => {
     expect(first!.mark!.done).toBe(true);
     h.run(3);
     expect(h.player.pos.z).toBeLessThan(0.1);
-    expect(floor.tiles.some(({ mark }) => mark?.done)).toBe(false);
+    expect(floor.tiles.filter(({ mark }) => mark?.done)).toEqual([first]);
+    expect((first as unknown as { mark: { mesh: Mesh } }).mark.mesh.isEnabled()).toBe(false);
+    expect((floor.tiles as unknown as { box: Box }[]).every(({ box }) => h.world.solids.has(box))).toBe(true);
     expect(floor.lock.open).toBe(false);
   });
 

@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Motions } from "../core/motions";
 import type { Vec3 } from "../core/physics";
@@ -27,7 +28,7 @@ export const EMPTY = {
   picture: ["Only wallpaper behind this one.", "A nail. It has been very lonely.", "Another, smaller patch of dust.", "Nothing. The picture was hiding nothing.", "The wall is a different color back here."],
 } as const;
 
-/** Many places of one kind, and only one with anything in it. Checking the wrong one costs nothing but the walk. */
+/** Many places of one kind, and only one with anything in it. The first wrong one is free, and every other one is a mistake. */
 export class Hiding {
   found = false;
   /** Every one of them, checked or not. */
@@ -44,6 +45,7 @@ export class Hiding {
         open?.();
         if (i !== right) {
           ctx.sound.thud();
+          if (this.checked.size > CONFIG.puzzle.freeLooks) ctx.mistake();
           return ctx.say(lines[(this.checked.size - 1) % lines.length]!);
         }
         this.found = true;

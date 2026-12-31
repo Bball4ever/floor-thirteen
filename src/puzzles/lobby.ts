@@ -3,7 +3,7 @@ import { pick, type Rng } from "../core/rng";
 /** What can be counted in the lobby. Both lobbies have the same number of each. */
 export const COUNTED = {
   lamps: { count: 6, text: "that hangs and glows" },
-  plants: { count: 4, text: "that drinks and grows" },
+  plants: { count: 4, text: "in a pot that drinks and grows" },
   keys: { count: 4, text: "with teeth but no nose" },
   chairs: { count: 2, text: "that seats you and your woes" },
 } as const;

@@ -132,6 +132,7 @@ export class Finale {
     const card = (part: number): Link => {
       const choice = choices[part]!;
       return {
+        calm, near: stands[part]!,
         get clue() { return riddles[part]![choice.answer]!; },
         where: `The stands in the ${PARTS[part]} of the building. Take the keycard under the picture the riddle is about.`,
         get hints() { return [`Part ${part + 1}: the riddle is about a picture over one of the cards.`, `All of them are in the ${PARTS[part]} of the building.`, `It's the ${nameOf(choice.item)}.`]; },

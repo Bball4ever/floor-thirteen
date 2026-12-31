@@ -169,10 +169,12 @@ const floor13: FloorDef = {
     /** What to do while everything is locked. */
     const locked = new Trail([{
       clue: padlock.clue, where: "The padlock in the middle of the building. Five things lie on the tables. Bring it the one its riddle is about.",
+      calm: CONFIG.breather.reach, near: [padlock.usable.spot],
       get usables() { return padlock.usables; }, get step() { return padlock.step; },
       hints: ["The padlock wants a tool. They lie on the desks and tables.", "Its riddle is about one of the five.", `It wants the ${nameOf(padlock.wish)}.`],
     }]);
     const breather = new Breather(ctx, finale.trail, () => finale.news, "That's enough standing around, says the building.", c.breath);
+    const pause = new Breather(ctx, locked, "", "That's enough staring at a padlock, says the building.", c.breath);
     /** Nobody hunts anyone right now. */
     let resting = false;
 
@@ -280,6 +282,8 @@ const floor13: FloorDef = {
     // One to start with, and one after every keycard but the last. The way home brings nothing new. One of them is locked.
     const pairs = shuffled(orderRng, PAIRS).slice(0, c.pairs - 1).map(pairOf);
     pairs.splice(Math.floor(orderRng() * c.pairs), 0, pairOf(["locked", pick(orderRng, LOCKED)]));
+    // Nobody meets the mannequins before they have looked around.
+    pairs.unshift(...pairs.splice(pairs.findIndex((pair) => !pair.rules.includes(rules.staff)), 1));
 
     const state = {
       bounds,
@@ -344,7 +348,7 @@ const floor13: FloorDef = {
       update(dt: number) {
         for (const choice of choices) choice.update(dt);
         finale.update(dt);
-        resting = !padlock.shut && breather.update(dt);
+        resting = (padlock.shut ? pause : breather).update(dt);
         if (!state.now) {
           state.wait -= dt;
           if (state.wait > 0) ctx.alert(0.55 + 0.45 * Math.cos(state.wait * Math.PI * 2));
