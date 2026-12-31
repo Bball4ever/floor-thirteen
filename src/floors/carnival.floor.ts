@@ -8,7 +8,7 @@ import { PictureSheet } from "../puzzles/pictures";
 import { Signs } from "../puzzles/signs";
 import { wallText } from "./chambers";
 import { balloon, garland } from "./decor";
-import { onLeft, onRight } from "./fixtures";
+import { fixed, onLeft, onRight } from "./fixtures";
 import { chamber, HALF, HEIGHT, suite, type Puzzle } from "./suite";
 import type { FloorContext } from "./types";
 
@@ -155,6 +155,15 @@ export default suite({
     }), get done() { return encore.done; }, get usables() { return []; }, get step() { return null; }, get carrying() { return null; }, get walk() { return null; } };
 
     const tents = [0, 1, 2, 3, 4].map((i) => onLeft(-HALF, middle(3) + (i - 2) * 1.35, 1.6));
+    // A striped roof over each, with a flag on top.
+    for (const [n, tent] of tents.entries()) {
+      for (let step = 0; step < 6; step++) for (let i = -4; i < 4; i++) {
+        const half = 0.66 - step * 0.11;
+        fixed(scope, tent, [(i * half) / 4, ((i + 1) * half) / 4, 0.62 + step * 0.09, 0.71 + step * 0.09, 0, 0.3 - step * 0.04], (i + n) % 2 ? "#fffaf0" : "#d8605a", 0.1);
+      }
+      fixed(scope, tent, [-0.012, 0.012, 1.16, 1.38, 0.02, 0.04], "#7a4a30");
+      fixed(scope, tent, [0.012, 0.2, 1.26, 1.38, 0.02, 0.03], STRIPES[(n + 2) % 4]!, 0.3);
+    }
     const barkers = new Signs(ctx, tents, {
       honest: (many) => many - 1, place: "tent", thing: "The ticket", verb: "Look in", color: "#d8605a",
       wrong: "Only a goldfish. Everyone changes their story. Start again.", next: "The ticket! It says: one more time.",

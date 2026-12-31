@@ -98,6 +98,19 @@ function stove(scope: Scope, z: number): number {
   return 1.33;
 }
 
+/** Five red seats in a row. All of them are taken, by nobody. */
+function seats(scope: Scope, z: number): void {
+  for (let i = 0; i < 5; i++) {
+    const at = z + (i - 2) * 0.72;
+    const part = (minX: number, maxX: number, minY: number, maxY: number, half: number, color: string): void => scope.detail({ minX, maxX, minY, maxY, minZ: at - half, maxZ: at + half }, color, 0.05);
+    part(4.3, 4.9, 0.38, 0.52, 0.28, "#b0413a");
+    part(4.72, 4.9, 0.52, 0.8, 0.28, "#9a3632");
+    part(4.35, 4.85, 0, 0.38, 0.22, "#5f2f28");
+    for (const side of [-1, 1]) scope.detail({ minX: 4.35, maxX: 4.85, minY: 0.56, maxY: 0.62, minZ: at + side * 0.33 - 0.03, maxZ: at + side * 0.33 + 0.03 }, "#6f4028");
+  }
+  scope.solid({ minX: 4.3, maxX: 4.95, minY: 0, maxY: 0.8, minZ: z - 1.8, maxZ: z + 1.8 });
+}
+
 /** Flowers on a bench. Only the ones in the diary are thirsty, and it doesn't matter who drinks first. */
 function flowerBed(ctx: FloorContext, z: number, bench: readonly string[], thirsty: readonly string[]): Puzzle {
   const { scope, sound } = ctx;
@@ -228,6 +241,18 @@ export default suite({
       where: "The board on the left wall. Put lamps where they light everything, and none lights another.",
       hints: ["Begin next to the numbers. A 0 means no lamps beside it.", `It takes ${on.length} lamps. One goes in ${place(on[0]!)}.`, `Two more: ${place(on[1]!)}, and ${place(on[2]!)}.`],
     });
+
+    // A red carpet from backstage to the stage, seats along the wall, and curtains that never quite close.
+    scope.detail({ minX: -1.1, maxX: 1.1, minY: 0, maxY: 0.006, minZ: middle(2) - 3.4, maxZ: end - 0.7 }, "#d9a441", 0, "u");
+    scope.detail({ minX: -1, maxX: 1, minY: 0, maxY: 0.01, minZ: middle(2) - 3.4, maxZ: end - 0.7 }, "#a83a38", 0, "u");
+    for (const room of [3, 4]) {
+      seats(scope, middle(room));
+      for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+        const x = side * (HALF - 0.1 - i * 0.16);
+        const z = room * 7 + 0.12;
+        scope.detail({ minX: x - 0.07, maxX: x + 0.07, minY: 0.05, maxY: HEIGHT, minZ: z, maxZ: z + (i % 2 ? 0.1 : 0.16) }, i % 2 ? "#8f2f2a" : "#b0413a", 0.08);
+      }
+    }
 
     // Opening night: one name from the kitchen, and one from the stage.
     const show = pick(riddleRng, SHOWS[on.length]!);

@@ -7,7 +7,8 @@ test("looking down while gravity flips never leaves the view sideways", async ({
   await play(page);
   await page.evaluate(() => {
     const { game } = (window as any).__game;
-    game.jumpTo("upside-down");
+    // The one floor that can still be turned over.
+    game.jumpTo("copycat", game.parts.rules.filter((rule: any) => rule.id === "gravity-flip"));
     game.timer.frozen = true;
   });
   await expect.poll(() => page.evaluate(() => (window as any).__game.game.phase), { timeout: 15_000 }).toBe("floor");
@@ -16,10 +17,11 @@ test("looking down while gravity flips never leaves the view sideways", async ({
   const leanAfter = async (way: 1 | -1): Promise<number> => {
     await page.evaluate((direction) => {
       const { game, player } = (window as any).__game;
+      game.protection = 1000;
       if (direction < 0) player.place(0, 0, 3, 0);
       player.pitch = 0.8;
-      game.instance.flip.left = 9;
-      game.instance.flip.direction = direction;
+      game.live[0].left = 9;
+      game.live[0].direction = direction;
     }, way);
     await expect.poll(() => page.evaluate(() => (window as any).__game.player.tilt)).toBe(way > 0 ? 0 : 1);
     return page.evaluate(async () => {

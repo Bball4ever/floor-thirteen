@@ -18,7 +18,7 @@ import type { FloorContext, Usable } from "./types";
 export const WASHES = ["SOAP", "FOLD", "IRON", "WASH", "SPIN", "DAMP", "LINE", "DUST"] as const;
 const COLORS = ["#d8605a", "#5f8fd0", "#e0a93c", "#6fae6a", "#a274c0", "#e7894a", "#59a7a0", "#c58aa8"];
 /** Six socks to a room, three on either side of whatever hangs in the middle. */
-const HOOKS = [-3.05, -2.4, -1.75, 1.75, 2.4, 3.05];
+const HOOKS = [-3.14, -2.67, -2.2, 2.2, 2.67, 3.14];
 /** The first three rooms have some. */
 const LINES = 3;
 
@@ -36,7 +36,7 @@ function leverRoom(ctx: FloorContext, z: number): Puzzle & { readonly pulls: rea
     fixed(scope, place, [-0.16, 0.16, -0.22, 0.22, 0, 0.04], "#6b4a30");
     const lever = loose(scope, place, [-0.04, 0.04, -0.02, 0.26, 0.05, 0.12], "#d9b05a", 0.2, "lever");
     // Under each lever: which clocks it moves.
-    wallText(ctx, beside(place, 0, -0.38), turns.map((_, clock) => (some.includes(clock) ? "●" : "○")).join(""), 0.6, 0.2, 0.6);
+    wallText(ctx, beside(place, 0, -0.4), turns.map((_, clock) => (some.includes(clock) ? "●" : "○")).join(""), 0.86, 0.24, 0.8);
     return {
       spot: beside(place, 0, 0.05, 0.1), label: "Pull this lever",
       use() {

@@ -76,7 +76,7 @@ export class Cups implements Puzzle {
       }
     });
     for (const x of [-wide + 0.05, wide - 0.05]) scope.detail({ minX: x - 0.04, maxX: x + 0.04, minY: TOP, maxY: 2.75, minZ: z + 0.6, maxZ: z + 0.68 }, "#7a4a30");
-    this.sign = new TextPanel(scope, "cups-sign", { width: wide * 2 - 0.3, height: 1.15, size: 0.15, background: "#fbf3dc", frame: "#d8605a", at: { x: 0, y: 2.18, z: z + 0.58 }, facing: 0 });
+    this.sign = new TextPanel(scope, "cups-sign", { width: wide * 2 - 0.3, height: 1.15, size: 0.125, background: "#fbf3dc", frame: "#d8605a", at: { x: 0, y: 2.18, z: z + 0.58 }, facing: 0 });
     this.all = this.standing.map((i) => ({ spot: { x: this.x(i), y: TOP + 0.25, z: z - 0.2 }, label: `Lift cup ${i + 1}`, use: () => this.lift(i) }));
     this.begin();
   }

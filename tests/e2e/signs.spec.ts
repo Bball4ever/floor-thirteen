@@ -30,8 +30,8 @@ test("every word on every sign fits, even where the letters are much wider", asy
   for (const id of floors) {
     await page.evaluate((id) => {
       const { game } = (window as any).__game;
-      // Different books are out each time.
-      for (let i = 0; i < (id === "quiet-please" ? 5 : 1); i++) {
+      // Different words and riddles are up each time.
+      for (let i = 0; i < 3; i++) {
         game.seed = `signs-${i}`;
         game.jumpTo(id);
       }
