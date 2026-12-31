@@ -36,12 +36,15 @@ test("reduced motion replaces the gravity roll with a blink", async ({ page }) =
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./?debug=1&seed=flip");
   await play(page);
-  await page.evaluate(() => (window as any).__game.game.jumpTo("upside-down"));
+  await page.evaluate(() => {
+    const { game } = (window as any).__game;
+    game.jumpTo("copycat", game.parts.rules.filter((rule: any) => rule.id === "gravity-flip"));
+  });
   await expect.poll(() => page.evaluate(() => (window as any).__game.game.phase), { timeout: 20_000 }).toBe("floor");
   const rolls = await page.evaluate(async () => {
     const { game, player, scene } = (window as any).__game;
     player.place(0, 0, 5, 0);
-    game.instance.flip.left = 0.5;
+    game.live[0].left = 0.5;
     const seen = new Set<number>();
     for (const start = performance.now(); performance.now() - start < 1500; ) {
       await new Promise(requestAnimationFrame);
@@ -53,8 +56,8 @@ test("reduced motion replaces the gravity roll with a blink", async ({ page }) =
 });
 
 const STACKED = [
-  "upside-down", "chess-club", "motion-lights", "quiet-please", "wet-floor",
-  "budget-cuts", "copycat", "long-hallway", "lost-and-found", "nobody-here",
+  "chess-club", "motion-lights", "wet-floor", "budget-cuts",
+  "copycat", "long-hallway", "lost-and-found", "nobody-here",
 ];
 
 // Two extra rules where the floor allows them, in a real browser. One page each, so a slow computer

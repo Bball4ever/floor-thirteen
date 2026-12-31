@@ -21,6 +21,8 @@ export interface GridOptions {
   /** What each square shows first, row by row from the top left. */
   readonly start: readonly number[];
   readonly quarters?: boolean;
+  /** Something else changes it, so its squares are drawn one by one. */
+  readonly changes?: boolean;
   /** Squares that can be pressed, and what that does. Left out, it is only something to look at. */
   readonly press?: { can(i: number): boolean; label(i: number): string; use(i: number): void };
 }
@@ -75,10 +77,14 @@ export class WallGrid {
     this.shown[i] = face;
     const old = this.made[i]!.get(face);
     if (old) return old.forEach((mesh) => mesh.setEnabled(true));
-    const { cell, faces } = this.options;
+    const { cell, faces, press, changes } = this.options;
     const { color, glow = 0.15 } = faces[face]!;
     const half = cell * 0.45;
-    const meshes = [loose(this.ctx.scope, this.place(i), [-half, half, -half, half, 0.02, 0.035], color, glow, "square")];
+    const slab = [-half, half, -half, half, 0.02, 0.035] as const;
+    const meshes: Mesh[] = [];
+    // Nobody can change it: drawn together with everything else that never moves.
+    if (press || changes) meshes.push(loose(this.ctx.scope, this.place(i), slab, color, glow, "square"));
+    else fixed(this.ctx.scope, this.place(i), slab, color, glow);
     if (this.marks[face]! >= 0) meshes.push(this.sheet!.flat(this.marks[face]!, beside(this.place(i), 0, 0, 0.04), this.options.at.facing, cell * 0.86));
     this.made[i]!.set(face, meshes);
   }

@@ -3,7 +3,7 @@ import type { FloorContext, FloorInstance } from "../floors/types";
 import { buildFigure } from "./figure";
 import { Stalker } from "./stalker";
 
-/** A noise meter, and who comes when it fills. Works on any floor, not just the library. */
+/** A noise meter, and who comes when it fills. Works on any floor. */
 export class Librarian {
   /** 0 is silent. At 1 she comes, and she only gives up at 0. */
   noise = 0;
@@ -14,19 +14,18 @@ export class Librarian {
   private quietFor = 0;
 
   /** `desks` are where she may come from. She picks one far from the player. */
-  constructor(private readonly ctx: FloorContext, bounds: FloorInstance["bounds"], private readonly desks: readonly { x: number; z: number }[], /** Where running makes no sound. */ private readonly soft: (x: number, z: number) => boolean = () => false) {
+  constructor(private readonly ctx: FloorContext, bounds: FloorInstance["bounds"], private readonly desks: readonly { x: number; z: number }[]) {
     const mesh = buildFigure(ctx.scope, "librarian", "#2f2a35", { eyes: "#e8b04a" });
     mesh.scaling.setAll(1.12);
     this.stalker = new Stalker(ctx, bounds, mesh, CONFIG.library);
     this.reset();
   }
 
-  /** `extra` is noise from anything but the player's own feet. */
-  update(dt: number, extra = 0): void {
+  update(dt: number): void {
     const { player, sound } = this.ctx;
     const c = CONFIG.library;
-    let made = extra;
-    if (player.sprinting && !this.soft(player.pos.x, player.pos.z)) made += dt / c.sprintFills;
+    let made = 0;
+    if (player.sprinting) made += dt / c.sprintFills;
     if (player.jumped) made += c.jump;
     this.quietFor = made > 0 ? 0 : this.quietFor + dt;
     const before = this.noise;

@@ -31,13 +31,13 @@ const WRECKAGE = [
   // Two torn hallway walls. The ways through are never in line, so nobody runs straight there and back.
   [-15, -12.5, 12.4, 12.8, HEIGHT, "#d8c39a"], [-9.5, 9, 12.4, 12.8, HEIGHT, "#d8c39a"], [12, 15, 12.4, 12.8, HEIGHT, "#d8c39a"],
   [-15, -2, 26, 26.4, HEIGHT, "#a89878"], [1, 11.5, 26, 26.4, HEIGHT, "#a89878"], [14.5, 15, 26, 26.4, HEIGHT, "#a89878"],
-  // Shelves from the store and the library.
+  // Shelves from the staff rooms, and from a library nobody dares to return books to.
   [-6, -5, 5, 10, 2.3, "#878787"], [5, 6, 4.5, 9.5, 2.3, "#6b4a30"], [-10.5, -9.5, 17, 23, 2.3, "#6b4a30"], [-5.5, -4.5, 29, 35, 2.3, "#878787"],
   // Cubicles from Small Talk.
   [-2, 2.5, 8, 8.15, 1.8, "#5f8a83"], [2.5, 2.65, 5, 8.15, 1.8, "#5f8a83"], [3, 8, 17, 17.15, 1.8, "#5f8a83"], [3, 3.15, 17, 21, 1.8, "#5f8a83"],
   // Office desks.
   [-3, -1, 15.5, 16.5, 0.85, "#7a5236"], [9.5, 11.5, 21, 22, 0.85, "#7a5236"], [-10, -8, 36, 37, 0.85, "#7a5236"], [9, 11, 7.5, 8.5, 0.85, "#7a5236"],
-  // The barrier from Upside Down, and one lost table.
+  // Walls of two carnival stalls, and one lost table.
   [-6, 0, 21, 21.6, 2.2, "#8a4b2a"], [6.5, 9.5, 31, 32, 0.95, "#8a6a48"], [1, 5, 35, 35.6, 2.2, "#8a4b2a"],
 ] as const;
 
@@ -97,7 +97,7 @@ const floor13: FloorDef = {
   id: "floor-13",
   number: 13,
   name: "Floor 13",
-  riddle: "You've met them all. Now they've met each other.",
+  riddle: "You've met most of them. The rest were waiting here.",
   accent: "#ff7a3c",
   /** Low, and in no hurry at all. */
   air: { beat: 1.2, beats: 10, voice: "buzz", notes: [[0, -14, 6], [5, -13, 6], [2, -2, 3], [7, 1, 3]] },
@@ -225,7 +225,7 @@ const floor13: FloorDef = {
         onHit: () => copy.reset(),
       },
       quiet: {
-        line: "Say my name and you break me.",
+        line: "Shh. Somebody in here is trying to read.",
         start: () => librarian.reset(),
         update(dt) {
           librarian.resting = resting;

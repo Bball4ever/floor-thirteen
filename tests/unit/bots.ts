@@ -24,8 +24,8 @@ export interface BotStyle {
   backsOut?: boolean;
 }
 
-/** The clock the Department Store gets as one of the last two floors. */
-const SECONDS = CONFIG.run.tiers.at(-1)!.seconds + CONFIG.mannequins.timeBonus;
+/** Time enough to search a whole shop, and none to spare. */
+const SECONDS = CONFIG.run.tiers.at(-1)!.seconds;
 
 const REACTION = 0.25;
 const TURN_SPEED = 5;

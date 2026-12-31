@@ -27,4 +27,4 @@ Every pull request runs all of these. Merging to `main` deploys the live site an
 
 ## Adding a floor
 
-Add one `src/floors/<name>.floor.ts` file that follows `src/floors/types.ts`. It is picked up on its own, and `tests/unit/floors.test.ts` checks it. Deleting the file removes the floor.
+Add one `src/floors/<name>.floor.ts` file that follows `src/floors/types.ts`. It is picked up on its own, and `tests/unit/floors.test.ts` checks it. Deleting the file removes the floor. For a floor of several puzzle rooms in a row, start from `src/floors/suite.ts`, as `dinner-theater.floor.ts` does.

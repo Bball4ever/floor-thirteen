@@ -6,18 +6,14 @@ import { play as longHallway } from "./long-hallway";
 import { play as lostAndFound } from "./lost-and-found";
 import { play as motionLights } from "./motion-lights";
 import { play as nobodyHere } from "./nobody-here";
-import { play as quietPlease } from "./quiet-please";
-import { play as upsideDown } from "./upside-down";
 import { play as wetFloor } from "./wet-floor";
 
 type Play = (seed: string, spot: number, extra?: Extra) => Pick<Result, "cleared" | "hits">;
 
 /** Someone who understands each floor's own rule, by floor id. Only floors that may get stacked rules. */
 export const CAREFUL: Record<string, Play> = {
-  "upside-down": upsideDown(1),
   "chess-club": chessClub(0.9, true),
   "motion-lights": motionLights(0.3),
-  "quiet-please": quietPlease(0.6, false),
   "wet-floor": wetFloor(true),
   "budget-cuts": budgetCuts(true),
   copycat: copycat(true),

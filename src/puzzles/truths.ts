@@ -46,9 +46,6 @@ export function makeTruths(rng: Rng, many: number, honest: number, /** "slot 2" 
   }
 }
 
-/** Letters moved along the alphabet. */
-export const shiftWord = (word: string, by: number): string => [...word].map((letter) => String.fromCharCode(((letter.charCodeAt(0) - 65 + by + 26) % 26) + 65)).join("");
-
 /** Colors that grow inside sentences. Each sentence hides one, and only one. */
 export const HIDDEN: Readonly<Record<string, readonly string[]>> = {
   pink: ["Never step in kindling after dark.", "Nobody should jump in kindly."],

@@ -1,17 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { makeRng } from "../../src/core/rng";
+import { follows, makeSwaps } from "../../src/puzzles/cups";
 import { makeRopes, nextTo, windingPath } from "../../src/puzzles/paths";
-import { HIDDEN, hides, makeLevers, makeTime, makeTruths, shiftWord, timesThatFit } from "../../src/puzzles/truths";
+import { HIDDEN, hides, makeLevers, makeTime, makeTruths, timesThatFit } from "../../src/puzzles/truths";
 import { makeWheels } from "../../src/puzzles/word-lock";
 
 const words = (text: string): number => text.split(" ").length;
 
-describe("the puzzles in the possible rooms", () => {
+describe("the logic puzzles", () => {
   it("walks over every square once, side by side", () => {
     for (let seed = 0; seed < 40; seed++) {
       const path = windingPath(makeRng(`p${seed}`), 6, 5);
       expect(new Set(path).size).toBe(30);
       path.slice(1).forEach((at, i) => expect(nextTo(6, 5, at)).toContain(path[i]!));
+    }
+  });
+
+  it("moves the ball with its cup, and never swaps the same two twice in a row", () => {
+    expect(follows(0, [[0, 1], [1, 2], [0, 3]])).toBe(2);
+    for (let seed = 0; seed < 40; seed++) {
+      const swaps = makeSwaps(makeRng(`s${seed}`), 4, 7);
+      expect(swaps.length).toBe(7);
+      swaps.forEach(([a, b], i) => {
+        expect(a).toBeLessThan(b);
+        expect(b).toBeLessThan(4);
+        if (i) expect(swaps[i - 1]).not.toEqual([a, b]);
+      });
     }
   });
 
@@ -63,9 +77,7 @@ describe("the puzzles in the possible rooms", () => {
     }
   });
 
-  it("moves letters there and back, and never shows the word first", () => {
-    expect(shiftWord("ZEBRA", 2)).toBe("BGDTC");
-    expect(shiftWord(shiftWord("STAMP", 4), -4)).toBe("STAMP");
+  it("never shows the word first on its wheels", () => {
     const wheels = makeWheels(makeRng("w"), "STAMP", "ABCDEFGHIJKLMNOPRSTUW", 8);
     wheels.forEach((wheel, i) => {
       expect(wheel[0]).not.toBe("STAMP"[i]);

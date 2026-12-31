@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import store from "../../src/floors/department-store.floor";
+import testRoom from "../../src/floors/test-room.floor";
 import type { FloorDef } from "../../src/floors/types";
 import { Things } from "../../src/puzzles/things";
 import { makeGame, turnTo } from "./harness";
@@ -11,7 +11,7 @@ const SLOTS = [{ x: -1, y: 1, z: 8 }, { x: 1, y: 1, z: 8 }];
 function room() {
   let things!: Things;
   const floor: FloorDef = {
-    ...store, id: "room",
+    ...testRoom, id: "room",
     build(ctx) {
       ctx.scope.solid({ minX: -10, maxX: 10, minY: -1, maxY: 0, minZ: 0, maxZ: 12 });
       things = new Things(ctx, (["egg", "comb", "teddy"] as const).map((picture, i) => ({ picture, home: AT[i]! })), SLOTS);

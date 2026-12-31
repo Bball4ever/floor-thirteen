@@ -69,7 +69,8 @@ export class TextPanel {
     this.material.alpha = clear;
   }
 
-  set(text: string, color: string): void {
+  /** Letters between two stars are bold, and in `bright`. */
+  set(text: string, color: string, bright = "#c0341d"): void {
     if (text === this.text && color === this.color) return;
     this.text = text;
     this.color = color;
@@ -96,8 +97,27 @@ export class TextPanel {
       const tall = ((lines.length - 1) * 1.25 + 1) * size;
       if (size <= 8 || (widest <= width * 0.9 && tall <= height * 0.96)) break;
     }
+    const font = context.font;
+    let bold = false;
     lines.forEach((line, i) => {
-      context.fillText(line, width / 2, height / 2 + (i - (lines.length - 1) / 2) * size * 1.25);
+      const y = height / 2 + (i - (lines.length - 1) / 2) * size * 1.25;
+      if (!line.includes("*") && !bold) return context.fillText(line, width / 2, y);
+      const parts = line.split("*").map((part, n) => {
+        if (n) bold = !bold;
+        context.font = bold ? `bold ${font}` : font;
+        return { part, bold, wide: context.measureText(part).width };
+      });
+      let x = (width - parts.reduce((sum, { wide }) => sum + wide, 0)) / 2;
+      context.textAlign = "left";
+      for (const { part, bold, wide } of parts) {
+        context.font = bold ? `bold ${font}` : font;
+        context.fillStyle = bold ? bright : color;
+        context.fillText(part, x, y);
+        x += wide;
+      }
+      context.textAlign = "center";
+      context.fillStyle = color;
+      context.font = font;
     });
     this.texture.update();
   }

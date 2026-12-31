@@ -13,12 +13,12 @@ import { ALL } from "./combos";
 
 /** Straight from the table in PLAN.md. */
 const ALLOWED: Record<string, RuleId[]> = {
-  "department-store": [],
-  "upside-down": ["mannequins", "copycat"],
+  carnival: [],
+  "staff-only": [],
   "chess-club": ["bad-lights"],
   "perfectly-normal-office": [],
   "motion-lights": ["mannequins", "copycat"],
-  "quiet-please": ["copycat", "bad-lights"],
+  "dinner-theater": [],
   "wet-floor": ["bad-lights"],
   "budget-cuts": ["mannequins", "bad-lights"],
   copycat: ["mannequins", "gravity-flip", "bad-lights"],
@@ -210,7 +210,7 @@ describe("added mannequins", () => {
   });
 
   it("land clear of the player and the furniture when gravity flips back", () => {
-    for (const [id, extra] of [["copycat", ["gravity-flip"]], ["upside-down", []]] as const) {
+    for (const [id, extra] of [["copycat", ["gravity-flip"]]] as const) {
       const h = makeGame([floorOf(id)], { rules: [rule("mannequins"), ...extra.map(rule)] });
       h.open();
       h.run(CONFIG.floor.safeStart);

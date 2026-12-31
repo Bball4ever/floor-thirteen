@@ -1,35 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config";
 import { NavGrid } from "../../src/core/nav";
-import { overlaps, sightBlocked } from "../../src/core/physics";
 import { canSee } from "../../src/core/view";
-import { Mannequins } from "../../src/entities/mannequins";
-import store, { pickPrices } from "../../src/floors/department-store.floor";
-import type { FloorDef, FloorInstance, Usable } from "../../src/floors/types";
-import { makeRng } from "../../src/core/rng";
-import { shuffled } from "../../src/puzzles/card-choice";
-import type { Things } from "../../src/puzzles/things";
-import { makeSigns, outfits, type Outfit } from "../../src/puzzles/window";
-import { goOn } from "./follow";
-import { makeGame, turnTo } from "./harness";
+import type { Mannequins } from "../../src/entities/mannequins";
+import { hallWith, shop } from "./halls";
+import { makeGame } from "./harness";
 
 const M = CONFIG.mannequins;
 
 /** An open hall with chosen mannequins, so each rule can be tested alone. */
 function hall(homes: { x: number; z: number }[], wall?: { minX: number; maxX: number; minZ: number; maxZ: number }) {
   let crowd!: Mannequins;
-  const floor: FloorDef = {
-    ...store,
-    id: "hall",
-    build(ctx) {
-      const bounds = { minX: -10, maxX: 10, maxZ: 30 };
-      ctx.scope.solid({ minX: -10, maxX: 10, minY: -1, maxY: 0, minZ: 0, maxZ: 30 });
-      if (wall) ctx.scope.solid({ ...wall, minY: 0, maxY: 2.3 });
-      crowd = new Mannequins(ctx, bounds, homes);
-      return { bounds, height: 3.4, cardSpots: [{ x: 9, y: 1.3, z: 29 }], update: (dt) => crowd.update(dt), onHit: () => crowd.sendHome() };
-    },
-  };
-  const h = makeGame([floor]);
+  const h = makeGame([hallWith(homes, (made) => (crowd = made), wall)]);
   h.open();
   /** Puts the player somewhere and waits out the safe start with everyone in view or not yet allowed to move. */
   const start = (x: number, z: number, yaw: number) => {
@@ -106,6 +88,21 @@ describe("mannequins", () => {
   });
 });
 
+describe("mannequins on a break", () => {
+  it("leave you alone, then hunt again, but never without a warning", () => {
+    const h = hall([{ x: 0, z: 20 }]);
+    h.start(0, 12, Math.PI);
+    h.crowd().resting = true;
+    h.run(12);
+    expect(h.pops).toEqual([]);
+    h.crowd().resting = false;
+    h.run(M.wakeDelay - 0.1);
+    expect(h.pops).toEqual([]);
+    h.run(25);
+    expect(h.pops.length).toBeGreaterThan(0);
+  });
+});
+
 describe("sneaking", () => {
   it("circle around to come from behind instead of walking into view", () => {
     // A long wall hides it. The gaps at the ends are about 70 degrees to either side.
@@ -133,7 +130,7 @@ describe("mannequins in a crowd", () => {
   const BLIND = 1e-6;
 
   it("reach a player standing anywhere, so there is no safe spot", () => {
-    const h = makeGame([store], { aspect: BLIND });
+    const h = makeGame([shop], { aspect: BLIND });
     h.open();
     h.run(CONFIG.floor.safeStart);
     h.game.timer.frozen = true;
@@ -163,7 +160,7 @@ describe("mannequins in a crowd", () => {
   });
 
   it("never overlap, however long they chase", () => {
-    const h = makeGame([store]);
+    const h = makeGame([shop]);
     h.open();
     h.game.timer.frozen = true;
     let moved = 0;
@@ -261,7 +258,7 @@ describe("mannequin warnings", () => {
 describe("seeing", () => {
   it("never misses one right in front of you, at any pitch or window shape", () => {
     for (const aspect of [0.6, 1, 16 / 9, 3.5]) {
-      const h = makeGame([store], { aspect });
+      const h = makeGame([shop], { aspect });
       const box = { minX: -M.halfWidth, maxX: M.halfWidth, minY: 0, maxY: M.height, minZ: 10.52, maxZ: 11.08 };
       h.world.solids.clear();
       h.player.place(0, 0, 10, 0);
@@ -277,45 +274,14 @@ describe("seeing", () => {
   });
 });
 
-describe("Department Store layout", () => {
-  it("hides every keycard spot from the doorway, at least 14 m away", () => {
-    const h = makeGame([store]);
-    for (const spot of h.game.instance.cardSpots) {
-      expect(Math.hypot(spot.x, spot.z)).toBeGreaterThan(14);
-      for (const x of [-0.5, 0, 0.5]) {
-        for (const z of [-1.6, 0, 1]) {
-          expect(sightBlocked({ x, y: 1.6, z }, spot, h.world), `${spot.x},${spot.z} from ${x},${z}`).toBe(true);
-        }
-      }
-    }
-  });
-
-  it("starts every mannequin on open floor, away from the doorway and the cards", () => {
-    const h = makeGame([store]);
-    expect(h.world.movers.size).toBe(3);
-    for (const mover of h.world.movers) {
-      const x = (mover.minX + mover.maxX) / 2;
-      const z = (mover.minZ + mover.maxZ) / 2;
-      expect(Math.hypot(x, z)).toBeGreaterThan(5);
-      for (const solid of h.world.solids) expect(overlaps(mover, solid)).toBe(false);
-      for (const spot of h.game.instance.cardSpots) expect(Math.hypot(spot.x - x, spot.z - z)).toBeGreaterThan(1.5);
-    }
-  });
-
-  it("has nothing low enough to climb", () => {
-    const h = makeGame([store]);
-    for (const solid of [...h.world.solids, ...h.world.movers]) {
-      expect(solid.maxY <= 0 || solid.maxY > CONFIG.player.jumpHeight + 0.2).toBe(true);
-    }
-  });
-
+describe("between shelves", () => {
   it("always leaves a way through, wherever the mannequins freeze", () => {
     let checked = 0;
     for (let seed = 0; seed < 6; seed++) {
-      const h = makeGame([store], { seed: `freeze-${seed}` });
+      const h = makeGame([shop], { seed: `freeze-${seed}` });
       h.open();
       h.game.timer.frozen = true;
-      const targets = [...h.game.instance.cardSpots, ...h.game.instance.usables!.map(({ spot }) => spot), { x: 0, z: 0.25 }];
+      const targets = [...h.game.instance.cardSpots, { x: 0, z: 0.25 }];
       // Wander between spots without looking, then freeze everyone and look for a path.
       for (let i = 0; i < 24; i++) {
         const at = targets[(seed + i) % targets.length]!;
@@ -341,7 +307,7 @@ describe("Department Store layout", () => {
 });
 
 it("simulates fast enough for a slow laptop", () => {
-  const h = makeGame([store]);
+  const h = makeGame([shop]);
   h.open();
   h.run(4);
   h.player.place(0, 0, 14, 0);
@@ -353,110 +319,4 @@ it("simulates fast enough for a slow laptop", () => {
   }
   // A 60 FPS frame is 16.7 ms. This leaves wide room for a much slower machine.
   expect((performance.now() - start) / steps).toBeLessThan(2);
-});
-
-describe("dressing the window", () => {
-  type Shop = FloorInstance & { signs: string[]; outfit: Outfit; things: Things };
-  const NAMES = ["glasses", "hat", "scarf", "shoe", "tie"] as const;
-
-  /** What each kind of sign means, written separately from the floor's own rules. */
-  const READ: [RegExp, (at: (name: string) => number, a: string, b: string) => boolean][] = [
-    [/^The (\w+) (?:is|are) at one end\.$/, (at, a) => at(a) === 1 || at(a) === 3],
-    [/^The (\w+) (?:is|are) in the window, but not on the left\.$/, (at, a) => at(a) > 1],
-    [/^The (\w+) (?:is|are) in the window, but not on the right\.$/, (at, a) => at(a) === 1 || at(a) === 2],
-    [/^The (\w+) (?:is|are) somewhere to the left of the (\w+)\.$/, (at, a, b) => at(a) > 0 && at(b) > at(a)],
-    [/^The (\w+) and the (\w+) stand side by side\.$/, (at, a, b) => at(a) > 0 && at(b) > 0 && Math.abs(at(a) - at(b)) === 1],
-    [/^The (\w+) and the (\w+) are both here, but never side by side\.$/, (at, a, b) => at(a) > 0 && at(b) > 0 && Math.abs(at(a) - at(b)) === 2],
-  ];
-  it("has one best deal and one total, and neither is the easy guess", () => {
-    const right = new Set<number>();
-    for (let i = 0; i < 300; i++) {
-      const { prices, best, ringUp } = pickPrices(makeRng(`prices-${i}`), 5);
-      const saved = prices.map(({ was, now }) => was - now);
-      expect(saved.filter((one) => one >= saved[best]!)).toEqual([saved[best]]);
-      expect(prices[best]!.was).toBeLessThan(Math.max(...prices.map(({ was }) => was)));
-      expect(prices[best]!.now).toBeGreaterThan(Math.min(...prices.map(({ now }) => now)));
-      const total = prices[ringUp[0]]!.now + prices[ringUp[1]]!.now;
-      expect(total).toBeGreaterThanOrEqual(10);
-      expect(total).toBeLessThan(100);
-      expect(ringUp).not.toContain(best);
-      right.add(best);
-    }
-    expect(right.size).toBe(5);
-  });
-
-  const solve = (signs: readonly string[]): string[] =>
-    outfits(NAMES).filter((outfit) =>
-      signs.every((sign) => {
-        const [shape, test] = READ.find(([one]) => one.test(sign))!;
-        const [, a, b] = sign.match(shape)!;
-        return test((name) => outfit.indexOf(name as "hat") + 1, a!, b ?? "");
-      })).map((outfit) => outfit.join());
-
-  it("has three signs that need each other and allow one answer, on every seed", () => {
-    const answers = new Set<string>();
-    const kinds = new Set<number>();
-    for (let i = 0; i < 300; i++) {
-      const rng = makeRng(`window-${i}`);
-      const outfit = shuffled(rng, NAMES).slice(0, 3) as unknown as Outfit;
-      const signs = makeSigns(rng, shuffled(rng, NAMES), outfit);
-      expect(solve(signs), signs.join(" ")).toEqual([outfit.join()]);
-      for (const sign of signs) {
-        expect(solve(signs.filter((one) => one !== sign)).length).toBeGreaterThan(1);
-        expect(sign.split(" ").length).toBeLessThan(15);
-        expect(sign).not.toMatch(/glasses is|(?<!glasses) are (?!both)/);
-        kinds.add(READ.findIndex(([shape]) => shape.test(sign)));
-      }
-      answers.add(outfit.join());
-    }
-    expect(answers.size).toBeGreaterThan(50);
-    expect([...kinds].sort()).toEqual(READ.map((_, i) => i));
-  });
-
-  it("opens the case only for the right outfit, and keeps it open after a hit", () => {
-    const h = makeGame([store]);
-    h.open();
-    h.game.timer.frozen = true;
-    const shop = h.game.instance as Shop;
-    expect(solve(shop.signs)).toEqual([shop.outfit.join()]);
-    const press = (usable: Usable): void => {
-      const { spot } = usable;
-      h.player.place(spot.x, 0, spot.z - 1.2, 0);
-      turnTo(h.player, spot.x, spot.y, spot.z);
-      h.game.instance.update = () => {};
-      h.run(1 / 60);
-      expect(h.hud().prompt).toBe(usable.label);
-      h.run(1 / 60, {}, true);
-    };
-    const bell = () => shop.usables!.at(-1)!;
-    while (shop.trail!.at < 3) goOn(h);
-    const now = shop.notebook!.lines;
-    expect([...now].sort()).toEqual([...shop.signs].sort());
-    press(bell());
-    expect(h.pops).toEqual([]);
-    // The right clothes in the wrong order.
-    const wrong = [shop.outfit[1], shop.outfit[2], shop.outfit[0]];
-    for (let step; (step = shop.things.stepToward(wrong)); ) press(step);
-    press(bell());
-    expect(h.pops).toEqual(["-5"]);
-    expect(h.game.instance.outOfReach!()).toBe("Locked");
-    for (let step; (step = shop.nextStep!()); ) press(step);
-    // Each one really hangs on its dummy, in front of it and between its feet and hat.
-    shop.things.slots.forEach(({ thing, spot }) => {
-      const { x, y, z } = thing!.mesh.position;
-      expect(x).toBeCloseTo(spot.x);
-      expect(y).toBeGreaterThan(0.4);
-      expect(y).toBeLessThan(2.4);
-      expect(Math.abs(z - spot.z)).toBeLessThan(0.5);
-    });
-    expect(h.pops).toEqual(["-5"]);
-    expect(h.game.instance.outOfReach!()).toBe("");
-    expect(h.game.instance.carrying).toBeNull();
-    expect(h.game.instance.clue).not.toContain("bell");
-    expect(h.game.instance.outOfReach!()).toBe("");
-    h.run(CONFIG.floor.safeStart);
-    h.player.place(0, 0, 3, 0);
-    h.game.hit();
-    expect(h.game.instance.outOfReach!()).toBe("");
-  });
 });

@@ -17,8 +17,6 @@ import { FLOORS } from "./floors";
 import { LOBBY, NIGHT_LOBBY } from "./floors/lobby";
 import type { Portraits } from "./floors/portraits";
 import { guestComes, TOTALS } from "./puzzles/story";
-import { POSSIBLE } from "./possible";
-import { NOT_THE_GAME } from "./possible/parts";
 import { NIGHT_ROOF, ROOF } from "./floors/roof";
 import { RULES } from "./rules";
 import { FRESH, PERKS, ProgressStore, type PerkId } from "./game/perks";
@@ -50,13 +48,6 @@ const sound = new Sound();
 const shell = new Shell(canvas, input, settings, progress, (running) => sound.setRunning(running), startRun, unfinished, () => {
   progress.reset();
   runs.clear();
-}, {
-  rooms: POSSIBLE,
-  note: NOT_THE_GAME,
-  enter: (room) => {
-    game.visit(room, fixedSeed || newSeed());
-    game.announce(NOT_THE_GAME);
-  },
 });
 const hud = new Hud();
 settings.watch((value) => {
@@ -88,13 +79,6 @@ const game = new Game({
   onCheckedIn: () => {
     if (!progress.value.practiced) game.announce("That was practice. This isn't.");
     progress.finishedPractice();
-  },
-  onVisited: (finished) => {
-    const { id, name } = game.floor;
-    if (finished) shell.finishedRoom(id);
-    startRun();
-    shell.showTitle();
-    shell.showRooms(finished ? `${name}: solved. Keep it, or trash it?` : `You left the ${name}. It's still here.`);
   },
   perks: () => progress.value.equipped,
   difficulty: () => progress.value.difficulty,
