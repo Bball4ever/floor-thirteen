@@ -419,7 +419,8 @@ export class Game {
 
   /** Shows a line at the bottom of the screen for a moment. */
   announce(text: string): void {
-    this.line = { text, left: CONFIG.hud.lineSeconds };
+    const { lineSeconds, noticeSeconds, wordSeconds } = CONFIG.hud;
+    this.line = { text, left: Math.max(lineSeconds, noticeSeconds + text.split(" ").length * wordSeconds) };
   }
 
   /** Carries on with the same run after losing. */
@@ -630,7 +631,7 @@ export class Game {
     card.taken = false;
     this.instance.cardMoved?.(card.spot, false);
     card.mesh.setEnabled(!this.instance.drawsCard);
-    this.line = { text: CONFIG.hud.droppedCard, left: CONFIG.hud.lineSeconds };
+    this.announce(CONFIG.hud.droppedCard);
   }
 
   private step(dt: number, intent: Intent, interact: boolean): void {
@@ -868,7 +869,7 @@ export class Game {
       alert: (level) => void (this.warning.alert = Math.max(this.warning.alert, level)),
       setLight: (level, rule = false) => void ([this.light, this.lightMatters] = [level, rule]),
       meter: (label, value) => void (this.meter = { label, value }),
-      say: (text) => void (this.line = { text, left: CONFIG.hud.lineSeconds }),
+      say: (text) => this.announce(text),
       pull: { direction: 1 },
       hint: (text) => {
         this.extra = text.split("\n");

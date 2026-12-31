@@ -494,8 +494,8 @@ export const CONFIG = {
     /** Each picture in a portrait, and how high up they hang. */
     portrait: { size: 0.52, y: 1.85 },
   },
-  /** `longList` is how many notes it takes before the notebook opens to two pages. */
-  hud: { longList: 6, lineSeconds: 2.6, droppedCard: "You dropped the keycard. It went back where it belongs." },
+  /** `longList` is how many notes it takes before the notebook opens to two pages. A line stays for `lineSeconds`, or longer if it takes longer to notice and read. */
+  hud: { longList: 6, lineSeconds: 2.6, noticeSeconds: 1, wordSeconds: 0.3, droppedCard: "You dropped the keycard. It went back where it belongs." },
   hallway: {
     /** Extra time for three gates, and a key with the right number. */
     timeBonus: 45,
