@@ -26,5 +26,14 @@ test("the best ending: everyone in the balloon, and everything found on the end 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.screenshot({ path: "test-results/goodbye.png" });
   await expect(page.locator("#overlay button:visible").first()).toBeInViewport({ ratio: 1 });
+  // In a very short window all of it can still be reached.
+  await page.setViewportSize({ width: 1366, height: 480 });
+  const card = (await page.locator("#overlay-main").boundingBox())!;
+  expect(card.y).toBeGreaterThanOrEqual(0);
+  expect(card.y + card.height).toBeLessThanOrEqual(480);
+  for (const part of ["#overlay-title", "#overlay-keys"]) {
+    await page.locator(part).hover();
+    await expect(page.locator(part)).toBeInViewport({ ratio: 1 });
+  }
   expect(errors).toEqual([]);
 });
