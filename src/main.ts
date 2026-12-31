@@ -182,6 +182,8 @@ if (params.get("debug") === "1") {
 
 let lastGravity = player.gravity;
 let last = performance.now();
+/** When the scene was last drawn. */
+let drawn = 0;
 engine.runRenderLoop(() => {
   const now = performance.now();
   if (shell.running) quality.frame((now - last) / 1000);
@@ -205,7 +207,15 @@ engine.runRenderLoop(() => {
   const change = CONFIG.badLights.calmChange * dt;
   light.intensity = still && !game.lightMatters ? light.intensity + Math.max(-change, Math.min(change, game.light - light.intensity)) : game.light;
   game.shine(light.intensity);
-  scene.render();
+  // Nothing moves behind a menu, so it doesn't have to cost much.
+  if (shell.running || now - drawn >= CONFIG.loop.idleSeconds * 1000) {
+    drawn = now;
+    scene.render();
+  }
   debug?.update(engine.getFps(), now);
 });
-window.addEventListener("resize", () => engine.resize());
+window.addEventListener("resize", () => {
+  engine.resize();
+  // That wipes the picture, so draw a new one right away.
+  drawn = 0;
+});

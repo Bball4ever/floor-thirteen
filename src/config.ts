@@ -620,5 +620,7 @@ export const CONFIG = {
     mostSteps: 300,
     /** A longer gap than this is a hiccup, not play time. */
     maxFrame: 0.5,
+    /** How often to draw while a menu is open and nothing moves. */
+    idleSeconds: 0.1,
   },
 };
