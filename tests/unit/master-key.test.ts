@@ -135,6 +135,21 @@ describe("the lights in the elevator", () => {
     expect(h.game.timer.left).toBeGreaterThan(left + CONFIG.lift.seconds - 1);
   });
 
+  it("pays for one floor only, even when they are finished after the doors open", () => {
+    const h = ride(7);
+    h.open();
+    while (h.game.lift!.step) h.game.lift!.step.use();
+    h.game.cabin.restore(3);
+    h.game.cleared = 8;
+    (h.game as unknown as { board(): void }).board();
+    const { left } = h.game.timer;
+    h.game.cabin.usables.find(({ label }) => label === "Press 9½")!.use();
+    h.open();
+    h.game.cabin.usables.find(({ label }) => label === "Leave this floor")!.use();
+    h.run(CONFIG.elevator.doorSeconds + 0.2);
+    expect(h.game.timer.left).toBe(left);
+  });
+
   it("wait for anyone who is busy, but not for long, and leave nothing behind", () => {
     const h = ride(1);
     const [first] = h.game.lift!.usables;

@@ -384,9 +384,9 @@ export const CONFIG = {
     stepIn: 1.2,
   },
   /** The hidden floor: how many windows across, how big a lamp board is and how much of it is wall, how many dishes are there at the start, the frogs' pond and its plants, how wide the squares are, how many beds, and seconds for a wall to sink. */
-  between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, dishes: 7, frogs: 5, plants: 5, cells: { dishes: 0.52, frogs: 0.4 }, beds: 5, sink: 1.6 },
-  /** Paper for the winner: how many clumps, how much paper in each, how wide it falls, and how long until all of it is down. */
-  confetti: { clumps: 8, papers: 14, wide: 2.6, seconds: 5 },
+  between: { mirror: 4, lamps: 6, share: 0.22, cell: 0.34, dishes: 7, frogs: 5, plants: 5, /** The example on the wall. */ pond: { frogs: 4, plants: 3 }, cells: { dishes: 0.52, frogs: 0.4 }, beds: 5, sink: 1.6 },
+  /** Paper for the winner: how many clumps, how much paper in each and how loosely, how wide it falls, how fast (at least, and up to this much more) and how much it turns. */
+  confetti: { clumps: 8, papers: 14, spread: { flat: 0.6, high: 0.4 }, wide: 2.6, falls: { least: 0.7, more: 0.6 }, turn: 2.5, glow: 0.5, seconds: 5 },
   /** The floors that are several rooms in a row: Dinner Theater, the Carnival and Staff Only. */
   suite: {
     /** Seconds back for every room that is done, except the last. */

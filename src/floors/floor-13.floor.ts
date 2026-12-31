@@ -348,7 +348,7 @@ const floor13: FloorDef = {
       update(dt: number) {
         for (const choice of choices) choice.update(dt);
         finale.update(dt);
-        resting = (padlock.shut ? pause : breather).update(dt);
+        resting = !ctx.hasCard() && (padlock.shut ? pause : breather).update(dt);
         if (!state.now) {
           state.wait -= dt;
           if (state.wait > 0) ctx.alert(0.55 + 0.45 * Math.cos(state.wait * Math.PI * 2));
@@ -376,6 +376,7 @@ const floor13: FloorDef = {
       },
       onHit() {
         breather.again();
+        pause.again();
         for (const rule of state.now?.rules ?? []) rule.onHit();
       },
     };

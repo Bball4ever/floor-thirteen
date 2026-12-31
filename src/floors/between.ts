@@ -87,14 +87,14 @@ function mirrorRoom(ctx: FloorContext, z: number): Chamber {
 
 /** Either dishes or frogs. Nobody sells hints here, so there are none. The lamps that used to be here moved to the Dinner Theater. */
 function boardOf(ctx: FloorContext, z: number): Chamber {
-  const { frogs, plants, dishes, cells } = CONFIG.between;
+  const { frogs, plants, dishes, cells, pond } = CONFIG.between;
   if (ctx.riddleRng() < 0.5) {
     return boardRoom(ctx, z, (rng) => dishBoard(rng, dishes), (rng) => dishBoard(rng, 0), DISH_RULES, {
       title: "The second room", clue: "Nobody here eats from the same dish twice.", after: "The table is set. The wall leaves without paying.",
       where: "", hints: ["", "", ""],
     }, cells.dishes);
   }
-  return boardRoom(ctx, z, (rng) => frogBoard(rng, frogs, plants), (rng) => frogBoard(rng, 4, 3), FROG_RULES, {
+  return boardRoom(ctx, z, (rng) => frogBoard(rng, frogs, plants), (rng) => frogBoard(rng, pond.frogs, pond.plants), FROG_RULES, {
     title: "The second room", clue: "Frogs like a plant of their own, and nobody next door.", after: "Every frog has a home. The wall hops away.",
     where: "", hints: ["", "", ""],
   }, cells.frogs);

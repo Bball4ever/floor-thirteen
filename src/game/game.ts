@@ -900,7 +900,7 @@ export class Game {
       },
     }, makeRng(`${this.seed}/${this.cleared}/lift${again}`), which, () => {
       this.reward(CONFIG.lift.seconds);
-      this.banked = CONFIG.lift.seconds;
+      if (this.phase === "ride" || this.phase === "opening") this.banked = CONFIG.lift.seconds;
       this.announce(this.lift!.praise);
     });
   }

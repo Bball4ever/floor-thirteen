@@ -11,18 +11,18 @@ export class Confetti {
   private time = -1;
 
   constructor({ scope, rng }: FloorContext, at: Vec3) {
-    const { clumps, papers, wide } = CONFIG.confetti;
+    const { clumps, papers, wide, spread, falls, turn, glow } = CONFIG.confetti;
     const some = (most: number): number => (rng() * 2 - 1) * most;
     this.sheets = Array.from({ length: clumps }, () => {
       const from = { x: at.x + some(wide), y: at.y, z: at.z + some(wide * 0.5) };
       const mesh = scope.cluster("confetti", from, () => {
         for (let i = 0; i < papers; i++) {
-          const [x, y, z] = [from.x + some(0.6), from.y + some(0.4), from.z + some(0.6)];
-          scope.detail({ minX: x - 0.035, maxX: x + 0.035, minY: y - 0.004, maxY: y + 0.004, minZ: z - 0.025, maxZ: z + 0.025 }, COLORS[i % COLORS.length]!, 0.5);
+          const [x, y, z] = [from.x + some(spread.flat), from.y + some(spread.high), from.z + some(spread.flat)];
+          scope.detail({ minX: x - 0.035, maxX: x + 0.035, minY: y - 0.004, maxY: y + 0.004, minZ: z - 0.025, maxZ: z + 0.025 }, COLORS[i % COLORS.length]!, glow);
         }
       });
       mesh.setEnabled(false);
-      return { mesh, from, speed: 0.7 + rng() * 0.6, turn: some(2.5) };
+      return { mesh, from, speed: falls.least + rng() * falls.more, turn: some(turn) };
     });
   }
 
@@ -40,6 +40,8 @@ export class Confetti {
       mesh.rotation.y = this.time * turn;
       if (y < 0.1) mesh.setEnabled(false);
     }
-    if (this.time > CONFIG.confetti.seconds) this.time = -1;
+    if (this.time <= CONFIG.confetti.seconds) return;
+    this.time = -1;
+    for (const { mesh } of this.sheets) mesh.setEnabled(false);
   }
 }
