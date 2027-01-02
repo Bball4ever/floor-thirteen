@@ -52,6 +52,11 @@ export class Bulbs implements Lock {
     }));
   }
 
+  /** Which ones to press, counted from the top left. */
+  get left(): readonly number[] {
+    return [...this.todo].sort((a, b) => a - b);
+  }
+
   get usables(): readonly Usable[] {
     return this.solved ? [] : this.all;
   }

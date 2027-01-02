@@ -33,6 +33,8 @@ interface Mannequin {
   z: number;
   /** Seconds since it was last seen. */
   unseen: number;
+  /** Seconds left to back away, after being stared at. */
+  shy: number;
   box: Box;
   /** The pose it is in now. */
   mesh: InstancedMesh;
@@ -59,6 +61,8 @@ export class Mannequins {
   private untilReplan = 0;
   /** On a break: they wander home while nobody looks, and hunt nobody. */
   resting = false;
+  /** Somebody is busy with a puzzle: they only creep, and whoever gets caught at it backs away for a moment. */
+  polite = false;
   private rested = false;
   /** False while they are off the floor. */
   here = true;
@@ -89,7 +93,7 @@ export class Mannequins {
         scope.world.movers.delete(box);
         for (const each of poses) each.dispose();
       });
-      const one = { home, homeField: this.nav.fieldTo(home.x, home.z), x: 0, z: 0, unseen: 0, box, mesh, poses, pose, walked: 0, side: i % 2 ? 1 : -1 };
+      const one = { home, homeField: this.nav.fieldTo(home.x, home.z), x: 0, z: 0, unseen: 0, shy: 0, box, mesh, poses, pose, walked: 0, side: i % 2 ? 1 : -1 };
       this.place(one, home.x, home.z, ctx.rng() * Math.PI * 2);
       return one;
     });
@@ -218,7 +222,7 @@ export class Mannequins {
     for (const one of this.all) {
       const { x, z } = one.home;
       this.place(one, x, z, one.mesh.rotation.y);
-      one.unseen = 0;
+      one.unseen = one.shy = 0;
       // Arms down again. Nobody is close behind you now.
       if (one.pose === 0) this.strike(one, 1);
     }
@@ -231,6 +235,8 @@ export class Mannequins {
     if (this.direction !== this.ctx.pull.direction) this.flip();
     const playerIsSafe = this.resting || player.pos.z <= 0 || Math.hypot(player.pos.x, player.pos.z) < c.doorRadius;
     for (const one of this.all) one.unseen = canSee(player, one.box, aspect, scope.world) ? 0 : one.unseen + dt;
+
+    if (this.polite) for (const one of this.all) if (!one.unseen) one.shy = c.polite.backOff;
 
     // After a break they notice all over again that you looked away, so there is always a warning first.
     if (this.rested && !this.resting) for (const one of this.all) one.unseen = 0;
@@ -256,9 +262,13 @@ export class Mannequins {
     let nearestDistance = Infinity;
     for (const one of this.all) {
       if (one.unseen === 0) continue;
+      if (one.shy > 0) {
+        if (one.unseen >= c.wakeDelay) this.backAway(one, dt);
+        continue;
+      }
       // The warning starts as soon as you look away, before it can move or touch you.
       if (one.unseen >= c.wakeDelay) {
-        this.walk(one, this.chase, player.pos, dt);
+        this.walk(one, this.chase, player.pos, dt, this.polite ? c.polite.creep : c.speed);
         if (this.touching(one)) {
           this.ctx.hit();
           return;
@@ -291,12 +301,23 @@ export class Mannequins {
     return this.direction > 0 ? 1 : (this.options.height ?? 0) - 1;
   }
 
-  private walk(one: Mannequin, field: Field, target: Spot, dt: number): void {
+  /** Toward home, but never past whoever stared at it. */
+  private backAway(one: Mannequin, dt: number): void {
+    const { pos } = this.ctx.player;
+    const { x, z } = one;
+    const far = (): number => Math.hypot(one.x - pos.x, one.z - pos.z);
+    const before = far();
+    one.shy -= dt;
+    this.walk(one, one.homeField, one.home, dt);
+    if (far() < before && far() < CONFIG.mannequins.polite.room) this.place(one, x, z, one.mesh.rotation.y);
+  }
+
+  private walk(one: Mannequin, field: Field, target: Spot, dt: number, speed: number = CONFIG.mannequins.speed): void {
     const to = this.nav.next(field, one.x, one.z) ?? this.lastStep(one, target);
     if (!to) return;
     const distance = Math.hypot(to.x - one.x, to.z - one.z);
     if (distance < 1e-3) return;
-    const step = Math.min(distance, CONFIG.mannequins.speed * (this.options.tireless ? 1 : this.ctx.player.stride) * dt);
+    const step = Math.min(distance, speed * (this.options.tireless ? 1 : this.ctx.player.stride) * dt);
     const heading = Math.atan2(to.x - one.x, to.z - one.z);
     // If the straight way is taken, slip around it. Each one prefers its own side.
     for (const turn of [0, 0.25, 0.5, -0.25, -0.5]) {

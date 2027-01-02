@@ -22,6 +22,8 @@ export interface BotStyle {
   looksBack: number;
   /** Carries the card home walking backward, so everything ahead stays in view. */
   backsOut?: boolean;
+  /** Seconds to think before every press at a puzzle. */
+  thinks?: number;
 }
 
 /** Time enough to search a whole shop, and none to spare. */
@@ -58,6 +60,7 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
   let field!: Int16Array;
   let goal = cardSpots[0]!;
   let hitsGoingHome = 0;
+  let pressedAt = 0;
 
   /** The next thing to press, before the card. */
   const errand = () => (game.hasCard ? null : (game.instance.nextStep?.()?.spot ?? null));
@@ -112,7 +115,11 @@ export function playFloor(floor: FloorDef, seed: string, style: BotStyle, spot?:
     const [carrying, before] = [game.hasCard, h.hits()];
     const step = game.instance.nextStep?.();
     const still = study.reading(DT) || t < reads;
-    h.run(DT, still ? {} : intent, step ? game.canUse(step) : game.canTakeCard(), 1 / DT);
+    const ready = step ? game.canUse(step) && t - pressedAt >= (style.thinks ?? 0) : game.canTakeCard();
+    if (ready) pressedAt = t;
+    // Nobody keeps pushing on toward a puzzle they already stand at.
+    const there = step && style.thinks && Math.hypot(step.spot.x - x, step.spot.z - z) < 1.3;
+    h.run(DT, still || there ? {} : intent, ready, 1 / DT);
     if (carrying) hitsGoingHome += h.hits() - before;
   }
   const hits = h.hits();
