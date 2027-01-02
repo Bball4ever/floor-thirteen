@@ -10,6 +10,7 @@ import type { Machine } from "../../src/floors/machine";
 import { NIGHT_ROOF, ROOF } from "../../src/floors/roof";
 import type { FloorInstance, Usable } from "../../src/floors/types";
 import { makeHatches, spareKeepsakes } from "../../src/puzzles/hatches";
+import { planRun } from "../../src/game/run";
 import { makeKeepsakes, makeOrder, riddlesFor } from "../../src/puzzles/keepsakes";
 import { makeGame, turnTo } from "./harness";
 
@@ -41,7 +42,10 @@ describe("keepsakes", () => {
 
   it("every one of them has exactly one use: a hatch, or the machine on the roof", () => {
     for (let i = 0; i < 100; i++) {
-      const keepsakes = makeKeepsakes(makeRng(`k-${i}`), real);
+      // The floors of a real run: one of them is always left out.
+      const floors = planRun(`k-${i}`, FLOORS).map(({ floor }) => floor).filter(({ final }) => !final);
+      const keepsakes = makeKeepsakes(makeRng(`k-${i}`), floors);
+      expect(keepsakes.length).toBe(CONFIG.run.floors);
       const hatches = makeHatches(makeRng(`h-${i}`), keepsakes);
       const spare = spareKeepsakes(keepsakes, hatches);
       const { wanted } = makeOrder(makeRng(`o-${i}`), spare, CONFIG.roof.wants);

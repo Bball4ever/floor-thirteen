@@ -610,6 +610,18 @@ export const CONFIG = {
     poseEvery: 1.5,
     /** This close behind you, its arms are out. */
     reachWithin: 3,
+    /** While somebody works on a puzzle: how fast they creep up, how long one backs away after being stared at, and how much room it leaves on the way. */
+    polite: { creep: 0.9, backOff: 1.6, room: 1.2 },
+  },
+  /** The Department Store: where the small puzzles hang, how close counts as working on one, how big each is, and the extra time. */
+  store: {
+    timeBonus: 290,
+    near: 2.2,
+    high: 1.5,
+    lights: { size: 3, scale: 0.75, presses: 4 },
+    ropes: { size: 4, many: 3, cell: 0.28 },
+    pipes: { size: 3, cell: 0.32 },
+    shirts: { size: 4, cell: 0.28 },
   },
   /** Ranges for the settings menu. All are shown as percentages. */
   settings: {

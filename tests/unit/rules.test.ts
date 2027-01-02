@@ -25,6 +25,7 @@ const ALLOWED: Record<string, RuleId[]> = {
   "long-hallway": ["mannequins", "bad-lights"],
   "lost-and-found": ["mannequins", "copycat"],
   "nobody-here": ["copycat", "bad-lights"],
+  "department-store": [],
 };
 const REAL = FLOORS.filter((floor) => !floor.debugOnly && !floor.final);
 const floorOf = (id: string) => FLOORS.find((floor) => floor.id === id)!;

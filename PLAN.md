@@ -75,6 +75,7 @@ Every floor starts with a few safe seconds, so you can read the riddle and look 
 | 10 | The Long Hallway | Each stretch never ends unless you move the way its picture does. | Wasted time only |
 | 11 | Lost and Found | A room with 60 keycards. Only one is real. Three short notes describe it. | Grabbing a fake |
 | 12 | Nobody Here | Something invisible sneaks up behind you. It makes no sound, and only its footprints show. It stops once it gets what it wants. | Being caught |
+| 14 | Department Store | Four small puzzles on the walls: bulbs, ropes, pipes and shirts. The mannequins creep up while you work, and back away when you stare. | A mannequin reaching you |
 
 ### Riddles
 Riddles are always written, never spoken. A good one is confusing at first and obvious once you get it. It must never be a lie, and never just state the rule.
@@ -93,6 +94,7 @@ Riddles are always written, never spoken. A good one is confusing at first and o
 | The Long Hallway | It's not how far you go. It's how you go. |
 | Lost and Found | Fifty-nine liars and one honest card. |
 | Nobody Here | Nobody is here. Nobody is very upset. |
+| Department Store | It's rude to stare. Do it anyway. |
 | Floor 13 | You've met most of them. The rest were waiting here. |
 
 Each stacked rule adds its own line under the floor's riddle:
@@ -127,6 +129,7 @@ Only use the combinations below. Anything else risks an unfair or impossible flo
 | The Long Hallway | Mannequins, Bad Lights |
 | Lost and Found | Mannequins, Copycat |
 | Nobody Here | Copycat, Bad Lights |
+| Department Store | None. It has mannequins already. |
 
 When gravity flips, enemies flip too.
 
@@ -135,7 +138,7 @@ When gravity flips, enemies flip too.
 - Needs 3 keycards instead of 1. One long puzzle leads to all of them: two puzzles from earlier floors, then a riddle for the card, in the front, the middle and the back. Dropping a card doesn't stop the puzzle.
 - Two rules at once, chosen because they make each other worse. It starts with one pair, never one with the mannequins, and each keycard brings a new one after a calm 3 seconds, except the last one, so nothing new starts on the way home. A visit gets 3 of these and never the same one twice. Exactly one of the 3 is a Locked pair. (Zane's change: it used to be one rule at a time, swapped every 20 seconds, and it was the easiest floor.)
 
-Mannequins and the Librarian only live here now: the Department Store and Quiet Please are gone, but whoever worked there moved in. **Noise** is the Librarian's rule: sprinting and jumping fill a meter, and she comes when it is full.
+The Librarian only lives here now: Quiet Please is gone, but she moved in. The mannequins also have their Department Store back. **Noise** is the Librarian's rule: sprinting and jumping fill a meter, and she comes when it is full.
 
 | Pair | Why it's trouble |
 |---|---|
@@ -380,6 +383,7 @@ Rules for all of it:
 
 63. (done) **Three new floors out of Zane's favorites:** Zane played the eight possible rooms and picked. Dinner Theater replaces Quiet Please, The Carnival replaces the Department Store, and Staff Only replaces Upside Down. Each is four or five rooms in a row, with puzzles that need something from an earlier room. The page with possible rooms is gone, along with what Zane didn't like: the postcard code, the museum's tour, and last rooms that were all the same.
 64. (done) **The best version of the game:** Zane asked for a look through everything, a list of what would make it better, and the changes worth making. The list is `BETTER-LIST.md`.
+65. (done) **The Department Store is back:** Zane wanted the mannequins back, with small versions of the favorite puzzles in place of dressing dummies. No floor makes way for it. There are 13 floors before Floor 13 now, and each run leaves out one of the five hardest, so Floor 13 is still the 13th. Things in Dinner Theater's kitchen can be taken back out of the pots.
 
 If unsure: clearer, kinder, and more to do.
 
@@ -523,3 +527,4 @@ Used unless Zane says otherwise.
 - **Step 62, Possible room adds:** eight rooms behind their own button on the title screen, for Zane only and never part of a run. Each is three rooms in a row, like 9½, with new logic puzzles: dishes, pipes, frogs, shirts, ropes, towers, liars, levers and more. In the museum an armor has to be walked over plates, and in the carnival a mime has to be walked onto its mark. To drop a room, delete its file in `src/possible`.
 - **Step 63, Three new floors out of Zane's favorites:** Dinner Theater, The Carnival and Staff Only, with a new shell game, a strongman in place of the museum's armor, tents that look like tents, a real kitchen, colors shown in bold, a stage whose lamps point out letters, and socks and notes that hang through several rooms.
 - **Step 64, The best version of the game:** every room on the new floors looks like its own place and pays 15 seconds, the elevator takes turns between lights and pipes, Floor 9½ has dishes or frogs in place of its lamps, Floor 13 warns about who lives there and never opens with the mannequins, the roof has a front desk on Easy, and directions, riddles and wrong guesses are fairer.
+- **Step 65, The Department Store is back:** four small puzzles on the walls, and three mannequins that creep up while you work and back away when you stare. Each run leaves out one of the five hardest floors.

@@ -61,6 +61,20 @@ describe("run order", () => {
     expect(firsts.size).toBe(4);
   });
 
+  it("leaves one floor out of every run, never always the same one, and Floor 13 stays the 13th", () => {
+    const real = FLOORS.filter(({ debugOnly, final }) => !debugOnly && !final).map(({ id }) => id);
+    const out = seeds.flatMap((seed) => {
+      const run = planRun(seed, FLOORS).map(({ floor }) => floor);
+      expect(run.length).toBe(13);
+      expect(run[12]!.final).toBe(true);
+      const missing = real.filter((id) => !run.some((floor) => floor.id === id));
+      expect(missing.length).toBe(1);
+      return missing;
+    });
+    // Any of the five hardest.
+    expect(new Set(out).size).toBe(5);
+  });
+
   it("works with only a few floors finished", () => {
     expect(order("x", [carnival, testRoom])).toEqual([carnival.id]);
     expect(order("x", [testRoom])).toEqual([testRoom.id]);

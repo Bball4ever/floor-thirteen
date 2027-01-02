@@ -99,7 +99,7 @@ export function both(ctx: FloorContext, puzzles: readonly Puzzle[], half: string
 }
 
 /** Hangs a board on a wall, to press or only to look at. */
-export function hangBoard(ctx: FloorContext, at: WallAt, board: Board, cell: number, solved = false): Puzzle {
+export function hangBoard(ctx: FloorContext, at: WallAt, board: Board, cell: number, solved = false): Puzzle & { /** What each square is now. */ readonly values: readonly number[] } {
   const values = [...(solved ? board.answer : board.start)];
   const grid = new WallGrid(ctx, {
     at, cell, columns: board.columns, rows: board.rows, faces: board.faces, start: board.look(values), ...(board.quarters ? { quarters: true } : {}),
@@ -114,7 +114,7 @@ export function hangBoard(ctx: FloorContext, at: WallAt, board: Board, cell: num
   });
   const open = values.flatMap((_, i) => (board.can(i) ? [i] : []));
   return {
-    usables: grid.usables,
+    usables: grid.usables, values,
     get done() {
       return board.fits(values);
     },
