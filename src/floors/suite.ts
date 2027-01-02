@@ -246,7 +246,10 @@ export function suite({ looks, trim, wood, deep, posters, finish, locked, rooms:
         let made = pressed.get(one);
         if (!made) {
           made = {
-            spot: one.spot,
+            // Things get carried around, so this can change.
+            get spot() {
+              return one.spot;
+            },
             get label() {
               return one.label;
             },
